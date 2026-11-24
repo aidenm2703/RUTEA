@@ -61,20 +61,17 @@ input, select { min-width: 0; width: 100%; padding: .6rem .7rem; color: #193e37;
 .result-rating span, .result-address { color: #53675b; }
 .result-address svg { flex-shrink: 0; margin-top: 3px; }
 .result-action { margin-top: auto; display: flex; justify-content: space-between; align-items: center; gap: 8px; background: #edf3e7; color: #1a4c38; padding: .55rem .7rem; border-radius: 8px; font-size: .86rem; }
+.place-card .menu-preview { margin: 0 0 12px; border-left: 3px solid #9cbf90; padding: 5px 10px; background: #edf3e7; border-radius: 5px; }
+.menu-preview ul { margin: 6px 0; padding-left: 1.2rem; }
 .google-details { padding: 16px; background: #fffdf8; border: 1px solid #d0dacb; border-radius: 13px; overflow-wrap: anywhere; }
 .google-details { margin-top: 12px; }
 .google-details figure { margin: 12px 0; }
 .google-details img { display: block; max-width: min(100%, 480px); height: auto; border-radius: 6px; }
 .google-photo { margin: 0 0 10px; }
 .google-card > figure { margin: 0; }
-.google-list .google-photo img, .google-list .reference-photo img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+.google-list .google-photo img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
 .google-list .google-photo figcaption { padding: 3px 10px; }
 .google-photo figcaption { font-size: .75rem; }
-.reference-photo { position: relative; width: 100%; margin: 0; background: #d6e1d1; }
-.reference-photo img { display: block; width: 100%; height: auto; max-height: 380px; object-fit: cover; }
-.reference-photo figcaption { position: absolute; left: 9px; bottom: 9px; display: inline-flex; gap: 6px; padding: 3px 7px; border-radius: 4px; background: #10271fe8; font-size: .71rem; }
-.reference-photo figcaption a { color: #fffbea; text-decoration: none; }
-.reference-photo figcaption .reference-license { text-decoration: underline; }
 .google-facts { display: flex; flex-wrap: wrap; gap: 5px; }
 .google-facts span { padding: .25rem .55rem; background: #e4eedf; border-radius: 5px; margin-bottom: 8px; font-size: .82rem; }
 .discovery-heading { padding-bottom: 18px; }

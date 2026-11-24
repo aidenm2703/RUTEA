@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react'
 import { ArrowUpRight, MapPin, Star } from 'lucide-react'
 import { api } from './services/api'
 import { directionsUrl, googlePriceLabels } from './utils/catalog-filters'
-import { ReferencePhoto } from './PlaceMedia'
 
 function Credit({ author }) {
   const name = author?.displayName
@@ -12,9 +11,9 @@ function Credit({ author }) {
     : name
 }
 
-function GooglePhoto({ photo, name, category, query }) {
+function GooglePhoto({ photo, name }) {
   const [failed, setFailed] = useState(false)
-  if (!photo || failed) return <ReferencePhoto name={name} category={category} query={query} />
+  if (!photo || failed) return null
   return <figure className="google-photo">
     <img src={photo.url} alt={name ?? 'Foto del lugar'} loading="lazy" referrerPolicy="no-referrer" onError={() => setFailed(true)} />
     {Boolean(photo.authors.length) && <figcaption>Foto de {photo.authors.map((author, index) => (
@@ -65,7 +64,7 @@ function Attributions({ place }) {
   </p>)
 }
 
-export default function GooglePlaces({ query, token, hasLocalFilters, minRating, priceLevel, withPhotos, openNow, order, category }) {
+export default function GooglePlaces({ query, token, hasLocalFilters, minRating, priceLevel, withPhotos, openNow, order }) {
   const [places, setPlaces] = useState(null)
   const [details, setDetails] = useState(null)
   const [busy, setBusy] = useState(false)
@@ -113,7 +112,7 @@ export default function GooglePlaces({ query, token, hasLocalFilters, minRating,
       <h2 id="google-places-title">Resultados en vivo</h2>
       <span className="google-attribution" translate="no">Google Maps</span>
     </div>
-    {hasLocalFilters && <p className="place-access">Los filtros de entrada, accesibilidad, servicios, horario y fuente se aplican al catálogo de RUTEA.</p>}
+    {hasLocalFilters && <p className="place-access">Los filtros de admisión, servicios, accesibilidad y menús verificados se aplican al catálogo de RUTEA.</p>}
     {order === 'recommended' && <p className="place-access">Recomendación basada en la calificación y la cantidad de valoraciones.</p>}
     {((!places && !error) || busy) && <p role="status">Consultando lugares…</p>}
     {error && <div role="alert"><p>{error}</p>
@@ -122,7 +121,7 @@ export default function GooglePlaces({ query, token, hasLocalFilters, minRating,
     {places?.length === 0 && <p role="status">Google Maps no encontró resultados.</p>}
     {Boolean(places?.length) && <ul className="google-list">{orderPlaces(places, order).map((place) => (
       <li className="google-card" key={place.id}>
-        <GooglePhoto photo={place.photo} name={place.displayName?.text} category={category} query={query} />
+        <GooglePhoto photo={place.photo} name={place.displayName?.text} />
         <div className="google-card-content">
           <h3>{place.displayName?.text}</h3>
           <Rating place={place} />
@@ -134,17 +133,17 @@ export default function GooglePlaces({ query, token, hasLocalFilters, minRating,
         </div>
       </li>
     ))}</ul>}
-    {details && <div ref={detailPanel} tabIndex={-1}><Details {...details} category={category} query={query} /></div>}
+    {details && <div ref={detailPanel} tabIndex={-1}><Details {...details} /></div>}
   </section>
 }
 
-function Details({ place, photo, category, query }) {
+function Details({ place, photo }) {
   return <article className="google-details" aria-label="Ficha de Google Maps">
     <h3>{place.displayName?.text}</h3>
     <p>{place.formattedAddress}</p>
     <Rating place={place} />
     <PriceAndHours place={place} />
-    <GooglePhoto key={place.id} photo={photo} name={place.displayName?.text} category={category} query={query} />
+    <GooglePhoto key={place.id} photo={photo} name={place.displayName?.text} />
     {place.nationalPhoneNumber && <p>Teléfono {place.nationalPhoneNumber}</p>}
     {Boolean(place.regularOpeningHours?.weekdayDescriptions?.length) && <details><summary>Horarios</summary><ul>
       {place.regularOpeningHours.weekdayDescriptions.map((day) => <li key={day}>{day}</li>)}

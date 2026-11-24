@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Award, BookOpen, LockKeyhole, MapPin } from 'lucide-react'
 import { api } from './services/api'
+import { playSound, prepareSound } from './services/sounds'
 
 const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Costa_Rica' }).format(new Date())
 
@@ -90,9 +91,17 @@ function PersonalPassport({ token, updateSession, catalog, catalogStatus, places
     {catalogStatus ?? <div className="passport-forms">
       <section className="panel"><h2>Registrar visita</h2>
         <form onSubmit={(event) => {
+          prepareSound()
           const visitedOn = new FormData(event.currentTarget).get('visitedOn')
           save(event, 'me/passport/visits', 'POST', { visitedOn, [visitType]: visitType === 'cantonCode' ? Number(target) : target },
-            (updated) => { setData({ profile, passport: updated }); clearDestination(); setTarget(''); setStatus('Visita guardada en tu pasaporte.') })
+            (updated) => {
+              const previous = new Set(passport.badges.map(({ slug }) => slug))
+              const unlocked = updated.badges.filter(({ slug }) => !previous.has(slug))
+              if (unlocked.length > 0) playSound('badge')
+              setData({ profile, passport: updated }); clearDestination(); setTarget('')
+              setStatus(unlocked.length ? `Insignia desbloqueada · ${unlocked.map(({ name }) => name).join(', ')}`
+                : 'Visita guardada en tu pasaporte.')
+            })
         }}>
           <label>Tipo de destino<select value={visitType} onChange={(event) => { setVisitType(event.target.value); setTarget('') }}>
             <option value="placeSlug">Lugar</option><option value="cantonCode">Cantón</option><option value="provinceSlug">Provincia</option>

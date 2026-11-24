@@ -95,8 +95,8 @@ function createGooglePlacesRouter(key, database) {
         && (priceLevel == null || place.priceLevel === priceLevel)
         && (!openNow || place.currentOpeningHours?.openNow === true)
         && (!withPhotos || Boolean(place.photos?.length)));
-      const places = await Promise.all(filtered.map(async ({ photos = [], ...place }, index) => {
-        if (index >= 3 || !photos.length) return place;
+      const places = await Promise.all(filtered.map(async ({ photos = [], ...place }) => {
+        if (!photos.length) return place;
         const photo = await getPhoto(key, place.id, photos, 3500).catch(() => null);
         return photo ? { ...place, photo } : place;
       }));

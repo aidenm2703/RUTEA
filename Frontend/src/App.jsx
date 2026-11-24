@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowUpRight, BedDouble, Camera, Clock3, Compass, Landmark, MapPin, Search, SlidersHorizontal, Trees, Utensils, X } from 'lucide-react'
+import { ArrowUpRight, BedDouble, Camera, Clock3, Compass, Landmark, MapPin, PawPrint, Search, SlidersHorizontal, Trees, Utensils, Volume2, VolumeX, X } from 'lucide-react'
 import { api } from './services/api'
 import Passport from './Passport'
 import Agents from './Agents'
@@ -13,7 +13,7 @@ import './Landing.css'
 
 const emptyFilters = { province: '', canton: '', category: '', subtype: '', diet: '', cuisine: '', search: '',
   accessibility: [], services: [], hasHours: false, evidence: '', entrance: '', withPhotos: false,
-  openNow: false, minRating: '', priceLevel: '', order: '' }
+  openNow: false, minRating: '', priceLevel: '', order: '', petFriendly: false, hasMenu: false }
 const pageSize = 24
 const emptyCatalog = { loading: true, provinces: [], cantons: [], glossary: [] }
 const categoryIcons = { '': Compass, nature: Trees, culture: Landmark, restaurant: Utensils, lodging: BedDouble }
@@ -26,6 +26,7 @@ export default function App() {
   const [filters, setFilters] = useState(emptyFilters)
   const [limit, setLimit] = useState(pageSize)
   const [destination, setDestination] = useState('')
+  const [soundEnabled, setSoundEnabled] = useState(() => localStorage.getItem('rutea-sounds') !== 'off')
   const filterDrawer = useRef(null)
 
   useEffect(() => {
@@ -73,7 +74,7 @@ export default function App() {
   const places = catalog.provinces.flatMap((item) => item.places.map((place) => ({ ...place, province: item.name })))
   const cantonNames = new Map(catalog.cantons.map(({ code, name }) => [code, name]))
   const { province, canton, category, subtype, diet, cuisine, search, accessibility, services, hasHours, evidence,
-    entrance, withPhotos, openNow, minRating, priceLevel, order } = filters
+    entrance, withPhotos, openNow, minRating, priceLevel, order, petFriendly, hasMenu } = filters
   const cuisines = [...new Set(places.flatMap((item) => item.cuisine_codes ?? []))]
     .sort((a, b) => cuisineLabel(a).localeCompare(cuisineLabel(b), 'es'))
   const visiblePlaces = filterPlaces(places, cantonNames, filters)
@@ -82,15 +83,15 @@ export default function App() {
     .sort((a, b) => a.localeCompare(b, 'es'))
   const validServices = new Set(byCategory.flatMap((place) => place.services ?? []))
   const filtered = Boolean(province || canton || category || subtype || diet || cuisine || search ||
-    evidence || hasHours || accessibility.length || services.length || entrance || withPhotos || openNow || minRating || priceLevel || order)
-  const advancedCount = [minRating, priceLevel, entrance, subtype, diet, cuisine, hasHours, evidence].filter(Boolean).length
+    evidence || hasHours || accessibility.length || services.length || entrance || withPhotos || openNow || minRating || priceLevel || order || petFriendly || hasMenu)
+  const advancedCount = [minRating, priceLevel, entrance, subtype, diet, cuisine, hasHours, evidence, hasMenu].filter(Boolean).length
     + accessibility.length + services.length
   const currentProvince = catalog.provinces.find((item) => item.slug === province)
   const googleQuery = [
     search.trim(), subtype || (!search.trim() && categories[category]),
     cuisine && `comida ${cuisineLabel(cuisine)}`,
     diet && ({ vegetarian: 'opciones vegetarianas', fully_vegan: '100 % vegano',
-      vegan_options: 'opciones veganas', any_vegan: 'comida vegana' })[diet],
+      vegan_options: 'opciones veganas', any_vegan: 'comida vegana', mixed: 'comida con carne y opciones vegetarianas' })[diet],
     cantonNames.get(Number(canton)), currentProvince?.name,
   ].filter(Boolean).join(', ').slice(0, 180) || 'lugares de interés'
   const googleSearchActive = search.trim().length >= 3 || Boolean(category || subtype || cuisine || diet || canton || province ||
@@ -126,6 +127,10 @@ export default function App() {
               <button key={key} aria-current={view === key ? 'page' : undefined} onClick={() => navigate(key)}>{label}</button>
             ))}
           </nav>
+          <button className="quiet" aria-label={soundEnabled ? 'Silenciar sonidos' : 'Activar sonidos'} onClick={() => {
+            localStorage.setItem('rutea-sounds', soundEnabled ? 'off' : 'on')
+            setSoundEnabled(!soundEnabled)
+          }}>{soundEnabled ? <Volume2 size={18} /> : <VolumeX size={18} />}</button>
           <button className="quiet" onClick={() => updateSession('')}>Cerrar sesión</button>
         </div>
       </header>
@@ -164,6 +169,7 @@ export default function App() {
             <div className="filter-toggles">
               <label><input type="checkbox" checked={withPhotos} onChange={(event) => changeFilters({ withPhotos: event.target.checked })} /><Camera size={16} aria-hidden="true" /> Con fotos</label>
               <label><input type="checkbox" checked={openNow} onChange={(event) => changeFilters({ openNow: event.target.checked })} /><Clock3 size={16} aria-hidden="true" /> Abierto ahora</label>
+              <label><input type="checkbox" checked={petFriendly} onChange={(event) => changeFilters({ petFriendly: event.target.checked })} /><PawPrint size={16} aria-hidden="true" /> Pet friendly</label>
               <label className="filter-sort">Orden<select value={order} onChange={(event) => changeFilters({ order: event.target.value })}>
                 <option value="">Por relevancia</option><option value="recommended">Más recomendados</option>
                 <option value="rating">Mayor calificación</option><option value="reviews">Más valoraciones</option>
@@ -198,6 +204,7 @@ export default function App() {
                   <option value="">Cualquier menú</option><option value="fully_vegan">Solo 100 % vegano</option>
                   <option value="vegan_options">Con opciones veganas</option><option value="any_vegan">Cualquier opción vegana</option>
                   <option value="vegetarian">Con opciones vegetarianas</option>
+                  <option value="mixed">Con carne y opciones veganas o vegetarianas</option>
                 </select></label>
                 <label className="province-field">Cocina<select value={cuisine} onChange={(event) => changeFilters({ cuisine: event.target.value })}>
                   <option value="">Todas las cocinas</option>
@@ -219,6 +226,7 @@ export default function App() {
                 })} /> {label}
               </label>)}
               <label><input type="checkbox" checked={hasHours} onChange={(event) => changeFilters({ hasHours: event.target.checked })} /> Con horario registrado</label>
+              <label><input type="checkbox" checked={hasMenu} onChange={(event) => changeFilters({ hasMenu: event.target.checked })} /> Con menú disponible</label>
               <label className="source-filter">Fuente<select value={evidence} onChange={(event) => changeFilters({ evidence: event.target.value })}>
                 <option value="">Todas las fuentes</option><option value="editorial">Catálogo editorial</option><option value="openstreetmap">OpenStreetMap</option>
               </select></label>
@@ -236,8 +244,8 @@ export default function App() {
             {!filtered && <section className="discovery-carousel"><h2>Postales de Costa Rica</h2><Carousel /></section>}
             {googleSearchActive && <GooglePlaces key={JSON.stringify([googleQuery, minRating, priceLevel, withPhotos, openNow])}
               token={token} query={googleQuery} minRating={minRating} priceLevel={priceLevel}
-              withPhotos={withPhotos} openNow={openNow} order={order} category={category}
-              hasLocalFilters={Boolean(accessibility.length || services.length || hasHours || evidence || entrance)} />}
+              withPhotos={withPhotos} openNow={openNow} order={order}
+              hasLocalFilters={Boolean(accessibility.length || services.length || hasHours || evidence || entrance || petFriendly || hasMenu || diet === 'mixed')} />}
             {Boolean(minRating || priceLevel || openNow || order) && <p className="place-access">Las estrellas, los precios, la apertura en tiempo real y el orden por valoraciones se aplican a los resultados en vivo.</p>}
             <div className="section-title"><h2>Catálogo RUTEA</h2><span role="status">{visiblePlaces.length} {visiblePlaces.length === 1 ? 'lugar' : 'lugares'}</span></div>
             {visiblePlaces.length === 0 && <p>El catálogo aún no tiene lugares que cumplan todos estos filtros.</p>}

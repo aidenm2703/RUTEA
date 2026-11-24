@@ -3,7 +3,6 @@ import { ArrowUpRight, Camera, MapPin } from 'lucide-react'
 import { accessibilityLabels, categories, cuisineLabel, directionsUrl, menuLabels, serviceLabels } from './utils/catalog-filters'
 import { catalogPhoto } from './media'
 import { api } from './services/api'
-import { ReferencePhoto } from './PlaceMedia'
 
 function MiniMap({ latitude, longitude, name }) {
   const [open, setOpen] = useState(false)
@@ -53,7 +52,6 @@ function PlacePhoto({ place, token }) {
     </span>)}</figcaption>
   </figure>
   return <div className={`place-photo-placeholder place-photo-${place.category}`}>
-    <ReferencePhoto name={place.name} category={place.category} />
     {!unavailable && <button className="photo-lookup" onClick={loadPhoto} disabled={busy}><Camera size={14} aria-hidden="true" />{busy ? 'Buscando foto…' : 'Buscar foto del lugar'}</button>}
     {status && <p role="status">{status}</p>}
   </div>
@@ -77,9 +75,17 @@ export default function PlaceCard({ place, token, canton, onVisit }) {
     {place.visit_notes !== place.subtype && <p>{place.visit_notes}</p>}
     {place.vegan_menu && <p className="menu-label">{menuLabels[place.vegan_menu]}</p>}
     {place.vegetarian_options && !place.vegan_menu && <p className="menu-label">Opciones vegetarianas</p>}
+    {place.meat_options && (place.vegan_menu === 'vegan_options' || place.vegetarian_options) &&
+      <p className="menu-label">Menú mixto · con carne y opciones sin carne</p>}
     {Boolean(place.cuisine_codes?.length) && <p><strong>Cocina</strong> {place.cuisine_codes.map(cuisineLabel).join(', ')}</p>}
     {Boolean(services.length) && <p><strong>Servicios</strong> {services.join(' · ')}</p>}
     <p className="place-access"><strong>Accesibilidad</strong> {featureLabels.join(', ') || 'Sin información disponible'}</p>
+    {place.menu_url && <details className="menu-preview">
+      <summary>Ver menú</summary>
+      {Boolean(place.menu_preview?.length) && <ul>{place.menu_preview.map(({ dish, type }) =>
+        <li key={dish}>{dish} <small>· {type}</small></li>)}</ul>}
+      <a href={place.menu_url} target="_blank" rel="noreferrer">Abrir menú oficial <ArrowUpRight size={14} /></a>
+    </details>}
     <details>
       <summary>Información y fuentes</summary>
       {place.hours && <p><strong>Horario registrado</strong> {place.hours}</p>}

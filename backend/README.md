@@ -30,6 +30,8 @@ Aplica `database/catalogo-detalles.sql` y después `database/catalogo-osm-detall
 
 Aplica `database/catalogo-entradas.sql` para agregar información editorial de entrada gratuita y de pago con fuentes oficiales.
 
+Aplica `database/catalogo-mascotas-menu.sql` para habilitar fichas con menú oficial, vista previa, opciones con carne documentadas y admisión de mascotas. Los filtros de menú mixto y mascotas usan estos datos del catálogo.
+
 | Método y ruta | Datos |
 | --- | --- |
 | `POST /api/auth/register` | `displayName`, `email`, `password` en modo demo. |
@@ -58,7 +60,7 @@ Configura `GEMINI_API_KEY` y `GEMINI_MODEL` con un modelo que tenga habilitado `
 
 ## Búsqueda en Google Maps
 
-Agrega `GOOGLE_PLACES_API_KEY` al entorno de Express y reinicia el backend. En Google Cloud, habilita únicamente **Places API (New)** para esa llave y configura las cuotas del proyecto. **Adónde ir** envía búsquedas en vivo tras una pausa de 750 ms al escribir o cambiar un filtro de destino. La búsqueda devuelve hasta ocho resultados con calificaciones disponibles y hasta tres fotos preliminares. Al abrir una ficha, solicita sus detalles y una foto disponible. Los filtros de accesibilidad, servicios, horario y fuente pertenecen al catálogo de RUTEA.
+Agrega `GOOGLE_PLACES_API_KEY` al entorno de Express y reinicia el backend. En Google Cloud, habilita únicamente **Places API (New)** para esa llave y configura las cuotas del proyecto. **Adónde ir** envía búsquedas en vivo tras una pausa de 750 ms al escribir o cambiar un filtro de destino. La búsqueda devuelve hasta ocho resultados y solicita una foto por resultado cuando Google devuelve una referencia. Al abrir una ficha, solicita sus detalles y una foto disponible. Los filtros de accesibilidad, servicios, horario y fuente pertenecen al catálogo de RUTEA.
 
 | Método y ruta | Datos |
 | --- | --- |

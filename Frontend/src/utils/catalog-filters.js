@@ -6,6 +6,7 @@ export const serviceLabels = {
   outdoor: 'Mesas al aire libre', takeaway: 'Para llevar', delivery: 'Entrega a domicilio',
   reservations: 'Reservas', wifi: 'Wi-Fi', parking: 'Estacionamiento',
   dogs: 'Admite perros', camping: 'Camping', free: 'Entrada gratuita', paid: 'Entrada de pago',
+  pet_friendly: 'Admite mascotas',
 }
 export const googlePriceLabels = {
   PRICE_LEVEL_FREE: 'Gratis según Google',
@@ -70,13 +71,17 @@ export function filterPlaces(places, cantonNames, filters) {
       && (!filters.evidence || filters.evidence === item.evidence_kind)
       && (!filters.hasHours || Boolean(item.hours))
       && (!filters.withPhotos || Boolean(catalogPhoto(item)))
+      && (!filters.petFriendly || (item.services ?? []).some((service) => ['pet_friendly', 'dogs'].includes(service)))
+      && (!filters.hasMenu || Boolean(item.menu_url))
       && (!filters.entrance || item.services?.includes(filters.entrance))
       && (filters.services ?? []).every((service) => item.services?.includes(service))
       && (!asksRestaurant || item.category === 'restaurant')
       && (!asksLodging || item.category === 'lodging')
       && (!asksVegan || Boolean(item.vegan_menu)) && (!requestedMenu || item.vegan_menu === requestedMenu)
       && (!asksVegetarian || item.vegetarian_options === true)
-      && (!filters.diet || (filters.diet === 'vegetarian' ? item.vegetarian_options === true
+      && (!filters.diet || (filters.diet === 'mixed' ? item.meat_options === true
+        && (item.vegan_menu === 'vegan_options' || item.vegetarian_options === true)
+        : filters.diet === 'vegetarian' ? item.vegetarian_options === true
         : filters.diet === 'any_vegan' ? Boolean(item.vegan_menu) : item.vegan_menu === filters.diet))
       && (!filters.cuisine || cuisines.includes(filters.cuisine))
       && (!requestedCuisine || cuisines.includes(requestedCuisine))

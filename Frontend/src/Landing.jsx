@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowDown, ArrowLeft, ArrowRight, Play } from 'lucide-react'
+import { ArrowDown, ArrowLeft, ArrowRight } from 'lucide-react'
 import Account from './Account'
 import { photos } from './media'
 import logo from './assets/rutea-logo.svg'
@@ -39,27 +39,12 @@ export default function Landing({ onLogin, onExplore }) {
         <Account register={register} setRegister={setRegister} onLogin={onLogin} />
       </section>}
       <section className="landing-section">
-        <div className="landing-section-heading"><h2>Postales de Costa Rica</h2><ArrowDown aria-hidden="true" /></div>
+        <div className="landing-section-heading"><h2>Cultura, flora y fauna de Costa Rica</h2><ArrowDown aria-hidden="true" /></div>
         <Carousel />
-      </section>
-      <section className="landing-section">
-        <h2>Naturaleza y museos</h2>
-        <div className="landing-films">
-          <Film id="cBJLARQbPeY" title="Río Celeste" photo={photos.volcano} publisher="My Costa Rica" />
-          <article className="landing-film">
-            <video src="/media/museos.webm" poster={photos.national.src} controls loop muted playsInline preload="none"
-              aria-label="Montaje de fotografías del Museo Nacional y Museo del Jade" />
-            <h3>Museos de San José</h3>
-            <p>Montaje de fotografías del Museo Nacional y el Museo del Jade.</p>
-            <PhotoCredit photo={photos.national} /><PhotoCredit photo={photos.jade} />
-            <p className="photo-credit">Encuadres adaptados · <a href="https://creativecommons.org/licenses/by-sa/2.0/" target="_blank" rel="noreferrer">Licencia del montaje</a></p>
-          </article>
-        </div>
       </section>
     </div>
   </div>
 }
-
 function PhotoCredit({ photo }) {
   return <span className="photo-credit"><a href={photo.source} target="_blank" rel="noreferrer">{photo.author}</a>
     {' · '}<a href={photo.license} target="_blank" rel="noreferrer">Creative Commons</a></span>
@@ -80,21 +65,4 @@ export function Carousel() {
       <button aria-label="Foto siguiente" onClick={() => step(1)}><ArrowRight size={19} /></button>
     </div>
   </div>
-}
-
-function Film({ id, title, photo, publisher }) {
-  const [playing, setPlaying] = useState(false)
-  return <article className="landing-film">
-    {playing ? <iframe title={title} allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen
-      referrerPolicy="strict-origin-when-cross-origin"
-      src={`https://www.youtube-nocookie.com/embed/${id}?autoplay=1&mute=1&loop=1&playlist=${id}&playsinline=1`} />
-      : <button className="film-poster" onClick={() => setPlaying(true)} aria-label={`Reproducir ${title}`}>
-        <img src={photo.src} alt="" loading="lazy" />
-        <span><Play size={19} aria-hidden="true" /> Reproducir</span>
-      </button>}
-    <h3>{title}</h3>
-    <p><a href={`https://www.youtube.com/watch?v=${id}`} target="_blank" rel="noreferrer">Video de {publisher}</a>
-      {playing && <button className="secondary" onClick={() => setPlaying(false)}>Cerrar reproductor</button>}</p>
-    {!playing && <PhotoCredit photo={photo} />}
-  </article>
 }

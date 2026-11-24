@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { api } from './services/api'
+import { playSound, prepareSound } from './services/sounds'
 
 export default function Account({ onLogin, register, setRegister }) {
   const [feedback, setFeedback] = useState('')
@@ -7,6 +8,7 @@ export default function Account({ onLogin, register, setRegister }) {
 
   async function submit(event) {
     event.preventDefault()
+    if (!register) prepareSound()
     const { displayName, email, password } = Object.fromEntries(new FormData(event.currentTarget))
     setBusy(true)
     setFeedback('')
@@ -17,6 +19,7 @@ export default function Account({ onLogin, register, setRegister }) {
         setRegister(false)
       } else {
         const { accessToken } = await api('auth/login', { method: 'POST', body: { email, password } })
+        playSound('login')
         onLogin(accessToken)
       }
     } catch (error) {

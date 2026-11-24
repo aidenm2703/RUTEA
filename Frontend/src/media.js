@@ -7,11 +7,20 @@ export const photos = {
     source: 'https://www.flickr.com/photos/davidstanleytravel/54753612603/', license: 'https://creativecommons.org/licenses/by/4.0/' },
   jade: { src: '/media/museo-jade.jpg', title: 'Interior del Museo del Jade', author: 'Rodtico21',
     source: 'https://www.flickr.com/photos/44979762@N03/15301498005/', license: 'https://creativecommons.org/licenses/by-sa/2.0/' },
+  sloth: { src: '/media/perezoso.jpg', title: 'Perezoso en Costa Rica', author: 'David Stanley',
+    source: 'https://www.flickr.com/photos/davidstanleytravel/54767455089/', license: 'https://creativecommons.org/licenses/by/4.0/' },
+  ginger: { src: '/media/jengibre.jpg', title: 'Flor de jengibre rojo', author: 'David Stanley',
+    source: 'https://www.flickr.com/photos/davidstanleytravel/54772835125/', license: 'https://creativecommons.org/licenses/by/4.0/' },
+  beach: { src: '/media/manuel-antonio.jpg', title: 'Playa Espadilla Sur, Manuel Antonio', author: 'David Stanley',
+    source: 'https://www.flickr.com/photos/davidstanleytravel/54848435101/', license: 'https://creativecommons.org/licenses/by/4.0/' },
+  sphere: { src: '/media/esfera-diquis.jpg', title: 'Esfera precolombina de Costa Rica', author: 'David Stanley',
+    source: 'https://www.flickr.com/photos/davidstanleytravel/54848201475/', license: 'https://creativecommons.org/licenses/by/4.0/' },
 }
 
 export function catalogPhoto(place) {
   if (place.slug === 'museo-nacional-san-jose') return photos.national
   if (place.slug === 'tortuguero') return photos.forest
+  if (place.slug === 'manuel-antonio') return photos.beach
   if (place.category === 'culture' && /^Museo del Jade\b/i.test(place.name)) return photos.jade
   return null
 }
