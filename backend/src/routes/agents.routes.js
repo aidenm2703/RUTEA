@@ -1,6 +1,7 @@
 const { Router } = require('express');
 const { rateLimit } = require('express-rate-limit');
 const { agents, examples, canRun, generate } = require('../services/agents');
+const { lastRate } = require('../services/exchange');
 const { forecastFor } = require('../services/weather');
 const { findProvince, listProvinces, listCantons } = require('../repositories/catalog.repository');
 const { getPassport } = require('../repositories/passport.repository');
@@ -31,6 +32,11 @@ function createAgentsRouter(database, gemini) {
     const context = {};
     const sources = [];
     let weather;
+    if (agent.id === 'presupuesto') {
+      const rate = await lastRate(database);
+      context.tipoCambioBCCR = rate ?? 'Desconocido';
+      if (rate) sources.push({ label: 'Tipo de cambio BCCR (' + rate.date + ')', url: rate.source });
+    }
     if (agent.id === 'maleta' && destination != null) {
       if (typeof destination !== 'string' || !/^[\p{L}\p{M} .'-]{2,70}$/u.test(destination.trim())) {
         return response.status(400).json({ error: 'Indica una localidad válida para consultar el pronóstico.' });

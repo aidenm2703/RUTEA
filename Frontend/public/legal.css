@@ -1,0 +1,4 @@
+﻿:root { color: #173f4a; background: #f5ebdd; font: 1rem/1.65 Inter, system-ui, sans-serif; }
+main { max-width: 44rem; padding: clamp(1rem, 5vw, 3rem); margin: 2rem auto; background: #fff9f0; border-radius: 1rem; }
+a { color: #386641; text-underline-offset: .18rem; }
+a:focus-visible { outline: 3px solid #b85c38; outline-offset: 3px; }

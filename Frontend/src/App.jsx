@@ -1,9 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowUpRight, BedDouble, Camera, Clock3, Compass, Landmark, MapPin, PawPrint, Search, SlidersHorizontal, Trees, Utensils, Volume2, VolumeX, X } from 'lucide-react'
 import { api } from './services/api'
+import { ConfirmEmail } from './Account'
 import Passport from './Passport'
 import Agents from './Agents'
 import GooglePlaces from './GooglePlaces'
+import ExchangeRate from './ExchangeRate'
+import Audit from './Audit'
+import AccountRemoval from './AccountRemoval'
 import Moderation from './Moderation'
 import { RecommendationReason } from './PlaceReviews'
 import PlaceCard from './PlaceCard'
@@ -21,6 +25,12 @@ const emptyCatalog = { loading: true, provinces: [], cantons: [], glossary: [] }
 const categoryIcons = { '': Compass, nature: Trees, culture: Landmark, restaurant: Utensils, lodging: BedDouble }
 
 export default function App() {
+  const [emailAction] = useState(() => {
+    const hash = new URLSearchParams(window.location.hash.slice(1))
+    const purpose = hash.get('accion')
+    const code = hash.get('codigo')
+    return ['verify', 'reset'].includes(purpose) && /^[A-Za-z0-9_-]{43}$/.test(code ?? '') ? { purpose, code } : null
+  })
   const [view, setView] = useState('inicio')
   const [token, setToken] = useState(() => sessionStorage.getItem('rutea-session') ?? '')
   const [catalog, setCatalog] = useState(emptyCatalog)
@@ -123,6 +133,7 @@ export default function App() {
     }}>Reintentar</button></div>
   ) : null
 
+  if (emailAction) return <ConfirmEmail {...emailAction} />
   if (!token) return <Landing onLogin={updateSession} />
 
   return (
@@ -133,7 +144,7 @@ export default function App() {
             <img src={logo} alt="" /><span>RUTEA<small>Bitácora de Costa Rica</small></span>
           </button>
           <nav aria-label="Principal">
-            {[['inicio', 'Qué es RUTEA'], ['explorar', 'Adónde ir'], ['glosario', 'Glosario'], ['agentes', 'Agentes'], ['pasaporte', 'Mi pasaporte'], ['postales', 'Postales'], ['ayuda', 'Ayuda'], ...(['admin', 'moderator'].includes(extra.role) ? [['moderacion', 'Moderaci?n']] : [])].map(([key, label]) => (
+            {[['inicio', 'Qué es RUTEA'], ['explorar', 'Adónde ir'], ['glosario', 'Glosario'], ['agentes', 'Agentes'], ['pasaporte', 'Mi pasaporte'], ['postales', 'Postales'], ['ayuda', 'Ayuda'], ...(['admin', 'moderator'].includes(extra.role) ? [['moderacion', 'Moderación']] : []), ...(['admin', 'auditor'].includes(extra.role) ? [['auditoria', 'Auditoría']] : [])].map(([key, label]) => (
               <button key={key} aria-current={view === key ? 'page' : undefined} onClick={() => navigate(key)}>{label}</button>
             ))}
           </nav>
@@ -147,6 +158,7 @@ export default function App() {
       <main className="shell">
         {['inicio', 'postales', 'ayuda'].includes(view) && <Landing onExplore={() => navigate('explorar')}
           section={({ inicio: 'que-es-rutea', postales: 'postales-rutea', ayuda: 'ayuda-rutea' })[view]} />}
+        {view === 'auditoria' && <Audit token={token} />}
         {view === 'moderacion' && <Moderation token={token} />}
         {view === 'inicio' && <section className="panel" aria-label="Recomendado por RUTEA">
           <h2>Recomendado por RUTEA</h2>
@@ -277,6 +289,7 @@ export default function App() {
             <p className="osm-attribution">Datos cartográficos © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">colaboradores de OpenStreetMap</a>.</p>
           </>}
         </>}
+        {view === 'agentes' && <ExchangeRate token={token} />}
         {view === 'agentes' && <Agents token={token} provinces={catalog.provinces} openPassport={() => navigate('pasaporte')} />}
         {view === 'glosario' && <>
           <div className="page-heading"><p className="eyebrow">Cultura costarricense</p><h1>Glosario</h1></div>
@@ -287,6 +300,7 @@ export default function App() {
             </article>
           ))}</div>}
         </>}
+        {view === 'pasaporte' && <AccountRemoval token={token} onRemoved={() => updateSession('')} />}
         {view === 'pasaporte' && <Passport token={token} updateSession={updateSession} catalog={catalog}
           catalogStatus={catalogStatus} places={places} destination={destination} clearDestination={() => setDestination('')} />}
       </main>

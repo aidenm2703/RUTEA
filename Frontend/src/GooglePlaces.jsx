@@ -18,9 +18,9 @@ function GooglePhoto({ photo, name }) {
   if (!photo || failed) return <p className="place-photo-placeholder">Sin foto disponible</p>
   return <figure className="google-photo">
     <img src={photo.url} alt={name ?? 'Foto del lugar'} loading="lazy" referrerPolicy="no-referrer" onError={() => setFailed(true)} />
-    {Boolean(photo.authors.length) && <figcaption>Foto de {photo.authors.map((author, index) => (
+    <figcaption>{Boolean(photo.authors.length) && <>Foto de {photo.authors.map((author, index) => (
       <span key={author.uri ?? index}>{index > 0 && ', '}<Credit author={author} /></span>
-    ))} · <span translate="no">Google Maps</span></figcaption>}
+    ))} · </>}<span translate="no">Google Maps</span></figcaption>
   </figure>
 }
 
@@ -152,7 +152,7 @@ function Details({ place, token }) {
     <div className="place-actions">
       {place.googleMapsUri && <Action kind="external" href={place.googleMapsUri}>Abrir en Google Maps</Action>}
       {(place.formattedAddress || place.displayName?.text) && <Action kind="directions"
-        destination={place.formattedAddress || place.displayName.text} placeId={place.id}>C?mo llegar</Action>}
+        destination={place.formattedAddress || place.displayName.text} placeId={place.id}>Cómo llegar</Action>}
       {place.websiteUri && <Action kind="website" href={place.websiteUri}>Sitio del lugar</Action>}
       {place.nationalPhoneNumber && <Action kind="phone" phone={place.nationalPhoneNumber}>Llamar al {place.nationalPhoneNumber}</Action>}
     </div>

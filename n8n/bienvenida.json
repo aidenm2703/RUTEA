@@ -1,0 +1,64 @@
+{
+  "name": "RUTEA · Onboarding y correo de cuenta",
+  "nodes": [
+    {
+      "name": "Evento de RUTEA",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "rutea-bienvenida",
+        "authentication": "headerAuth",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "position": [
+        0,
+        0
+      ],
+      "id": "e9e8e660-f746-4945-b4da-aaf75a7f1f41",
+      "webhookId": "9491f1f7-b214-4107-b3e0-9ceb3b390f22"
+    },
+    {
+      "name": "Enviar correo de cuenta",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "parameters": {
+        "fromEmail": "rutea@example.invalid",
+        "toEmail": "={{ $json.body.email }}",
+        "subject": "={{ $json.body.type === 'reset' ? 'Recupera tu contraseña de RUTEA' : 'Bienvenido a RUTEA' }}",
+        "emailFormat": "text",
+        "text": "={{ $json.body.type === 'reset' ? 'Puedes cambiar tu contraseña desde este enlace: ' + $json.body.link : $json.body.type === 'verify' ? 'Tu cuenta de viajero está lista. Confirma tu correo desde este enlace: ' + $json.body.link : 'Tu cuenta de viajero está lista. Ya puedes explorar RUTEA.' }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "position": [
+        250,
+        0
+      ],
+      "id": "53d2bf3c-4029-45cd-9f3d-2c35d07bf138"
+    }
+  ],
+  "connections": {
+    "Evento de RUTEA": {
+      "main": [
+        [
+          {
+            "node": "Enviar correo de cuenta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Costa_Rica",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  }
+}

@@ -1,0 +1,26 @@
+﻿# RUTEA
+
+RUTEA es una guía turística y bitácora privada de Costa Rica. La portada y las páginas legales son públicas. Los lugares, el pasaporte, las opiniones y los ocho agentes requieren sesión.
+
+## Ejecutar en local
+
+En terminales separadas, instala dependencias con `npm ci` en `backend` y `Frontend`. Inicia `npm run demo` desde `backend` y `npm run dev` desde `Frontend`. Abre [RUTEA](http://127.0.0.1:5173/). La base embebida de la demo se inicializa y actualiza al arrancar.
+
+Para crear cuentas de prueba con los cinco roles, detén la API de demo y ejecuta `npm run demo -- --accounts-only` desde `backend`. Guarda las contraseñas generadas de forma privada. El comando muestra cada contraseña únicamente al crear su cuenta. Arranca de nuevo la demo. El menú **Moderación** está disponible para moderadores y administradores. **Auditoría** está disponible para auditores y administradores.
+
+## PostgreSQL, integraciones y pruebas
+
+Supabase aloja PostgreSQL. Express verifica las contraseñas con bcrypt y firma sesiones JWT propias. Copia `backend/.env.example` a `backend/.env` para configurar las integraciones del servidor. Ejecuta `npm test` desde `backend` y `npm run lint` y `npm run build` desde `Frontend`.
+
+En una instalación ya inicializada, aplica las migraciones nuevas `catalogo-google-id.sql`, `resenas.sql`, `gobernanza.sql` y `tipo-cambio.sql` desde el directorio `database` antes del arranque con `npm start`.
+
+Para verificar fotos de una ficha en la demo, detén la API y ejecuta `npm run demo -- --match-place <slug> --apply` en `backend`. El script busca una coincidencia de nombre, cantón y coordenadas. La ficha muestra «Sin foto disponible» cuando falta esa evidencia.
+
+- [Rutas, configuración y emparejamiento de lugares](backend/README.md)
+- [Importación y configuración de n8n](n8n/README.md)
+- [Guía oficial de la API del BCCR](https://sdd.bccr.fi.cr/es/IndicadoresEconomicos/Inicio/CentroDeAyuda)
+- [Políticas de atribución de Places API](https://developers.google.com/maps/documentation/places/web-service/policies)
+
+## Historial en GitHub
+
+El desarrollo se registra en [Aiden](https://github.com/aidenm2703/RUTEA/commits/Aiden/) y la rama principal es [main](https://github.com/aidenm2703/RUTEA/commits/main/). Los cambios se pueden revisar en la [comparación Aiden con main](https://github.com/aidenm2703/RUTEA/compare/main...Aiden) y las propuestas en [Pull Requests](https://github.com/aidenm2703/RUTEA/pulls).

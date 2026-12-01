@@ -34,7 +34,7 @@ Aplica `database/catalogo-mascotas-menu.sql` para habilitar fichas con menú ofi
 
 | Método y ruta | Datos |
 | --- | --- |
-| `POST /api/auth/register` | `displayName`, `email`, `password` en modo demo. |
+| `POST /api/auth/register` | `displayName`, `email`, `password` y `acceptTerms: true` cuando se habilita el registro. |
 | `POST /api/auth/login` | `email`, `password`. Devuelve `accessToken`. |
 | `GET /api/me/profile` | Perfil del titular de la sesión. |
 | `PATCH /api/me/profile` | `homeProvinceSlug` y `homeCantonCode` opcional. Envía provincia nula para borrar el origen. |
@@ -68,7 +68,7 @@ Agrega `GOOGLE_PLACES_API_KEY` al entorno de Express y reinicia el backend. En G
 | `POST /api/google-places/search` | `query` y filtros opcionales `minRating`, `priceLevel`, `openNow` y `withPhotos`. |
 | `GET /api/google-places/:id` | Ficha, reseñas destacadas y foto disponible con atribución. |
 | `GET /api/places/:id/photos` | Hasta seis referencias vigentes con cr?ditos de autor. |
-| `GET /api/places/photo?name=?&w=960` | Redirecci?n a la imagen, o URL en JSON con `Accept: application/json`. |
+| `GET /api/places/photo?name=…&w=960` | Redirección a la imagen, o URL en JSON con `Accept: application/json`. |
 
 La interfaz diferencia estos resultados del catálogo de RUTEA. El backend mantiene la llave en el servidor y entrega el contenido de Google con `Cache-Control: no-store`. La integración consulta el servicio en vivo y respeta las [reglas de atribución de Google Maps](https://developers.google.com/maps/documentation/places/web-service/policies).
 
@@ -77,16 +77,16 @@ La interfaz diferencia estos resultados del catálogo de RUTEA. El backend manti
 1. Completar cuentas y roles con verificación y recuperación por correo, y consentimiento versionado.
 2. Catálogo editorial con accesibilidad documentada, favoritos, reseñas, moderación y gestión de establecimientos.
 3. Viajes, pasaporte, insignias, amistades y fotos privadas en Supabase Storage.
-4. Completar distancias PostGIS y BCCR para los agentes, y los flujos n8n de bienvenida, tipo de cambio y eliminación.
+4. Completar distancias PostGIS y verificar BCCR y las automatizaciones de correo con las credenciales del entorno de entrega.
 
 Registra cada actualización en la rama `Aiden` con un commit que describa el cambio.
 ### Demo local
 
 Ejecuta `npm run demo` desde `backend` y `npm run dev` desde `Frontend`. La demo actualiza la base PostgreSQL embebida que ya existe en la carpeta temporal y acepta registros locales. Las llaves opcionales de Google Places y Gemini se leen de `backend/.env`. El servidor de despliegue se inicia con `npm start` y requiere `DATABASE_URL`.
 
-### Vincular fotos del cat?logo
+### Vincular fotos del catálogo
 
-Aplica `database/catalogo-google-id.sql` despu?s del cat?logo. Desde `backend`, ejecuta `node scripts/match-place.js <slug>` para comprobar una coincidencia, o agrega `--apply` para guardar el ID verificado o dejar la ficha en revisi?n. El script exige un nombre exacto normalizado, direcci?n con cant?n y pa?s, y coordenadas a menos de 250 m. Ejecuta `npm test` para probar el manejo de fotos sin llamar a Google.
+Aplica `database/catalogo-google-id.sql` después del catálogo. Desde `backend`, ejecuta `node scripts/match-place.js <slug>` para comprobar una coincidencia, o agrega `--apply` para guardar el ID verificado o dejar la ficha en revisión. El script exige un nombre exacto normalizado, dirección con cantón y país, y coordenadas a menos de 250 m. Ejecuta `npm test` para probar el manejo de fotos sin llamar a Google.
 
 ### Opiniones y recomendaciones
 

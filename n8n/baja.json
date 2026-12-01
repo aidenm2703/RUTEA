@@ -1,0 +1,64 @@
+{
+  "name": "RUTEA · Confirmación de baja",
+  "nodes": [
+    {
+      "name": "Evento de RUTEA",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "rutea-baja-confirmada",
+        "authentication": "headerAuth",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "position": [
+        0,
+        0
+      ],
+      "id": "6a61f8b3-74e2-4be0-8c99-b15eef89ac07",
+      "webhookId": "b18ef371-b434-447b-998b-bae48fdd68e7"
+    },
+    {
+      "name": "Notificar eliminación",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "parameters": {
+        "fromEmail": "rutea@example.invalid",
+        "toEmail": "={{ $json.body.email }}",
+        "subject": "Tu cuenta de RUTEA fue eliminada",
+        "emailFormat": "text",
+        "text": "RUTEA confirmó la eliminación de tu cuenta y los datos asociados al pasaporte.",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "position": [
+        250,
+        0
+      ],
+      "id": "43eb354f-42f7-4400-b225-bb64b529275a"
+    }
+  ],
+  "connections": {
+    "Evento de RUTEA": {
+      "main": [
+        [
+          {
+            "node": "Notificar eliminación",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Costa_Rica",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  }
+}

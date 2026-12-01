@@ -182,3 +182,9 @@ h2 svg { vertical-align: middle; }
 .rutea-action:active:not(:disabled) { transform: translateY(1px); }
 .rutea-action:disabled { cursor: not-allowed; opacity: .5; }
 .action-screen-reader { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.audit-table { overflow: auto; margin-block: 1rem; }
+.audit-table table { width: 100%; border-collapse: collapse; }
+.audit-table th, .audit-table td { text-align: left; padding: .6rem; border-bottom: 1px solid #c9c4b7; }
+.account-removal { display: grid; gap: .75rem; justify-items: start; }
+.account-removal input { display: block; }

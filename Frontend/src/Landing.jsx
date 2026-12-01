@@ -59,6 +59,13 @@ export default function Landing({ onLogin, onExplore, section }) {
         <div className="landing-section-heading"><h2>Cultura, flora y fauna de Costa Rica</h2><ArrowDown aria-hidden="true" /></div>
         <Carousel />
       </section>
+      <section className="landing-section" id="legal-rutea">
+        <h2>Privacidad y términos</h2>
+        <nav className="place-actions" aria-label="Información legal">
+          <a href="/privacidad.html">Política de privacidad</a>
+          <a href="/terminos.html">Términos de uso</a>
+        </nav>
+      </section>
       <section id="ayuda-rutea" className="landing-section">
         <h2>Preguntas frecuentes</h2>
         <div className="landing-faq">

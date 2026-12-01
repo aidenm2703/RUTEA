@@ -1,0 +1,95 @@
+{
+  "name": "RUTEA · Tipo de cambio diario",
+  "nodes": [
+    {
+      "name": "Todos los días a las 7:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 7
+            }
+          ]
+        }
+      },
+      "position": [
+        0,
+        0
+      ],
+      "id": "ee564d3c-e921-41cc-8a4d-ddff085a0915"
+    },
+    {
+      "name": "Actualizar dato oficial",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "https://rutea.example.invalid/api/exchange/refresh",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "position": [
+        250,
+        0
+      ],
+      "id": "cbb93565-7762-4501-a189-0b7fc4a056a7"
+    },
+    {
+      "name": "Enviar resumen BCCR",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "parameters": {
+        "fromEmail": "rutea@example.invalid",
+        "toEmail": "entrega@example.invalid",
+        "subject": "Tipo de cambio del BCCR",
+        "emailFormat": "text",
+        "text": "={{ 'Fecha ' + $json.rate.date + ': compra ' + $json.rate.buy + ' CRC, venta ' + $json.rate.sell + ' CRC por dólar.' }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "position": [
+        500,
+        0
+      ],
+      "id": "ea5c7d7c-229e-4eaa-981b-886654e5d849"
+    }
+  ],
+  "connections": {
+    "Todos los días a las 7:00": {
+      "main": [
+        [
+          {
+            "node": "Actualizar dato oficial",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Actualizar dato oficial": {
+      "main": [
+        [
+          {
+            "node": "Enviar resumen BCCR",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Costa_Rica",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  }
+}

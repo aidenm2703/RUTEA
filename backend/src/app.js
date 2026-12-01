@@ -9,6 +9,10 @@ const { createPlacePhotosRouter } = require('./routes/place-photos.routes');
 
 const { createReviewsRouter } = require('./routes/reviews.routes');
 
+const { createGovernanceRouter } = require('./routes/governance.routes');
+
+const { createExchangeRouter } = require('./routes/exchange.routes');
+
 function createApp(database, { jwtSecret, allowRegistration = false, gemini, googlePlacesKey } = {}) {
   const app = express();
   app.disable('x-powered-by');
@@ -21,6 +25,8 @@ function createApp(database, { jwtSecret, allowRegistration = false, gemini, goo
     authenticate = createAuthentication(database, jwtSecret);
     app.use('/api/me', createPassportRouter(database, authenticate));
   }
+  app.use('/api/exchange', createExchangeRouter(database, authenticate));
+  app.use('/api/governance', authenticate, createGovernanceRouter(database));
   app.use('/api/reviews', authenticate, createReviewsRouter(database, gemini));
   app.use('/api/places', authenticate, createPlacePhotosRouter(googlePlacesKey));
   app.use('/api/catalog', authenticate, createCatalogRouter(database));

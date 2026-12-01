@@ -26,6 +26,8 @@ const migrations = [
   ['catalogo-entradas.sql', "exists (select 1 from rutea.places where slug = 'museo-de-arte-costarricense')"],
   ['catalogo-mascotas-menu.sql', "exists (select 1 from information_schema.columns where table_schema = 'rutea' and table_name = 'places' and column_name = 'menu_url')"],
   ['catalogo-google-id.sql', "exists (select 1 from information_schema.columns where table_schema = 'rutea' and table_name = 'places' and column_name = 'google_place_id')"],
+  ['gobernanza.sql', "to_regclass('rutea.auth_challenges') is not null"],
+  ['tipo-cambio.sql', "to_regclass('rutea.exchange_rates') is not null"],
   ['resenas.sql', "to_regclass('rutea.reviews') is not null"],
   ['catalogo-actualizacion.sql', "to_regclass('rutea.visits_user_date_idx') is not null"],
 ];
@@ -73,6 +75,20 @@ async function start() {
     const result = await db.query(sql, params);
     return { ...result, rowCount: result.affectedRows ?? result.rows.length };
   } };
+  if (process.argv.includes('--accounts-only')) {
+    try { await require('../scripts/seed-demo-accounts').seedDemoAccounts(database); }
+    finally { await db.close(); }
+    return;
+  }
+  const match = process.argv.indexOf('--match-place');
+  if (match !== -1) {
+    try {
+      const slug = process.argv[match + 1];
+      const { matchPlace } = require('../scripts/match-place');
+      console.log(slug, await matchPlace(database, slug, process.env.GOOGLE_PLACES_API_KEY, process.argv.includes('--apply')));
+    } finally { await db.close(); }
+    return;
+  }
   const port = Number(process.env.PORT || 3000);
   const server = createApp(database, {
     jwtSecret: await getSecret(),
@@ -94,6 +110,6 @@ async function start() {
 }
 
 start().catch((error) => {
-  console.error('No se pudo iniciar la demo', error.code ?? error.message);
+  console.error('No se pudo iniciar la demo', error.code ?? error.name, error.message);
   process.exitCode = 1;
 });

@@ -45,7 +45,7 @@ export default function PlaceCard({ place, token, canton, onVisit }) {
       <summary>Ver menú</summary>
       {Boolean(place.menu_preview?.length) && <ul>{place.menu_preview.map(({ dish, type }) =>
         <li key={dish}>{dish} <small>· {type}</small></li>)}</ul>}
-      <Action kind="website" href={place.menu_url}>Abrir men? oficial</Action>
+      <Action kind="website" href={place.menu_url}>Abrir menú oficial</Action>
     </details>}
     <details>
       <summary>Información y fuentes</summary>
@@ -61,7 +61,7 @@ export default function PlaceCard({ place, token, canton, onVisit }) {
     </details>
     <PlaceReviews place={place} token={token} />
     <div className="place-actions">
-      <Action kind="directions" destination={destination} placeId={place.google_place_id}>C?mo llegar</Action>
+      <Action kind="directions" destination={destination} placeId={place.google_place_id}>Cómo llegar</Action>
       <Action onClick={onVisit}>Registrar visita</Action>
       {hasCoordinates && <MiniMap latitude={Number(place.latitude)} longitude={Number(place.longitude)} name={place.name} />}
     </div>
