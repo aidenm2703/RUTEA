@@ -87,3 +87,9 @@ Ejecuta `npm run demo` desde `backend` y `npm run dev` desde `Frontend`. La demo
 ### Vincular fotos del cat?logo
 
 Aplica `database/catalogo-google-id.sql` despu?s del cat?logo. Desde `backend`, ejecuta `node scripts/match-place.js <slug>` para comprobar una coincidencia, o agrega `--apply` para guardar el ID verificado o dejar la ficha en revisi?n. El script exige un nombre exacto normalizado, direcci?n con cant?n y pa?s, y coordenadas a menos de 250 m. Ejecuta `npm test` para probar el manejo de fotos sin llamar a Google.
+
+### Opiniones y recomendaciones
+
+Aplica `database/resenas.sql` después de las migraciones del catálogo y del pasaporte. En la demo se aplica al reiniciar el backend. En una ficha, registra una visita al lugar, abre **Opiniones y favoritos**, guarda un favorito y envía una opinión. Los roles `moderator` y `admin` deciden desde **Moderación**. Si Gemini está configurado, su clasificación aparece como sugerencia.
+
+Para recomendar un lugar se exigen al menos dos visitantes, un favorito, dos reseñas aprobadas con promedio de al menos 4 y una ficha revisada con enlace oficial. El cálculo usa señales de RUTEA.

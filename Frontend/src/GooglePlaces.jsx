@@ -153,12 +153,22 @@ function Details({ place, token }) {
     {(place.formattedAddress || place.displayName?.text) && <p><a target="_blank" rel="noreferrer"
       href={directionsUrl(place.formattedAddress || place.displayName.text, place.id)}>Cómo llegar</a></p>}
     {place.websiteUri?.startsWith('https://') && <p><a href={place.websiteUri} target="_blank" rel="noreferrer">Sitio del lugar</a></p>}
+    <GoogleReviews place={place} />
+    <Attributions place={place} />
+  </article>
+}
+
+export function GoogleReviews({ place }) {
+  return <section className="google-opinions">
+    <h4>En Google</h4>
+    <p translate="no">Google Maps</p>
+    <Rating place={place} />
+    {!place.reviews?.length && <p>Desconocido</p>}
     {Boolean(place.reviews?.length) && <details><summary>Reseñas destacadas de Google Maps</summary><ul>
       {place.reviews.map((review, index) => <li key={review.name ?? index}>
         <strong><Credit author={review.authorAttribution} /></strong> {review.rating != null && `· ${review.rating} / 5`}
         <p>{review.text?.text ?? review.originalText?.text}</p>
       </li>)}
     </ul></details>}
-    <Attributions place={place} />
-  </article>
+  </section>
 }

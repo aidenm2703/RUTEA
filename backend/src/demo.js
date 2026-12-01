@@ -26,6 +26,7 @@ const migrations = [
   ['catalogo-entradas.sql', "exists (select 1 from rutea.places where slug = 'museo-de-arte-costarricense')"],
   ['catalogo-mascotas-menu.sql', "exists (select 1 from information_schema.columns where table_schema = 'rutea' and table_name = 'places' and column_name = 'menu_url')"],
   ['catalogo-google-id.sql', "exists (select 1 from information_schema.columns where table_schema = 'rutea' and table_name = 'places' and column_name = 'google_place_id')"],
+  ['resenas.sql', "to_regclass('rutea.reviews') is not null"],
   ['catalogo-actualizacion.sql', "to_regclass('rutea.visits_user_date_idx') is not null"],
 ];
 

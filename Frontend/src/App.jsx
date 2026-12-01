@@ -4,6 +4,8 @@ import { api } from './services/api'
 import Passport from './Passport'
 import Agents from './Agents'
 import GooglePlaces from './GooglePlaces'
+import Moderation from './Moderation'
+import { RecommendationReason } from './PlaceReviews'
 import PlaceCard from './PlaceCard'
 import Landing, { Carousel } from './Landing'
 import logo from './assets/rutea-logo.svg'
@@ -22,6 +24,7 @@ export default function App() {
   const [view, setView] = useState('inicio')
   const [token, setToken] = useState(() => sessionStorage.getItem('rutea-session') ?? '')
   const [catalog, setCatalog] = useState(emptyCatalog)
+  const [extra, setExtra] = useState({ role: '', places: [] })
   const [retry, setRetry] = useState(0)
   const [filters, setFilters] = useState(emptyFilters)
   const [limit, setLimit] = useState(pageSize)
@@ -45,6 +48,12 @@ export default function App() {
       }
     }
     loadCatalog()
+    api('me/profile', options).then((profile) => {
+      if (!controller.signal.aborted) setExtra((previous) => ({ ...previous, role: profile.role }))
+    }).catch(() => {})
+    api('reviews/recommendations', options).then(({ places }) => {
+      if (!controller.signal.aborted) setExtra((previous) => ({ ...previous, places }))
+    }).catch(() => {})
     return () => controller.abort()
   }, [token, retry])
 
@@ -53,6 +62,7 @@ export default function App() {
     else sessionStorage.removeItem('rutea-session')
     setToken(value)
     setCatalog(emptyCatalog)
+    setExtra({ role: '', places: [] })
     setDestination('')
     setFilters(emptyFilters)
     setLimit(pageSize)
@@ -123,7 +133,7 @@ export default function App() {
             <img src={logo} alt="" /><span>RUTEA<small>Bitácora de Costa Rica</small></span>
           </button>
           <nav aria-label="Principal">
-            {[['inicio', 'Qué es RUTEA'], ['explorar', 'Adónde ir'], ['glosario', 'Glosario'], ['agentes', 'Agentes'], ['pasaporte', 'Mi pasaporte'], ['postales', 'Postales'], ['ayuda', 'Ayuda']].map(([key, label]) => (
+            {[['inicio', 'Qué es RUTEA'], ['explorar', 'Adónde ir'], ['glosario', 'Glosario'], ['agentes', 'Agentes'], ['pasaporte', 'Mi pasaporte'], ['postales', 'Postales'], ['ayuda', 'Ayuda'], ...(['admin', 'moderator'].includes(extra.role) ? [['moderacion', 'Moderaci?n']] : [])].map(([key, label]) => (
               <button key={key} aria-current={view === key ? 'page' : undefined} onClick={() => navigate(key)}>{label}</button>
             ))}
           </nav>
@@ -137,6 +147,15 @@ export default function App() {
       <main className="shell">
         {['inicio', 'postales', 'ayuda'].includes(view) && <Landing onExplore={() => navigate('explorar')}
           section={({ inicio: 'que-es-rutea', postales: 'postales-rutea', ayuda: 'ayuda-rutea' })[view]} />}
+        {view === 'moderacion' && <Moderation token={token} />}
+        {view === 'inicio' && <section className="panel" aria-label="Recomendado por RUTEA">
+          <h2>Recomendado por RUTEA</h2>
+          {extra.places.length === 0 && <p>A?n no hay lugares con suficientes visitas, favoritos y opiniones verificadas.</p>}
+          {extra.places.map((place) => <article key={place.slug}>
+            <h3>{place.name}</h3><RecommendationReason place={place} />
+            <button className="secondary" onClick={() => { changeFilters({ ...emptyFilters, search: place.name }); navigate('explorar') }}>Buscar ficha</button>
+          </article>)}
+        </section>}
         {view === 'explorar' && <>
           <div className="page-heading discovery-heading"><p className="eyebrow">Explora Costa Rica</p><h1>Adónde ir</h1></div>
           {catalogStatus ?? <>

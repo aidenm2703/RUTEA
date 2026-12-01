@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ArrowUpRight, MapPin } from 'lucide-react'
 import { accessibilityLabels, categories, cuisineLabel, directionsUrl, menuLabels, serviceLabels } from './utils/catalog-filters'
+import PlaceReviews from './PlaceReviews'
 import PlacePhotos from './PlacePhotos'
 
 function MiniMap({ latitude, longitude, name }) {
@@ -57,6 +58,7 @@ export default function PlaceCard({ place, token, canton, onVisit }) {
         <a href={link.url} target="_blank" rel="noreferrer">{link.label} <ArrowUpRight size={14} /></a>
       </li>)}</ul>
     </details>
+    <PlaceReviews place={place} token={token} />
     <div className="place-actions">
       <a className="directions-link" href={directionsUrl(destination)} target="_blank" rel="noreferrer">Cómo llegar <ArrowUpRight size={15} /></a>
       <button className="secondary" onClick={onVisit}>Registrar visita</button>

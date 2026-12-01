@@ -155,3 +155,9 @@ h2 svg { vertical-align: middle; }
 }
 
 .place-photo-skeleton { min-height: 8rem; display: grid; place-items: center; background: #eee5d7; border-radius: .75rem; }
+
+.rutea-opinions, .google-opinions { margin-block: 1rem; padding: 1rem; border: 1px solid #bcb39e; border-radius: .75rem; }
+.rutea-opinions { background: #f1f5e9; border-color: #8faa8c; }
+.google-opinions { background: #f0f4fa; border-color: #a6b7cc; }
+.rutea-opinions form { display: grid; gap: .5rem; }
+.rutea-opinions textarea { display: block; width: 100%; }
