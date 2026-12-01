@@ -1,0 +1,97 @@
+const { mkdir, readFile, writeFile } = require('node:fs/promises');
+const { randomBytes } = require('node:crypto');
+const { tmpdir } = require('node:os');
+const { join, resolve } = require('node:path');
+const { PGlite } = require('@electric-sql/pglite');
+const { createApp } = require('./app');
+
+require('dotenv').config({ path: resolve(__dirname, '../.env'), quiet: true });
+
+const directory = join(tmpdir(), 'rutea-local-demo');
+const dataDirectory = join(directory, 'data');
+const scripts = resolve(__dirname, '../../database');
+
+// Footprints allow the demo to adopt a database created by earlier versions.
+const migrations = [
+  ['catalogo-schema.sql', "to_regclass('rutea.places') is not null"],
+  ['catalogo-seed.sql', 'exists (select 1 from rutea.provinces)'],
+  ['cantones.sql', "to_regclass('rutea.cantons') is not null"],
+  ['catalogo-ampliacion.sql', "exists (select 1 from rutea.places where slug = 'monumento-guayabo')"],
+  ['pasaporte.sql', "to_regclass('rutea.passport_visits') is not null"],
+  ['catalogo-filtros-agentes.sql', "to_regclass('rutea.ai_agent_runs') is not null"],
+  ['catalogo-atributos.sql', "exists (select 1 from information_schema.columns where table_schema = 'rutea' and table_name = 'places' and column_name = 'cuisine_codes')"],
+  ['catalogo-osm.sql', "exists (select 1 from rutea.places where evidence_kind = 'openstreetmap')"],
+  ['catalogo-detalles.sql', "exists (select 1 from information_schema.columns where table_schema = 'rutea' and table_name = 'places' and column_name = 'latitude')"],
+  ['catalogo-osm-detalles.sql', "exists (select 1 from rutea.places where evidence_kind = 'openstreetmap' and latitude is not null)"],
+  ['catalogo-entradas.sql', "exists (select 1 from rutea.places where slug = 'museo-de-arte-costarricense')"],
+  ['catalogo-mascotas-menu.sql', "exists (select 1 from information_schema.columns where table_schema = 'rutea' and table_name = 'places' and column_name = 'menu_url')"],
+  ['catalogo-actualizacion.sql', "to_regclass('rutea.visits_user_date_idx') is not null"],
+];
+
+async function openDatabase() {
+  const exists = await readFile(join(dataDirectory, 'PG_VERSION')).then(() => true, (error) => {
+    if (error.code === 'ENOENT') return false;
+    throw error;
+  });
+  if (exists) {
+    // Windows can remove empty directories in TEMP between runs.
+    const directories = ['pg_notify', 'pg_tblspc', 'pg_replslot', 'pg_stat', 'pg_stat_tmp',
+      'pg_twophase', 'pg_dynshmem', 'pg_serial', 'pg_snapshots', 'pg_commit_ts',
+      'pg_logical/snapshots', 'pg_logical/mappings', 'pg_multixact/members', 'pg_multixact/offsets'];
+    await Promise.all(directories.map((name) => mkdir(join(dataDirectory, name), { recursive: true })));
+  } else {
+    await mkdir(directory, { recursive: true });
+  }
+  const db = new PGlite(dataDirectory);
+  await db.waitReady;
+  for (const [file, applied] of migrations) {
+    const { rows: [state] } = await db.query(`select ${applied} as applied`);
+    if (state.applied) continue;
+    const sql = await readFile(join(scripts, file), 'utf8');
+    await db.transaction((transaction) => transaction.exec(sql));
+    console.log(`Aplicada ${file}`);
+  }
+  return db;
+}
+
+async function getSecret() {
+  if (process.env.JWT_SECRET) return process.env.JWT_SECRET;
+  const path = join(directory, 'jwt-secret');
+  try {
+    await writeFile(path, randomBytes(48).toString('hex'), { flag: 'wx', mode: 0o600 });
+  } catch (error) {
+    if (error.code !== 'EEXIST') throw error;
+  }
+  return readFile(path, 'utf8');
+}
+
+async function start() {
+  const db = await openDatabase();
+  const database = { async query(sql, params) {
+    const result = await db.query(sql, params);
+    return { ...result, rowCount: result.affectedRows ?? result.rows.length };
+  } };
+  const port = Number(process.env.PORT || 3000);
+  const server = createApp(database, {
+    jwtSecret: await getSecret(),
+    allowRegistration: true,
+    googlePlacesKey: process.env.GOOGLE_PLACES_API_KEY,
+    gemini: { key: process.env.GEMINI_API_KEY, model: process.env.GEMINI_MODEL },
+  }).listen(port, '127.0.0.1', (error) => {
+    if (error) {
+      console.error(error.code ?? error.name);
+      process.exitCode = 1;
+      void db.close();
+      return;
+    }
+    console.log(`Backend de RUTEA en http://127.0.0.1:${port}`);
+  });
+  const stop = () => server.close(() => void db.close());
+  process.once('SIGINT', stop);
+  process.once('SIGTERM', stop);
+}
+
+start().catch((error) => {
+  console.error('No se pudo iniciar la demo', error.code ?? error.message);
+  process.exitCode = 1;
+});

@@ -79,3 +79,6 @@ La interfaz diferencia estos resultados del catálogo de RUTEA. El backend manti
 4. Completar distancias PostGIS y BCCR para los agentes, y los flujos n8n de bienvenida, tipo de cambio y eliminación.
 
 Registra cada actualización en la rama `Aiden` con un commit que describa el cambio.
+### Demo local
+
+Ejecuta `npm run demo` desde `backend` y `npm run dev` desde `Frontend`. La demo actualiza la base PostgreSQL embebida que ya existe en la carpeta temporal y acepta registros locales. Las llaves opcionales de Google Places y Gemini se leen de `backend/.env`. El servidor de despliegue se inicia con `npm start` y requiere `DATABASE_URL`.
