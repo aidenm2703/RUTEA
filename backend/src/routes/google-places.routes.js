@@ -52,12 +52,17 @@ function safePhotoUrl(value, key) {
 }
 
 async function getPhoto(key, id, photos, timeout, database) {
-  const first = photos.find(({ name }) => typeof name === 'string' && photoNamePattern.test(name)
-    && name.startsWith(`places/${id}/photos/`));
-  if (!first) return null;
-  const { photoUri } = await requestGoogle(key, `${first.name}/media?maxWidthPx=720&skipHttpRedirect=true`, { timeout, database });
-
-  return { url: safePhotoUrl(photoUri, key), authors: first.authorAttributions ?? [] };
+  const candidates = photos.filter(({ name }) => typeof name === 'string' && photoNamePattern.test(name)
+    && name.startsWith(`places/${id}/photos/`)).slice(0, 2);
+  for (const photo of candidates) {
+    try {
+      const { photoUri } = await requestGoogle(key, `${photo.name}/media?maxWidthPx=720&skipHttpRedirect=true`, { timeout, database });
+      return { url: safePhotoUrl(photoUri, key), authors: photo.authorAttributions ?? [] };
+    } catch (error) {
+      if (![400, 404].includes(error.upstreamStatus)) throw error;
+    }
+  }
+  return null;
 }
 
 function createGooglePlacesRouter(key, database) {
@@ -110,7 +115,8 @@ function createGooglePlacesRouter(key, database) {
         const photo = await getPhoto(key, place.id, photos, 3500, database).catch(() => null);
         return photo ? { ...place, photo } : place;
       }));
-      return response.json({ places: withPhotos ? places.filter((place) => place.photo) : places });
+      const photoReferences = filtered.filter((place) => place.photos?.length).length;
+      return response.json({ places: withPhotos ? places.filter((place) => place.photo) : places, photoReferences });
     } catch (error) {
       return providerError(response, error);
     }

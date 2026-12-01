@@ -68,6 +68,7 @@ function Attributions({ place }) {
 
 export default function GooglePlaces({ query, token, hasLocalFilters, minRating, priceLevel, withPhotos, openNow, order, onRemovePhotoFilter }) {
   const [places, setPlaces] = useState(null)
+  const [photoReferences, setPhotoReferences] = useState(null)
   const [details, setDetails] = useState(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -89,7 +90,10 @@ export default function GooglePlaces({ query, token, hasLocalFilters, minRating,
             query, minRating: minRating ? Number(minRating) : null, priceLevel: priceLevel || null, openNow,
           },
         })
-        if (!controller.signal.aborted) setPlaces(result.places)
+        if (!controller.signal.aborted) {
+          setPlaces(result.places)
+          setPhotoReferences(result.photoReferences ?? null)
+        }
       } catch (failure) {
         if (!controller.signal.aborted) setError(failure.message)
       }
@@ -124,7 +128,9 @@ export default function GooglePlaces({ query, token, hasLocalFilters, minRating,
     </div>}
     {places?.length === 0 && <p role="status">Google Maps no encontró resultados.</p>}
     {withPhotos && Boolean(places?.length) && visiblePlaces.length === 0 && <div className="photo-filter-empty">
-      <p role="status">Google Maps encontró {places.length === 1 ? '1 lugar' : `${places.length} lugares`}, pero no hay fotos disponibles para estos resultados.</p>
+      <p role="status">Google Maps encontró {places.length === 1 ? '1 lugar' : `${places.length} lugares`}.
+        {' '}{photoReferences > 0 ? 'No pudimos cargar sus fotos en este momento.'
+          : photoReferences === 0 ? 'Google no proporcionó fotos para estos resultados.' : 'No hay fotos disponibles para estos resultados.'}</p>
       <button className="secondary" onClick={onRemovePhotoFilter}>Mostrar también lugares sin foto</button>
     </div>}
     {Boolean(visiblePlaces?.length) && <ul className="google-list">{orderPlaces(visiblePlaces, order).map((place) => (

@@ -1,4 +1,5 @@
-﻿const express = require('express');
+﻿const { createGooglePlacesRouter } = require('../src/routes/google-places.routes');
+const express = require('express');
 const { createPlacePhotosRouter } = require('../src/routes/place-photos.routes');
 
 const secret = 'private-test-key';
@@ -8,6 +9,8 @@ let base;
 
 beforeAll(async () => {
   const app = express();
+  app.use(express.json());
+  app.use('/search', createGooglePlacesRouter(secret));
   app.use('/places', createPlacePhotosRouter(secret));
   await new Promise((resolve) => { server = app.listen(0, '127.0.0.1', resolve); });
   base = 'http://127.0.0.1:' + server.address().port + '/places';
@@ -65,4 +68,22 @@ test('does not re-list photos when a retried reference is also unavailable', asy
   const response = await fetchLocal(base + '/photo?' + query);
   expect(response.status).toBe(404);
   expect(request).toHaveBeenCalledTimes(1);
+});
+
+test('falls back to the second valid reference and keeps its own credits', async () => {
+  const request = jest.spyOn(global, 'fetch')
+    .mockResolvedValueOnce(upstream(200, { places: [{ id: 'A', photos: [
+      { name: 'places/A/photos/B' },
+      { name: 'places/A/photos/C', authorAttributions: [{ displayName: 'Ana' }] },
+    ] }] }))
+    .mockResolvedValueOnce(upstream(404, {}))
+    .mockResolvedValueOnce(upstream(200, { photoUri: 'https://lh3.googleusercontent.com/photo' }));
+  const response = await fetchLocal(base.replace('/places', '/search/search'), {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query: 'Restaurantes Puntarenas' }),
+  });
+  expect(response.status).toBe(200);
+  expect(await response.json()).toMatchObject({ photoReferences: 1, places: [{ photo: {
+    url: 'https://lh3.googleusercontent.com/photo', authors: [{ displayName: 'Ana' }],
+  } }] });
+  expect(request).toHaveBeenCalledTimes(3);
 });

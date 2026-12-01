@@ -33,6 +33,7 @@ const migrations = [
   ['gobernanza.sql', "to_regclass('rutea.auth_challenges') is not null"],
   ['tipo-cambio.sql', "to_regclass('rutea.exchange_rates') is not null"],
   ['integraciones.sql', "to_regclass('rutea.integration_logs') is not null"],
+  ['catalogo-el-avion.sql', "exists (select 1 from rutea.places where slug = 'el-avion-manuel-antonio')"],
   ['resenas.sql', "to_regclass('rutea.reviews') is not null"],
   ['catalogo-actualizacion.sql', "to_regclass('rutea.visits_user_date_idx') is not null"],
 ];

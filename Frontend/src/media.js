@@ -18,6 +18,13 @@ export const photos = {
 }
 
 const catalogPhotos = {
+  'el-avion-manuel-antonio': {
+    src: '/media/el-avion.jpg',
+    title: 'Avión C-123 del restaurante El Avión, Manuel Antonio',
+    author: 'Steve Knight',
+    source: 'https://commons.wikimedia.org/wiki/File:54-0663_Fairchild_C-123K_Provider,_Manuel_Antonio,_Costa_Rica.jpg',
+    license: 'https://creativecommons.org/licenses/by/4.0/',
+  },
   'osm-way-371504082': {
     src: '/media/parque-de-la-paz.jpg',
     title: 'Lago del Parque de la Paz, San José',
