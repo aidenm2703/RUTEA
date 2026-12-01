@@ -78,3 +78,28 @@ main .glossary-entry.panel { display: flex; flex-direction: column; align-items:
   .masthead nav { overflow-x: auto; flex-wrap: nowrap; }
   .masthead nav button { white-space: nowrap; }
 }
+
+.province-map { margin-block: 18px; }
+.province-map-layout { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.province-map canvas { display: block; width: 100%; height: auto; border-radius: 12px; background: #e3eee9; cursor: pointer; }
+.province-map-buttons { display: flex; flex-wrap: wrap; gap: 7px; }
+.province-map-buttons button[data-visited='true'] { background: #397657; color: #fff; }
+.province-map-buttons button[aria-pressed='true'] { background: #e3bc60; color: #193830; }
+.province-map-visits { margin-top: 12px; padding: 10px; background: #f6edd6; border-radius: 8px; }
+.province-map small { display: inline-block; margin-block: 6px; }
+.exhibit-invitation { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-block: 18px; }
+.exhibition-guide { position: fixed; z-index: 5; inset: auto 16px 16px auto; width: min(420px, calc(100% - 32px));
+  padding: 16px; border: 1px solid #b69142; border-radius: 14px; background: #fff9e7; color: #193830; box-shadow: 0 10px 42px #132f2840; }
+.exhibition-guide h2 { font-size: 1.2rem; }
+.exhibition-guide button { font-size: .85rem; }
+.event-card { border-top: 3px solid #b6903d; }
+.event-card time { white-space: nowrap; }
+.event-more { margin-top: 16px; }
+.passport-new-stamp { width: fit-content; max-width: 100%; display: flex; align-items: center; flex-wrap: wrap; gap: .6rem;
+  border: 2px dashed #397657; border-radius: 12px; color: #245940; padding: .7rem 1rem; margin-block: .8rem; animation: stamp-entry .35s ease-out both; }
+@keyframes stamp-entry { from { opacity: .35; transform: scale(1.08) rotate(-3deg); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .passport-new-stamp { animation: none; } }
+@media (max-width: 650px) {
+  .province-map-layout { grid-template-columns: 1fr; }
+  .exhibition-guide { position: sticky; margin: 12px auto 0; bottom: 8px; }
+}

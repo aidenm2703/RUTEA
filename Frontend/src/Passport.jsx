@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Award, BookOpen, LockKeyhole, MapPin } from 'lucide-react'
+import { downloadPostcard } from './postcard'
+import ProvinceMap from './ProvinceMap'
 import { api } from './services/api'
 import { playSound, prepareSound } from './services/sounds'
 
@@ -20,6 +22,7 @@ function PersonalPassport({ token, updateSession, catalog, catalogStatus, places
   const [homeProvince, setHomeProvince] = useState('')
   const [homeCanton, setHomeCanton] = useState('')
   const [visitType, setVisitType] = useState('placeSlug')
+  const [newStamp, setNewStamp] = useState('')
   const [target, setTarget] = useState(destination)
 
   useEffect(() => {
@@ -63,6 +66,8 @@ function PersonalPassport({ token, updateSession, catalog, catalogStatus, places
   const visitOptions = visitType === 'placeSlug' ? places.map((place) => [place.slug, place.name])
     : visitType === 'cantonCode' ? catalog.cantons.map((canton) => [canton.code, `${canton.name} · ${provinceNames.get(canton.province_slug)}`])
       : provinces.map((province) => [province.slug, province.name])
+  const visitLabel = (visit) => placeNames.get(visit.place_slug) ?? cantonNames.get(visit.canton_code)
+    ?? provinceNames.get(visit.province_slug) ?? visit.province_slug
   const visitedProvinces = new Set(passport.visits.map((visit) => visit.province_slug))
 
   return <>
@@ -86,6 +91,10 @@ function PersonalPassport({ token, updateSession, catalog, catalogStatus, places
         ))}</ul>
       </section>
     </div>
+    <ProvinceMap provinces={provinces} visits={passport.visits} formatVisit={visitLabel} />
+    {newStamp && <div className="passport-new-stamp" role="status" key={newStamp}>
+      <Award size={26} aria-hidden="true" /><strong>Sello nuevo</strong><span>{placeNames.get(newStamp) ?? newStamp}</span>
+    </div>}
     {error && <p className="field-note" role="alert">{error}</p>}
     {status && <p className="field-note" role="status">{status}</p>}
     {catalogStatus ?? <div className="passport-forms">
@@ -97,7 +106,10 @@ function PersonalPassport({ token, updateSession, catalog, catalogStatus, places
             (updated) => {
               const previous = new Set(passport.badges.map(({ slug }) => slug))
               const unlocked = updated.badges.filter(({ slug }) => !previous.has(slug))
-              if (unlocked.length > 0) playSound('badge')
+              const previousStamps = new Set(passport.stamps.map(({ place_slug }) => place_slug))
+              const stamp = updated.stamps.find(({ place_slug }) => !previousStamps.has(place_slug))
+              if (unlocked.length > 0 || stamp) playSound('badge')
+              setNewStamp(stamp?.place_slug ?? '')
               setData({ profile, passport: updated }); clearDestination(); setTarget('')
               setStatus(unlocked.length ? `Insignia desbloqueada · ${unlocked.map(({ name }) => name).join(', ')}`
                 : 'Visita guardada en tu pasaporte.')
@@ -140,8 +152,10 @@ function PersonalPassport({ token, updateSession, catalog, catalogStatus, places
       </section>
       <section className="panel"><h2><MapPin size={22} /> Historial</h2>
         {passport.visits.length ? <ul className="history">{passport.visits.map((visit) => (
-          <li key={visit.id}><strong>{placeNames.get(visit.place_slug) ?? cantonNames.get(visit.canton_code)
-            ?? provinceNames.get(visit.province_slug) ?? visit.province_slug}</strong><time dateTime={visit.visited_on}>{visit.visited_on}</time></li>
+          <li key={visit.id}><strong>{visitLabel(visit)}</strong><time dateTime={visit.visited_on}>{visit.visited_on}</time>
+            <button type="button" className="secondary" onClick={() => downloadPostcard({
+              label: visitLabel(visit), date: visit.visited_on, slug: visit.place_slug,
+            }).catch((failure) => setError(failure.message))}>Descargar postal</button></li>
         ))}</ul> : <p>Tus visitas aparecerán aquí.</p>}
       </section>
     </div>

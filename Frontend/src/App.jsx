@@ -6,6 +6,9 @@ import Passport from './Passport'
 import Agents from './Agents'
 import GooglePlaces from './GooglePlaces'
 import Glossary from './Glossary'
+import Events from './Events'
+import Exhibition from './Exhibition'
+import PlaceComparison from './PlaceComparison'
 import DishResults from './DishResults'
 import { findDish, photos } from './media'
 import WeatherCard from './WeatherCard'
@@ -24,7 +27,7 @@ import './TravelJournal.css'
 
 const emptyFilters = { province: '', canton: '', category: '', subtype: '', diet: '', cuisine: '', search: '',
   accessibility: [], services: [], hasHours: false, evidence: '', entrance: '', withPhotos: false,
-  openNow: false, minRating: '', priceLevel: '', order: '', petFriendly: false, hasMenu: false }
+  openNow: false, minRating: '', priceLevel: '', order: '', petFriendly: false, hasMenu: false, plants: false, events: false }
 const pageSize = 24
 const emptyCatalog = { loading: true, provinces: [], cantons: [], glossary: [] }
 const categoryIcons = { '': Compass, nature: Trees, culture: Landmark, restaurant: Utensils, lodging: BedDouble }
@@ -37,6 +40,9 @@ export default function App() {
     return ['verify', 'reset'].includes(purpose) && /^[A-Za-z0-9_-]{43}$/.test(code ?? '') ? { purpose, code } : null
   })
   const [view, setView] = useState('inicio')
+  const [exhibition, setExhibition] = useState(false)
+  const [agentLaunch, setAgentLaunch] = useState(null)
+  const [comparison, setComparison] = useState([])
   const [token, setToken] = useState(() => sessionStorage.getItem('rutea-session') ?? '')
   const [catalog, setCatalog] = useState(emptyCatalog)
   const [extra, setExtra] = useState({ role: '', places: [] })
@@ -81,6 +87,8 @@ export default function App() {
     setExtra({ role: '', places: [] })
     setDestination('')
     setFilters(emptyFilters)
+    setExhibition(false)
+    setComparison([])
     setLimit(pageSize)
     setView(value ? 'explorar' : 'inicio')
     window.scrollTo({ top: 0 })
@@ -93,6 +101,7 @@ export default function App() {
   }, [])
 
   function navigate(next) {
+    if (next !== 'agentes') setAgentLaunch(null)
     setView(next)
     window.scrollTo({ top: 0 })
   }
@@ -100,7 +109,7 @@ export default function App() {
   const places = catalog.provinces.flatMap((item) => item.places.map((place) => ({ ...place, province: item.name })))
   const cantonNames = new Map(catalog.cantons.map(({ code, name }) => [code, name]))
   const { province, canton, category, subtype, diet, cuisine, search, accessibility, services, hasHours, evidence,
-    entrance, withPhotos, openNow, minRating, priceLevel, order, petFriendly, hasMenu } = filters
+    entrance, withPhotos, openNow, minRating, priceLevel, order, petFriendly, hasMenu, plants, events } = filters
   const cuisines = [...new Set(places.flatMap((item) => item.cuisine_codes ?? []))]
     .sort((a, b) => cuisineLabel(a).localeCompare(cuisineLabel(b), 'es'))
   const visiblePlaces = filterPlaces(places, cantonNames, filters)
@@ -112,12 +121,12 @@ export default function App() {
     .sort((a, b) => a.localeCompare(b, 'es'))
   const validServices = new Set(byCategory.flatMap((place) => place.services ?? []))
   const filtered = Boolean(province || canton || category || subtype || diet || cuisine || search ||
-    evidence || hasHours || accessibility.length || services.length || entrance || withPhotos || openNow || minRating || priceLevel || order || petFriendly || hasMenu)
+    evidence || hasHours || accessibility.length || services.length || entrance || withPhotos || openNow || minRating || priceLevel || order || petFriendly || hasMenu || plants || events)
   const advancedCount = [minRating, priceLevel, entrance, subtype, diet, cuisine, hasHours, evidence, hasMenu].filter(Boolean).length
     + accessibility.length + services.length
   const currentProvince = catalog.provinces.find((item) => item.slug === province)
   const googleQuery = [
-    search.trim(), subtype || (!search.trim() && categories[category]),
+    search.trim(), plants ? 'jardines botánicos' : subtype || (!search.trim() && categories[category]),
     cuisine && `comida ${cuisineLabel(cuisine)}`,
     diet && ({ vegetarian: 'opciones vegetarianas', fully_vegan: '100 % vegano',
       vegan_options: 'opciones veganas', any_vegan: 'comida vegana', mixed: 'comida con carne y opciones vegetarianas' })[diet],
@@ -132,7 +141,7 @@ export default function App() {
   }
 
   function selectCategory(next) {
-    changeFilters({ category: next, subtype: '', services: [],
+    changeFilters({ category: next, subtype: '', services: [], events: false, ...(!['nature', ''].includes(next) && { plants: false }),
       ...(next && next !== 'restaurant' ? { diet: '', cuisine: '' } : {}) })
   }
   const catalogStatus = catalog.loading ? <p role="status">Cargando el catálogo…</p> : catalog.error ? (
@@ -169,6 +178,10 @@ export default function App() {
           section={({ inicio: 'que-es-rutea', postales: 'postales-rutea', ayuda: 'ayuda-rutea' })[view]} />}
         {view === 'auditoria' && <Audit token={token} />}
         {view === 'moderacion' && <Moderation token={token} />}
+        {view === 'inicio' && <section className="panel exhibit-invitation">
+          <div><h2>Recorre RUTEA en la exposición</h2><p>Encuentra un destino, consulta un agente y descubre cómo cambia tu pasaporte con cada visita.</p></div>
+          <button onClick={() => setExhibition(true)}>Iniciar recorrido guiado</button>
+        </section>}
         {view === 'inicio' && <section className="panel" aria-label="Recomendado por RUTEA">
           <h2>Recomendado por RUTEA</h2>
           {extra.places.length === 0 && <p>A?n no hay lugares con suficientes visitas, favoritos y opiniones verificadas.</p>}
@@ -202,19 +215,26 @@ export default function App() {
               <label className="province-field filter-region"><span> Cantón</span><select value={canton} disabled={!province} onChange={(event) => changeFilters({ canton: event.target.value })}>
                 <option value="">Todos los cantones</option>{catalog.cantons.filter((item) => item.province_slug === province).map((item) => <option key={item.code} value={item.code}>{item.name}</option>)}
               </select></label>
-              <button className="filter-trigger" type="button" onClick={() => filterDrawer.current?.showModal()}>
+              {!events && <button className="filter-trigger" type="button" onClick={() => filterDrawer.current?.showModal()}>
                 <SlidersHorizontal size={18} /> Filtros{advancedCount > 0 && <span>{advancedCount}</span>}
-              </button>
+              </button>}
             </div>
             <div className="category-tabs" aria-label="Tipo de lugar">
               {[['', 'Todos'], ...Object.entries(categories)].map(([key, name]) => {
                 const Icon = categoryIcons[key]
-                return <button key={key} type="button" aria-pressed={category === key} onClick={() => selectCategory(key)}>
+                return <button key={key} type="button" aria-pressed={!events && category === key} onClick={() => selectCategory(key)}>
                   <Icon size={16} aria-hidden="true" />{name}
                 </button>
               })}
+              <button type="button" aria-pressed={events} onClick={() => {
+                changeFilters({ ...emptyFilters, province, canton, events: !events })
+              }}>Eventos próximos</button>
             </div>
-            <div className="filter-toggles">
+            {!events && <div className="filter-toggles">
+              <label><input type="checkbox" checked={plants} onChange={(event) => changeFilters({
+                plants: event.target.checked, ...(event.target.checked && { category: 'nature', subtype: '', services: [], diet: '', cuisine: '' }),
+              })} />Con plantas</label>
+              <label><input type="checkbox" checked={entrance === 'free'} onChange={(event) => changeFilters({ entrance: event.target.checked ? 'free' : '' })} />Entrada gratuita</label>
               <label><input type="checkbox" checked={withPhotos} onChange={(event) => changeFilters({ withPhotos: event.target.checked })} /><Camera size={16} aria-hidden="true" /> Con fotos</label>
               <label><input type="checkbox" checked={openNow} onChange={(event) => changeFilters({ openNow: event.target.checked })} /><Clock3 size={16} aria-hidden="true" /> Abierto ahora</label>
               <label><input type="checkbox" checked={petFriendly} onChange={(event) => changeFilters({ petFriendly: event.target.checked })} /><PawPrint size={16} aria-hidden="true" /> Pet friendly</label>
@@ -223,7 +243,7 @@ export default function App() {
                 <option value="rating">Mayor calificación</option><option value="reviews">Más valoraciones</option>
               </select></label>
               {filtered && <button className="filter-reset" onClick={() => changeFilters(emptyFilters)}>Limpiar filtros</button>}
-            </div>
+            </div>}
             <dialog className="filter-drawer" ref={filterDrawer} aria-labelledby="filter-drawer-title">
               <div className="filter-drawer-header"><h2 id="filter-drawer-title">Filtros de búsqueda</h2>
                 <button type="button" className="search-clear" aria-label="Cerrar filtros" onClick={() => filterDrawer.current?.close()}><X size={22} /></button>
@@ -289,12 +309,16 @@ export default function App() {
             {currentProvince && <aside className="field-note"><strong>Dato de {currentProvince.name}</strong>
               <p>{currentProvince.curiosity}</p><a href={currentProvince.source_url} target="_blank" rel="noreferrer">Consultar fuente <ArrowUpRight size={14} /></a>
             </aside>}
+            {events ? <Events province={province} canton={canton} search={search} /> : <>
             {!filtered && <section className="discovery-carousel"><h2>Postales de Costa Rica</h2><Carousel /></section>}
+            <PlaceComparison places={comparison.map((slug) => places.find((place) => place.slug === slug)).filter(Boolean)}
+              onRemove={(slug) => setComparison((selected) => selected.filter((item) => item !== slug))} />
             <DishResults dish={dish} places={dishPlaces} />
-            {googleSearchActive && <GooglePlaces key={JSON.stringify([googleQuery, minRating, priceLevel, openNow])}
+            {googleSearchActive && !plants && entrance !== 'free' && <GooglePlaces key={JSON.stringify([googleQuery, minRating, priceLevel, openNow])}
               token={token} query={googleQuery} minRating={minRating} priceLevel={priceLevel}
               withPhotos={withPhotos} openNow={openNow} order={order} onRemovePhotoFilter={() => changeFilters({ withPhotos: false })}
               hasLocalFilters={Boolean(accessibility.length || services.length || hasHours || evidence || entrance || petFriendly || hasMenu || diet === 'mixed')} />}
+            {(plants || entrance === 'free') && <p className="place-access">Mostramos fichas del catálogo con información documentada para este filtro.</p>}
             {Boolean(minRating || priceLevel || openNow || order) && <p className="place-access">Las estrellas, los precios, la apertura en tiempo real y el orden por valoraciones se aplican a los resultados en vivo.</p>}
             <div className="section-title"><h2>Catálogo RUTEA</h2><span role="status">{visiblePlaces.length} {visiblePlaces.length === 1 ? 'lugar' : 'lugares'}</span></div>
             {visiblePlaces.length === 0 && (withPhotos
@@ -303,24 +327,35 @@ export default function App() {
               : <p>El catálogo aún no tiene lugares que cumplan todos estos filtros.</p>)}
             <div className="card-grid place-results-grid">{visiblePlaces.slice(0, limit).map((place) => (
               <PlaceCard key={place.slug} place={place} token={token} canton={cantonNames.get(place.canton_code)}
+                compared={comparison.includes(place.slug)} onCompare={() => setComparison((selected) =>
+                  selected.includes(place.slug) ? selected.filter((slug) => slug !== place.slug) : [...selected.slice(-1), place.slug])}
+                onAgent={(id, prompt) => {
+                  setAgentLaunch({ id, prompt, province: place.province_slug, canton: place.canton_code })
+                  navigate('agentes')
+                }}
                 onVisit={() => { setDestination(place.slug); navigate('pasaporte') }} />
             ))}</div>
             {visiblePlaces.length > limit && <button className="secondary load-more" onClick={() => setLimit((count) => count + pageSize)}>Cargar más lugares</button>}
             <p className="osm-attribution">Datos cartográficos © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">colaboradores de OpenStreetMap</a>.</p>
+            </>}
           </>}
         </>}
         {view === 'viajes' && <section><h1>Mis viajes</h1><ExchangeRate token={token} convert />
           <label>Cantón del viaje <select value={weatherCanton} onChange={(event) => setWeatherCanton(event.target.value)}>
             <option value="">Elige un cantón</option>{catalog.cantons.map(({ code, name }) => <option key={code} value={code}>{name} · {code}</option>)}
           </select></label>
-          {weatherCanton && <WeatherCard key={weatherCanton} canton={weatherCanton} token={token} />}</section>}
-        {view === 'agentes' && <Agents token={token} provinces={catalog.provinces} cantons={catalog.cantons} openPassport={() => navigate('pasaporte')} />}
+          {weatherCanton && <WeatherCard key={weatherCanton} canton={weatherCanton} token={token}
+            rainAlternatives={places.filter((place) => place.canton_code === Number(weatherCanton)
+              && /^(museo|galería|teatro)$/i.test(place.subtype ?? '')).slice(0, 3)}
+            onAlternative={(name) => { changeFilters({ ...emptyFilters, search: name }); navigate('explorar') }} />}</section>}
+        {view === 'agentes' && <Agents launch={agentLaunch} token={token} provinces={catalog.provinces} cantons={catalog.cantons} openPassport={() => navigate('pasaporte')} />}
         {view === 'glosario' && (catalogStatus ?? <Glossary terms={catalog.glossary} provinces={catalog.provinces} />)}
         {view === 'pasaporte' && <AccountRemoval token={token} onRemoved={() => updateSession('')} />}
         {view === 'pasaporte' && <Passport token={token} updateSession={updateSession} catalog={catalog}
           catalogStatus={catalogStatus} places={places} destination={destination} clearDestination={() => setDestination('')} />}
       </main>
       <footer className="shell site-footer"><strong>RUTEA</strong><span>Bitácora de Costa Rica</span></footer>
+      {exhibition && <Exhibition onNavigate={navigate} onClose={() => setExhibition(false)} />}
     </>
   )
 }

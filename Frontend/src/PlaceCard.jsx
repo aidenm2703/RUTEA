@@ -21,7 +21,7 @@ function MiniMap({ latitude, longitude, name }) {
   </>
 }
 
-export default function PlaceCard({ place, token, canton, onVisit }) {
+export default function PlaceCard({ place, token, canton, onVisit, onAgent, onCompare, compared }) {
   const [showWeather, setShowWeather] = useState(false)
   const [showReference, setShowReference] = useState(false)
   const photo = catalogPhoto(place.slug)
@@ -78,9 +78,21 @@ export default function PlaceCard({ place, token, canton, onVisit }) {
       {showWeather && <WeatherCard canton={place.canton_code} token={token} />}
     </details>
     <PlaceReviews place={place} token={token} />
+    <details>
+      <summary>Preparar mi visita con RUTEA</summary>
+      <div className="place-actions">
+        <Action onClick={() => onAgent('preguntale', `¿Qué puedo conocer en ${place.name} y qué debería verificar antes de ir?`)}>Conocer el lugar</Action>
+        <Action onClick={() => onAgent('accesibilidad', `¿Qué condiciones de acceso están documentadas para ${place.name}?`)}>Consultar accesibilidad</Action>
+        <Action onClick={() => onAgent('maleta', `¿Qué debería llevar para visitar ${place.name}?`)}>Preparar equipaje</Action>
+        <Action onClick={() => onAgent('presupuesto', `Ayúdame a preparar un presupuesto para visitar ${place.name}. Pídeme los precios que hagan falta.`)}>Armar presupuesto</Action>
+      </div>
+    </details>
     <div className="place-actions">
       <Action kind="directions" destination={destination} placeId={place.google_place_id}>Cómo llegar</Action>
       <Action onClick={onVisit}>Registrar visita</Action>
+      <button type="button" className="secondary" aria-pressed={compared} onClick={onCompare}>
+        {compared ? 'Quitar de comparación' : 'Comparar lugar'}
+      </button>
       {hasCoordinates && <MiniMap latitude={Number(place.latitude)} longitude={Number(place.longitude)} name={place.name} />}
     </div>
   </article>

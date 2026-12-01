@@ -3,13 +3,14 @@ import { ArrowUpRight, Compass } from 'lucide-react'
 import ExchangeRate from './ExchangeRate'
 import { api } from './services/api'
 
-export default function Agents({ token, provinces, cantons, openPassport }) {
+export default function Agents({ token, provinces, cantons, openPassport, launch }) {
   const [catalog, setCatalog] = useState(null)
-  const [selected, setSelected] = useState(null)
+  const [selection, setSelection] = useState(launch?.id ?? null)
   const [error, setError] = useState('')
   const [retry, setRetry] = useState(0)
   const [allowed, setAllowed] = useState(null)
   const panel = useRef(null)
+  const selected = catalog?.agents.find(({ id }) => id === selection)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -45,22 +46,22 @@ export default function Agents({ token, provinces, cantons, openPassport }) {
           {catalog.agents.map((agent) => <article className="panel agent-card" key={agent.id}>
             <p className="eyebrow"><Compass size={16} /> {agent.audience}</p>
             <h3>{agent.name}</h3><p>{agent.description}</p>
-            <button className="secondary" aria-pressed={selected?.id === agent.id} onClick={() => setSelected(agent)}>Elegir {agent.name}</button>
+            <button className="secondary" aria-pressed={selected?.id === agent.id} onClick={() => setSelection(agent.id)}>Elegir {agent.name}</button>
           </article>)}
         </div>
         {selected && <div className="agent-selection" tabIndex={-1} ref={panel} id="consulta-agente"><AgentForm key={selected.id} agent={selected} available={catalog.available}
           token={token} restricted={Boolean(allowed?.token === token && !allowed.ids.includes(selected.id))}
-          provinces={provinces} cantons={cantons} openPassport={openPassport} /></div>}
+          provinces={provinces} cantons={cantons} openPassport={openPassport} context={selected.id === launch?.id ? launch : null} /></div>}
       </div>
     </>}
   </>
 }
 
-function AgentForm({ agent, available, token, restricted, provinces, cantons, openPassport }) {
+function AgentForm({ agent, available, token, restricted, provinces, cantons, openPassport, context }) {
   const [result, setResult] = useState(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  const [prompt, setPrompt] = useState('')
+  const [prompt, setPrompt] = useState(context?.prompt ?? '')
 
   async function submit(event) {
     event.preventDefault()
@@ -85,11 +86,11 @@ function AgentForm({ agent, available, token, restricted, provinces, cantons, op
     {!token && <button onClick={openPassport}>Iniciar sesión</button>}
     {restricted && <p role="status">Disponible para el equipo de {agent.audience.toLowerCase()}.</p>}
     {token && available && !restricted && <form onSubmit={submit}>
-      <label>Provincia opcional<select name="province">
+      <label>Provincia opcional<select name="province" defaultValue={context?.province ?? ''}>
         <option value="">Sin especificar</option>{provinces.map(({ slug, name }) => <option key={slug} value={slug}>{name}</option>)}
       </select></label>
       {agent.id === 'maleta' && <label>Cantón para el pronóstico
-        <select name="cantonCode"><option value="">Elige un cantón</option>{cantons.map((canton) => <option key={canton.code} value={canton.code}>{canton.name} · {canton.code}</option>)}</select>
+        <select name="cantonCode" defaultValue={context?.canton ?? ''}><option value="">Elige un cantón</option>{cantons.map((canton) => <option key={canton.code} value={canton.code}>{canton.name} · {canton.code}</option>)}</select>
       </label>}
       <label>Consulta<textarea name="prompt" required minLength={5} maxLength={2500} rows={6} value={prompt} onChange={(event) => setPrompt(event.target.value)} /></label>
       <button type="button" className="secondary" onClick={() => setPrompt(agent.example)}>Usar el ejemplo</button>
