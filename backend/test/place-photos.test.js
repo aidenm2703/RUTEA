@@ -87,3 +87,24 @@ test('falls back to the second valid reference and keeps its own credits', async
   } }] });
   expect(request).toHaveBeenCalledTimes(3);
 });
+
+test('checks Place Details for the same ID when search omits public photos', async () => {
+  const request = jest.spyOn(global, 'fetch')
+    .mockResolvedValueOnce(upstream(200, { places: [{ id: 'A' }] }))
+    .mockResolvedValueOnce(upstream(200, { photos: [
+      { name: 'places/Other/photos/Invalid' },
+      { name: 'places/A/photos/Valid', authorAttributions: [{ displayName: 'Google contributor' }] },
+    ] }))
+    .mockResolvedValueOnce(upstream(200, { photoUri: 'https://lh3.googleusercontent.com/photo' }));
+  const response = await fetchLocal(base.replace('/places', '/search/search'), {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ query: 'Restaurantes San Jose', checkDetailPhotos: true }),
+  });
+  expect(response.status).toBe(200);
+  expect(request.mock.calls[1][0].endsWith('/v1/places/A')).toBe(true);
+  expect(request.mock.calls[1][1].headers['x-goog-fieldmask']).toBe('photos');
+  expect(request.mock.calls[2][0]).toContain('/places/A/photos/Valid/media');
+  expect(await response.json()).toMatchObject({ photoReferences: 1, photoLookupFailed: false,
+    places: [{ id: 'A', photo: { authors: [{ displayName: 'Google contributor' }] } }],
+  });
+});

@@ -80,14 +80,15 @@ function createGooglePlacesRouter(key, database) {
     message: { error: 'Espera un minuto antes de consultar Google Maps de nuevo.' } }));
 
   router.post('/search', async (request, response) => {
-    const { query, minRating, openNow, priceLevel, withPhotos } = request.body ?? {};
+    const { query, minRating, openNow, priceLevel, withPhotos, checkDetailPhotos } = request.body ?? {};
     if (typeof query !== 'string' || query.trim().length < 3 || query.length > 180) {
       return response.status(400).json({ error: 'Escribe una búsqueda de 3 a 180 caracteres.' });
     }
     if ((minRating != null && ![3, 3.5, 4, 4.5, 5].includes(minRating))
       || (priceLevel != null && !priceLevels.includes(priceLevel))
       || (openNow != null && typeof openNow !== 'boolean')
-      || (withPhotos != null && typeof withPhotos !== 'boolean')) {
+      || (withPhotos != null && typeof withPhotos !== 'boolean')
+      || (checkDetailPhotos != null && typeof checkDetailPhotos !== 'boolean')) {
       return response.status(400).json({ error: 'Revisa los filtros de la búsqueda.' });
     }
     try {
@@ -108,15 +109,26 @@ function createGooglePlacesRouter(key, database) {
       const filtered = (result.places ?? []).filter((place) =>
         (minRating == null || (place.rating != null && place.rating >= minRating))
         && (priceLevel == null || place.priceLevel === priceLevel)
-        && (!openNow || place.currentOpeningHours?.openNow === true)
-        && (!withPhotos || Boolean(place.photos?.length)));
-      const places = await Promise.all(filtered.map(async ({ photos = [], ...place }) => {
-        if (!photos.length) return place;
-        const photo = await getPhoto(key, place.id, photos, 3500, database).catch(() => null);
-        return photo ? { ...place, photo } : place;
+        && (!openNow || place.currentOpeningHours?.openNow === true));
+      const previews = await Promise.all(filtered.map(async ({ photos = [], ...place }) => {
+        let references = photos;
+        try {
+          if (!references.length && (checkDetailPhotos || withPhotos) && placeIdPattern.test(place.id ?? '')) {
+            const details = await requestGoogle(key, `places/${place.id}`, { fields: 'photos', timeout: 3500, database });
+            references = details.photos ?? [];
+          }
+          const photo = references.length ? await getPhoto(key, place.id, references, 3500, database) : null;
+          return { place: photo ? { ...place, photo } : place, hasReferences: references.length > 0 };
+        } catch {
+          return { place, hasReferences: references.length > 0, failed: true };
+        }
       }));
-      const photoReferences = filtered.filter((place) => place.photos?.length).length;
-      return response.json({ places: withPhotos ? places.filter((place) => place.photo) : places, photoReferences });
+      const places = previews.map(({ place }) => place);
+      return response.json({
+        places: withPhotos ? places.filter((place) => place.photo) : places,
+        photoReferences: previews.filter(({ hasReferences }) => hasReferences).length,
+        photoLookupFailed: previews.some(({ failed }) => failed),
+      });
     } catch (error) {
       return providerError(response, error);
     }

@@ -72,6 +72,7 @@ function Attributions({ place }) {
 export default function GooglePlaces({ query, token, hasLocalFilters, minRating, priceLevel, withPhotos, openNow, order, onRemovePhotoFilter }) {
   const [places, setPlaces] = useState(null)
   const [photoReferences, setPhotoReferences] = useState(null)
+  const [photoLookupFailed, setPhotoLookupFailed] = useState(false)
   const [brokenPhotos, setBrokenPhotos] = useState(() => new Set())
   const [details, setDetails] = useState(null)
   const [busy, setBusy] = useState(false)
@@ -92,11 +93,13 @@ export default function GooglePlaces({ query, token, hasLocalFilters, minRating,
         const result = await api('google-places/search', {
           token, signal: controller.signal, method: 'POST', body: {
             query, minRating: minRating ? Number(minRating) : null, priceLevel: priceLevel || null, openNow,
+            checkDetailPhotos: withPhotos,
           },
         })
         if (!controller.signal.aborted) {
           setPlaces(result.places)
           setPhotoReferences(result.photoReferences ?? null)
+          setPhotoLookupFailed(Boolean(result.photoLookupFailed))
           setBrokenPhotos(new Set())
         }
       } catch (failure) {
@@ -107,7 +110,7 @@ export default function GooglePlaces({ query, token, hasLocalFilters, minRating,
       clearTimeout(delay)
       controller.abort()
     }
-  }, [query, token, retry, minRating, priceLevel, openNow])
+  }, [query, token, retry, minRating, priceLevel, openNow, withPhotos])
 
   const visiblePlaces = withPhotos ? places?.filter((place) => place.photo && !brokenPhotos.has(place.id)) : places
 
@@ -134,7 +137,7 @@ export default function GooglePlaces({ query, token, hasLocalFilters, minRating,
     {places?.length === 0 && <p role="status">Google Maps no encontró resultados.</p>}
     {withPhotos && Boolean(places?.length) && visiblePlaces.length === 0 && <div className="photo-filter-empty">
       <p role="status">Google Maps encontró {places.length === 1 ? '1 lugar' : `${places.length} lugares`}.
-        {' '}{photoReferences > 0 ? 'No pudimos cargar sus fotos en este momento.'
+        {' '}{photoLookupFailed || photoReferences > 0 ? 'No pudimos cargar sus fotos en este momento.'
           : photoReferences === 0 ? 'Google no proporcionó fotos para estos resultados.' : 'No hay fotos disponibles para estos resultados.'}</p>
       <button className="secondary" onClick={onRemovePhotoFilter}>Mostrar también lugares sin foto</button>
     </div>}
