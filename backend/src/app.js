@@ -5,6 +5,8 @@ const { createPassportRouter } = require('./routes/passport.routes');
 const { createAgentsRouter } = require('./routes/agents.routes');
 const { createGooglePlacesRouter } = require('./routes/google-places.routes');
 
+const { createPlacePhotosRouter } = require('./routes/place-photos.routes');
+
 function createApp(database, { jwtSecret, allowRegistration = false, gemini, googlePlacesKey } = {}) {
   const app = express();
   app.disable('x-powered-by');
@@ -17,8 +19,9 @@ function createApp(database, { jwtSecret, allowRegistration = false, gemini, goo
     authenticate = createAuthentication(database, jwtSecret);
     app.use('/api/me', createPassportRouter(database, authenticate));
   }
+  app.use('/api/places', authenticate, createPlacePhotosRouter(googlePlacesKey));
   app.use('/api/catalog', authenticate, createCatalogRouter(database));
-  app.use('/api/google-places', authenticate, createGooglePlacesRouter(googlePlacesKey, database));
+  app.use('/api/google-places', authenticate, createGooglePlacesRouter(googlePlacesKey));
   app.use('/api/agents', authenticate, createAgentsRouter(database, gemini));
   app.use((_request, response) => response.status(404).json({ error: 'Ruta no encontrada' }));
   app.use((error, _request, response, _next) => {

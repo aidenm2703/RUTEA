@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowUpRight, MapPin, Star } from 'lucide-react'
+import PlacePhotos from './PlacePhotos'
 import { api } from './services/api'
 import { directionsUrl, googlePriceLabels } from './utils/catalog-filters'
 
@@ -13,7 +14,7 @@ function Credit({ author }) {
 
 function GooglePhoto({ photo, name }) {
   const [failed, setFailed] = useState(false)
-  if (!photo || failed) return null
+  if (!photo || failed) return <p className="place-photo-placeholder">Sin foto disponible</p>
   return <figure className="google-photo">
     <img src={photo.url} alt={name ?? 'Foto del lugar'} loading="lazy" referrerPolicy="no-referrer" onError={() => setFailed(true)} />
     {Boolean(photo.authors.length) && <figcaption>Foto de {photo.authors.map((author, index) => (
@@ -133,17 +134,17 @@ export default function GooglePlaces({ query, token, hasLocalFilters, minRating,
         </div>
       </li>
     ))}</ul>}
-    {details && <div ref={detailPanel} tabIndex={-1}><Details {...details} /></div>}
+    {details && <div ref={detailPanel} tabIndex={-1}><Details key={details.place.id} {...details} token={token} /></div>}
   </section>
 }
 
-function Details({ place, photo }) {
+function Details({ place, token }) {
   return <article className="google-details" aria-label="Ficha de Google Maps">
     <h3>{place.displayName?.text}</h3>
     <p>{place.formattedAddress}</p>
     <Rating place={place} />
     <PriceAndHours place={place} />
-    <GooglePhoto key={place.id} photo={photo} name={place.displayName?.text} />
+    <PlacePhotos id={place.id} name={place.displayName?.text} token={token} />
     {place.nationalPhoneNumber && <p>Teléfono {place.nationalPhoneNumber}</p>}
     {Boolean(place.regularOpeningHours?.weekdayDescriptions?.length) && <details><summary>Horarios</summary><ul>
       {place.regularOpeningHours.weekdayDescriptions.map((day) => <li key={day}>{day}</li>)}

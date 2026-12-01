@@ -60,14 +60,15 @@ Configura `GEMINI_API_KEY` y `GEMINI_MODEL` con un modelo que tenga habilitado `
 
 ## Búsqueda en Google Maps
 
-Agrega `GOOGLE_PLACES_API_KEY` al entorno de Express y reinicia el backend. En Google Cloud, habilita únicamente **Places API (New)** para esa llave y configura las cuotas del proyecto. **Adónde ir** envía búsquedas en vivo tras una pausa de 750 ms al escribir o cambiar un filtro de destino. La búsqueda devuelve hasta ocho resultados y solicita una foto por resultado cuando Google devuelve una referencia. Al abrir una ficha, solicita sus detalles y una foto disponible. Los filtros de accesibilidad, servicios, horario y fuente pertenecen al catálogo de RUTEA.
+Agrega `GOOGLE_PLACES_API_KEY` al entorno de Express y reinicia el backend. En Google Cloud, habilita únicamente **Places API (New)** para esa llave y configura las cuotas del proyecto. **Adónde ir** envía búsquedas en vivo tras una pausa de 750 ms al escribir o cambiar un filtro de destino. La búsqueda devuelve hasta ocho resultados y solicita una foto por resultado cuando Google devuelve una referencia. Al abrir una ficha, solicita sus detalles y permite abrir un carrusel de fotos bajo demanda. Los filtros de accesibilidad, servicios, horario y fuente pertenecen al catálogo de RUTEA.
 
 | Método y ruta | Datos |
 | --- | --- |
 | `GET /api/google-places/status` | Indica si hay una llave configurada. |
 | `POST /api/google-places/search` | `query` y filtros opcionales `minRating`, `priceLevel`, `openNow` y `withPhotos`. |
 | `GET /api/google-places/:id` | Ficha, reseñas destacadas y foto disponible con atribución. |
-| `GET /api/google-places/catalog-photo/:slug` | Busca una foto bajo demanda para una ficha del catálogo. Exige coincidencia única de nombre y localidad. |
+| `GET /api/places/:id/photos` | Hasta seis referencias vigentes con cr?ditos de autor. |
+| `GET /api/places/photo?name=?&w=960` | Redirecci?n a la imagen, o URL en JSON con `Accept: application/json`. |
 
 La interfaz diferencia estos resultados del catálogo de RUTEA. El backend mantiene la llave en el servidor y entrega el contenido de Google con `Cache-Control: no-store`. La integración consulta el servicio en vivo y respeta las [reglas de atribución de Google Maps](https://developers.google.com/maps/documentation/places/web-service/policies).
 
@@ -82,3 +83,7 @@ Registra cada actualización en la rama `Aiden` con un commit que describa el ca
 ### Demo local
 
 Ejecuta `npm run demo` desde `backend` y `npm run dev` desde `Frontend`. La demo actualiza la base PostgreSQL embebida que ya existe en la carpeta temporal y acepta registros locales. Las llaves opcionales de Google Places y Gemini se leen de `backend/.env`. El servidor de despliegue se inicia con `npm start` y requiere `DATABASE_URL`.
+
+### Vincular fotos del cat?logo
+
+Aplica `database/catalogo-google-id.sql` despu?s del cat?logo. Desde `backend`, ejecuta `node scripts/match-place.js <slug>` para comprobar una coincidencia, o agrega `--apply` para guardar el ID verificado o dejar la ficha en revisi?n. El script exige un nombre exacto normalizado, direcci?n con cant?n y pa?s, y coordenadas a menos de 250 m. Ejecuta `npm test` para probar el manejo de fotos sin llamar a Google.

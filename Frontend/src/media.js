@@ -16,11 +16,3 @@ export const photos = {
   sphere: { src: '/media/esfera-diquis.jpg', title: 'Esfera precolombina de Costa Rica', author: 'David Stanley',
     source: 'https://www.flickr.com/photos/davidstanleytravel/54848201475/', license: 'https://creativecommons.org/licenses/by/4.0/' },
 }
-
-export function catalogPhoto(place) {
-  if (place.slug === 'museo-nacional-san-jose') return photos.national
-  if (place.slug === 'tortuguero') return photos.forest
-  if (place.slug === 'manuel-antonio') return photos.beach
-  if (place.category === 'culture' && /^Museo del Jade\b/i.test(place.name)) return photos.jade
-  return null
-}

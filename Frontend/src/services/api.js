@@ -1,8 +1,9 @@
-export async function api(path, { token, method = 'GET', body, signal } = {}) {
+export async function api(path, { token, method = 'GET', body, signal, headers } = {}) {
   const response = await fetch(`/api/${path}`, {
     method,
     signal,
     headers: {
+      ...headers,
       ...(body && { 'Content-Type': 'application/json' }),
       ...(token && { Authorization: `Bearer ${token}` }),
     },
@@ -15,6 +16,7 @@ export async function api(path, { token, method = 'GET', body, signal } = {}) {
     }
     const error = new Error(content?.error ?? 'No se pudo conectar con RUTEA. Inténtalo de nuevo.')
     error.status = response.status
+    error.details = content
     throw error
   }
   return content

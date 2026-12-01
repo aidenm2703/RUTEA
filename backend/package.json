@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "jest --runInBand",
     "dev": "nodemon src/server.js",
     "demo": "node src/demo.js",
     "start": "node src/server.js"
@@ -25,6 +25,7 @@
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.6.1",
+    "jest": "^30.5.2",
     "nodemon": "^3.1.14"
   }
 }

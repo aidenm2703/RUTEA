@@ -25,6 +25,7 @@ const migrations = [
   ['catalogo-osm-detalles.sql', "exists (select 1 from rutea.places where evidence_kind = 'openstreetmap' and latitude is not null)"],
   ['catalogo-entradas.sql', "exists (select 1 from rutea.places where slug = 'museo-de-arte-costarricense')"],
   ['catalogo-mascotas-menu.sql', "exists (select 1 from information_schema.columns where table_schema = 'rutea' and table_name = 'places' and column_name = 'menu_url')"],
+  ['catalogo-google-id.sql', "exists (select 1 from information_schema.columns where table_schema = 'rutea' and table_name = 'places' and column_name = 'google_place_id')"],
   ['catalogo-actualizacion.sql', "to_regclass('rutea.visits_user_date_idx') is not null"],
 ];
 

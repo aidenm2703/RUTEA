@@ -1,4 +1,3 @@
-import { catalogPhoto } from '../media.js'
 
 export const categories = { nature: 'Naturaleza', culture: 'Cultura', restaurant: 'Restaurantes', lodging: 'Alojamiento' }
 export const menuLabels = { fully_vegan: '100 % vegano', vegan_options: 'Opciones veganas' }
@@ -70,7 +69,7 @@ export function filterPlaces(places, cantonNames, filters) {
       && (!filters.subtype || filters.subtype === item.subtype)
       && (!filters.evidence || filters.evidence === item.evidence_kind)
       && (!filters.hasHours || Boolean(item.hours))
-      && (!filters.withPhotos || Boolean(catalogPhoto(item)))
+      && (!filters.withPhotos || Boolean(item.google_place_id))
       && (!filters.petFriendly || (item.services ?? []).some((service) => ['pet_friendly', 'dogs'].includes(service)))
       && (!filters.hasMenu || Boolean(item.menu_url))
       && (!filters.entrance || item.services?.includes(filters.entrance))

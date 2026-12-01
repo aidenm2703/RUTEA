@@ -1,0 +1,52 @@
+﻿const express = require('express');
+const { createPlacePhotosRouter } = require('../src/routes/place-photos.routes');
+
+const secret = 'private-test-key';
+const fetchLocal = global.fetch;
+let server;
+let base;
+
+beforeAll(async () => {
+  const app = express();
+  app.use('/places', createPlacePhotosRouter(secret));
+  await new Promise((resolve) => { server = app.listen(0, '127.0.0.1', resolve); });
+  base = 'http://127.0.0.1:' + server.address().port + '/places';
+});
+afterAll(async () => { await new Promise((resolve) => server.close(resolve)); });
+afterEach(() => jest.restoreAllMocks());
+
+const media = (name) => fetchLocal(base + '/photo?' + new URLSearchParams({ name }), {
+  headers: { Accept: 'application/json' },
+});
+const upstream = (status, body) => new Response(JSON.stringify(body), { status });
+
+test('rejects malformed names before contacting Google', async () => {
+  const request = jest.spyOn(global, 'fetch');
+  const response = await media('places/../photos/123');
+  expect(response.status).toBe(400);
+  expect(request).not.toHaveBeenCalled();
+});
+test.each([403, 429])('handles provider HTTP %i without exposing its response', async (status) => {
+  jest.spyOn(global, 'fetch').mockResolvedValue(upstream(status, { error: secret }));
+  const response = await media('places/A/photos/B');
+  expect(response.status).toBe(status);
+  expect(await response.text()).not.toContain(secret);
+});
+test('refreshes an expired name once and preserves attribution', async () => {
+  const request = jest.spyOn(global, 'fetch')
+    .mockResolvedValueOnce(upstream(404, {}))
+    .mockResolvedValueOnce(upstream(200, { photos: [{ name: 'places/A/photos/C', authorAttributions: [{ displayName: 'Ana' }] }] }));
+  const response = await media('places/A/photos/B');
+  expect(response.status).toBe(404);
+  expect((await response.json()).photos[0].authorAttributions).toEqual([{ displayName: 'Ana' }]);
+  expect(request).toHaveBeenCalledTimes(2);
+});
+test('uses a private header and rejects a media URL containing the key', async () => {
+  const request = jest.spyOn(global, 'fetch').mockResolvedValue(upstream(200, {
+    photoUri: 'https://lh3.googleusercontent.com/' + secret,
+  }));
+  const response = await media('places/A/photos/B');
+  expect(request.mock.calls[0][1].headers['x-goog-api-key']).toBe(secret);
+  expect(response.status).toBe(502);
+  expect(await response.text()).not.toContain(secret);
+});
