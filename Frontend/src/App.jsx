@@ -5,8 +5,9 @@ import { ConfirmEmail } from './Account'
 import Passport from './Passport'
 import Agents from './Agents'
 import GooglePlaces from './GooglePlaces'
+import Glossary from './Glossary'
 import DishResults from './DishResults'
-import { findDish } from './media'
+import { findDish, photos } from './media'
 import WeatherCard from './WeatherCard'
 import ExchangeRate from './ExchangeRate'
 import Audit from './Audit'
@@ -19,6 +20,7 @@ import logo from './assets/rutea-logo.svg'
 import { accessibilityLabels, categories, cuisineLabel, filterPlaces, googlePriceLabels, serviceLabels } from './utils/catalog-filters'
 import './App.css'
 import './Landing.css'
+import './TravelJournal.css'
 
 const emptyFilters = { province: '', canton: '', category: '', subtype: '', diet: '', cuisine: '', search: '',
   accessibility: [], services: [], hasHours: false, evidence: '', entrance: '', withPhotos: false,
@@ -176,7 +178,14 @@ export default function App() {
           </article>)}
         </section>}
         {view === 'explorar' && <>
-          <div className="page-heading discovery-heading"><p className="eyebrow">Explora Costa Rica</p><h1>Adónde ir</h1></div>
+          <header className="page-heading discovery-heading">
+            <div><p className="eyebrow">Explora Costa Rica</p><h1>Adónde ir</h1>
+              <p>Encuentra destinos por provincia, platillo o lo que necesitas para tu visita.</p></div>
+            <figure><img src={photos.beach.src} alt={photos.beach.title} />
+              <figcaption><a href={photos.beach.source} target="_blank" rel="noopener noreferrer">{photos.beach.author}</a>
+                {' · '}<a href={photos.beach.license} target="_blank" rel="noopener noreferrer">Licencia</a></figcaption>
+            </figure>
+          </header>
           {catalogStatus ?? <>
             <section className="discovery-filters" aria-label="Filtros de lugares">
             <div className="filter-bar filter-primary">
@@ -306,15 +315,7 @@ export default function App() {
           </select></label>
           {weatherCanton && <WeatherCard key={weatherCanton} canton={weatherCanton} token={token} />}</section>}
         {view === 'agentes' && <Agents token={token} provinces={catalog.provinces} cantons={catalog.cantons} openPassport={() => navigate('pasaporte')} />}
-        {view === 'glosario' && <>
-          <div className="page-heading"><p className="eyebrow">Cultura costarricense</p><h1>Glosario</h1></div>
-          {catalogStatus ?? <div className="card-grid">{catalog.glossary.map((term) => (
-            <article className="panel" key={term.slug}>
-              <p className="eyebrow">{term.language}</p><h3>{term.expression}</h3><p>{term.usage_notes}</p>
-              <a href={term.source_url} target="_blank" rel="noreferrer">Consultar fuente <ArrowUpRight size={14} /></a>
-            </article>
-          ))}</div>}
-        </>}
+        {view === 'glosario' && (catalogStatus ?? <Glossary terms={catalog.glossary} provinces={catalog.provinces} />)}
         {view === 'pasaporte' && <AccountRemoval token={token} onRemoved={() => updateSession('')} />}
         {view === 'pasaporte' && <Passport token={token} updateSession={updateSession} catalog={catalog}
           catalogStatus={catalogStatus} places={places} destination={destination} clearDestination={() => setDestination('')} />}

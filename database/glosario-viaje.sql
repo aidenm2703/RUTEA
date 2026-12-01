@@ -1,0 +1,19 @@
+insert into rutea.glossary (slug, expression, language, usage_notes, source_url, reviewed_on) values
+  ('brete', 'Brete', 'español costarricense', 'Trabajo u ocupación. Es de uso coloquial. Ejemplo: «Salgo del brete a las cinco».', 'https://www.asale.org/damer/brete', '2026-12-01'),
+  ('bretear', 'Bretear', 'español costarricense', 'Trabajar. Ejemplo: «Mañana me toca bretear temprano».', 'https://www.asale.org/damer/bretear', '2026-12-01'),
+  ('chunche', 'Chunche', 'español costarricense', 'Objeto cuyo nombre no se recuerda o no se precisa. Ejemplo: «¿Dónde dejaste el chunche para abrir la botella?».', 'https://www.asale.org/damer/chunche', '2026-12-01'),
+  ('guila', 'Güila', 'español costarricense', 'Niña o niño en el habla familiar. Ejemplo: «Los güilas fueron al parque».', 'https://www.asale.org/damer/g%C3%BCila', '2026-12-01'),
+  ('mejenga', 'Mejenga', 'español costarricense', 'Partido amistoso de fútbol. Ejemplo: «Armemos una mejenga en la plaza».', 'https://www.asale.org/damer/mejenga', '2026-12-01'),
+  ('jalar', 'Jalar', 'español costarricense', 'En conversación informal puede significar irse. Ejemplo: «Ya es tarde, jalemos».', 'https://embajadadecostarica.com.mx/wp-content/uploads/2021/09/Bicentenario_Biblioteca_CTPNAM-copia.pdf#page=22', '2026-12-01'),
+  ('achara', '¡Achará!', 'español costarricense', 'Expresa pesar o lástima. Ejemplo: «¡Achará, cerraron antes de que llegáramos!».', 'https://www.asale.org/damer/achar%C3%A1', '2026-12-01'),
+  ('baldazo', 'Baldazo', 'español costarricense', 'Chaparrón o lluvia que cae con fuerza. Ejemplo: «Nos cayó un baldazo saliendo del mercado».', 'https://www.asale.org/damer/baldazo', '2026-12-01'),
+  ('pulperia', 'Pulpería', 'español costarricense', 'Tienda pequeña de víveres y artículos cotidianos. Ejemplo: «Compro el pan en la pulpería».', 'https://www.asale.org/damer/pulper%C3%ADa', '2026-12-01'),
+  ('soda', 'Soda', 'español costarricense', 'Local pequeño de comidas caseras. Ejemplo: «Almorcemos en la soda del mercado».', 'https://www.visitcostarica.com/faq/html/costa-rica.html', '2026-12-01'),
+  ('gallo-pinto', 'Gallo pinto', 'español costarricense', 'Preparación de arroz con frijoles, frecuente en el desayuno. Ejemplo: «Un gallo pinto con huevo, por favor».', 'https://es.visitcostarica.com/things-to-do/culinary-adventures', '2026-12-01'),
+  ('casado', 'Casado', 'español costarricense', 'Plato de almuerzo que suele combinar arroz, frijoles y acompañamientos con una proteína. Ejemplo: «¿Con qué viene el casado?».', 'https://es.visitcostarica.com/things-to-do/culinary-adventures', '2026-12-01'),
+  ('chorreador', 'Chorreador', 'español costarricense', 'Utensilio para preparar café filtrado. Ejemplo: «El café lo preparamos en chorreador».', 'https://es.visitcostarica.com/things-to-do/culinary-adventures', '2026-12-01'),
+  ('pipa', 'Pipa', 'español costarricense', 'En un puesto de bebidas, suele referirse al coco joven que se abre para tomar su agua. Ejemplo: «¿Me abre una pipa?».', 'https://www.visitcostarica.com/faq/html/costa-rica.html', '2026-12-01'),
+  ('olla-de-carne', 'Olla de carne', 'español costarricense', 'Caldo tradicional de res con verduras y tubérculos. Ejemplo: «¿Hay olla de carne hoy?».', 'https://www.visitcostarica.com/press/press-releases/culinary/culinary-adventure', '2026-12-01'),
+  ('agua-dulce', 'Agua dulce', 'español costarricense', 'Bebida preparada con agua y dulce de caña, también llamado tapa de dulce. Ejemplo: «Quiero agua dulce caliente».', 'https://es.visitcostarica.com/sites/default/files/legacy/Recetario_Heredia_y_Limon.pdf#page=25', '2026-12-01'),
+  ('chorreada', 'Chorreada', 'español costarricense', 'Tortilla suave de maíz tierno que se cocina en plancha o sartén. Ejemplo: «Una chorreada con natilla».', 'https://fr-ca.visitcostarica.com/sites/default/files/2024-10/LOS%20SANTOS%20INGLES.pdf#page=11', '2026-12-01')
+on conflict (slug) do nothing;

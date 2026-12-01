@@ -35,6 +35,7 @@ const migrations = [
   ['integraciones.sql', "to_regclass('rutea.integration_logs') is not null"],
   ['catalogo-el-avion.sql', "exists (select 1 from rutea.places where slug = 'el-avion-manuel-antonio')"],
   ['catalogo-platillos.sql', "exists (select 1 from rutea.places where slug = 'casona-laly-escazu')"],
+  ['glosario-viaje.sql', "exists (select 1 from rutea.glossary where slug = 'chorreada')"],
   ['resenas.sql', "to_regclass('rutea.reviews') is not null"],
   ['catalogo-actualizacion.sql', "to_regclass('rutea.visits_user_date_idx') is not null"],
 ];

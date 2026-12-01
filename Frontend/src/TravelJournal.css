@@ -1,0 +1,80 @@
+﻿:root {
+  --journal-ink: #193830;
+  --journal-forest: #132f28;
+  --journal-moss: #37664e;
+  --journal-paper: #f7f1e5;
+  --journal-surface: #fffdf7;
+  --journal-line: #dcdaca;
+  --journal-gold: #f3d889;
+  --journal-shadow: 0 10px 32px #1b382a12;
+  color: var(--journal-ink);
+  background: var(--journal-paper);
+}
+
+.shell { width: min(1200px, 92%); }
+h1, h2 { letter-spacing: -.025em; }
+.page-heading h1 { font-size: clamp(2.4rem, 6vw, 4.3rem); line-height: 1.05; }
+.panel { border-color: var(--journal-line); border-radius: 16px; background: var(--journal-surface); }
+main .panel, .google-card { box-shadow: var(--journal-shadow); }
+main > .panel + .panel { margin-block-start: 12px; }
+.site-header, .landing-header { background: var(--journal-forest); }
+.masthead { gap: clamp(10px, 1.75vw, 24px); padding-block: 10px; }
+.masthead nav { gap: 3px; }
+.masthead nav button { font-size: .87rem; padding: .55rem .65rem; }
+.masthead [aria-current] { background: #2c5141; color: #fff6d4; box-shadow: inset 0 -2px var(--journal-gold); }
+
+.landing-hero { min-height: clamp(430px, 53vw, 650px); }
+.landing-hero::before { background: linear-gradient(88deg, #102b24f5, #102b24ab 52%, #102b2448),
+    linear-gradient(0deg, #142f25b8, transparent 55%); }
+.landing-hero h1 { font-size: clamp(3.1rem, 8vw, 6.2rem); line-height: .96; letter-spacing: -.038em; }
+.landing-section h2 { font-size: clamp(2rem, 4.5vw, 3.6rem); }
+.landing-access { background: #e9eddf; border: 1px solid #d2dcca; }
+.landing-about .panel { border-top: 4px solid var(--journal-moss); }
+.landing-about .panel:nth-child(2) { border-top-color: #b66b45; }
+.landing-about .panel:nth-child(3) { border-top-color: #b6903d; }
+.landing-carousel, .discovery-filters, .google-results, .passport-cover { border-radius: 16px; }
+.discovery-heading { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); padding: 0;
+  margin: 24px 0 18px; border-radius: 16px; overflow: hidden; background: var(--journal-forest); color: #fff8e6; }
+.discovery-heading > div { padding: clamp(20px, 4vw, 48px); }
+.discovery-heading .eyebrow { color: var(--journal-gold); }
+.discovery-heading p:last-child { margin-bottom: 0; }
+.discovery-heading figure { position: relative; margin: 0; min-height: 150px; }
+.discovery-heading img { position: absolute; width: 100%; height: 100%; object-fit: cover; }
+.discovery-heading figcaption { position: absolute; right: 10px; bottom: 10px; padding: 3px 6px; border-radius: 6px;
+  background: #132f28e8; font-size: .72rem; }
+.discovery-heading a { color: inherit; }
+.discovery-filters { box-shadow: var(--journal-shadow); }
+.google-results { border-color: #c7d9ce; background: #edf3e9; }
+.place-card { border-top-color: var(--journal-moss); }
+.site-footer { color: #365c4e; }
+
+.rutea-glossary { margin-block: 28px 52px; }
+.glossary-cover { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); overflow: hidden; border-radius: 16px;
+  color: #fff8e6; background: var(--journal-forest); box-shadow: var(--journal-shadow); }
+.glossary-cover > div { padding: clamp(24px, 5vw, 64px); align-self: center; }
+.glossary-cover .eyebrow { color: var(--journal-gold); }
+.glossary-cover h1 { font-size: clamp(2.4rem, 5vw, 4.8rem); line-height: 1.02; }
+.glossary-cover p:last-child { max-width: 36ch; margin-bottom: 0; }
+.glossary-cover figure { position: relative; margin: 0; min-height: 220px; }
+.glossary-cover img { position: absolute; width: 100%; height: 100%; object-fit: cover; }
+.glossary-cover figcaption { position: absolute; right: 12px; bottom: 12px; padding: 4px 8px; border-radius: 6px; background: #132f28e8; font-size: .72rem; }
+.glossary-cover a { color: inherit; }
+.glossary-controls { display: grid; gap: 12px; margin-top: 18px; }
+.glossary-controls .search-field { margin: 0; }
+.glossary-categories { display: flex; flex-wrap: wrap; gap: 8px; }
+.glossary-categories button { padding: .48rem .78rem; border-radius: 99px; }
+.glossary-categories button[aria-pressed='true'] { background: var(--journal-moss); color: var(--journal-surface); }
+.glossary-count { color: #426453; margin: 18px 0 8px; }
+main .glossary-entry.panel { display: flex; flex-direction: column; align-items: flex-start; margin: 0; border-top: 3px solid #8aa68a; }
+.glossary-entry h2 { margin: .15rem 0 .7rem; font-size: 1.6rem; }
+.glossary-example { padding: .55rem .8rem; border-left: 3px solid #a47b36; background: #f7efda; }
+.glossary-entry .rutea-action { margin-top: auto; }
+
+@media (max-width: 650px) {
+  .glossary-cover { grid-template-columns: 1fr; }
+  .discovery-heading { grid-template-columns: 1fr; }
+  .glossary-cover figure { min-height: 165px; }
+  .glossary-controls { padding: 14px; }
+  .masthead nav { overflow-x: auto; flex-wrap: nowrap; }
+  .masthead nav button { white-space: nowrap; }
+}
