@@ -18,6 +18,13 @@ export const photos = {
 }
 
 const catalogPhotos = {
+  'sitio-museo-finca-6-palmar-sur-de-osa': {
+    src: '/media/finca-6.jpg',
+    title: 'Esferas del Diquís en su ubicación original, Sitio Arqueológico Finca 6',
+    author: 'Diego Padilla Durán y Mario Roberto Durán Ortiz',
+    source: 'https://commons.wikimedia.org/wiki/File:Diquis_Stone_Spheres_in_situ_Finca_6_CR_12_2020.jpg',
+    license: 'https://creativecommons.org/licenses/by-sa/4.0/',
+  },
   'el-avion-manuel-antonio': {
     src: '/media/el-avion.jpg',
     title: 'Avión C-123 del restaurante El Avión, Manuel Antonio',

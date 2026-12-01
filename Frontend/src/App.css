@@ -32,6 +32,7 @@ input, select { min-width: 0; width: 100%; padding: .6rem .7rem; color: #193e37;
 .secondary { color: #1b4b3d; background: #ecf0df; border-color: #9aae92; }
 .section-title { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
 .card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 285px), 1fr)); gap: 15px; }
+.place-results-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 285px), 1fr)); }
 .panel { min-width: 0; border: 1px solid #e4d8c4; border-radius: 9px; background: #fffcf5; padding: clamp(16px, 3vw, 25px); }
 .place-card { display: flex; align-items: flex-start; flex-direction: column; border-top: 3px solid #73937a; }
 .place-card details { margin: auto 0 1rem; }
@@ -50,7 +51,7 @@ input, select { min-width: 0; width: 100%; padding: .6rem .7rem; color: #193e37;
 .google-results { margin: 24px 0 32px; padding: clamp(14px, 3vw, 28px); border: 1px solid #c8d6c5; border-radius: 20px; background: #eaf0e6; }
 .google-results .section-title h2 { margin: 0; }
 .google-attribution { font-size: .82rem; color: #4c5651; font-weight: 700; }
-.google-list { list-style: none; padding: 0; margin: 18px 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 15px; }
+.google-list { list-style: none; padding: 0; margin: 18px 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 15px; }
 .google-card { display: flex; flex-direction: column; min-width: 0; overflow: hidden; border-radius: 14px; background: #fffdf8; box-shadow: 0 5px 18px #193a2d16; }
 .google-card-content { display: flex; flex: 1; flex-direction: column; padding: 15px; overflow-wrap: anywhere; }
 .google-card-content h3 { font-size: 1.13rem; margin-bottom: 7px; }
@@ -66,8 +67,9 @@ input, select { min-width: 0; width: 100%; padding: .6rem .7rem; color: #193e37;
 .google-details img { display: block; max-width: min(100%, 480px); height: auto; border-radius: 6px; }
 .google-photo { margin: 0 0 10px; }
 .google-card > figure { margin: 0; }
-.google-list .google-photo img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; }
-.google-list .google-photo-empty { display: grid; width: 100%; aspect-ratio: 16 / 10; place-items: center; background: var(--brand-paper); }
+.google-list .google-photo img, .google-list .google-photo-empty { width: 100%; height: var(--place-photo-height); }
+.google-list .google-photo img { display: block; object-fit: cover; }
+.google-list .google-photo-empty { display: grid; place-items: center; background: var(--brand-paper); }
 .google-list .google-photo figcaption { padding: 3px 10px; }
 .google-photo figcaption { font-size: .75rem; }
 .google-facts { display: flex; flex-wrap: wrap; gap: 5px; }

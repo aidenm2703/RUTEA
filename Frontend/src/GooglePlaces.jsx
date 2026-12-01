@@ -13,11 +13,14 @@ function Credit({ author }) {
     : name
 }
 
-function GooglePhoto({ photo, name }) {
+function GooglePhoto({ photo, name, onFailure }) {
   const [failed, setFailed] = useState(false)
   if (!photo || failed) return <p className="place-photo-placeholder google-photo-empty">Sin foto disponible</p>
   return <figure className="google-photo">
-    <img src={photo.url} alt={name ?? 'Foto del lugar'} loading="lazy" referrerPolicy="no-referrer" onError={() => setFailed(true)} />
+    <img src={photo.url} alt={name ?? 'Foto del lugar'} loading="lazy" referrerPolicy="no-referrer" onError={() => {
+      setFailed(true)
+      onFailure()
+    }} />
     <figcaption>{Boolean(photo.authors.length) && <>Foto de {photo.authors.map((author, index) => (
       <span key={author.uri ?? index}>{index > 0 && ', '}<Credit author={author} /></span>
     ))} · </>}<span translate="no">Google Maps</span></figcaption>
@@ -69,6 +72,7 @@ function Attributions({ place }) {
 export default function GooglePlaces({ query, token, hasLocalFilters, minRating, priceLevel, withPhotos, openNow, order, onRemovePhotoFilter }) {
   const [places, setPlaces] = useState(null)
   const [photoReferences, setPhotoReferences] = useState(null)
+  const [brokenPhotos, setBrokenPhotos] = useState(() => new Set())
   const [details, setDetails] = useState(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -93,6 +97,7 @@ export default function GooglePlaces({ query, token, hasLocalFilters, minRating,
         if (!controller.signal.aborted) {
           setPlaces(result.places)
           setPhotoReferences(result.photoReferences ?? null)
+          setBrokenPhotos(new Set())
         }
       } catch (failure) {
         if (!controller.signal.aborted) setError(failure.message)
@@ -104,7 +109,7 @@ export default function GooglePlaces({ query, token, hasLocalFilters, minRating,
     }
   }, [query, token, retry, minRating, priceLevel, openNow])
 
-  const visiblePlaces = withPhotos ? places?.filter((place) => place.photo) : places
+  const visiblePlaces = withPhotos ? places?.filter((place) => place.photo && !brokenPhotos.has(place.id)) : places
 
   async function openDetails(id) {
     setBusy(true)
@@ -135,7 +140,8 @@ export default function GooglePlaces({ query, token, hasLocalFilters, minRating,
     </div>}
     {Boolean(visiblePlaces?.length) && <ul className="google-list">{orderPlaces(visiblePlaces, order).map((place) => (
       <li className="google-card" key={place.id}>
-        <GooglePhoto photo={place.photo} name={place.displayName?.text} />
+        <GooglePhoto key={place.photo?.url} photo={place.photo} name={place.displayName?.text}
+          onFailure={() => setBrokenPhotos((previous) => new Set([...previous, place.id]))} />
         <div className="google-card-content">
           <h3>{place.displayName?.text}</h3>
           <Rating place={place} />

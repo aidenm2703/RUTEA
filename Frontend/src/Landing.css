@@ -44,8 +44,7 @@
 .agent-layout:has(.agent-selection) { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); align-items: start; }
 .agent-layout:has(.agent-selection) > .card-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); }
 .place-photo, .place-photo-placeholder { width: 100%; margin: 0 0 15px; overflow: hidden; border-radius: 8px; }
-.place-photo img { display: block; width: 100%; height: 175px; object-fit: cover; }
-.catalog-photo img { height: auto; aspect-ratio: 16 / 10; }
+.place-photo img { display: block; width: 100%; max-width: 100%; height: var(--place-photo-height); object-fit: cover; }
 .photo-filter-empty { display: grid; justify-items: start; gap: .5rem; }
 .place-photo figcaption { padding: 4px 6px; background: #eee8d4; font-size: .73rem; }
 .place-photo-placeholder { display: flex; flex-direction: column; align-items: center; gap: 5px; background: #eaf0e5; color: #2b5342; text-align: center; }

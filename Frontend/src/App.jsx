@@ -286,7 +286,7 @@ export default function App() {
               ? <div className="photo-filter-empty"><p>No hay fichas con foto verificada para estos filtros.</p>
                 <button className="secondary" onClick={() => changeFilters({ withPhotos: false })}>Quitar «Con fotos»</button></div>
               : <p>El catálogo aún no tiene lugares que cumplan todos estos filtros.</p>)}
-            <div className="card-grid">{visiblePlaces.slice(0, limit).map((place) => (
+            <div className="card-grid place-results-grid">{visiblePlaces.slice(0, limit).map((place) => (
               <PlaceCard key={place.slug} place={place} token={token} canton={cantonNames.get(place.canton_code)}
                 onVisit={() => { setDestination(place.slug); navigate('pasaporte') }} />
             ))}</div>
