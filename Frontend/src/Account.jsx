@@ -14,10 +14,10 @@ export default function Account({ onLogin, register, setRegister }) {
     setFeedback('')
     try {
       if (register) {
-        const { verificationRequired } = await api('auth/register', {
+        const { verificationRequired, message } = await api('auth/register', {
           method: 'POST', body: { displayName, email, password, acceptTerms: new FormData(event.currentTarget).has('acceptTerms') },
         })
-        setFeedback(verificationRequired ? 'Cuenta creada. Revisa tu correo para activarla.' : 'Cuenta creada. Ya puedes iniciar sesión.')
+        setFeedback(message || (verificationRequired ? 'Cuenta creada. Revisa tu correo para activarla.' : 'Cuenta creada. Ya puedes iniciar sesión.'))
         setRegister(false)
       } else {
         const { accessToken } = await api('auth/login', { method: 'POST', body: { email, password } })
@@ -59,7 +59,7 @@ function EmailRequest() {
     setBusy(true)
     setFeedback('')
     try {
-      await api('auth/email/request', { method: 'POST', body })
+      await api(body.purpose === 'reset' ? 'auth/forgot' : 'auth/verify/resend', { method: 'POST', body })
       setFeedback('Si corresponde, recibirás un enlace en tu correo.')
     } catch (error) { setFeedback(error.message) }
     finally { setBusy(false) }
@@ -86,7 +86,7 @@ export function ConfirmEmail({ purpose, code }) {
     setBusy(true)
     setFeedback('')
     try {
-      await api('auth/email/confirm', { method: 'POST', body: { purpose, token: code, password } })
+      await api(purpose === 'verify' ? 'auth/verify' : 'auth/reset', { method: 'POST', body: { token: code, password } })
       window.history.replaceState(null, '', window.location.pathname)
       setDone(true)
     } catch (error) { setFeedback(error.message) }

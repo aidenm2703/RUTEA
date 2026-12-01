@@ -1,13 +1,17 @@
 ﻿const { createHash, randomBytes } = require('node:crypto');
-const { notifyWorkflow } = require('./automation');
+const { smtpSettings, sendAccountMail } = require('./mailService');
 
 const termsVersion = '2026-12-01';
 const digest = (token) => createHash('sha256').update(token).digest('hex');
 
+function publicOrigin() {
+  return process.env.PUBLIC_APP_URL || (process.env.NODE_ENV === 'development' ? 'http://127.0.0.1:5173' : undefined);
+}
+
 function emailConfigured() {
-  if (!process.env.N8N_WELCOME_WEBHOOK || (process.env.N8N_RUTEA_SECRET?.length ?? 0) < 32) return false;
+  if (!smtpSettings() && process.env.NODE_ENV !== 'development') return false;
   try {
-    const url = new URL(process.env.PUBLIC_APP_URL);
+    const url = new URL(publicOrigin());
     return url.protocol === 'https:' || (url.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(url.hostname));
   } catch {
     return false;
@@ -16,14 +20,16 @@ function emailConfigured() {
 
 async function sendChallenge(database, account, purpose) {
   const token = randomBytes(32).toString('base64url');
-  await database.query(`
+  const { rows } = await database.query(`
     insert into rutea.auth_challenges (user_id, purpose, token_hash, expires_at)
-    values ($1, $2, $3, now() + interval '30 minutes')
+    values ($1, $2, $3, now() + $4::int * interval '1 minute')
     on conflict (user_id, purpose) do update set token_hash = excluded.token_hash, expires_at = excluded.expires_at
-  `, [account.id, purpose, digest(token)]);
-  const url = new URL('/', process.env.PUBLIC_APP_URL);
+    where rutea.auth_challenges.expires_at <= excluded.expires_at - interval '1 minute' returning user_id
+  `, [account.id, purpose, digest(token), purpose === 'verify' ? 1440 : 30]);
+  if (!rows.length) return false;
+  const url = new URL('/', publicOrigin());
   url.hash = new URLSearchParams({ accion: purpose, codigo: token }).toString();
-  return notifyWorkflow(process.env.N8N_WELCOME_WEBHOOK, { email: account.email, type: purpose, link: url.href });
+  return sendAccountMail(database, account.email, purpose, url.href);
 }
 
 async function consumeChallenge(database, token, purpose, passwordHash) {
@@ -31,6 +37,9 @@ async function consumeChallenge(database, token, purpose, passwordHash) {
     with consumed as (
       delete from rutea.auth_challenges
       where token_hash = $1 and purpose = $2 and expires_at > now() returning user_id
+    ), invalidated as (
+      delete from rutea.auth_challenges where purpose = 'verify' and $2 = 'reset'
+        and user_id = (select user_id from consumed)
     )
     update rutea.users set email_verified_at = coalesce(email_verified_at, now()),
       password_hash = coalesce($3, password_hash), credential_version = credential_version + case when $3 is null then 0 else 1 end

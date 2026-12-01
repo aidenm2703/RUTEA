@@ -1,6 +1,7 @@
 ﻿const { readFileSync } = require('node:fs');
 const { resolve } = require('node:path');
 const { PGlite } = require('@electric-sql/pglite');
+const nodemailer = require('nodemailer');
 const { createApp } = require('../src/app');
 
 jest.setTimeout(25000);
@@ -29,7 +30,9 @@ beforeAll(async () => {
   previousEnv = { ...process.env };
   Object.assign(process.env, {
     PUBLIC_APP_URL: 'https://rutea.example',
-    N8N_WELCOME_WEBHOOK: 'https://n8n.example/welcome',
+    BREVO_SMTP_USER: 'smtp@example.invalid',
+    BREVO_SMTP_KEY: 'testing-only',
+    MAIL_FROM: 'rutea@example.invalid',
     N8N_RUTEA_SECRET: workflowSecret,
     INTERNAL_API_KEY: workflowSecret,
     BCCR_API_TOKEN: 'local-test-bccr-token',
@@ -56,10 +59,12 @@ afterAll(async () => {
 
 test('validates consent, verifies and resets by single-use email, enforces roles and deletes the account', async () => {
   const pending = new Map();
-  jest.spyOn(global, 'fetch').mockImplementation(async (_url, options) => {
-    const { type, link } = JSON.parse(options.body);
-    pending.get(type)(new URLSearchParams(new URL(link).hash.slice(1)).get('codigo'));
-    return new Response(null, { status: 200 });
+  jest.spyOn(nodemailer, 'createTransport').mockReturnValue({
+    sendMail: async ({ subject, text }) => {
+      const type = subject.startsWith('Confirma') ? 'verify' : 'reset';
+      const link = text.split('\n')[1];
+      pending.get(type)?.(new URLSearchParams(new URL(link).hash.slice(1)).get('codigo'));
+    },
   });
   const codeFor = (type) => new Promise((resolveCode) => pending.set(type, resolveCode));
   const login = (password) => call('auth/login', 'POST', { email, password });
@@ -69,8 +74,8 @@ test('validates consent, verifies and resets by single-use email, enforces roles
   expect((await call('auth/register', 'POST', { ...form, acceptTerms: true })).status).toBe(201);
   expect((await login(originalPassword)).status).toBe(403);
   const verifyBody = { purpose: 'verify', token: await verify };
-  expect((await call('auth/email/confirm', 'POST', verifyBody)).status).toBe(200);
-  expect((await call('auth/email/confirm', 'POST', verifyBody)).status).toBe(400);
+  expect((await call('auth/verify', 'POST', verifyBody)).status).toBe(200);
+  expect((await call('auth/verify', 'POST', verifyBody)).status).toBe(400);
   const account = await login(originalPassword);
   expect(account.status).toBe(200);
   token = account.data.accessToken;
@@ -79,9 +84,9 @@ test('validates consent, verifies and resets by single-use email, enforces roles
   await db.query("insert into rutea.ai_agent_runs (user_id, agent_slug, status, duration_ms) select id, 'presupuesto', 'ok', 100 from rutea.users where email = $1", [email]);
   expect((await call('governance/audit/agents')).data.runs).toMatchObject([{ agent_slug: 'presupuesto', duration_ms: 100 }]);
   const reset = codeFor('reset');
-  expect((await call('auth/email/request', 'POST', { email, purpose: 'reset' })).status).toBe(200);
+  expect((await call('auth/forgot', 'POST', { email })).status).toBe(200);
   const password = 'local-reset-password-only';
-  expect((await call('auth/email/confirm', 'POST', { purpose: 'reset', token: await reset, password })).status).toBe(200);
+  expect((await call('auth/reset', 'POST', { token: await reset, password })).status).toBe(200);
   expect((await call('me/profile')).status).toBe(401);
   token = (await login(password)).data.accessToken;
   expect((await call('governance/account', 'DELETE', { confirmation: 'ELIMINAR', password: originalPassword })).status).toBe(403);

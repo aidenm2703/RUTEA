@@ -7,6 +7,8 @@ const { createApp } = require('./app');
 
 require('dotenv').config({ path: resolve(__dirname, '../.env'), quiet: true });
 
+process.env.NODE_ENV ??= 'development';
+
 const directory = join(tmpdir(), 'rutea-local-demo');
 const dataDirectory = join(directory, 'data');
 const scripts = resolve(__dirname, '../../database');

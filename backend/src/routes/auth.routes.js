@@ -42,14 +42,17 @@ function createAuthRouter(database, secret, allowRegistration) {
         values ($1, $2, $3, $4, now()) on conflict (email) do nothing returning id, email
       `, [name, input.email, hash, termsVersion]);
       if (!user) return response.status(409).json({ error: 'Ya existe una cuenta con ese correo. Puedes iniciar sesión o recuperar tu contraseña.' });
-      if (requireEmail) void sendChallenge(database, user, 'verify').catch(() => console.error('Error al generar enlace de verificación'));
-      else void notifyWorkflow(process.env.N8N_WELCOME_WEBHOOK, { email: user.email, type: 'welcome' });
-      return response.status(201).json({ status: 'created', verificationRequired: requireEmail });
+      const delivered = emailConfigured() ? await sendChallenge(database, user, 'verify').catch(() => false) : false;
+      void notifyWorkflow(process.env.N8N_WEBHOOK_URL, { type: 'onboarding', role: 'traveler', termsVersion }, database);
+      return response.status(201).json({ status: 'created', verificationRequired: requireEmail,
+        ...(requireEmail && !delivered && { message: 'La cuenta se creó. El correo no pudo enviarse. Puedes pedir otro enlace.' }) });
+
     });
   }
-  router.post('/email/request', async (request, response) => {
+  router.post(['/email/request', '/forgot', '/verify/resend'], async (request, response) => {
     if (!emailConfigured()) return response.status(503).json({ error: 'El correo de cuentas no está configurado.' });
-    const { email, purpose } = request.body ?? {};
+    const { email, purpose: requestedPurpose } = request.body ?? {};
+    const purpose = request.path === '/forgot' ? 'reset' : request.path === '/verify/resend' ? 'verify' : requestedPurpose;
     if (typeof email !== 'string' || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
       || !['verify', 'reset'].includes(purpose)) return response.status(400).json({ error: 'Solicitud inválida.' });
     const { rows: [user] } = await database.query('select id, email, email_verified_at from rutea.users where email = $1',
@@ -59,8 +62,9 @@ function createAuthRouter(database, secret, allowRegistration) {
     }
     return response.json({ status: 'recibida' });
   });
-  router.post('/email/confirm', async (request, response) => {
-    const { token, purpose, password } = request.body ?? {};
+  router.post(['/email/confirm', '/verify', '/reset'], async (request, response) => {
+    const { token, purpose: requestedPurpose, password } = request.body ?? {};
+    const purpose = request.path === '/verify' ? 'verify' : request.path === '/reset' ? 'reset' : requestedPurpose;
     if (!validChallenge(token) || !['verify', 'reset'].includes(purpose)
       || (purpose === 'reset' && (typeof password !== 'string' || password.length < 12 || Buffer.byteLength(password) > 72))) {
       return response.status(400).json({ error: 'Revisa el enlace y la contraseña.' });
