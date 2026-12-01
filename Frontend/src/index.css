@@ -1,7 +1,12 @@
 :root {
-  font-family: "Trebuchet MS", system-ui, sans-serif;
-  color: #163b38;
-  background: #f5efe2;
+  --brand-forest: #386641;
+  --brand-night: #173f4a;
+  --brand-paper: #f5ebdd;
+  --brand-ivory: #fff9f0;
+  --brand-terracotta: #b85c38;
+  font-family: Inter, system-ui, sans-serif;
+  color: var(--brand-night);
+  background: var(--brand-paper);
   font-synthesis: none;
   line-height: 1.55;
 }
@@ -16,4 +21,4 @@ a { color: #245c48; text-underline-offset: .2em; }
 a svg { vertical-align: middle; }
 h1, h2, h3, p { margin: 0 0 .65em; }
 h1, h2, h3 { line-height: 1.08; }
-h1, h2 { font-family: Georgia, serif; letter-spacing: -.035em; }
+h1, h2 { font-family: Poppins, system-ui, sans-serif; letter-spacing: -.035em; }

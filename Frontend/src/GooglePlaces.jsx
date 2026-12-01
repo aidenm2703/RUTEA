@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowUpRight, MapPin, Star } from 'lucide-react'
+import { MapPin, Star } from 'lucide-react'
+import Action from './Action'
 import PlacePhotos from './PlacePhotos'
 import { api } from './services/api'
-import { directionsUrl, googlePriceLabels } from './utils/catalog-filters'
+import { googlePriceLabels } from './utils/catalog-filters'
 
 function Credit({ author }) {
   const name = author?.displayName
@@ -129,8 +130,8 @@ export default function GooglePlaces({ query, token, hasLocalFilters, minRating,
           {place.formattedAddress && <p className="result-address"><MapPin size={15} aria-hidden="true" />{place.formattedAddress}</p>}
           <PriceAndHours place={place} />
           <Attributions place={place} />
-          <button className="result-action" aria-label={`Ver ficha de ${place.displayName?.text ?? 'este lugar'}`}
-            disabled={busy} onClick={() => openDetails(place.id)}>Ver ficha <ArrowUpRight size={16} /></button>
+          <Action aria-label={`Ver ficha de ${place.displayName?.text ?? 'este lugar'}`}
+            disabled={busy} onClick={() => openDetails(place.id)}>Ver ficha</Action>
         </div>
       </li>
     ))}</ul>}
@@ -145,14 +146,16 @@ function Details({ place, token }) {
     <Rating place={place} />
     <PriceAndHours place={place} />
     <PlacePhotos id={place.id} name={place.displayName?.text} token={token} />
-    {place.nationalPhoneNumber && <p>Teléfono {place.nationalPhoneNumber}</p>}
     {Boolean(place.regularOpeningHours?.weekdayDescriptions?.length) && <details><summary>Horarios</summary><ul>
       {place.regularOpeningHours.weekdayDescriptions.map((day) => <li key={day}>{day}</li>)}
     </ul></details>}
-    {place.googleMapsUri?.startsWith('https://') && <p><a href={place.googleMapsUri} target="_blank" rel="noreferrer">Abrir en Google Maps</a></p>}
-    {(place.formattedAddress || place.displayName?.text) && <p><a target="_blank" rel="noreferrer"
-      href={directionsUrl(place.formattedAddress || place.displayName.text, place.id)}>Cómo llegar</a></p>}
-    {place.websiteUri?.startsWith('https://') && <p><a href={place.websiteUri} target="_blank" rel="noreferrer">Sitio del lugar</a></p>}
+    <div className="place-actions">
+      {place.googleMapsUri && <Action kind="external" href={place.googleMapsUri}>Abrir en Google Maps</Action>}
+      {(place.formattedAddress || place.displayName?.text) && <Action kind="directions"
+        destination={place.formattedAddress || place.displayName.text} placeId={place.id}>C?mo llegar</Action>}
+      {place.websiteUri && <Action kind="website" href={place.websiteUri}>Sitio del lugar</Action>}
+      {place.nationalPhoneNumber && <Action kind="phone" phone={place.nationalPhoneNumber}>Llamar al {place.nationalPhoneNumber}</Action>}
+    </div>
     <GoogleReviews place={place} />
     <Attributions place={place} />
   </article>

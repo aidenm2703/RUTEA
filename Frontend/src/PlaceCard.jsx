@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { ArrowUpRight, MapPin } from 'lucide-react'
-import { accessibilityLabels, categories, cuisineLabel, directionsUrl, menuLabels, serviceLabels } from './utils/catalog-filters'
+import { MapPin } from 'lucide-react'
+import { accessibilityLabels, categories, cuisineLabel, menuLabels, serviceLabels } from './utils/catalog-filters'
+import Action from './Action'
 import PlaceReviews from './PlaceReviews'
 import PlacePhotos from './PlacePhotos'
 
@@ -9,9 +10,9 @@ function MiniMap({ latitude, longitude, name }) {
   const bounds = [longitude - .008, latitude - .004, longitude + .008, latitude + .004]
   const query = new URLSearchParams({ bbox: bounds.join(','), layer: 'mapnik', marker: [latitude, longitude].join(',') })
   return <>
-    <button className="secondary" aria-expanded={open} onClick={() => setOpen((value) => !value)}>
+    <Action aria-expanded={open} onClick={() => setOpen((value) => !value)}>
       {open ? 'Ocultar mapa' : 'Ver mini mapa'}
-    </button>
+    </Action>
     {open && <iframe className="place-map" title={`Mapa de ${name}`} loading="lazy"
       src={`https://www.openstreetmap.org/export/embed.html?${query}`} />}
   </>
@@ -44,7 +45,7 @@ export default function PlaceCard({ place, token, canton, onVisit }) {
       <summary>Ver menú</summary>
       {Boolean(place.menu_preview?.length) && <ul>{place.menu_preview.map(({ dish, type }) =>
         <li key={dish}>{dish} <small>· {type}</small></li>)}</ul>}
-      <a href={place.menu_url} target="_blank" rel="noreferrer">Abrir menú oficial <ArrowUpRight size={14} /></a>
+      <Action kind="website" href={place.menu_url}>Abrir men? oficial</Action>
     </details>}
     <details>
       <summary>Información y fuentes</summary>
@@ -55,13 +56,13 @@ export default function PlaceCard({ place, token, canton, onVisit }) {
       </p>}
       {hasCoordinates && <p className="place-access">Punto cartográfico aproximado. Consulta el acceso exacto con el lugar.</p>}
       <ul>{place.links.map((link) => <li key={link.kind + link.url}>
-        <a href={link.url} target="_blank" rel="noreferrer">{link.label} <ArrowUpRight size={14} /></a>
+        <Action kind="external" href={link.url}>{link.label}</Action>
       </li>)}</ul>
     </details>
     <PlaceReviews place={place} token={token} />
     <div className="place-actions">
-      <a className="directions-link" href={directionsUrl(destination)} target="_blank" rel="noreferrer">Cómo llegar <ArrowUpRight size={15} /></a>
-      <button className="secondary" onClick={onVisit}>Registrar visita</button>
+      <Action kind="directions" destination={destination} placeId={place.google_place_id}>C?mo llegar</Action>
+      <Action onClick={onVisit}>Registrar visita</Action>
       {hasCoordinates && <MiniMap latitude={Number(place.latitude)} longitude={Number(place.longitude)} name={place.name} />}
     </div>
   </article>
