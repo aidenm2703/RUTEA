@@ -15,8 +15,12 @@ const { createExchangeRouter } = require('./routes/exchange.routes');
 
 const { createExchangeRateService } = require('./services/exchangeRateService');
 
+const { createWeatherService } = require('./services/weatherService');
+const { createWeatherRouter } = require('./routes/weather.routes');
+
 function createApp(database, { jwtSecret, allowRegistration = false, gemini, googlePlacesKey } = {}) {
   const app = express();
+  const weather = createWeatherService(database);
   const exchange = createExchangeRateService(database);
   app.disable('x-powered-by');
   app.use(express.json({ limit: '16kb' }));
@@ -34,7 +38,8 @@ function createApp(database, { jwtSecret, allowRegistration = false, gemini, goo
   app.use('/api/places', authenticate, createPlacePhotosRouter(googlePlacesKey));
   app.use('/api/catalog', authenticate, createCatalogRouter(database));
   app.use('/api/google-places', authenticate, createGooglePlacesRouter(googlePlacesKey));
-  app.use('/api/agents', authenticate, createAgentsRouter(database, gemini, exchange));
+  app.use('/api/weather', authenticate, createWeatherRouter(weather));
+  app.use('/api/agents', authenticate, createAgentsRouter(database, gemini, exchange, weather));
   app.use((_request, response) => response.status(404).json({ error: 'Ruta no encontrada' }));
   app.use((error, _request, response, _next) => {
     if (error.type === 'entity.parse.failed') return response.status(400).json({ error: 'JSON inválido' });

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { MapPin } from 'lucide-react'
 import { accessibilityLabels, categories, cuisineLabel, menuLabels, serviceLabels } from './utils/catalog-filters'
+import WeatherCard from './WeatherCard'
 import ExchangeRate from './ExchangeRate'
 import Action from './Action'
 import PlaceReviews from './PlaceReviews'
@@ -21,6 +22,7 @@ function MiniMap({ latitude, longitude, name }) {
 }
 
 export default function PlaceCard({ place, token, canton, onVisit }) {
+  const [showWeather, setShowWeather] = useState(false)
   const [showReference, setShowReference] = useState(false)
   const photo = catalogPhoto(place.slug)
   const hasCoordinates = place.latitude != null && place.longitude != null
@@ -70,6 +72,10 @@ export default function PlaceCard({ place, token, canton, onVisit }) {
     <details onToggle={(event) => setShowReference(event.currentTarget.open)}>
       <summary>Tipo de cambio de referencia</summary>
       {showReference && <ExchangeRate token={token} />}
+    </details>
+    <details onToggle={(event) => setShowWeather(event.currentTarget.open)}>
+      <summary>Pronóstico del cantón</summary>
+      {showWeather && <WeatherCard canton={place.canton_code} token={token} />}
     </details>
     <PlaceReviews place={place} token={token} />
     <div className="place-actions">

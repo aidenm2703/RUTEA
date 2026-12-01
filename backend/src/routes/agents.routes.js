@@ -1,11 +1,11 @@
 const { Router } = require('express');
 const { rateLimit } = require('express-rate-limit');
 const { agents, examples, canRun, generate } = require('../services/agents');
-const { forecastFor } = require('../services/weather');
+const { packingRules } = require('../services/weatherService');
 const { findProvince, listProvinces, listCantons } = require('../repositories/catalog.repository');
 const { getPassport } = require('../repositories/passport.repository');
 
-function createAgentsRouter(database, gemini, exchange) {
+function createAgentsRouter(database, gemini, exchange, forecastService) {
   const router = Router();
   const available = Boolean(gemini?.key && gemini?.model);
   router.get('/', (_request, response) => response.json({
@@ -21,7 +21,7 @@ function createAgentsRouter(database, gemini, exchange) {
     if (!agent) return response.status(404).json({ error: 'Agente no encontrado' });
     if (!canRun(agent, request.user.role)) return response.status(403).json({ error: 'Tu rol no tiene acceso a este agente' });
     if (!available) return response.status(503).json({ error: 'Configura la llave y el modelo de Gemini en el backend' });
-    const { prompt, provinceSlug, destination } = request.body ?? {};
+    const { prompt, provinceSlug, cantonCode } = request.body ?? {};
     if (typeof prompt !== 'string' || prompt.trim().length < 5 || prompt.length > 2500
       || (provinceSlug != null && (typeof provinceSlug !== 'string' || !/^[a-z-]{1,30}$/.test(provinceSlug)))) {
       return response.status(400).json({ error: 'Escribe una consulta de 5 a 2500 caracteres y elige una provincia válida' });
@@ -36,19 +36,12 @@ function createAgentsRouter(database, gemini, exchange) {
       context.tipoCambioReferencia = rate ?? 'Desconocido';
       if (rate) sources.push({ label: 'Tipo de cambio de referencia (' + rate.date + ')', url: 'https://api.hacienda.go.cr/indicadores/tc/dolar' });
     }
-    if (agent.id === 'maleta' && destination != null) {
-      if (typeof destination !== 'string' || !/^[\p{L}\p{M} .'-]{2,70}$/u.test(destination.trim())) {
-        return response.status(400).json({ error: 'Indica una localidad válida para consultar el pronóstico.' });
-      }
-      try {
-        weather = await forecastFor(destination.trim(), province?.name);
-        if (weather) {
-          context.pronostico = weather;
-          sources.push({ label: `Pronóstico de ${weather.place}`, url: weather.source });
-        }
-      } catch {
-        context.pronostico = 'Proveedor temporalmente indisponible.';
-      }
+    if (agent.id === 'maleta') {
+      if (cantonCode != null && !/^[0-9]{3}$/.test(String(cantonCode))) return response.status(400).json({ error: 'Cantón inválido.' });
+      weather = cantonCode != null ? await forecastService.forCanton(Number(cantonCode), 5) : null;
+      context.pronostico = weather ?? 'Desconocido';
+      context.reglasEquipaje = weather ? packingRules(weather.days) : [];
+      if (weather) sources.push({ label: 'Weather data by Open-Meteo.com', url: weather.source });
     }
     if (['preguntale', 'itinerario', 'accesibilidad', 'maleta'].includes(agent.id)) {
       const regions = province ? [province] : await Promise.all((await listProvinces(database))

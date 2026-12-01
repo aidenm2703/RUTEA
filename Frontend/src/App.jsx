@@ -5,6 +5,7 @@ import { ConfirmEmail } from './Account'
 import Passport from './Passport'
 import Agents from './Agents'
 import GooglePlaces from './GooglePlaces'
+import WeatherCard from './WeatherCard'
 import ExchangeRate from './ExchangeRate'
 import Audit from './Audit'
 import AccountRemoval from './AccountRemoval'
@@ -38,6 +39,7 @@ export default function App() {
   const [retry, setRetry] = useState(0)
   const [filters, setFilters] = useState(emptyFilters)
   const [limit, setLimit] = useState(pageSize)
+  const [weatherCanton, setWeatherCanton] = useState('')
   const [destination, setDestination] = useState('')
   const [soundEnabled, setSoundEnabled] = useState(() => localStorage.getItem('rutea-sounds') !== 'off')
   const filterDrawer = useRef(null)
@@ -292,8 +294,12 @@ export default function App() {
             <p className="osm-attribution">Datos cartográficos © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">colaboradores de OpenStreetMap</a>.</p>
           </>}
         </>}
-        {view === 'viajes' && <section><h1>Mis viajes</h1><ExchangeRate token={token} convert /></section>}
-        {view === 'agentes' && <Agents token={token} provinces={catalog.provinces} openPassport={() => navigate('pasaporte')} />}
+        {view === 'viajes' && <section><h1>Mis viajes</h1><ExchangeRate token={token} convert />
+          <label>Cantón del viaje <select value={weatherCanton} onChange={(event) => setWeatherCanton(event.target.value)}>
+            <option value="">Elige un cantón</option>{catalog.cantons.map(({ code, name }) => <option key={code} value={code}>{name} · {code}</option>)}
+          </select></label>
+          {weatherCanton && <WeatherCard key={weatherCanton} canton={weatherCanton} token={token} />}</section>}
+        {view === 'agentes' && <Agents token={token} provinces={catalog.provinces} cantons={catalog.cantons} openPassport={() => navigate('pasaporte')} />}
         {view === 'glosario' && <>
           <div className="page-heading"><p className="eyebrow">Cultura costarricense</p><h1>Glosario</h1></div>
           {catalogStatus ?? <div className="card-grid">{catalog.glossary.map((term) => (

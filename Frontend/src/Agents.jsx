@@ -3,7 +3,7 @@ import { ArrowUpRight, Compass } from 'lucide-react'
 import ExchangeRate from './ExchangeRate'
 import { api } from './services/api'
 
-export default function Agents({ token, provinces, openPassport }) {
+export default function Agents({ token, provinces, cantons, openPassport }) {
   const [catalog, setCatalog] = useState(null)
   const [selected, setSelected] = useState(null)
   const [error, setError] = useState('')
@@ -50,13 +50,13 @@ export default function Agents({ token, provinces, openPassport }) {
         </div>
         {selected && <div className="agent-selection" tabIndex={-1} ref={panel} id="consulta-agente"><AgentForm key={selected.id} agent={selected} available={catalog.available}
           token={token} restricted={Boolean(allowed?.token === token && !allowed.ids.includes(selected.id))}
-          provinces={provinces} openPassport={openPassport} /></div>}
+          provinces={provinces} cantons={cantons} openPassport={openPassport} /></div>}
       </div>
     </>}
   </>
 }
 
-function AgentForm({ agent, available, token, restricted, provinces, openPassport }) {
+function AgentForm({ agent, available, token, restricted, provinces, cantons, openPassport }) {
   const [result, setResult] = useState(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -64,13 +64,13 @@ function AgentForm({ agent, available, token, restricted, provinces, openPasspor
 
   async function submit(event) {
     event.preventDefault()
-    const { province, destination } = Object.fromEntries(new FormData(event.currentTarget))
+    const { province, cantonCode } = Object.fromEntries(new FormData(event.currentTarget))
     setError('')
     setResult(null)
     setBusy(true)
     try {
       setResult(await api(`agents/${agent.id}`, {
-        token, method: 'POST', body: { prompt, provinceSlug: province || null, destination: destination?.trim() || null },
+        token, method: 'POST', body: { prompt, provinceSlug: province || null, cantonCode: cantonCode || null },
       }))
     } catch (failure) {
       setError(failure.status === 401 ? 'Tu sesión venció. Vuelve a iniciar sesión.' : failure.message)
@@ -88,8 +88,8 @@ function AgentForm({ agent, available, token, restricted, provinces, openPasspor
       <label>Provincia opcional<select name="province">
         <option value="">Sin especificar</option>{provinces.map(({ slug, name }) => <option key={slug} value={slug}>{name}</option>)}
       </select></label>
-      {agent.id === 'maleta' && <label>Localidad para el pronóstico
-        <input name="destination" maxLength={70} minLength={2} placeholder="Por ejemplo, Turrialba" />
+      {agent.id === 'maleta' && <label>Cantón para el pronóstico
+        <select name="cantonCode"><option value="">Elige un cantón</option>{cantons.map((canton) => <option key={canton.code} value={canton.code}>{canton.name} · {canton.code}</option>)}</select>
       </label>}
       <label>Consulta<textarea name="prompt" required minLength={5} maxLength={2500} rows={6} value={prompt} onChange={(event) => setPrompt(event.target.value)} /></label>
       <button type="button" className="secondary" onClick={() => setPrompt(agent.example)}>Usar el ejemplo</button>
