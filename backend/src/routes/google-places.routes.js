@@ -1,6 +1,7 @@
 const { Router } = require('express');
 const { rateLimit } = require('express-rate-limit');
 
+const { tracked } = require('../services/integrationLogs');
 const base = 'https://places.googleapis.com/v1';
 const searchFields = 'places.id,places.displayName,places.formattedAddress,places.googleMapsUri,places.rating,places.userRatingCount,places.photos,places.attributions,places.priceLevel,places.priceRange,places.currentOpeningHours.openNow';
 const priceLevels = ['PRICE_LEVEL_FREE', 'PRICE_LEVEL_INEXPENSIVE', 'PRICE_LEVEL_MODERATE', 'PRICE_LEVEL_EXPENSIVE', 'PRICE_LEVEL_VERY_EXPENSIVE'];
@@ -12,7 +13,12 @@ const detailFields = [
 const placeIdPattern = /^[A-Za-z0-9_-]{1,255}$/;
 const photoNamePattern = /^places\/[A-Za-z0-9_-]{1,255}\/photos\/[A-Za-z0-9_-]{1,2048}$/;
 
-async function requestGoogle(key, path, { fields, body, timeout = 12000 } = {}) {
+async function requestGoogle(key, path, { fields, body, timeout = 12000, database } = {}) {
+  const endpoint = path.includes('/media') ? '/v1/places/:id/photos/:name/media'
+    : path === 'places:searchText' ? '/v1/places:searchText' : '/v1/places/:id';
+  return tracked(database, 'Google Places', endpoint, () => readGoogle(key, path, { fields, body, timeout }));
+}
+async function readGoogle(key, path, { fields, body, timeout }) {
   const response = await fetch(`${base}/${path}`, {
     method: body ? 'POST' : 'GET',
     signal: AbortSignal.timeout(timeout),
@@ -45,16 +51,16 @@ function safePhotoUrl(value, key) {
   return url.href;
 }
 
-async function getPhoto(key, id, photos, timeout) {
+async function getPhoto(key, id, photos, timeout, database) {
   const first = photos.find(({ name }) => typeof name === 'string' && photoNamePattern.test(name)
     && name.startsWith(`places/${id}/photos/`));
   if (!first) return null;
-  const { photoUri } = await requestGoogle(key, `${first.name}/media?maxWidthPx=720&skipHttpRedirect=true`, { timeout });
+  const { photoUri } = await requestGoogle(key, `${first.name}/media?maxWidthPx=720&skipHttpRedirect=true`, { timeout, database });
 
   return { url: safePhotoUrl(photoUri, key), authors: first.authorAttributions ?? [] };
 }
 
-function createGooglePlacesRouter(key) {
+function createGooglePlacesRouter(key, database) {
   const router = Router();
   router.use((_request, response, next) => {
     response.set('Cache-Control', 'no-store');
@@ -81,7 +87,7 @@ function createGooglePlacesRouter(key) {
     }
     try {
       const result = await requestGoogle(key, 'places:searchText', {
-        fields: searchFields,
+        fields: searchFields, database,
         body: {
           textQuery: `${query.trim()}, Costa Rica`,
           languageCode: 'es', regionCode: 'CR', pageSize: 8,
@@ -101,7 +107,7 @@ function createGooglePlacesRouter(key) {
         && (!withPhotos || Boolean(place.photos?.length)));
       const places = await Promise.all(filtered.map(async ({ photos = [], ...place }) => {
         if (!photos.length) return place;
-        const photo = await getPhoto(key, place.id, photos, 3500).catch(() => null);
+        const photo = await getPhoto(key, place.id, photos, 3500, database).catch(() => null);
         return photo ? { ...place, photo } : place;
       }));
       return response.json({ places: withPhotos ? places.filter((place) => place.photo) : places });
@@ -114,7 +120,7 @@ function createGooglePlacesRouter(key) {
     const { id } = request.params;
     if (!placeIdPattern.test(id)) return response.status(400).json({ error: 'Identificador de lugar inválido.' });
     try {
-      const place = await requestGoogle(key, `places/${id}?languageCode=es&regionCode=CR`, { fields: detailFields });
+      const place = await requestGoogle(key, `places/${id}?languageCode=es&regionCode=CR`, { fields: detailFields, database });
       return response.json({ place });
     } catch (error) {
       return providerError(response, error);

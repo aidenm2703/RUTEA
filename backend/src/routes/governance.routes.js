@@ -26,6 +26,22 @@ function createGovernanceRouter(database) {
     return response.json({ runs, next: rows.length > 50 ? runs.at(-1).id : null });
   });
 
+  router.get('/audit/integrations', async (request, response) => {
+    if (!['auditor', 'admin'].includes(request.user.role)) {
+      return response.status(403).json({ error: 'Se requiere acceso de auditoría.' });
+    }
+    const { before } = request.query;
+    if (before !== undefined && (typeof before !== 'string' || !/^[1-9]\d{0,17}$/.test(before))) {
+      return response.status(400).json({ error: 'Página inválida.' });
+    }
+    const { rows } = await database.query(`
+      select id::text, api, endpoint, status, ms, fecha from rutea.integration_logs
+      where ($1::bigint is null or id < $1) order by id desc limit 51
+    `, [before ?? null]);
+    const logs = rows.slice(0, 50);
+    return response.json({ logs, next: rows.length > 50 ? logs.at(-1).id : null });
+  });
+
   router.delete('/account', rateLimit({ windowMs: 15 * 60000, limit: 5,
     message: { error: 'Espera antes de intentar eliminar la cuenta de nuevo.' } }), async (request, response) => {
     const { password, confirmation } = request.body ?? {};

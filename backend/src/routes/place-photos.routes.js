@@ -12,14 +12,14 @@ function photoError(response, error) {
   return response.status(status).json({ error: messages[status] ?? 'No se pudo consultar la foto.' });
 }
 
-async function listPhotos(key, id) {
-  const { photos = [] } = await requestGoogle(key, 'places/' + id, { fields: 'photos' });
+async function listPhotos(key, id, database) {
+  const { photos = [] } = await requestGoogle(key, 'places/' + id, { fields: 'photos', database });
   return photos.filter(({ name }) => typeof name === 'string' && photoNamePattern.test(name)
     && name.startsWith('places/' + id + '/photos/')).slice(0, 6)
     .map(({ name, authorAttributions = [] }) => ({ name, authorAttributions }));
 }
 
-function createPlacePhotosRouter(key) {
+function createPlacePhotosRouter(key, database) {
   const router = Router();
   router.use((_request, response, next) => {
     response.set('Cache-Control', 'no-store');
@@ -30,7 +30,7 @@ function createPlacePhotosRouter(key) {
     if (!placeIdPattern.test(request.params.id)) return response.status(400).json({ error: 'Lugar inválido.' });
     if (!key) return response.status(503).json({ error: 'La consulta de fotos no está configurada.' });
     try {
-      return response.json({ photos: await listPhotos(key, request.params.id) });
+      return response.json({ photos: await listPhotos(key, request.params.id, database) });
     } catch (error) {
       return photoError(response, error);
     }
@@ -45,12 +45,12 @@ function createPlacePhotosRouter(key) {
     try {
       let media;
       try {
-        media = await requestGoogle(key, name + '/media?maxWidthPx=' + w + '&skipHttpRedirect=true');
+        media = await requestGoogle(key, name + '/media?maxWidthPx=' + w + '&skipHttpRedirect=true', { database });
       } catch (error) {
         if (![400, 404].includes(error.upstreamStatus)) throw error;
         if (refresh === '0') return response.status(404).json({ error: 'Sin foto disponible' });
         // A fresh list preserves each photo's own author attribution in the UI.
-        const photos = await listPhotos(key, name.split('/')[1]);
+        const photos = await listPhotos(key, name.split('/')[1], database);
         return response.status(404).json({ error: 'Sin foto disponible', photos });
       }
       const url = safePhotoUrl(media.photoUri, key);

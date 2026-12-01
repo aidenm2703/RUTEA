@@ -1,3 +1,5 @@
+const { tracked } = require('./integrationLogs');
+
 const agents = [
   ['preguntale', 'Pregúntale a RUTEA', 'Viajero', 'Pregunta por la historia, cultura o actividades de un lugar.', 'Responde con el catálogo y el glosario aportados. Señala los datos que falten.'],
   ['itinerario', 'Planificador de itinerarios', 'Viajero', 'Indica fechas, destino, presupuesto e intereses.', 'Propón paradas del catálogo agrupadas por cantón. No inventes tiempos, distancias ni costos.'],
@@ -26,7 +28,11 @@ function canRun(agent, role) {
   return staff[agent.id]?.includes(role) ?? Boolean(role);
 }
 
-async function generate(gemini, agent, prompt, context) {
+function generate(gemini, agent, prompt, context, database) {
+  return tracked(database, 'Gemini', '/models/:model:generateContent', () => generateContent(gemini, agent, prompt, context));
+}
+
+async function generateContent(gemini, agent, prompt, context) {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(gemini.model)}:generateContent`;
   const response = await fetch(url, {
     method: 'POST',

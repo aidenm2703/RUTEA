@@ -76,7 +76,7 @@ function createAgentsRouter(database, gemini, exchange, forecastService) {
     const started = Date.now();
     let answer;
     let failure;
-    try { answer = await generate(gemini, agent, prompt.trim(), context); }
+    try { answer = await generate(gemini, agent, prompt.trim(), context, database); }
     catch (error) { failure = error; }
     await database.query(
       'insert into rutea.ai_agent_runs (user_id, agent_slug, status, duration_ms) values ($1, $2, $3, $4)',

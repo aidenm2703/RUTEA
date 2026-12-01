@@ -35,9 +35,9 @@ function createApp(database, { jwtSecret, allowRegistration = false, gemini, goo
   app.use('/api', createExchangeRouter(exchange, authenticate));
   app.use('/api/governance', authenticate, createGovernanceRouter(database));
   app.use('/api/reviews', authenticate, createReviewsRouter(database, gemini));
-  app.use('/api/places', authenticate, createPlacePhotosRouter(googlePlacesKey));
+  app.use('/api/places', authenticate, createPlacePhotosRouter(googlePlacesKey, database));
   app.use('/api/catalog', authenticate, createCatalogRouter(database));
-  app.use('/api/google-places', authenticate, createGooglePlacesRouter(googlePlacesKey));
+  app.use('/api/google-places', authenticate, createGooglePlacesRouter(googlePlacesKey, database));
   app.use('/api/weather', authenticate, createWeatherRouter(weather));
   app.use('/api/agents', authenticate, createAgentsRouter(database, gemini, exchange, weather));
   app.use((_request, response) => response.status(404).json({ error: 'Ruta no encontrada' }));

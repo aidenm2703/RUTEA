@@ -18,7 +18,7 @@ async function matchPlace(db, slug, key, apply) {
     const latitude = Number(place.latitude);
     const longitude = Number(place.longitude);
     const { places = [] } = await requestGoogle(key, 'places:searchText', {
-      fields: 'places.id,places.displayName,places.formattedAddress,places.location',
+      fields: 'places.id,places.displayName,places.formattedAddress,places.location', database: db,
       body: {
         textQuery: [place.name, place.canton, place.province, 'Costa Rica'].join(', '),
         languageCode: 'es', regionCode: 'CR', pageSize: 10,

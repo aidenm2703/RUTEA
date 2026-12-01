@@ -2,6 +2,10 @@
 import { api } from './services/api'
 
 export default function Audit({ token }) {
+  return <><AgentAudit token={token} /><IntegrationAudit token={token} /></>
+}
+
+function AgentAudit({ token }) {
   const [data, setData] = useState({ runs: [], next: null })
   const [busy, setBusy] = useState(true)
   const [error, setError] = useState('')
@@ -40,5 +44,42 @@ export default function Audit({ token }) {
       </table>
     </div>}
     {data.next && <button className="secondary" disabled={busy} onClick={more}>Ver más ejecuciones</button>}
+  </section>
+}
+
+function IntegrationAudit({ token }) {
+  const [data, setData] = useState(null)
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  useEffect(() => {
+    const controller = new AbortController()
+    api('governance/audit/integrations', { token, signal: controller.signal }).then(setData)
+      .catch((failure) => { if (!controller.signal.aborted) setError(failure.message) })
+    return () => controller.abort()
+  }, [token])
+
+  async function more() {
+    setBusy(true)
+    setError('')
+    try {
+      const page = await api('governance/audit/integrations?before=' + encodeURIComponent(data.next), { token })
+      setData({ logs: [...data.logs, ...page.logs], next: page.next })
+    } catch (failure) { setError(failure.message) }
+    finally { setBusy(false) }
+  }
+
+  return <section className="panel" aria-labelledby="integration-title">
+    <h2 id="integration-title">Bitácora de integraciones</h2>
+    {error && <p role="alert">{error}</p>}
+    {!error && !data && <p role="status">Cargando…</p>}
+    {data?.logs.length === 0 && <p>Aún no hay llamadas registradas.</p>}
+    {Boolean(data?.logs.length) && <div className="audit-table"><table>
+      <thead><tr>{['Fecha', 'API', 'Endpoint', 'Estado', 'Duración'].map((label) => <th key={label} scope="col">{label}</th>)}</tr></thead>
+      <tbody>{data.logs.map((entry) => <tr key={entry.id}>
+        <td>{new Date(entry.fecha).toLocaleString('es-CR', { timeZone: 'America/Costa_Rica' })}</td>
+        <td>{entry.api}</td><td>{entry.endpoint}</td><td>{entry.status}</td><td>{entry.ms} ms</td>
+      </tr>)}</tbody>
+    </table></div>}
+    {data?.next && <button className="secondary" onClick={more} disabled={busy}>Ver más llamadas</button>}
   </section>
 }
