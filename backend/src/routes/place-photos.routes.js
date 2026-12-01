@@ -36,7 +36,7 @@ function createPlacePhotosRouter(key) {
     }
   });
   router.get('/photo', async (request, response) => {
-    const { name, w = '720' } = request.query;
+    const { name, w = '720', refresh } = request.query;
     if (typeof name !== 'string' || !photoNamePattern.test(name)
       || typeof w !== 'string' || !/^\d{1,4}$/.test(w) || Number(w) < 1 || Number(w) > 1600) {
       return response.status(400).json({ error: 'Identificador o tamaño de foto inválido.' });
@@ -48,6 +48,7 @@ function createPlacePhotosRouter(key) {
         media = await requestGoogle(key, name + '/media?maxWidthPx=' + w + '&skipHttpRedirect=true');
       } catch (error) {
         if (![400, 404].includes(error.upstreamStatus)) throw error;
+        if (refresh === '0') return response.status(404).json({ error: 'Sin foto disponible' });
         // A fresh list preserves each photo's own author attribution in the UI.
         const photos = await listPhotos(key, name.split('/')[1]);
         return response.status(404).json({ error: 'Sin foto disponible', photos });

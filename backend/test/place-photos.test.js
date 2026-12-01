@@ -50,3 +50,19 @@ test('uses a private header and rejects a media URL containing the key', async (
   expect(response.status).toBe(502);
   expect(await response.text()).not.toContain(secret);
 });
+test('redirects to a validated photo when the client requests an image', async () => {
+  const url = 'https://lh3.googleusercontent.com/valid-photo';
+  jest.spyOn(global, 'fetch').mockResolvedValue(upstream(200, { photoUri: url }));
+  const query = new URLSearchParams({ name: 'places/A/photos/B' });
+  const response = await fetchLocal(base + '/photo?' + query, { redirect: 'manual' });
+  expect(response.status).toBe(302);
+  expect(response.headers.get('location')).toBe(url);
+  expect(response.headers.get('cache-control')).toBe('no-store');
+});
+test('does not re-list photos when a retried reference is also unavailable', async () => {
+  const request = jest.spyOn(global, 'fetch').mockResolvedValue(upstream(404, {}));
+  const query = new URLSearchParams({ name: 'places/A/photos/B', refresh: '0' });
+  const response = await fetchLocal(base + '/photo?' + query);
+  expect(response.status).toBe(404);
+  expect(request).toHaveBeenCalledTimes(1);
+});

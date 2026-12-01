@@ -17,7 +17,8 @@ export default function PlacePhotos({ id, name, token }) {
       const item = list[index]
       if (!item) return
       try {
-        const { url } = await api(`places/photo?${new URLSearchParams({ name: item.name, w: '960' })}`, {
+        const query = new URLSearchParams({ name: item.name, w: '960', ...(refresh ? {} : { refresh: '0' }) })
+        const { url } = await api(`places/photo?${query}`, {
           token, headers: { Accept: 'application/json' },
         })
         setCurrent({ url, index, authors: item.authorAttributions })
