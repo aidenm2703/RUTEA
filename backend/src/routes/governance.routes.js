@@ -1,6 +1,6 @@
 ﻿const { Router } = require('express');
 const bcrypt = require('bcrypt');
-const { notifyWorkflow } = require('../services/automation');
+const { notifyWorkflow, removalWebhook } = require('../services/automation');
 const { rateLimit } = require('express-rate-limit');
 
 function createGovernanceRouter(database) {
@@ -38,12 +38,12 @@ function createGovernanceRouter(database) {
       return response.status(403).json({ error: 'No se pudo verificar tu contraseña.' });
     }
     const { rows } = await database.query(`
-      with removed as (delete from rutea.users where id = $1 and password_hash = $2 returning email),
+      with removed as (delete from rutea.users where id = $1 and password_hash = $2 returning id),
       logged as (insert into rutea.account_removals (removed_at) select now() from removed)
-      select email from removed
+      select id from removed
     `, [id, account.password_hash]);
     if (!rows.length) return response.status(409).json({ error: 'La cuenta cambió. Vuelve a iniciar sesión.' });
-    void notifyWorkflow(process.env.N8N_ACCOUNT_REMOVED_WEBHOOK, { email: rows[0].email, type: 'removed' });
+    void notifyWorkflow(removalWebhook(), { type: 'removed' }, database);
     return response.json({ status: 'eliminada' });
   });
   return router;

@@ -1,5 +1,5 @@
 {
-  "name": "RUTEA · Tipo de cambio diario",
+  "name": "RUTEA · Tipo de cambio Hacienda",
   "nodes": [
     {
       "name": "Todos los días a las 7:00",
@@ -26,7 +26,7 @@
       "typeVersion": 4.2,
       "parameters": {
         "method": "POST",
-        "url": "https://rutea.example.invalid/api/exchange/refresh",
+        "url": "http://127.0.0.1:3000/api/internal/exchange-rate/refresh",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "options": {
@@ -38,26 +38,6 @@
         0
       ],
       "id": "cbb93565-7762-4501-a189-0b7fc4a056a7"
-    },
-    {
-      "name": "Enviar resumen BCCR",
-      "type": "n8n-nodes-base.emailSend",
-      "typeVersion": 2.1,
-      "parameters": {
-        "fromEmail": "rutea@example.invalid",
-        "toEmail": "entrega@example.invalid",
-        "subject": "Tipo de cambio del BCCR",
-        "emailFormat": "text",
-        "text": "={{ 'Fecha ' + $json.rate.date + ': compra ' + $json.rate.buy + ' CRC, venta ' + $json.rate.sell + ' CRC por dólar.' }}",
-        "options": {
-          "appendAttribution": false
-        }
-      },
-      "position": [
-        500,
-        0
-      ],
-      "id": "ea5c7d7c-229e-4eaa-981b-886654e5d849"
     }
   ],
   "connections": {
@@ -66,17 +46,6 @@
         [
           {
             "node": "Actualizar dato oficial",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Actualizar dato oficial": {
-      "main": [
-        [
-          {
-            "node": "Enviar resumen BCCR",
             "type": "main",
             "index": 0
           }

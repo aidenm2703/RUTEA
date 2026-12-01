@@ -1,5 +1,5 @@
 {
-  "name": "RUTEA · Onboarding y correo de cuenta",
+  "name": "RUTEA · Onboarding",
   "nodes": [
     {
       "name": "Evento de RUTEA",
@@ -9,7 +9,7 @@
         "httpMethod": "POST",
         "path": "rutea-bienvenida",
         "authentication": "headerAuth",
-        "responseMode": "onReceived",
+        "responseMode": "lastNode",
         "options": {}
       },
       "position": [
@@ -20,18 +20,11 @@
       "webhookId": "9491f1f7-b214-4107-b3e0-9ceb3b390f22"
     },
     {
-      "name": "Enviar correo de cuenta",
-      "type": "n8n-nodes-base.emailSend",
-      "typeVersion": 2.1,
+      "name": "Validar evento",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
       "parameters": {
-        "fromEmail": "rutea@example.invalid",
-        "toEmail": "={{ $json.body.email }}",
-        "subject": "={{ $json.body.type === 'reset' ? 'Recupera tu contraseña de RUTEA' : 'Bienvenido a RUTEA' }}",
-        "emailFormat": "text",
-        "text": "={{ $json.body.type === 'reset' ? 'Puedes cambiar tu contraseña desde este enlace: ' + $json.body.link : $json.body.type === 'verify' ? 'Tu cuenta de viajero está lista. Confirma tu correo desde este enlace: ' + $json.body.link : 'Tu cuenta de viajero está lista. Ya puedes explorar RUTEA.' }}",
-        "options": {
-          "appendAttribution": false
-        }
+        "jsCode": "const body = $input.first().json.body; if (body?.type !== 'onboarding') throw new Error('Evento inválido'); return [{ json: { status: 'confirmado', evento: body.type, fecha: new Date().toISOString() } }];"
       },
       "position": [
         250,
@@ -45,7 +38,7 @@
       "main": [
         [
           {
-            "node": "Enviar correo de cuenta",
+            "node": "Validar evento",
             "type": "main",
             "index": 0
           }

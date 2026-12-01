@@ -1,5 +1,5 @@
 {
-  "name": "RUTEA · Confirmación de baja",
+  "name": "RUTEA · Baja de cuenta",
   "nodes": [
     {
       "name": "Evento de RUTEA",
@@ -9,7 +9,7 @@
         "httpMethod": "POST",
         "path": "rutea-baja-confirmada",
         "authentication": "headerAuth",
-        "responseMode": "onReceived",
+        "responseMode": "lastNode",
         "options": {}
       },
       "position": [
@@ -20,18 +20,11 @@
       "webhookId": "b18ef371-b434-447b-998b-bae48fdd68e7"
     },
     {
-      "name": "Notificar eliminación",
-      "type": "n8n-nodes-base.emailSend",
-      "typeVersion": 2.1,
+      "name": "Validar evento",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
       "parameters": {
-        "fromEmail": "rutea@example.invalid",
-        "toEmail": "={{ $json.body.email }}",
-        "subject": "Tu cuenta de RUTEA fue eliminada",
-        "emailFormat": "text",
-        "text": "RUTEA confirmó la eliminación de tu cuenta y los datos asociados al pasaporte.",
-        "options": {
-          "appendAttribution": false
-        }
+        "jsCode": "const body = $input.first().json.body; if (body?.type !== 'removed') throw new Error('Evento inválido'); return [{ json: { status: 'confirmado', evento: body.type, fecha: new Date().toISOString() } }];"
       },
       "position": [
         250,
@@ -45,7 +38,7 @@
       "main": [
         [
           {
-            "node": "Notificar eliminación",
+            "node": "Validar evento",
             "type": "main",
             "index": 0
           }
