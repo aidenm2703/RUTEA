@@ -12,13 +12,14 @@ Para crear cuentas de prueba con los cinco roles, detén la API de demo y ejecut
 
 Supabase aloja PostgreSQL. Express verifica las contraseñas con bcrypt y firma sesiones JWT propias. Copia `backend/.env.example` a `backend/.env` para configurar las integraciones del servidor. Ejecuta `npm test` desde `backend` y `npm run lint` y `npm run build` desde `Frontend`.
 
-En una instalación ya inicializada, aplica las migraciones nuevas `catalogo-google-id.sql`, `resenas.sql`, `gobernanza.sql` y `tipo-cambio.sql` desde el directorio `database` antes del arranque con `npm start`.
+En una instalación ya inicializada, aplica las migraciones nuevas `catalogo-google-id.sql`, `resenas.sql`, `gobernanza.sql` `tipo-cambio.sql` y `integraciones.sql` desde el directorio `database` antes del arranque con `npm start`.
 
 Para verificar fotos de una ficha en la demo, detén la API y ejecuta `npm run demo -- --match-place <slug> --apply` en `backend`. El script busca una coincidencia de nombre, cantón y coordenadas. La ficha muestra «Sin foto disponible» cuando falta esa evidencia.
 
 - [Rutas, configuración y emparejamiento de lugares](backend/README.md)
+- [Configuración y pruebas de las integraciones](backend/README.md#integraciones-hacienda-open-meteo-y-brevo)
 - [Importación y configuración de n8n](n8n/README.md)
-- [Guía oficial de la API del BCCR](https://sdd.bccr.fi.cr/es/IndicadoresEconomicos/Inicio/CentroDeAyuda)
+- [API de referencia de Hacienda](https://api.hacienda.go.cr/indicadores/tc/dolar)
 - [Políticas de atribución de Places API](https://developers.google.com/maps/documentation/places/web-service/policies)
 
 ## Historial en GitHub

@@ -9,7 +9,9 @@ require('dotenv').config({ path: resolve(__dirname, '../.env'), quiet: true });
 
 process.env.NODE_ENV ??= 'development';
 
-const directory = join(tmpdir(), 'rutea-local-demo');
+const directory = process.env.RUTEA_DEMO_DATA_DIR
+  ? resolve(process.env.RUTEA_DEMO_DATA_DIR)
+  : join(tmpdir(), 'rutea-local-demo');
 const dataDirectory = join(directory, 'data');
 const scripts = resolve(__dirname, '../../database');
 
@@ -112,7 +114,9 @@ async function start() {
   process.once('SIGTERM', stop);
 }
 
-start().catch((error) => {
+if (require.main === module) start().catch((error) => {
   console.error('No se pudo iniciar la demo', error.code ?? error.name, error.message);
   process.exitCode = 1;
 });
+
+module.exports = { openDatabase };

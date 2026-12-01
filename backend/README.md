@@ -52,8 +52,8 @@ Configura `GEMINI_API_KEY` y `GEMINI_MODEL` con un modelo que tenga habilitado `
 | Pregúntale a RUTEA | `preguntale` | Consulta el catálogo y el glosario de la provincia elegida. |
 | Planificador | `itinerario` | Propone paradas por cantón. Queda pendiente calcular distancias con PostGIS. |
 | Accesibilidad | `accesibilidad` | Resume la evidencia disponible e identifica información pendiente. |
-| Maleta y clima | `maleta` | Si se aporta `destination`, busca la localidad costarricense y consulta el pronóstico de cinco días con [Open-Meteo](https://open-meteo.com/). La ficha muestra la localidad encontrada y las fechas cubiertas. |
-| Presupuesto | `presupuesto` | Organiza los gastos aportados y usa el tipo de cambio indicado. |
+| Maleta y clima | `maleta` | Con `cantonCode` usa el punto de una ficha del catálogo en ese cantón y consulta [Open-Meteo](https://open-meteo.com/). El backend calcula las recomendaciones de equipaje. |
+| Presupuesto | `presupuesto` | Organiza gastos y recibe la tasa de referencia vigente o el último dato guardado de Hacienda. |
 | Moderación | `moderacion` | Sugiere una revisión para moderadores y administradores. |
 | Recuerdos | `recuerdos` | Redacta un diario con notas y visitas del titular. |
 | Privacidad | `privacidad` | Revisa textos de ejemplo para auditores y administradores. |
@@ -77,7 +77,7 @@ La interfaz diferencia estos resultados del catálogo de RUTEA. El backend manti
 1. Completar cuentas y roles con verificación y recuperación por correo, y consentimiento versionado.
 2. Catálogo editorial con accesibilidad documentada, favoritos, reseñas, moderación y gestión de establecimientos.
 3. Viajes, pasaporte, insignias, amistades y fotos privadas en Supabase Storage.
-4. Completar distancias PostGIS y verificar BCCR y las automatizaciones de correo con las credenciales del entorno de entrega.
+4. Completar distancias PostGIS y verificar Brevo y activar los flujos de n8n con la configuración del entorno de entrega.
 
 Registra cada actualización en la rama `Aiden` con un commit que describa el cambio.
 ### Demo local
@@ -93,3 +93,27 @@ Aplica `database/catalogo-google-id.sql` después del catálogo. Desde `backend`
 Aplica `database/resenas.sql` después de las migraciones del catálogo y del pasaporte. En la demo se aplica al reiniciar el backend. En una ficha, registra una visita al lugar, abre **Opiniones y favoritos**, guarda un favorito y envía una opinión. Los roles `moderator` y `admin` deciden desde **Moderación**. Si Gemini está configurado, su clasificación aparece como sugerencia.
 
 Para recomendar un lugar se exigen al menos dos visitantes, un favorito, dos reseñas aprobadas con promedio de al menos 4 y una ficha revisada con enlace oficial. El cálculo usa señales de RUTEA.
+
+### Integraciones Hacienda, Open-Meteo y Brevo
+
+`HACIENDA_TC_URL` y `OPEN_METEO_URL` pueden quedar vacías para usar las URLs oficiales. Las tasas se guardan por fecha y moneda. El clima usa un punto del catálogo en el cantón pedido y se reutiliza en memoria durante 30 minutos. Si no hay coordenadas verificadas en el catálogo, se muestra Desconocido.
+
+Configura `BREVO_SMTP_USER` con el login SMTP, `BREVO_SMTP_KEY` con la clave SMTP y `MAIL_FROM` con un remitente verificado. El host por defecto es `smtp-relay.brevo.com` y el puerto 587 negocia STARTTLS. Configura `PUBLIC_APP_URL` con la URL del frontend y habilita `REQUIRE_EMAIL_VERIFICATION=true` si quieres requerir la verificación para entrar. En desarrollo un fallo de correo muestra el enlace local en la consola de la API. Consulta [Brevo SMTP](https://help.brevo.com/hc/en-us/articles/7924908994450-Send-transactional-emails-using-Brevo-SMTP).
+
+La demo admite `RUTEA_DEMO_DATA_DIR` como ruta local persistente. Si ya existe una demo anterior, conserva una copia o migra los datos antes de apuntar a una carpeta vacía. `npm run demo -- --accounts-only` crea o verifica las cuentas por rol en la base local con la API detenida.
+
+Ejemplos con curl desde una terminal Bash. Usa la sesión de un viajero en `TOKEN`, la de un auditor en `AUDITOR_TOKEN` y el secreto del backend en `INTERNAL_API_KEY`.
+
+```bash
+BASE=http://127.0.0.1:5173/api
+curl -sS -H "Authorization: Bearer $TOKEN" "$BASE/exchange-rate"
+curl -sS -X POST -H "Authorization: Bearer $INTERNAL_API_KEY" "$BASE/internal/exchange-rate/refresh"
+curl -sS -H "Authorization: Bearer $TOKEN" "$BASE/weather?canton=101&days=3"
+curl -sS -H "Authorization: Bearer $AUDITOR_TOKEN" "$BASE/governance/audit/integrations"
+curl -sS --json '{"email":"prueba@example.invalid"}' "$BASE/auth/forgot"
+curl -sS --json '{"email":"prueba@example.invalid"}' "$BASE/auth/verify/resend"
+curl -sS --json '{"token":"invalido"}' "$BASE/auth/verify"
+curl -sS --json '{"token":"invalido"}' "$BASE/auth/reset"
+```
+
+Verificación en la demo del 1 de diciembre de 2026. Hacienda devolvió HTTP 200, compra 439,39 y venta 445,39, con fecha del día. El refresco interno respondió HTTP 200 con la clave y HTTP 401 sin ella. Clima devolvió tres días para San José. Recuperación y reenvío devolvieron HTTP 200 con la respuesta genérica. Verificación y reinicio devolvieron HTTP 400 para el token inválido. La bitácora respondió HTTP 200 para Auditor y HTTP 403 para Viajero. Jest cubre el caso positivo de los tokens con transporte SMTP simulado.
