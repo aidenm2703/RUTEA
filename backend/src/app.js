@@ -13,8 +13,11 @@ const { createGovernanceRouter } = require('./routes/governance.routes');
 
 const { createExchangeRouter } = require('./routes/exchange.routes');
 
+const { createExchangeRateService } = require('./services/exchangeRateService');
+
 function createApp(database, { jwtSecret, allowRegistration = false, gemini, googlePlacesKey } = {}) {
   const app = express();
+  const exchange = createExchangeRateService(database);
   app.disable('x-powered-by');
   app.use(express.json({ limit: '16kb' }));
   app.get('/health', (_request, response) => response.json({ status: 'ok' }));
@@ -25,13 +28,13 @@ function createApp(database, { jwtSecret, allowRegistration = false, gemini, goo
     authenticate = createAuthentication(database, jwtSecret);
     app.use('/api/me', createPassportRouter(database, authenticate));
   }
-  app.use('/api/exchange', createExchangeRouter(database, authenticate));
+  app.use('/api', createExchangeRouter(exchange, authenticate));
   app.use('/api/governance', authenticate, createGovernanceRouter(database));
   app.use('/api/reviews', authenticate, createReviewsRouter(database, gemini));
   app.use('/api/places', authenticate, createPlacePhotosRouter(googlePlacesKey));
   app.use('/api/catalog', authenticate, createCatalogRouter(database));
   app.use('/api/google-places', authenticate, createGooglePlacesRouter(googlePlacesKey));
-  app.use('/api/agents', authenticate, createAgentsRouter(database, gemini));
+  app.use('/api/agents', authenticate, createAgentsRouter(database, gemini, exchange));
   app.use((_request, response) => response.status(404).json({ error: 'Ruta no encontrada' }));
   app.use((error, _request, response, _next) => {
     if (error.type === 'entity.parse.failed') return response.status(400).json({ error: 'JSON inválido' });

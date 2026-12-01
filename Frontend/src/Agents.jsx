@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowUpRight, Compass } from 'lucide-react'
+import ExchangeRate from './ExchangeRate'
 import { api } from './services/api'
 
 export default function Agents({ token, provinces, openPassport }) {
@@ -79,6 +80,7 @@ function AgentForm({ agent, available, token, restricted, provinces, openPasspor
   }
 
   return <section className="panel agent-form"><h2>{agent.name}</h2><p>{agent.description}</p>
+    {agent.id === 'presupuesto' && <ExchangeRate token={token} convert />}
     <p><strong>Ejemplo de consulta</strong><br />{agent.example}</p>
     {!token && <button onClick={openPassport}>Iniciar sesión</button>}
     {restricted && <p role="status">Disponible para el equipo de {agent.audience.toLowerCase()}.</p>}

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { MapPin } from 'lucide-react'
 import { accessibilityLabels, categories, cuisineLabel, menuLabels, serviceLabels } from './utils/catalog-filters'
+import ExchangeRate from './ExchangeRate'
 import Action from './Action'
 import PlaceReviews from './PlaceReviews'
 import PlacePhotos from './PlacePhotos'
@@ -20,6 +21,7 @@ function MiniMap({ latitude, longitude, name }) {
 }
 
 export default function PlaceCard({ place, token, canton, onVisit }) {
+  const [showReference, setShowReference] = useState(false)
   const photo = catalogPhoto(place.slug)
   const hasCoordinates = place.latitude != null && place.longitude != null
     && Number.isFinite(Number(place.latitude)) && Number.isFinite(Number(place.longitude))
@@ -64,6 +66,10 @@ export default function PlaceCard({ place, token, canton, onVisit }) {
       <ul>{place.links.map((link) => <li key={link.kind + link.url}>
         <Action kind="external" href={link.url}>{link.label}</Action>
       </li>)}</ul>
+    </details>
+    <details onToggle={(event) => setShowReference(event.currentTarget.open)}>
+      <summary>Tipo de cambio de referencia</summary>
+      {showReference && <ExchangeRate token={token} />}
     </details>
     <PlaceReviews place={place} token={token} />
     <div className="place-actions">

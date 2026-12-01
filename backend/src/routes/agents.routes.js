@@ -1,12 +1,11 @@
 const { Router } = require('express');
 const { rateLimit } = require('express-rate-limit');
 const { agents, examples, canRun, generate } = require('../services/agents');
-const { lastRate } = require('../services/exchange');
 const { forecastFor } = require('../services/weather');
 const { findProvince, listProvinces, listCantons } = require('../repositories/catalog.repository');
 const { getPassport } = require('../repositories/passport.repository');
 
-function createAgentsRouter(database, gemini) {
+function createAgentsRouter(database, gemini, exchange) {
   const router = Router();
   const available = Boolean(gemini?.key && gemini?.model);
   router.get('/', (_request, response) => response.json({
@@ -33,9 +32,9 @@ function createAgentsRouter(database, gemini) {
     const sources = [];
     let weather;
     if (agent.id === 'presupuesto') {
-      const rate = await lastRate(database);
-      context.tipoCambioBCCR = rate ?? 'Desconocido';
-      if (rate) sources.push({ label: 'Tipo de cambio BCCR (' + rate.date + ')', url: rate.source });
+      const rate = await exchange.get();
+      context.tipoCambioReferencia = rate ?? 'Desconocido';
+      if (rate) sources.push({ label: 'Tipo de cambio de referencia (' + rate.date + ')', url: 'https://api.hacienda.go.cr/indicadores/tc/dolar' });
     }
     if (agent.id === 'maleta' && destination != null) {
       if (typeof destination !== 'string' || !/^[\p{L}\p{M} .'-]{2,70}$/u.test(destination.trim())) {

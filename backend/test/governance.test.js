@@ -31,13 +31,14 @@ beforeAll(async () => {
     PUBLIC_APP_URL: 'https://rutea.example',
     N8N_WELCOME_WEBHOOK: 'https://n8n.example/welcome',
     N8N_RUTEA_SECRET: workflowSecret,
+    INTERNAL_API_KEY: workflowSecret,
     BCCR_API_TOKEN: 'local-test-bccr-token',
     REQUIRE_EMAIL_VERIFICATION: 'true',
   });
   db = new PGlite();
   for (const file of ['catalogo-schema.sql', 'catalogo-seed.sql', 'cantones.sql', 'catalogo-ampliacion.sql',
     'pasaporte.sql', 'catalogo-filtros-agentes.sql', 'catalogo-atributos.sql', 'catalogo-google-id.sql',
-    'resenas.sql', 'gobernanza.sql', 'tipo-cambio.sql']) {
+    'resenas.sql', 'gobernanza.sql', 'tipo-cambio.sql', 'integraciones.sql']) {
     await db.exec(readFileSync(resolve(sql, file), 'utf8'));
   }
   await new Promise((done) => {
@@ -90,22 +91,17 @@ test('validates consent, verifies and resets by single-use email, enforces roles
   expect((await db.query('select count(*)::int from rutea.account_removals')).rows).toEqual([{ count: 1 }]);
 });
 
-test('refreshes a paired official rate and serves the last stored rate on a provider failure', async () => {
-  const failed = await call('exchange/refresh', 'POST', null, 'incorrect');
-  expect(failed.status).toBe(401);
-  const fetch = jest.spyOn(global, 'fetch').mockImplementation(async (resource) => {
-    const url = new URL(resource);
-    const code = url.pathname.split('/').at(-2);
-    const date = url.searchParams.get('fechaFin').replaceAll('/', '-');
-    return Response.json({ estado: true, datos: [{ codigoIndicador: code, series: [
-      { fecha: date, valorDatoPorPeriodo: code === '317' ? 499.25 : 505.6 },
-    ] }] });
-  });
-  const fresh = await call('exchange/refresh', 'POST', null, workflowSecret);
+test('refreshes from Hacienda and returns the last stored rate as stale on failure', async () => {
+  expect((await call('internal/exchange-rate/refresh', 'POST', null, 'incorrect')).status).toBe(401);
+  const date = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Costa_Rica' }).format(new Date());
+  const fetch = jest.spyOn(global, 'fetch').mockResolvedValue(Response.json({
+    compra: { fecha: date, valor: 439 }, venta: { fecha: date, valor: 445 },
+  }));
+  const fresh = await call('internal/exchange-rate/refresh', 'POST', null, workflowSecret);
   expect(fresh.status).toBe(200);
-  expect(fresh.data.rate).toMatchObject({ buy: 499.25, sell: 505.6, stale: false });
+  expect(fresh.data.rate).toMatchObject({ compra: 439, venta: 445, stale: false });
   fetch.mockRejectedValue(new Error('offline'));
-  const fallback = await call('exchange/refresh', 'POST', null, workflowSecret);
-  expect(fallback.status).toBe(502);
-  expect(fallback.data.rate).toEqual(fresh.data.rate);
+  const fallback = await call('internal/exchange-rate/refresh', 'POST', null, workflowSecret);
+  expect(fallback.status).toBe(200);
+  expect(fallback.data.rate).toEqual({ ...fresh.data.rate, stale: true });
 });

@@ -28,6 +28,7 @@ const migrations = [
   ['catalogo-google-id.sql', "exists (select 1 from information_schema.columns where table_schema = 'rutea' and table_name = 'places' and column_name = 'google_place_id')"],
   ['gobernanza.sql', "to_regclass('rutea.auth_challenges') is not null"],
   ['tipo-cambio.sql', "to_regclass('rutea.exchange_rates') is not null"],
+  ['integraciones.sql', "to_regclass('rutea.integration_logs') is not null"],
   ['resenas.sql', "to_regclass('rutea.reviews') is not null"],
   ['catalogo-actualizacion.sql', "to_regclass('rutea.visits_user_date_idx') is not null"],
 ];

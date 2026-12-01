@@ -144,7 +144,7 @@ export default function App() {
             <img src={logo} alt="" /><span>RUTEA<small>Bitácora de Costa Rica</small></span>
           </button>
           <nav aria-label="Principal">
-            {[['inicio', 'Qué es RUTEA'], ['explorar', 'Adónde ir'], ['glosario', 'Glosario'], ['agentes', 'Agentes'], ['pasaporte', 'Mi pasaporte'], ['postales', 'Postales'], ['ayuda', 'Ayuda'], ...(['admin', 'moderator'].includes(extra.role) ? [['moderacion', 'Moderación']] : []), ...(['admin', 'auditor'].includes(extra.role) ? [['auditoria', 'Auditoría']] : [])].map(([key, label]) => (
+            {[['inicio', 'Qué es RUTEA'], ['explorar', 'Adónde ir'], ['glosario', 'Glosario'], ['agentes', 'Agentes'], ['viajes', 'Mis viajes'], ['pasaporte', 'Mi pasaporte'], ['postales', 'Postales'], ['ayuda', 'Ayuda'], ...(['admin', 'moderator'].includes(extra.role) ? [['moderacion', 'Moderación']] : []), ...(['admin', 'auditor'].includes(extra.role) ? [['auditoria', 'Auditoría']] : [])].map(([key, label]) => (
               <button key={key} aria-current={view === key ? 'page' : undefined} onClick={() => navigate(key)}>{label}</button>
             ))}
           </nav>
@@ -292,7 +292,7 @@ export default function App() {
             <p className="osm-attribution">Datos cartográficos © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">colaboradores de OpenStreetMap</a>.</p>
           </>}
         </>}
-        {view === 'agentes' && <ExchangeRate token={token} />}
+        {view === 'viajes' && <section><h1>Mis viajes</h1><ExchangeRate token={token} convert /></section>}
         {view === 'agentes' && <Agents token={token} provinces={catalog.provinces} openPassport={() => navigate('pasaporte')} />}
         {view === 'glosario' && <>
           <div className="page-heading"><p className="eyebrow">Cultura costarricense</p><h1>Glosario</h1></div>

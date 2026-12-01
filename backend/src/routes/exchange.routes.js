@@ -1,30 +1,26 @@
 ﻿const { Router } = require('express');
 const { timingSafeEqual } = require('node:crypto');
 const { rateLimit } = require('express-rate-limit');
-const { lastRate, refreshRate, source } = require('../services/exchange');
+const { source } = require('../services/exchangeRateService');
 
-function createExchangeRouter(database, authenticate) {
+function internal(request, response, next) {
+  const secret = process.env.INTERNAL_API_KEY;
+  const actual = Buffer.from(request.get('authorization') ?? '');
+  const expected = Buffer.from('Bearer ' + secret);
+  if (!secret || secret.length < 32 || actual.length !== expected.length || !timingSafeEqual(actual, expected)) {
+    return response.status(401).json({ error: 'Acceso no autorizado.' });
+  }
+  return next();
+}
+function createExchangeRouter(exchange, authenticate) {
   const router = Router();
-  router.get('/', authenticate, async (_request, response) => {
-    const rate = await lastRate(database);
-    return response.json({ rate, source });
-  });
-  router.post('/refresh', rateLimit({ windowMs: 60000, limit: 5 }), async (request, response) => {
-    const secret = process.env.N8N_RUTEA_SECRET;
-    const provided = Buffer.from(request.get('authorization') ?? '');
-    const expected = Buffer.from('Bearer ' + secret);
-    if (!secret || secret.length < 32 || provided.length !== expected.length || !timingSafeEqual(provided, expected)) {
-      return response.status(401).json({ error: 'Acceso no autorizado.' });
-    }
-    if (!process.env.BCCR_API_TOKEN) return response.status(503).json({ error: 'Configura el token del BCCR.' });
-    try {
-      return response.json({ rate: await refreshRate(database, process.env.BCCR_API_TOKEN) });
-    } catch (error) {
-      console.error('Error al actualizar BCCR', error.name);
-      return response.status(502).json({ error: 'BCCR no disponible.', rate: await lastRate(database) });
-    }
-  });
+  router.get('/exchange-rate', authenticate, async (_request, response) => response.json({ rate: await exchange.get(), source }));
+  router.get('/exchange', authenticate, (_request, response) => response.redirect(307, '/api/exchange-rate'));
+  router.post(['/internal/exchange-rate/refresh', '/exchange/refresh'], internal, rateLimit({ windowMs: 60000, limit: 5 }),
+    async (_request, response) => {
+      const rate = await exchange.get(true);
+      return response.status(rate ? 200 : 503).json({ rate, source });
+    });
   return router;
 }
-
-module.exports = { createExchangeRouter };
+module.exports = { createExchangeRouter, internal };
