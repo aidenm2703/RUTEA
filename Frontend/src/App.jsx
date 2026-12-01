@@ -274,13 +274,16 @@ export default function App() {
               <p>{currentProvince.curiosity}</p><a href={currentProvince.source_url} target="_blank" rel="noreferrer">Consultar fuente <ArrowUpRight size={14} /></a>
             </aside>}
             {!filtered && <section className="discovery-carousel"><h2>Postales de Costa Rica</h2><Carousel /></section>}
-            {googleSearchActive && <GooglePlaces key={JSON.stringify([googleQuery, minRating, priceLevel, withPhotos, openNow])}
+            {googleSearchActive && <GooglePlaces key={JSON.stringify([googleQuery, minRating, priceLevel, openNow])}
               token={token} query={googleQuery} minRating={minRating} priceLevel={priceLevel}
-              withPhotos={withPhotos} openNow={openNow} order={order}
+              withPhotos={withPhotos} openNow={openNow} order={order} onRemovePhotoFilter={() => changeFilters({ withPhotos: false })}
               hasLocalFilters={Boolean(accessibility.length || services.length || hasHours || evidence || entrance || petFriendly || hasMenu || diet === 'mixed')} />}
             {Boolean(minRating || priceLevel || openNow || order) && <p className="place-access">Las estrellas, los precios, la apertura en tiempo real y el orden por valoraciones se aplican a los resultados en vivo.</p>}
             <div className="section-title"><h2>Catálogo RUTEA</h2><span role="status">{visiblePlaces.length} {visiblePlaces.length === 1 ? 'lugar' : 'lugares'}</span></div>
-            {visiblePlaces.length === 0 && <p>El catálogo aún no tiene lugares que cumplan todos estos filtros.</p>}
+            {visiblePlaces.length === 0 && (withPhotos
+              ? <div className="photo-filter-empty"><p>No hay fichas con foto verificada para estos filtros.</p>
+                <button className="secondary" onClick={() => changeFilters({ withPhotos: false })}>Quitar «Con fotos»</button></div>
+              : <p>El catálogo aún no tiene lugares que cumplan todos estos filtros.</p>)}
             <div className="card-grid">{visiblePlaces.slice(0, limit).map((place) => (
               <PlaceCard key={place.slug} place={place} token={token} canton={cantonNames.get(place.canton_code)}
                 onVisit={() => { setDestination(place.slug); navigate('pasaporte') }} />

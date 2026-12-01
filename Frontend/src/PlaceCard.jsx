@@ -4,6 +4,7 @@ import { accessibilityLabels, categories, cuisineLabel, menuLabels, serviceLabel
 import Action from './Action'
 import PlaceReviews from './PlaceReviews'
 import PlacePhotos from './PlacePhotos'
+import { catalogPhoto } from './media'
 
 function MiniMap({ latitude, longitude, name }) {
   const [open, setOpen] = useState(false)
@@ -19,6 +20,7 @@ function MiniMap({ latitude, longitude, name }) {
 }
 
 export default function PlaceCard({ place, token, canton, onVisit }) {
+  const photo = catalogPhoto(place.slug)
   const hasCoordinates = place.latitude != null && place.longitude != null
     && Number.isFinite(Number(place.latitude)) && Number.isFinite(Number(place.longitude))
   const destination = hasCoordinates ? `${place.latitude},${place.longitude}`
@@ -27,7 +29,11 @@ export default function PlaceCard({ place, token, canton, onVisit }) {
   const featureLabels = place.accessibility_features?.map((key) => accessibilityLabels[key]).filter(Boolean) ?? []
   const services = place.services?.map((key) => serviceLabels[key]).filter(Boolean) ?? []
   return <article className="place-card panel">
-    <PlacePhotos key={place.slug} id={place.google_place_id} name={place.name} token={token} />
+    {photo ? <figure className="place-photo catalog-photo">
+      <img src={photo.src} alt={photo.title} loading="lazy" />
+      <figcaption><a href={photo.source} target="_blank" rel="noopener noreferrer">{photo.author}</a>
+        {' · '}<a href={photo.license} target="_blank" rel="noopener noreferrer">Licencia</a></figcaption>
+    </figure> : <PlacePhotos key={place.slug} id={place.google_place_id} name={place.name} token={token} />}
     <p className="eyebrow"><MapPin size={14} aria-hidden="true" />
       {[place.province, canton, place.subtype || categories[place.category]].filter(Boolean).join(' · ')}
     </p>

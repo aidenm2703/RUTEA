@@ -15,7 +15,7 @@ function Credit({ author }) {
 
 function GooglePhoto({ photo, name }) {
   const [failed, setFailed] = useState(false)
-  if (!photo || failed) return <p className="place-photo-placeholder">Sin foto disponible</p>
+  if (!photo || failed) return <p className="place-photo-placeholder google-photo-empty">Sin foto disponible</p>
   return <figure className="google-photo">
     <img src={photo.url} alt={name ?? 'Foto del lugar'} loading="lazy" referrerPolicy="no-referrer" onError={() => setFailed(true)} />
     <figcaption>{Boolean(photo.authors.length) && <>Foto de {photo.authors.map((author, index) => (
@@ -66,7 +66,7 @@ function Attributions({ place }) {
   </p>)
 }
 
-export default function GooglePlaces({ query, token, hasLocalFilters, minRating, priceLevel, withPhotos, openNow, order }) {
+export default function GooglePlaces({ query, token, hasLocalFilters, minRating, priceLevel, withPhotos, openNow, order, onRemovePhotoFilter }) {
   const [places, setPlaces] = useState(null)
   const [details, setDetails] = useState(null)
   const [busy, setBusy] = useState(false)
@@ -86,7 +86,7 @@ export default function GooglePlaces({ query, token, hasLocalFilters, minRating,
       try {
         const result = await api('google-places/search', {
           token, signal: controller.signal, method: 'POST', body: {
-            query, minRating: minRating ? Number(minRating) : null, priceLevel: priceLevel || null, withPhotos, openNow,
+            query, minRating: minRating ? Number(minRating) : null, priceLevel: priceLevel || null, openNow,
           },
         })
         if (!controller.signal.aborted) setPlaces(result.places)
@@ -98,7 +98,9 @@ export default function GooglePlaces({ query, token, hasLocalFilters, minRating,
       clearTimeout(delay)
       controller.abort()
     }
-  }, [query, token, retry, minRating, priceLevel, withPhotos, openNow])
+  }, [query, token, retry, minRating, priceLevel, openNow])
+
+  const visiblePlaces = withPhotos ? places?.filter((place) => place.photo) : places
 
   async function openDetails(id) {
     setBusy(true)
@@ -121,7 +123,11 @@ export default function GooglePlaces({ query, token, hasLocalFilters, minRating,
       {!places && <button className="secondary" onClick={() => { setError(''); setRetry((value) => value + 1) }}>Reintentar</button>}
     </div>}
     {places?.length === 0 && <p role="status">Google Maps no encontró resultados.</p>}
-    {Boolean(places?.length) && <ul className="google-list">{orderPlaces(places, order).map((place) => (
+    {withPhotos && Boolean(places?.length) && visiblePlaces.length === 0 && <div className="photo-filter-empty">
+      <p role="status">Google Maps encontró {places.length === 1 ? '1 lugar' : `${places.length} lugares`}, pero no hay fotos disponibles para estos resultados.</p>
+      <button className="secondary" onClick={onRemovePhotoFilter}>Mostrar también lugares sin foto</button>
+    </div>}
+    {Boolean(visiblePlaces?.length) && <ul className="google-list">{orderPlaces(visiblePlaces, order).map((place) => (
       <li className="google-card" key={place.id}>
         <GooglePhoto photo={place.photo} name={place.displayName?.text} />
         <div className="google-card-content">

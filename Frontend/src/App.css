@@ -66,7 +66,8 @@ input, select { min-width: 0; width: 100%; padding: .6rem .7rem; color: #193e37;
 .google-details img { display: block; max-width: min(100%, 480px); height: auto; border-radius: 6px; }
 .google-photo { margin: 0 0 10px; }
 .google-card > figure { margin: 0; }
-.google-list .google-photo img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+.google-list .google-photo img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; }
+.google-list .google-photo-empty { display: grid; width: 100%; aspect-ratio: 16 / 10; place-items: center; background: var(--brand-paper); }
 .google-list .google-photo figcaption { padding: 3px 10px; }
 .google-photo figcaption { font-size: .75rem; }
 .google-facts { display: flex; flex-wrap: wrap; gap: 5px; }

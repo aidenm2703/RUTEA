@@ -16,3 +16,20 @@ export const photos = {
   sphere: { src: '/media/esfera-diquis.jpg', title: 'Esfera precolombina de Costa Rica', author: 'David Stanley',
     source: 'https://www.flickr.com/photos/davidstanleytravel/54848201475/', license: 'https://creativecommons.org/licenses/by/4.0/' },
 }
+
+const catalogPhotos = {
+  'osm-way-371504082': {
+    src: '/media/parque-de-la-paz.jpg',
+    title: 'Lago del Parque de la Paz, San José',
+    author: 'Ll1324',
+    source: 'https://commons.wikimedia.org/wiki/File:El_lago_del_parque_de_la_paz.jpg',
+    license: 'https://creativecommons.org/publicdomain/zero/1.0/',
+  },
+  'museo-nacional-san-jose': photos.national,
+  'manuel-antonio': photos.beach,
+  tortuguero: photos.forest,
+}
+
+export function catalogPhoto(slug) {
+  return Object.hasOwn(catalogPhotos, slug) ? catalogPhotos[slug] : null
+}
