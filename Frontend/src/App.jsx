@@ -123,7 +123,7 @@ export default function App() {
             <img src={logo} alt="" /><span>RUTEA<small>Bitácora de Costa Rica</small></span>
           </button>
           <nav aria-label="Principal">
-            {[['inicio', 'Qué es RUTEA'], ['explorar', 'Adónde ir'], ['glosario', 'Glosario'], ['agentes', 'Agentes'], ['pasaporte', 'Mi pasaporte']].map(([key, label]) => (
+            {[['inicio', 'Qué es RUTEA'], ['explorar', 'Adónde ir'], ['glosario', 'Glosario'], ['agentes', 'Agentes'], ['pasaporte', 'Mi pasaporte'], ['postales', 'Postales'], ['ayuda', 'Ayuda']].map(([key, label]) => (
               <button key={key} aria-current={view === key ? 'page' : undefined} onClick={() => navigate(key)}>{label}</button>
             ))}
           </nav>
@@ -135,7 +135,8 @@ export default function App() {
         </div>
       </header>
       <main className="shell">
-        {view === 'inicio' && <Landing onExplore={() => navigate('explorar')} />}
+        {['inicio', 'postales', 'ayuda'].includes(view) && <Landing onExplore={() => navigate('explorar')}
+          section={({ inicio: 'que-es-rutea', postales: 'postales-rutea', ayuda: 'ayuda-rutea' })[view]} />}
         {view === 'explorar' && <>
           <div className="page-heading discovery-heading"><p className="eyebrow">Explora Costa Rica</p><h1>Adónde ir</h1></div>
           {catalogStatus ?? <>
