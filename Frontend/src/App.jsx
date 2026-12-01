@@ -5,6 +5,8 @@ import { ConfirmEmail } from './Account'
 import Passport from './Passport'
 import Agents from './Agents'
 import GooglePlaces from './GooglePlaces'
+import DishResults from './DishResults'
+import { findDish } from './media'
 import WeatherCard from './WeatherCard'
 import ExchangeRate from './ExchangeRate'
 import Audit from './Audit'
@@ -100,6 +102,9 @@ export default function App() {
   const cuisines = [...new Set(places.flatMap((item) => item.cuisine_codes ?? []))]
     .sort((a, b) => cuisineLabel(a).localeCompare(cuisineLabel(b), 'es'))
   const visiblePlaces = filterPlaces(places, cantonNames, filters)
+  const dish = findDish(search)
+  const dishPlaces = dish ? filterPlaces(places, cantonNames, { ...filters, withPhotos: false })
+    .filter((place) => place.menu_url && place.menu_preview?.some(({ dish: item }) => findDish(item) === dish)) : []
   const byCategory = places.filter((place) => !category || place.category === category)
   const subtypes = [...new Set(byCategory.map((place) => place.subtype).filter(Boolean))]
     .sort((a, b) => a.localeCompare(b, 'es'))
@@ -276,6 +281,7 @@ export default function App() {
               <p>{currentProvince.curiosity}</p><a href={currentProvince.source_url} target="_blank" rel="noreferrer">Consultar fuente <ArrowUpRight size={14} /></a>
             </aside>}
             {!filtered && <section className="discovery-carousel"><h2>Postales de Costa Rica</h2><Carousel /></section>}
+            <DishResults dish={dish} places={dishPlaces} />
             {googleSearchActive && <GooglePlaces key={JSON.stringify([googleQuery, minRating, priceLevel, openNow])}
               token={token} query={googleQuery} minRating={minRating} priceLevel={priceLevel}
               withPhotos={withPhotos} openNow={openNow} order={order} onRemovePhotoFilter={() => changeFilters({ withPhotos: false })}

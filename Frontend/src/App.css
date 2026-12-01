@@ -33,6 +33,9 @@ input, select { min-width: 0; width: 100%; padding: .6rem .7rem; color: #193e37;
 .section-title { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
 .card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 285px), 1fr)); gap: 15px; }
 .place-results-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 285px), 1fr)); }
+.dish-results { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 1rem; margin-block: 1rem; }
+.dish-results .dish-photo { width: min(100%, 290px); margin: 0; }
+.dish-results li { margin-block: .5rem; }
 .panel { min-width: 0; border: 1px solid #e4d8c4; border-radius: 9px; background: #fffcf5; padding: clamp(16px, 3vw, 25px); }
 .place-card { display: flex; align-items: flex-start; flex-direction: column; border-top: 3px solid #73937a; }
 .place-card details { margin: auto 0 1rem; }

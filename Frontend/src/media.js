@@ -47,3 +47,20 @@ const catalogPhotos = {
 export function catalogPhoto(slug) {
   return Object.hasOwn(catalogPhotos, slug) ? catalogPhotos[slug] : null
 }
+
+const normalize = (text) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '')
+  .toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
+
+const dishes = [
+  { label: 'Olla de carne', pattern: /\bolla de carne\b/, photo: {
+    src: '/media/olla-de-carne.jpg',
+    source: 'https://commons.wikimedia.org/wiki/File:Olla_de_carne.jpg',
+    license: 'https://creativecommons.org/licenses/by-sa/3.0/',
+    author: 'Rodtico21',
+  } },
+  { label: 'Mogambos', pattern: /\bmogambos?\b/ },
+]
+
+export function findDish(search) {
+  return dishes.find(({ pattern }) => pattern.test(normalize(search)))
+}

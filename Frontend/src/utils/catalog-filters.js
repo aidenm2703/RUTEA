@@ -63,7 +63,8 @@ export function filterPlaces(places, cantonNames, filters) {
   return places.filter((item) => {
     const cuisines = item.cuisine_codes ?? []
     const accessibility = item.accessibility_features ?? []
-    const searchable = normalize(`${item.name} ${item.province} ${cantonNames.get(item.canton_code) ?? ''} ${item.visit_notes} ${item.subtype ?? ''} ${item.address ?? ''} ${categories[item.category] ?? ''}`)
+    const dishes = (item.menu_preview ?? []).map(({ dish }) => dish).join(' ')
+    const searchable = normalize(`${item.name} ${item.province} ${cantonNames.get(item.canton_code) ?? ''} ${item.visit_notes} ${item.subtype ?? ''} ${item.address ?? ''} ${categories[item.category] ?? ''} ${dishes}`)
     return (!filters.province || item.province_slug === filters.province)
       && (!filters.canton || Number(filters.canton) === item.canton_code)
       && (!filters.category || filters.category === item.category)
