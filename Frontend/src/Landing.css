@@ -1590,6 +1590,179 @@
   background: var(--rutea-forest);
 }
 
+/* Mapa Vivo real (OpenStreetMap + API RUTEA) */
+.live-map-shell {
+  gap: 14px;
+}
+
+.live-map-grid {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(290px, 0.95fr);
+  gap: 16px;
+  align-items: stretch;
+}
+
+.live-map-viewport {
+  position: relative;
+  min-height: 430px;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1.5px solid rgba(176, 137, 104, 0.65);
+  background: var(--rutea-paper);
+  box-shadow: inset 0 2px 8px rgba(23, 63, 74, 0.14);
+}
+
+.live-osm-iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 430px;
+  border: 0;
+}
+
+.live-map-toolbar {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px;
+  border-radius: 10px;
+}
+
+.live-map-toolbar button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 9px;
+  border-radius: 7px;
+  background: rgba(255, 249, 240, 0.14);
+  border: 1px solid rgba(255, 249, 240, 0.25);
+  color: var(--rutea-ivory);
+  font-size: 0.72rem;
+}
+
+.live-map-toolbar button:hover:not(:disabled) {
+  background: var(--rutea-forest);
+  border-color: var(--rutea-fresh);
+}
+
+.live-map-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 14px;
+}
+
+.live-map-points {
+  display: grid;
+  gap: 7px;
+  max-height: 215px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.live-point-btn {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  width: 100%;
+  padding: 9px 11px;
+  border-radius: 9px;
+  background: var(--rutea-paper);
+  border: 1px solid rgba(176, 137, 104, 0.42);
+  color: var(--rutea-night);
+  text-align: left;
+  transition: transform 0.18s var(--ease-fluid), background-color 0.18s ease, border-color 0.18s ease;
+}
+
+.live-point-btn svg {
+  color: var(--rutea-lagoon);
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.live-point-btn strong {
+  display: block;
+  font-size: 0.84rem;
+  line-height: 1.2;
+}
+
+.live-point-btn small {
+  display: block;
+  font-family: var(--font-body);
+  font-size: 0.72rem;
+  font-weight: 400;
+  color: var(--rutea-ink-muted);
+}
+
+.live-point-btn:hover:not(:disabled) {
+  background: var(--rutea-sage);
+  border-color: var(--rutea-moss);
+  transform: translateX(3px);
+}
+
+.live-point-btn.is-selected {
+  background: var(--rutea-forest);
+  border-color: var(--rutea-forest);
+  color: var(--rutea-ivory);
+}
+
+.live-point-btn.is-selected svg { color: var(--rutea-fresh); }
+.live-point-btn.is-selected small { color: var(--rutea-sage); }
+
+.live-point-detail {
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px dashed rgba(176, 137, 104, 0.5);
+  display: grid;
+  gap: 6px;
+}
+
+.live-point-detail h4 {
+  font-size: 1.05rem;
+  margin: 0;
+}
+
+.live-point-detail p {
+  font-size: 0.82rem;
+  color: var(--rutea-ink-muted);
+  margin: 0;
+}
+
+.live-map-weather {
+  margin-top: 4px;
+  font-size: 0.82rem;
+}
+
+.live-point-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.live-point-actions .rutea-action {
+  flex: 1 1 130px;
+  min-height: 40px;
+  font-size: 0.78rem;
+}
+
+@media (max-width: 960px) {
+  .live-map-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .live-map-viewport,
+  .live-osm-iframe {
+    min-height: 340px;
+  }
+}
+
 /* ----------------------------------------------------------------------------
    PÁGINA 4 (P01): POSTALES COLECCIONABLES INCLINADAS + CARRUSEL
    ---------------------------------------------------------------------------- */

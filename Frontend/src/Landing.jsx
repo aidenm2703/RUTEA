@@ -5,7 +5,6 @@ import {
   ArrowRight,
   Bookmark,
   CloudRain,
-  Expand,
   Flame,
   Heart,
   Leaf,
@@ -14,7 +13,6 @@ import {
   Navigation,
   Pause,
   Play,
-  Route,
   Search,
   ShieldCheck,
   Sparkles,
@@ -22,6 +20,7 @@ import {
   Trees,
 } from 'lucide-react'
 import Account from './Account'
+import LiveMapSection from './LiveMapSection'
 import { photos } from './media'
 import logo from './assets/rutea-logo.svg'
 
@@ -92,82 +91,6 @@ const frequentQueries = [
   { label: 'Olla de carne', preset: { search: 'olla de carne' } },
 ]
 
-const mapRoutes = [
-  {
-    id: 'volcanica',
-    label: 'Ruta Volcánica',
-    activeText: 'Volcán Arenal ➔ Monteverde ➔ Manuel Antonio',
-    roadStatus: 'Carretera 142 despejada · Pavimento 92%',
-    inspectorTitle: 'Paso Laguna de Arenal',
-    inspectorSub: 'Desnivel +680m · Curvas de montaña',
-    driveBadge: '4x2 Recomendado',
-    visibility: '8.5 km',
-    rain: 'Baja 12%',
-    fuel: 'La Fortuna',
-    preset: { province: 'alajuela' },
-    points: [
-      { name: 'Río Celeste', meta: '(10.71°N)', x: '16%', y: '14%', tone: 'lagoon' },
-      { name: 'Volcán Arenal', meta: '1,633 m.s.n.m.', x: '34%', y: '34%', active: true },
-      { name: 'Monteverde', meta: 'Bosque Nuboso · 1,440m', x: '48%', y: '60%', tone: 'moss' },
-      { name: 'Manuel Antonio', meta: 'Pacífico Central', x: '62%', y: '80%', tone: 'lagoon' },
-    ],
-  },
-  {
-    id: 'caribe',
-    label: 'Caribe Sur & Cacao',
-    activeText: 'Tortuguero ➔ Cahuita ➔ Puerto Viejo',
-    roadStatus: 'Ruta 32 y 36 transitables · Clima cálido',
-    inspectorTitle: 'Corredor Fluvial Tortuguero',
-    inspectorSub: 'Acceso fluvial · Canales y manglar',
-    driveBadge: 'Lancha / 4x2',
-    visibility: '10 km',
-    rain: 'Brisa 28%',
-    fuel: 'Limón Centro',
-    preset: { province: 'limon' },
-    points: [
-      { name: 'Tortuguero', meta: 'Canales · Caribe Norte', x: '22%', y: '18%', active: true },
-      { name: 'Cahuita', meta: 'Arrecife coralino', x: '46%', y: '48%', tone: 'lagoon' },
-      { name: 'Puerto Viejo', meta: 'Cultura afrocaribeña', x: '60%', y: '74%', tone: 'moss' },
-    ],
-  },
-  {
-    id: 'pacifico',
-    label: 'Pacífico & Osa',
-    activeText: 'Dominical ➔ Uvita ➔ Sitio Finca 6 (Osa)',
-    roadStatus: 'Costanera Sur fluida · Vista al mar',
-    inspectorTitle: 'Valle del Diquís y Osa',
-    inspectorSub: 'Patrimonio UNESCO · Selva costera',
-    driveBadge: '4x2 / 4x4 Osa',
-    visibility: '12 km',
-    rain: 'Baja 15%',
-    fuel: 'Palmar Norte',
-    preset: { province: 'puntarenas' },
-    points: [
-      { name: 'Manuel Antonio', meta: 'Playas Gemelas', x: '20%', y: '22%', tone: 'lagoon' },
-      { name: 'Finca 6 · Diquís', meta: 'Esferas precolombinas', x: '44%', y: '50%', active: true },
-      { name: 'Península de Osa', meta: 'Biodiversidad 2.5%', x: '60%', y: '78%', tone: 'moss' },
-    ],
-  },
-  {
-    id: 'nubosos',
-    label: 'Bosques Nubosos',
-    activeText: 'Barva ➔ Braulio Carrillo ➔ Cartago',
-    roadStatus: 'Neblina matutina en altura · Abrigo sugerido',
-    inspectorTitle: 'Cordillera Volcánica Central',
-    inspectorSub: 'Senderos de altura · Avistamiento de quetzal',
-    driveBadge: '4x2 Recomendado',
-    visibility: '6.2 km',
-    rain: 'Neblina 35%',
-    fuel: 'Heredia / Cartago',
-    preset: { province: 'heredia' },
-    points: [
-      { name: 'Volcán Barva', meta: '2,906 m.s.n.m.', x: '26%', y: '22%', active: true },
-      { name: 'Museo Nacional', meta: 'San José · Cultura', x: '46%', y: '52%', tone: 'moss' },
-      { name: 'Valle de Orosi', meta: 'Miradores y café', x: '60%', y: '76%', tone: 'lagoon' },
-    ],
-  },
-]
-
 const featuredPostcards = [
   {
     id: 'arenal',
@@ -232,16 +155,14 @@ const postcardTabs = [
   { id: 'playas', label: 'Playas' },
 ]
 
-export default function Landing({ onLogin, onExplore, section }) {
+export default function Landing({ onLogin, onExplore, section, places = [], token = '' }) {
   const [register, setRegister] = useState(false)
   const [quickSearch, setQuickSearch] = useState('')
   const [quickProvince, setQuickProvince] = useState('')
-  const [activeRouteId, setActiveRouteId] = useState('volcanica')
   const [postcardFilter, setPostcardFilter] = useState('todos')
   const [savedPostcards, setSavedPostcards] = useState(() => new Set())
   const rootRef = useRef(null)
 
-  const activeRoute = mapRoutes.find((route) => route.id === activeRouteId) ?? mapRoutes[0]
   const visiblePostcards =
     postcardFilter === 'todos'
       ? featuredPostcards
@@ -536,119 +457,9 @@ export default function Landing({ onLogin, onExplore, section }) {
       </section>
 
       {/* =====================================================================
-          PÁGINA 3 (P01): MAPA PLEGADO DE PAPEL ARENA E INSPECTOR DE TRAMO
+          PÁGINA 3 (P01): MAPA VIVO REAL (OPENSTREETMAP + API RUTEA)
           ===================================================================== */}
-      <section id="que-es-rutea" className="notebook-page reveal">
-        <div className="page-section-head">
-          <div>
-            <span className="craft-tag">Cartografía Viva &amp; Telemetría</span>
-            <h2>Explora Costa Rica a tu manera</h2>
-            <p>Conexiones terrestres, regiones y condiciones de ruta por las 7 provincias.</p>
-          </div>
-
-          <div className="route-switcher" role="tablist" aria-label="Rutas sugeridas">
-            {mapRoutes.map((route) => (
-              <button
-                key={route.id}
-                type="button"
-                role="tab"
-                aria-selected={route.id === activeRoute.id}
-                className={route.id === activeRoute.id ? 'is-active' : ''}
-                onClick={() => setActiveRouteId(route.id)}
-              >
-                {route.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="folded-map-canvas" key={activeRoute.id}>
-          <div className="map-fold-creases" aria-hidden="true">
-            <span className="fold-v1" />
-            <span className="fold-v2" />
-            <span className="fold-h1" />
-          </div>
-
-          <svg className="map-topo-svg" viewBox="0 0 1100 440" preserveAspectRatio="none" aria-hidden="true">
-            <path d="M-40,95 Q200,35 450,140 T880,85 T1140,170" fill="none" stroke="#173F4A" strokeOpacity="0.2" strokeWidth="1.2" />
-            <path d="M-20,210 Q240,130 510,245 T930,185 T1140,265" fill="none" stroke="#173F4A" strokeOpacity="0.18" strokeWidth="1.2" />
-            <path d="M0,330 Q290,250 580,355 T980,295 T1140,365" fill="none" stroke="#173F4A" strokeOpacity="0.15" strokeWidth="1.2" />
-            <path d="M210,80 Q320,130 410,175 T575,275 T725,355" fill="none" stroke="#2F6F7E" strokeDasharray="6 6" strokeWidth="3" />
-          </svg>
-
-          <div className="map-top-pills">
-            <div className="map-pill glass-ivory">
-              <Route size={15} aria-hidden="true" />
-              <strong>Ruta Activa: {activeRoute.activeText}</strong>
-            </div>
-            <div className="map-pill map-pill-status glass-ivory">
-              <span className="live-dot" aria-hidden="true" />
-              <span>{activeRoute.roadStatus}</span>
-            </div>
-          </div>
-
-          <div className="map-waypoints-stage">
-            {activeRoute.points.map((point) => (
-              <button
-                key={point.name}
-                type="button"
-                className={`map-pin ${point.active ? 'map-pin-active' : `map-pin-${point.tone ?? 'lagoon'}`}`}
-                style={{ left: point.x, top: point.y }}
-                onClick={() => launchDiscovery(activeRoute.preset)}
-              >
-                <span className="map-pin-dot" aria-hidden="true" />
-                <span>
-                  <strong>{point.name}</strong>
-                  <small>{point.meta}</small>
-                </span>
-              </button>
-            ))}
-
-            {/* Tarjeta flotante Glassmorphism: Inspector de Tramo */}
-            <aside className="map-inspector glass-ivory">
-              <div className="inspector-head">
-                <span className="inspector-label">Inspector de Tramo</span>
-                <span className="edition-chip">{activeRoute.driveBadge}</span>
-              </div>
-              <div className="inspector-title">
-                <span className="inspector-icon">
-                  <Mountain size={18} aria-hidden="true" />
-                </span>
-                <div>
-                  <h4>{activeRoute.inspectorTitle}</h4>
-                  <p>{activeRoute.inspectorSub}</p>
-                </div>
-              </div>
-              <div className="inspector-stats">
-                <div>
-                  <small>Visibilidad</small>
-                  <strong>{activeRoute.visibility}</strong>
-                </div>
-                <div>
-                  <small>Clima</small>
-                  <strong className="is-lagoon">{activeRoute.rain}</strong>
-                </div>
-                <div>
-                  <small>Base</small>
-                  <strong>{activeRoute.fuel}</strong>
-                </div>
-              </div>
-            </aside>
-          </div>
-
-          <div className="map-bottom-bar glass-ivory">
-            <div className="map-legend">
-              <span><i className="legend-lagoon" />Senderos Principales</span>
-              <span><i className="legend-forest" />Áreas Silvestres Protegidas</span>
-              <span><i className="legend-earth" />Pasos Costeros</span>
-            </div>
-            <button type="button" className="map-open-btn" onClick={() => launchDiscovery(activeRoute.preset)}>
-              <Expand size={15} aria-hidden="true" />
-              <span>{onExplore ? 'Explorar esta región' : 'Abrir catálogo completo'}</span>
-            </button>
-          </div>
-        </div>
-      </section>
+      <LiveMapSection onExplore={launchDiscovery} places={places} token={token} />
 
       {/* =====================================================================
           PÁGINA 4 (P01): POSTALES PARA GUARDAR + CARRUSEL DINÁMICO

@@ -184,6 +184,8 @@ export default function App() {
           if (preset && Object.keys(preset).length > 0) changeFilters({ ...emptyFilters, ...preset })
           navigate('explorar')
         }}
+          places={places}
+          token={token}
           section={({ inicio: 'portada-rutea', postales: 'postales-rutea', ayuda: 'ayuda-rutea' })[view]} />}
         {view === 'auditoria' && <Audit token={token} />}
         {view === 'moderacion' && <Moderation token={token} />}
