@@ -175,7 +175,7 @@
   position: relative;
   padding: clamp(28px, 4vw, 48px) clamp(20px, 4vw, 56px) clamp(32px, 4.5vw, 52px) clamp(40px, 4.8vw, 66px);
   border-bottom: 2px dashed rgba(176, 137, 104, 0.5);
-  scroll-margin-top: 84px;
+  scroll-margin-top: 20px;
 }
 
 .notebook-page-tinted {
