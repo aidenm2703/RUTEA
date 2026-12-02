@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { api } from './services/api'
 
 export default function Audit({ token }) {
@@ -34,11 +34,16 @@ function AgentAudit({ token }) {
     {error && <p role="alert">{error}</p>}
     {!busy && !error && !data.runs.length && <p>Aún no hay ejecuciones registradas.</p>}
     {Boolean(data.runs.length) && <div className="audit-table">
-      <table><thead><tr>{['Fecha', 'Agente', 'Estado', 'Duración', 'Usuario'].map((label) =>
+      <table><thead><tr>{['Fecha', 'Agente', 'Especialista', 'Modelo', 'Finalidad', 'Estado', 'Duración', 'Usuario'].map((label) =>
         <th key={label} scope="col">{label}</th>)}</tr></thead>
         <tbody>{data.runs.map((run) => <tr key={run.id}>
           <td>{new Date(run.created_at).toLocaleString('es-CR', { timeZone: 'America/Costa_Rica' })}</td>
-          <td>{run.agent_slug}</td><td>{run.status}</td><td>{run.duration_ms} ms</td>
+          <td>{run.agent_slug}</td>
+          <td>{run.specialist_slug ?? '—'}</td>
+          <td>{run.model_used ?? '—'}</td>
+          <td>{run.purpose ?? '—'}</td>
+          <td>{run.status}{run.error_code ? ` (${run.error_code})` : ''}</td>
+          <td>{run.duration_ms} ms</td>
           <td>{run.user_id ?? 'Sin identificación'}</td>
         </tr>)}</tbody>
       </table>

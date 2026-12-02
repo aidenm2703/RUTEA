@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowUpRight, BedDouble, Camera, Clock3, Compass, Landmark, MapPin, PawPrint, Search, SlidersHorizontal, Trees, Utensils, Volume2, VolumeX, X } from 'lucide-react'
+import { Accessibility, ArrowUpRight, BedDouble, Camera, Clock3, Compass, Landmark, Map as MapIcon, MapPin, PawPrint, Search, SlidersHorizontal, Sun, Trees, Utensils, Volume2, VolumeX, X } from 'lucide-react'
 import { api } from './services/api'
 import { ConfirmEmail } from './Account'
 import Passport from './Passport'
@@ -7,12 +7,14 @@ import Agents from './Agents'
 import GooglePlaces from './GooglePlaces'
 import Glossary from './Glossary'
 import Events from './Events'
+import Biodiversity from './Biodiversity'
+import Trips from './Trips'
+import Community from './Community'
+import InteractiveMap from './InteractiveMap'
 import Exhibition from './Exhibition'
 import PlaceComparison from './PlaceComparison'
 import DishResults from './DishResults'
 import { findDish, photos } from './media'
-import WeatherCard from './WeatherCard'
-import ExchangeRate from './ExchangeRate'
 import Audit from './Audit'
 import AccountRemoval from './AccountRemoval'
 import Moderation from './Moderation'
@@ -27,7 +29,8 @@ import './TravelJournal.css'
 
 const emptyFilters = { province: '', canton: '', category: '', subtype: '', diet: '', cuisine: '', search: '',
   accessibility: [], services: [], hasHours: false, evidence: '', entrance: '', withPhotos: false,
-  openNow: false, minRating: '', priceLevel: '', order: '', petFriendly: false, hasMenu: false, plants: false, events: false }
+  openNow: false, minRating: '', priceLevel: '', order: '', petFriendly: false, hasMenu: false, plants: false, events: false,
+  accessibleOnly: false, ruralOnly: false }
 const pageSize = 24
 const emptyCatalog = { loading: true, provinces: [], cantons: [], glossary: [] }
 const categoryIcons = { '': Compass, nature: Trees, culture: Landmark, restaurant: Utensils, lodging: BedDouble }
@@ -49,8 +52,9 @@ export default function App() {
   const [retry, setRetry] = useState(0)
   const [filters, setFilters] = useState(emptyFilters)
   const [limit, setLimit] = useState(pageSize)
-  const [weatherCanton, setWeatherCanton] = useState('')
   const [destination, setDestination] = useState('')
+  const [showMap, setShowMap] = useState(false)
+  const [weatherDestinations, setWeatherDestinations] = useState(null)
   const [soundEnabled, setSoundEnabled] = useState(() => localStorage.getItem('rutea-sounds') !== 'off')
   const filterDrawer = useRef(null)
 
@@ -109,7 +113,7 @@ export default function App() {
   const places = catalog.provinces.flatMap((item) => item.places.map((place) => ({ ...place, province: item.name })))
   const cantonNames = new Map(catalog.cantons.map(({ code, name }) => [code, name]))
   const { province, canton, category, subtype, diet, cuisine, search, accessibility, services, hasHours, evidence,
-    entrance, withPhotos, openNow, minRating, priceLevel, order, petFriendly, hasMenu, plants, events } = filters
+    entrance, withPhotos, openNow, minRating, priceLevel, order, petFriendly, hasMenu, plants, events, accessibleOnly, ruralOnly } = filters
   const cuisines = [...new Set(places.flatMap((item) => item.cuisine_codes ?? []))]
     .sort((a, b) => cuisineLabel(a).localeCompare(cuisineLabel(b), 'es'))
   const visiblePlaces = filterPlaces(places, cantonNames, filters)
@@ -121,7 +125,7 @@ export default function App() {
     .sort((a, b) => a.localeCompare(b, 'es'))
   const validServices = new Set(byCategory.flatMap((place) => place.services ?? []))
   const filtered = Boolean(province || canton || category || subtype || diet || cuisine || search ||
-    evidence || hasHours || accessibility.length || services.length || entrance || withPhotos || openNow || minRating || priceLevel || order || petFriendly || hasMenu || plants || events)
+    evidence || hasHours || accessibility.length || services.length || entrance || withPhotos || openNow || minRating || priceLevel || order || petFriendly || hasMenu || plants || events || accessibleOnly || ruralOnly)
   const advancedCount = [minRating, priceLevel, entrance, subtype, diet, cuisine, hasHours, evidence, hasMenu].filter(Boolean).length
     + accessibility.length + services.length
   const currentProvince = catalog.provinces.find((item) => item.slug === province)
@@ -166,7 +170,7 @@ export default function App() {
             </span>
           </button>
           <nav aria-label="Principal">
-            {[['inicio', 'Qué es RUTEA'], ['explorar', 'Adónde ir'], ['glosario', 'Glosario'], ['agentes', 'Agentes'], ['viajes', 'Mis viajes'], ['pasaporte', 'Mi pasaporte'], ['postales', 'Postales'], ['ayuda', 'Ayuda'], ...(['admin', 'moderator'].includes(extra.role) ? [['moderacion', 'Moderación']] : []), ...(['admin', 'auditor'].includes(extra.role) ? [['auditoria', 'Auditoría']] : [])].map(([key, label]) => (
+            {[['inicio', 'Qué es RUTEA'], ['explorar', 'Adónde ir'], ['biodiversidad', 'Biodiversidad'], ['glosario', 'Glosario'], ['agentes', 'Agentes'], ['viajes', 'Mis viajes'], ['comunidad', 'Comunidad'], ['pasaporte', 'Mi pasaporte'], ['postales', 'Postales'], ['ayuda', 'Ayuda'], ...(['admin', 'moderator'].includes(extra.role) ? [['moderacion', 'Moderación']] : []), ...(['admin', 'auditor'].includes(extra.role) ? [['auditoria', 'Auditoría']] : [])].map(([key, label]) => (
               <button key={key} aria-current={view === key ? 'page' : undefined} onClick={() => navigate(key)}>{label}</button>
             ))}
           </nav>
@@ -246,9 +250,20 @@ export default function App() {
                 plants: event.target.checked, ...(event.target.checked && { category: 'nature', subtype: '', services: [], diet: '', cuisine: '' }),
               })} />Con plantas</label>
               <label><input type="checkbox" checked={entrance === 'free'} onChange={(event) => changeFilters({ entrance: event.target.checked ? 'free' : '' })} />Entrada gratuita</label>
+              <label><input type="checkbox" checked={accessibleOnly} onChange={(event) => changeFilters({ accessibleOnly: event.target.checked })} /><Accessibility size={16} aria-hidden="true" /> Turismo accesible</label>
+              <label><input type="checkbox" checked={ruralOnly} onChange={(event) => changeFilters({ ruralOnly: event.target.checked })} /> Rural comunitario</label>
               <label><input type="checkbox" checked={withPhotos} onChange={(event) => changeFilters({ withPhotos: event.target.checked })} /><Camera size={16} aria-hidden="true" /> Con fotos</label>
               <label><input type="checkbox" checked={openNow} onChange={(event) => changeFilters({ openNow: event.target.checked })} /><Clock3 size={16} aria-hidden="true" /> Abierto ahora</label>
               <label><input type="checkbox" checked={petFriendly} onChange={(event) => changeFilters({ petFriendly: event.target.checked })} /><PawPrint size={16} aria-hidden="true" /> Pet friendly</label>
+              <button type="button" className="secondary" aria-pressed={showMap} onClick={() => setShowMap((v) => !v)}>
+                <MapIcon size={16} aria-hidden="true" /> {showMap ? 'Ocultar mapa' : 'Mapa interactivo'}
+              </button>
+              <button type="button" className="secondary" onClick={() => {
+                if (weatherDestinations) { setWeatherDestinations(null); return }
+                api('explore/weather-destinations', { token }).then((d) => setWeatherDestinations(d.destinations)).catch(() => setWeatherDestinations([]))
+              }}>
+                <Sun size={16} aria-hidden="true" /> Destinos según clima
+              </button>
               <label className="filter-sort">Orden<select value={order} onChange={(event) => changeFilters({ order: event.target.value })}>
                 <option value="">Por relevancia</option><option value="recommended">Más recomendados</option>
                 <option value="rating">Mayor calificación</option><option value="reviews">Más valoraciones</option>
@@ -320,7 +335,19 @@ export default function App() {
             {currentProvince && <aside className="field-note"><strong>Dato de {currentProvince.name}</strong>
               <p>{currentProvince.curiosity}</p><a href={currentProvince.source_url} target="_blank" rel="noreferrer">Consultar fuente <ArrowUpRight size={14} /></a>
             </aside>}
-            {events ? <Events province={province} canton={canton} search={search} /> : <>
+            {events ? <Events token={token} province={province} canton={canton} search={search} /> : <>
+            {showMap && <InteractiveMap token={token} places={visiblePlaces} onSelectPlace={(place) => changeFilters({ ...emptyFilters, search: place.name })} />}
+            {weatherDestinations && <section className="panel" aria-label="Destinos según el clima actual" style={{ marginBottom: '18px' }}>
+              <h2>Destinos según el clima actual</h2>
+              <div className="card-grid place-results-grid">
+                {weatherDestinations.map((d) => <article key={d.canton} className="panel">
+                  <h3>{d.label}</h3>
+                  {d.forecast ? <p>{d.forecast.minCelsius}–{d.forecast.maxCelsius} °C · Lluvia {d.forecast.rainProbability}%</p> : <p>Pronóstico no disponible</p>}
+                  <p className="place-access">{d.suggestion}</p>
+                  <button type="button" className="secondary" onClick={() => changeFilters({ ...emptyFilters, canton: String(d.canton), province: catalog.cantons.find((c) => c.code === d.canton)?.province_slug || '' })}>Ver lugares en este cantón</button>
+                </article>)}
+              </div>
+            </section>}
             {!filtered && <section className="discovery-carousel"><h2>Postales de Costa Rica</h2><Carousel /></section>}
             <PlaceComparison places={comparison.map((slug) => places.find((place) => place.slug === slug)).filter(Boolean)}
               onRemove={(slug) => setComparison((selected) => selected.filter((item) => item !== slug))} />
@@ -351,14 +378,10 @@ export default function App() {
             </>}
           </>}
         </>}
-        {view === 'viajes' && <section><h1>Mis viajes</h1><ExchangeRate token={token} convert />
-          <label>Cantón del viaje <select value={weatherCanton} onChange={(event) => setWeatherCanton(event.target.value)}>
-            <option value="">Elige un cantón</option>{catalog.cantons.map(({ code, name }) => <option key={code} value={code}>{name} · {code}</option>)}
-          </select></label>
-          {weatherCanton && <WeatherCard key={weatherCanton} canton={weatherCanton} token={token}
-            rainAlternatives={places.filter((place) => place.canton_code === Number(weatherCanton)
-              && /^(museo|galería|teatro)$/i.test(place.subtype ?? '')).slice(0, 3)}
-            onAlternative={(name) => { changeFilters({ ...emptyFilters, search: name }); navigate('explorar') }} />}</section>}
+        {view === 'viajes' && (catalogStatus ?? <Trips token={token} provinces={catalog.provinces} cantons={catalog.cantons} places={places}
+          onVisitCatalog={(name) => { changeFilters({ ...emptyFilters, search: name }); navigate('explorar') }} />)}
+        {view === 'biodiversidad' && (catalogStatus ?? <Biodiversity token={token} places={places} />)}
+        {view === 'comunidad' && (catalogStatus ?? <Community token={token} role={extra.role} provinces={catalog.provinces} places={places} />)}
         {view === 'agentes' && <Agents launch={agentLaunch} token={token} provinces={catalog.provinces} cantons={catalog.cantons} openPassport={() => navigate('pasaporte')} />}
         {view === 'glosario' && (catalogStatus ?? <Glossary terms={catalog.glossary} provinces={catalog.provinces} />)}
         {view === 'pasaporte' && <AccountRemoval token={token} onRemoved={() => updateSession('')} />}

@@ -39,6 +39,7 @@ const migrations = [
   ['catalogo-jardines.sql', "exists (select 1 from rutea.places where slug = 'jardin-botanico-lankester')"],
   ['resenas.sql', "to_regclass('rutea.reviews') is not null"],
   ['catalogo-actualizacion.sql', "to_regclass('rutea.visits_user_date_idx') is not null"],
+  ['expansion-v2.sql', "to_regclass('rutea.trips') is not null"],
 ];
 
 async function openDatabase() {

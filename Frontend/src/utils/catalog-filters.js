@@ -75,6 +75,8 @@ export function filterPlaces(places, cantonNames, filters) {
       && (!filters.withPhotos || Boolean(catalogPhoto(item.slug)))
       && (!filters.petFriendly || (item.services ?? []).some((service) => ['pet_friendly', 'dogs'].includes(service)))
       && (!filters.hasMenu || Boolean(item.menu_url))
+      && (!filters.accessibleOnly || accessibility.length > 0)
+      && (!filters.ruralOnly || /\b(?:rural|comunitario|finca|mercado|pueblo|artesania|guayabo|orosi)\b/.test(searchable))
       && (!filters.entrance || item.services?.includes(filters.entrance))
       && (filters.services ?? []).every((service) => item.services?.includes(service))
       && (!asksRestaurant || item.category === 'restaurant')

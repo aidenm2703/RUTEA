@@ -1,0 +1,203 @@
+const { Router } = require('express');
+const { rateLimit } = require('express-rate-limit');
+const { agents, generate } = require('../services/agents');
+
+const moderationAgent = agents.find(({ id }) => id === 'moderacion');
+const staff = new Set(['admin', 'moderator']);
+const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
+
+function isSafeImage(url) {
+  if (typeof url !== 'string') return false;
+  if (/^https:\/\/\S{8,1000}$/i.test(url)) return true;
+  if (/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]{20,120000}$/.test(url)) return true;
+  return false;
+}
+
+function createCommunityRouter(database, gemini) {
+  const router = Router();
+  const writing = rateLimit({ windowMs: 60000, limit: 12, message: { error: 'Espera un momento antes de publicar de nuevo.' } });
+
+  function moderate(request, response, next) {
+    if (!staff.has(request.user.role)) return response.status(403).json({ error: 'Se requiere un rol de moderación.' });
+    return next();
+  }
+
+  // Shared thematic routes
+  router.get('/routes', async (request, response) => {
+    const { theme, province } = request.query;
+    const { rows } = await database.query(`
+      select r.id, r.title, r.province_slug, r.theme, r.duration_days, r.summary, r.status, r.created_at,
+        u.display_name as author_name,
+        coalesce((
+          select jsonb_agg(jsonb_build_object('stop_order', s.stop_order, 'place_slug', s.place_slug, 'place_name', p.name, 'note', s.note) order by s.stop_order)
+          from rutea.shared_route_stops s join rutea.places p on p.slug = s.place_slug where s.route_id = r.id
+        ), '[]'::jsonb) as stops
+      from rutea.shared_routes r
+      join rutea.users u on u.id = r.user_id
+      where (r.status = 'aprobada' or r.user_id = $1)
+        and ($2::text is null or r.theme = $2)
+        and ($3::text is null or r.province_slug = $3)
+      order by r.created_at desc limit 40
+    `, [request.user.id, theme || null, province || null]);
+    return response.json({ routes: rows });
+  });
+
+  router.post('/routes', writing, async (request, response) => {
+    const { title, provinceSlug = null, theme = 'general', durationDays = 1, summary, stops = [] } = request.body ?? {};
+    if (typeof title !== 'string' || title.trim().length < 3 || title.length > 120
+      || !['gastronomy', 'nature', 'culture', 'accessible', 'rural', 'free', 'general'].includes(theme)
+      || !Number.isInteger(Number(durationDays)) || Number(durationDays) < 1 || Number(durationDays) > 15
+      || typeof summary !== 'string' || summary.trim().length < 10 || summary.length > 1000
+      || !Array.isArray(stops) || stops.length < 1 || stops.length > 12) {
+      return response.status(400).json({ error: 'Revisa título, tema, duración, resumen y al menos una parada.' });
+    }
+
+    let moderationNote = null;
+    if (gemini?.key || process.env.GEMINI_API_KEY) {
+      try {
+        moderationNote = (await generate(gemini, moderationAgent,
+          'Revisa esta ruta compartida en busca de spam, publicidad encubierta o datos personales.',
+          { title: title.trim(), summary: summary.trim() }, database)).slice(0, 1500);
+      } catch {
+        moderationNote = null;
+      }
+    }
+
+    const { rows: [route] } = await database.query(
+      `insert into rutea.shared_routes (user_id, title, province_slug, theme, duration_days, summary, moderation_note)
+       values ($1, $2, $3, $4, $5, $6, $7) returning *`,
+      [request.user.id, title.trim(), provinceSlug || null, theme, Number(durationDays), summary.trim(), moderationNote],
+    );
+    for (let i = 0; i < stops.length; i++) {
+      const s = stops[i];
+      if (!s?.placeSlug) continue;
+      await database.query(
+        `insert into rutea.shared_route_stops (route_id, stop_order, place_slug, note)
+         select $1, $2, slug, $3 from rutea.places where slug = $4 on conflict do nothing`,
+        [route.id, i + 1, s.note ? String(s.note).slice(0, 200) : null, String(s.placeSlug)],
+      );
+    }
+    return response.status(201).json({ status: 'pendiente', routeId: route.id });
+  });
+
+  // Community photos (private by default, public requires moderation)
+  router.get('/photos', async (request, response) => {
+    const { placeSlug } = request.query;
+    const { rows } = await database.query(`
+      select ph.id, ph.place_slug, p.name as place_name, ph.caption, ph.image_url, ph.visibility, ph.status, ph.created_at,
+        u.display_name as author_name, (ph.user_id = $1) as is_owner
+      from rutea.community_photos ph
+      join rutea.places p on p.slug = ph.place_slug
+      join rutea.users u on u.id = ph.user_id
+      where ((ph.visibility = 'public' and ph.status = 'aprobada') or ph.user_id = $1)
+        and ($2::text is null or ph.place_slug = $2)
+      order by ph.created_at desc limit 40
+    `, [request.user.id, placeSlug || null]);
+    return response.json({ photos: rows });
+  });
+
+  router.post('/photos', writing, async (request, response) => {
+    const { placeSlug, caption, imageUrl, visibility = 'private' } = request.body ?? {};
+    if (!placeSlug || !/^[a-z0-9-]{1,130}$/.test(String(placeSlug))
+      || typeof caption !== 'string' || caption.trim().length < 3 || caption.length > 240
+      || !isSafeImage(imageUrl)
+      || !['private', 'public'].includes(visibility)) {
+      return response.status(400).json({ error: 'Indica lugar, descripción y una imagen válida (HTTPS o PNG/JPEG/WebP).' });
+    }
+    const status = visibility === 'private' ? 'aprobada' : 'pendiente';
+    const { rows: [photo] } = await database.query(
+      `insert into rutea.community_photos (user_id, place_slug, caption, image_url, visibility, status)
+       select $1, slug, $2, $3, $4, $5 from rutea.places where slug = $6 returning id, status, visibility`,
+      [request.user.id, caption.trim(), imageUrl, visibility, status, placeSlug],
+    );
+    if (!photo) return response.status(404).json({ error: 'Lugar no encontrado.' });
+    return response.status(201).json(photo);
+  });
+
+  // Factual & accessibility corrections
+  router.post('/corrections', writing, async (request, response) => {
+    const { placeSlug, fieldArea, details, sourceUrl = null } = request.body ?? {};
+    if (!placeSlug || !['accessibility', 'hours', 'prices', 'location', 'menu', 'rural_community', 'other'].includes(fieldArea)
+      || typeof details !== 'string' || details.trim().length < 5 || details.length > 1000
+      || (sourceUrl && !/^https:\/\/\S+$/.test(String(sourceUrl)))) {
+      return response.status(400).json({ error: 'Revisa el lugar, categoría, detalle y fuente oficial opcional (https://).' });
+    }
+    const { rows: [row] } = await database.query(
+      `insert into rutea.place_corrections (place_slug, user_id, field_area, details, source_url)
+       select slug, $2, $3, $4, $5 from rutea.places where slug = $1 returning id, status`,
+      [placeSlug, request.user.id, fieldArea, details.trim(), sourceUrl || null],
+    );
+    if (!row) return response.status(404).json({ error: 'Lugar no encontrado.' });
+    return response.status(201).json(row);
+  });
+
+  // Business claims (business or admin role)
+  router.get('/business-claims', async (request, response) => {
+    const isMod = staff.has(request.user.role);
+    const { rows } = await database.query(`
+      select c.*, p.name as place_name, u.display_name as requester_name
+      from rutea.business_claims c
+      join rutea.places p on p.slug = c.place_slug
+      join rutea.users u on u.id = c.user_id
+      where ($1::boolean = true or c.user_id = $2)
+      order by c.created_at desc limit 50
+    `, [isMod, request.user.id]);
+    return response.json({ claims: rows });
+  });
+
+  router.post('/business-claims', writing, async (request, response) => {
+    if (!['business', 'admin'].includes(request.user.role)) {
+      return response.status(403).json({ error: 'Solo cuentas de negocio o administración pueden reclamar una ficha.' });
+    }
+    const { placeSlug, businessLegalId, contactNote, proposedHours = null, proposedWebsite = null } = request.body ?? {};
+    if (!placeSlug || typeof businessLegalId !== 'string' || businessLegalId.trim().length < 4 || businessLegalId.length > 40
+      || typeof contactNote !== 'string' || contactNote.trim().length < 5 || contactNote.length > 500
+      || (proposedWebsite && !/^https:\/\/\S+$/.test(String(proposedWebsite)))) {
+      return response.status(400).json({ error: 'Revisa el lugar, cédula jurídica/identificación y nota de contacto.' });
+    }
+    const { rows: [row] } = await database.query(
+      `insert into rutea.business_claims (place_slug, user_id, business_legal_id, contact_note, proposed_hours, proposed_website)
+       select slug, $2, $3, $4, $5, $6 from rutea.places where slug = $1 returning id, status`,
+      [placeSlug, request.user.id, businessLegalId.trim(), contactNote.trim(), proposedHours ? String(proposedHours).slice(0, 120) : null, proposedWebsite || null],
+    );
+    if (!row) return response.status(404).json({ error: 'Lugar no encontrado.' });
+    return response.status(201).json(row);
+  });
+
+  // Unified moderator queue for shared routes, community photos, corrections, and business claims
+  router.get('/moderation', moderate, async (_request, response) => {
+    const [routesRes, photosRes, correctionsRes, claimsRes] = await Promise.all([
+      database.query(`select r.*, u.display_name as author_name from rutea.shared_routes r join rutea.users u on u.id = r.user_id where r.status = 'pendiente' order by r.created_at limit 50`),
+      database.query(`select ph.*, p.name as place_name, u.display_name as author_name from rutea.community_photos ph join rutea.places p on p.slug = ph.place_slug join rutea.users u on u.id = ph.user_id where ph.status = 'pendiente' and ph.visibility = 'public' order by ph.created_at limit 50`),
+      database.query(`select c.*, p.name as place_name from rutea.place_corrections c join rutea.places p on p.slug = c.place_slug where c.status = 'pendiente' order by c.created_at limit 50`),
+      database.query(`select b.*, p.name as place_name, u.display_name as requester_name from rutea.business_claims b join rutea.places p on p.slug = b.place_slug join rutea.users u on u.id = b.user_id where b.status = 'pendiente' order by b.created_at limit 50`),
+    ]);
+    return response.json({
+      routes: routesRes.rows,
+      photos: photosRes.rows,
+      corrections: correctionsRes.rows,
+      claims: claimsRes.rows,
+    });
+  });
+
+  router.patch('/moderation/:kind/:id', moderate, async (request, response) => {
+    const { kind, id } = request.params;
+    const { status } = request.body ?? {};
+    if (!uuid.test(id)) return response.status(400).json({ error: 'Identificador inválido.' });
+    const tableMap = {
+      route: { table: 'rutea.shared_routes', allowed: ['aprobada', 'oculta'] },
+      photo: { table: 'rutea.community_photos', allowed: ['aprobada', 'oculta'] },
+      correction: { table: 'rutea.place_corrections', allowed: ['aprobada', 'rechazada'] },
+      claim: { table: 'rutea.business_claims', allowed: ['aprobada', 'rechazada'] },
+    };
+    const target = tableMap[kind];
+    if (!target || !target.allowed.includes(status)) return response.status(400).json({ error: 'Decisión inválida.' });
+    const { rowCount } = await database.query(`update ${target.table} set status = $1 where id = $2`, [status, id]);
+    if (!rowCount) return response.status(404).json({ error: 'Registro no encontrado.' });
+    return response.json({ status });
+  });
+
+  return router;
+}
+
+module.exports = { createCommunityRouter };

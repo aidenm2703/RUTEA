@@ -1265,3 +1265,109 @@ main .glossary-entry.panel {
     bottom: 8px;
   }
 }
+
+/* ----------------------------------------------------------------------------
+   Componentes nuevos de Aiden (Mapa interactivo, Retos, Auditoría)
+   ---------------------------------------------------------------------------- */
+.interactive-map-panel {
+  margin-bottom: 20px;
+}
+
+.interactive-map-viewport {
+  position: relative;
+  width: 100%;
+  max-width: 768px;
+  height: 380px;
+  margin-block: 12px;
+  overflow: auto;
+  border: 1px solid var(--rutea-sand);
+  border-radius: 12px;
+  background: rgba(143, 184, 189, 0.24);
+}
+
+.interactive-map-grid {
+  position: relative;
+  margin: auto;
+  user-select: none;
+}
+
+.interactive-map-route {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.interactive-map-panel .map-pin {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border-radius: 999px;
+  background: var(--rutea-forest);
+  color: var(--rutea-ivory);
+  border: 2px solid var(--rutea-ivory);
+  box-shadow: 0 2px 6px rgba(23, 63, 74, 0.28);
+}
+
+.interactive-map-panel .map-pin-free {
+  background: var(--rutea-earth);
+  color: var(--rutea-ivory);
+}
+
+.interactive-map-panel .map-pin-access {
+  background: var(--rutea-lagoon);
+  color: var(--rutea-ivory);
+}
+
+.interactive-map-panel .map-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  font-size: 0.84rem;
+  margin-bottom: 10px;
+}
+
+.interactive-map-panel .map-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.interactive-map-panel .map-legend .dot {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border-radius: 999px;
+}
+
+.dot-default { background: var(--rutea-forest); }
+.dot-free { background: var(--rutea-earth); }
+.dot-access { background: var(--rutea-lagoon); }
+
+.visited-challenge {
+  border-top: 4px solid var(--rutea-moss);
+  background: rgba(220, 232, 180, 0.35);
+}
+
+.audit-table {
+  overflow-x: auto;
+}
+
+.audit-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+
+.audit-table th,
+.audit-table td {
+  text-align: left;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--rutea-sand);
+}

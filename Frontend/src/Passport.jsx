@@ -15,6 +15,8 @@ export default function Passport(props) {
 
 function PersonalPassport({ token, updateSession, catalog, catalogStatus, places, destination, clearDestination }) {
   const [data, setData] = useState(null)
+  const [prefs, setPrefs] = useState(null)
+  const [recommendations, setRecommendations] = useState(null)
   const [status, setStatus] = useState('')
   const [error, setError] = useState('')
   const [retry, setRetry] = useState(0)
@@ -28,10 +30,17 @@ function PersonalPassport({ token, updateSession, catalog, catalogStatus, places
   useEffect(() => {
     const controller = new AbortController()
     const options = { token, signal: controller.signal }
-    Promise.all([api('me/profile', options), api('me/passport', options)]).then(([profile, passport]) => {
+    Promise.all([
+      api('me/profile', options),
+      api('me/passport', options),
+      api('me/preferences', options).catch(() => ({ preferences: null })),
+      api('me/recommendations', options).catch(() => ({ enabled: false, places: [] })),
+    ]).then(([profile, passport, prefRes, recRes]) => {
       if (controller.signal.aborted) return
       setHomeProvince(profile.home_province_slug ?? '')
       setHomeCanton(profile.home_canton_code ?? '')
+      setPrefs(prefRes.preferences)
+      setRecommendations(recRes)
       setData({ profile, passport })
     }).catch((failure) => {
       if (!controller.signal.aborted) setError(failure.status === 401 ? 'La sesión venció. Inicia sesión de nuevo.' : failure.message)
@@ -157,6 +166,96 @@ function PersonalPassport({ token, updateSession, catalog, catalogStatus, places
               label: visitLabel(visit), date: visit.visited_on, slug: visit.place_slug,
             }).catch((failure) => setError(failure.message))}>Descargar postal</button></li>
         ))}</ul> : <p>Tus visitas aparecerán aquí.</p>}
+      </section>
+    </div>
+
+    {Boolean(passport.challenges?.length) && (
+      <section className="panel" style={{ marginTop: '16px' }}>
+        <h2><Award size={22} /> Colecciones y retos por categoría</h2>
+        <p>Las colecciones premian tu exploración cultural, natural y comunitaria sin requerir gastos.</p>
+        <div className="card-grid place-results-grid">
+          {passport.challenges.map((ch) => (
+            <article key={ch.slug} className={`panel ${ch.completed ? 'visited-challenge' : ''}`}>
+              <p className="eyebrow">{ch.collection} · {ch.completed ? 'Completado' : 'En progreso'}</p>
+              <h3>{ch.title}</h3>
+              <p>{ch.description}</p>
+              <progress max={ch.threshold} value={Math.min(ch.current_value, ch.threshold)} />
+              <small>{ch.current_value} / {ch.threshold}</small>
+            </article>
+          ))}
+        </div>
+      </section>
+    )}
+
+    <div className="passport-forms" style={{ marginTop: '16px' }}>
+      <section className="panel">
+        <h2>Preferencias y privacidad</h2>
+        <form key={prefs?.updated_at || 'init'} onSubmit={(event) => {
+          const fd = new FormData(event.currentTarget)
+          save(event, 'me/preferences', 'PUT', {
+            interests: fd.getAll('interests'),
+            dietaryPrefs: fd.getAll('dietaryPrefs'),
+            accessibilityNeeds: fd.getAll('accessibilityNeeds'),
+            travelStyle: fd.get('travelStyle'),
+            passportVisibility: fd.get('passportVisibility'),
+            allowPersonalization: fd.has('allowPersonalization'),
+          }, (updated) => {
+            setPrefs(updated.preferences)
+            setStatus('Preferencias y privacidad actualizadas.')
+            api('me/recommendations', { token }).then(setRecommendations).catch(() => {})
+          })
+        }}>
+          <fieldset className="access-filters"><legend>Intereses</legend>
+            {[['nature', 'Naturaleza'], ['culture', 'Cultura'], ['restaurant', 'Gastronomía'], ['free', 'Gratuitos']].map(([val, label]) => (
+              <label key={val}><input type="checkbox" name="interests" value={val} defaultChecked={prefs?.interests?.includes(val)} /> {label}</label>
+            ))}
+          </fieldset>
+          <fieldset className="access-filters"><legend>Accesibilidad y dieta</legend>
+            {[['ramp', 'Rampa'], ['wheelchair', 'Silla de ruedas'], ['accessible_toilet', 'Baño adaptado']].map(([val, label]) => (
+              <label key={val}><input type="checkbox" name="accessibilityNeeds" value={val} defaultChecked={prefs?.accessibility_needs?.includes(val)} /> {label}</label>
+            ))}
+            {[['vegetarian', 'Vegetariano'], ['fully_vegan', 'Vegano'], ['pet_friendly', 'Mascotas']].map(([val, label]) => (
+              <label key={val}><input type="checkbox" name="dietaryPrefs" value={val} defaultChecked={prefs?.dietary_prefs?.includes(val)} /> {label}</label>
+            ))}
+          </fieldset>
+          <div className="place-actions">
+            <label>Estilo de viaje
+              <select name="travelStyle" defaultValue={prefs?.travel_style ?? 'balanced'}>
+                <option value="balanced">Equilibrado</option>
+                <option value="relaxed">Tranquilo</option>
+                <option value="active">Aventura</option>
+                <option value="family">Familiar</option>
+                <option value="accessible">Accesible</option>
+              </select>
+            </label>
+            <label>Visibilidad del pasaporte
+              <select name="passportVisibility" defaultValue={prefs?.passport_visibility ?? 'private'}>
+                <option value="private">Privado</option>
+                <option value="friends">Solo amistades</option>
+                <option value="public">Público</option>
+              </select>
+            </label>
+          </div>
+          <label><input type="checkbox" name="allowPersonalization" defaultChecked={prefs?.allow_personalization !== false} /> Usar mis preferencias e historial para recomendarme destinos</label>
+          <button className="secondary" disabled={busy}>Guardar preferencias</button>
+        </form>
+      </section>
+
+      <section className="panel">
+        <h2>Recomendaciones personalizadas</h2>
+        {!recommendations?.enabled ? (
+          <p>{recommendations?.message || 'Activa la personalización en tus preferencias para recibir sugerencias.'}</p>
+        ) : recommendations.places.length === 0 ? (
+          <p>No hay nuevas recomendaciones por ahora.</p>
+        ) : (
+          <ul>
+            {recommendations.places.map((p) => (
+              <li key={p.slug}>
+                <strong>{p.name}</strong> ({p.province_slug}) · {p.reasons.join(', ')}
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
     </div>
   </>

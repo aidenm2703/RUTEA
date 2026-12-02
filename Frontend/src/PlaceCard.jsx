@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { MapPin } from 'lucide-react'
 import { accessibilityLabels, categories, cuisineLabel, menuLabels, serviceLabels } from './utils/catalog-filters'
+import { api } from './services/api'
 import WeatherCard from './WeatherCard'
 import ExchangeRate from './ExchangeRate'
 import Action from './Action'
@@ -24,6 +25,7 @@ function MiniMap({ latitude, longitude, name }) {
 export default function PlaceCard({ place, token, canton, onVisit, onAgent, onCompare, compared }) {
   const [showWeather, setShowWeather] = useState(false)
   const [showReference, setShowReference] = useState(false)
+  const [correctionStatus, setCorrectionStatus] = useState('')
   const photo = catalogPhoto(place.slug)
   const hasCoordinates = place.latitude != null && place.longitude != null
     && Number.isFinite(Number(place.latitude)) && Number.isFinite(Number(place.longitude))
@@ -78,6 +80,46 @@ export default function PlaceCard({ place, token, canton, onVisit, onAgent, onCo
       {showWeather && <WeatherCard canton={place.canton_code} token={token} />}
     </details>
     <PlaceReviews place={place} token={token} />
+    <details>
+      <summary>Reportar corrección o dato de accesibilidad</summary>
+      <form onSubmit={async (event) => {
+        event.preventDefault()
+        const form = event.currentTarget
+        const fd = new FormData(form)
+        setCorrectionStatus('Enviando…')
+        try {
+          await api('community/corrections', {
+            token,
+            method: 'POST',
+            body: {
+              placeSlug: place.slug,
+              fieldArea: fd.get('fieldArea'),
+              details: fd.get('details'),
+              sourceUrl: fd.get('sourceUrl') || null,
+            },
+          })
+          setCorrectionStatus('Reporte enviado para revisión humana.')
+          form.reset()
+        } catch (err) {
+          setCorrectionStatus(err.message)
+        }
+      }}>
+        <label>Área
+          <select name="fieldArea">
+            <option value="accessibility">Accesibilidad (rampas, baños, parqueo)</option>
+            <option value="hours">Horario</option>
+            <option value="prices">Entradas o precios</option>
+            <option value="menu">Menú / alimentación</option>
+            <option value="rural_community">Turismo rural comunitario</option>
+            <option value="other">Otro</option>
+          </select>
+        </label>
+        <label>Detalle verificable <textarea name="details" required minLength={5} maxLength={1000} rows={2} /></label>
+        <label>Enlace oficial opcional (https://) <input name="sourceUrl" type="url" placeholder="https://..." /></label>
+        <button className="secondary" type="submit">Enviar corrección</button>
+        {correctionStatus && <p role="status">{correctionStatus}</p>}
+      </form>
+    </details>
     <details>
       <summary>Preparar mi visita con RUTEA</summary>
       <div className="place-actions">
