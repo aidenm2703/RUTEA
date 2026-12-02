@@ -1,74 +1,247 @@
-import { useEffect, useState } from 'react'
-import { Compass, MapPin, Minus, Plus, Search } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import L from 'leaflet'
+import 'leaflet/dist/leaflet.css'
+import { Compass, LocateFixed, Minus, Plus, Radar, Search } from 'lucide-react'
 import { api } from './services/api'
+import { catalogPhoto } from './media'
+import { categories } from './utils/catalog-filters'
 
-const TILE_SIZE = 256
-const GRID = 3
+const CR_CENTER = [9.9333, -84.0833]
+const CR_ZOOM = 8
 
-function latLonToTile(lat, lon, zoom) {
-  const n = 2 ** zoom
-  const x = ((lon + 180) / 360) * n
-  const latRad = (lat * Math.PI) / 180
-  const y = ((1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2) * n
-  return { x, y }
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;')
 }
 
-export default function InteractiveMap({ token, places = [], routeGeometry = [], onSelectPlace }) {
-  const [center, setCenter] = useState({ lat: 9.9333, lon: -84.0833 })
-  const [zoom, setZoom] = useState(8)
-  const [tiles, setTiles] = useState([])
+function computeScaleInfo(lat, zoom) {
+  const metersPerPixel = (156543.03392 * Math.cos((lat * Math.PI) / 180)) / (2 ** zoom)
+  const rawMeters = metersPerPixel * 110
+  const steps = [50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000, 100000, 200000]
+  const niceMeters = steps.find((s) => s >= rawMeters) ?? 200000
+  const barWidth = Math.max(54, Math.min(130, Math.round(niceMeters / metersPerPixel)))
+  const label = niceMeters >= 1000 ? `${niceMeters / 1000} km` : `${niceMeters} m`
+  const ratio = Math.max(1000, Math.round((metersPerPixel * 3779.527) / 1000) * 1000)
+  return { barWidth, label, ratioText: `1:${ratio.toLocaleString('es-CR')}` }
+}
+
+function createAuthTileLayer(token) {
+  const AuthTileLayer = L.TileLayer.extend({
+    createTile(coords, done) {
+      const tile = document.createElement('img')
+      tile.alt = ''
+      tile.setAttribute('role', 'presentation')
+      const { z, x, y } = coords
+      const fallbackUrl = `https://tile.openstreetmap.org/${z}/${x}/${y}.png`
+      if (!token) {
+        tile.onload = () => done(null, tile)
+        tile.onerror = (err) => done(err, tile)
+        tile.src = fallbackUrl
+        return tile
+      }
+      let objectUrl = ''
+      fetch(`/api/explore/tiles/${z}/${x}/${y}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+        .then((res) => (res.ok ? res.blob() : null))
+        .then((blob) => {
+          if (blob) {
+            objectUrl = URL.createObjectURL(blob)
+            tile.onload = () => {
+              done(null, tile)
+              setTimeout(() => URL.revokeObjectURL(objectUrl), 15000)
+            }
+            tile.onerror = () => {
+              URL.revokeObjectURL(objectUrl)
+              tile.onload = () => done(null, tile)
+              tile.src = fallbackUrl
+            }
+            tile.src = objectUrl
+          } else {
+            tile.onload = () => done(null, tile)
+            tile.onerror = (err) => done(err, tile)
+            tile.src = fallbackUrl
+          }
+        })
+        .catch(() => {
+          tile.onload = () => done(null, tile)
+          tile.onerror = (err) => done(err, tile)
+          tile.src = fallbackUrl
+        })
+      return tile
+    },
+  })
+  return new AuthTileLayer('', {
+    maxZoom: 18,
+    minZoom: 6,
+    attribution: '© MapTiler · © OpenStreetMap',
+  })
+}
+
+function buildPopupHtml(place) {
+  const photo = catalogPhoto(place.slug)
+  const isFree = place.services?.includes('free')
+  const hasAccess = Boolean(place.accessibility_features?.length)
+  const categoryName = place.subtype || categories[place.category] || place.category || 'Destino'
+  const stamp = place.evidence_kind === 'openstreetmap' ? 'OSM COMUNITARIO' : 'CATÁLOGO RUTEA'
+  const noteText = place.visit_notes && place.visit_notes !== place.subtype
+    ? place.visit_notes.slice(0, 115) + (place.visit_notes.length > 115 ? '…' : '')
+    : (place.address || `${place.province || 'Costa Rica'} · Punto cartográfico documentado`)
+
+  return `
+    <div class="p03-popup-card">
+      ${photo ? `
+        <div class="p03-popup-media">
+          <img src="${escapeHtml(photo.src)}" alt="${escapeHtml(photo.title)}" />
+          <span class="p03-popup-stamp">${escapeHtml(stamp)}</span>
+        </div>
+      ` : ''}
+      <div class="p03-popup-body">
+        <span class="p03-popup-eyebrow">${escapeHtml([place.province, categoryName].filter(Boolean).join(' · '))}</span>
+        <h3>${escapeHtml(place.name)}</h3>
+        <p class="p03-popup-note">${escapeHtml(noteText)}</p>
+        <div class="p03-popup-badges">
+          ${isFree ? '<span class="p03-popup-badge">Entrada gratuita</span>' : ''}
+          ${hasAccess ? `<span class="p03-popup-badge p03-popup-badge--access">Ley 7600 (${place.accessibility_features.length})</span>` : ''}
+          ${place.hours ? '<span class="p03-popup-badge">Horario registrado</span>' : ''}
+        </div>
+        <div class="p03-popup-actions">
+          <button type="button" class="p03-popup-btn-primary" data-action="detail">Ver ficha</button>
+          <button type="button" class="p03-popup-btn-secondary" data-action="filter">Filtrar</button>
+        </div>
+      </div>
+    </div>
+  `
+}
+
+export default function InteractiveMap({ token, places = [], routeGeometry = [], onSelectPlace, onOpenDetail }) {
+  const mapNodeRef = useRef(null)
+  const mapRef = useRef(null)
+  const markersLayerRef = useRef(null)
+  const routeLayerRef = useRef(null)
+  const onSelectPlaceRef = useRef(onSelectPlace)
+  const onOpenDetailRef = useRef(onOpenDetail)
+
   const [geoQuery, setGeoQuery] = useState('')
   const [geoResults, setGeoResults] = useState([])
-  const [selected, setSelected] = useState(null)
   const [nearby, setNearby] = useState(null)
   const [busyNearby, setBusyNearby] = useState(false)
-
-  const centerTile = latLonToTile(center.lat, center.lon, zoom)
-  const baseX = Math.floor(centerTile.x) - 1
-  const baseY = Math.floor(centerTile.y) - 1
-  const maxTile = 2 ** zoom
+  const [selectedSlug, setSelectedSlug] = useState('')
+  const [viewState, setViewState] = useState({ lat: CR_CENTER[0], lon: CR_CENTER[1], zoom: CR_ZOOM })
 
   useEffect(() => {
-    let active = true
-    const createdUrls = []
-    async function loadTiles() {
-      const requests = []
-      for (let dy = 0; dy < GRID; dy++) {
-        for (let dx = 0; dx < GRID; dx++) {
-          const tx = baseX + dx
-          const ty = baseY + dy
-          if (tx < 0 || ty < 0 || tx >= maxTile || ty >= maxTile) continue
-          requests.push(
-            fetch(`/api/explore/tiles/${zoom}/${tx}/${ty}`, {
-              headers: { Authorization: `Bearer ${token}` },
-            })
-              .then((r) => (r.ok ? r.blob() : null))
-              .then((blob) => {
-                if (!blob) return null
-                const url = URL.createObjectURL(blob)
-                createdUrls.push(url)
-                return { key: `${zoom}-${tx}-${ty}`, dx, dy, url }
-              })
-              .catch(() => null),
-          )
-        }
-      }
-      const loaded = (await Promise.all(requests)).filter(Boolean)
-      if (active) setTiles(loaded)
-    }
-    if (token) loadTiles()
-    return () => {
-      active = false
-      createdUrls.forEach((u) => URL.revokeObjectURL(u))
-    }
-  }, [token, zoom, baseX, baseY, maxTile])
+    onSelectPlaceRef.current = onSelectPlace
+    onOpenDetailRef.current = onOpenDetail
+  }, [onSelectPlace, onOpenDetail])
 
-  const project = (lat, lon) => {
-    const t = latLonToTile(lat, lon, zoom)
-    const leftPct = ((t.x - baseX) / GRID) * 100
-    const topPct = ((t.y - baseY) / GRID) * 100
-    return { leftPct, topPct, visible: leftPct >= 0 && leftPct <= 100 && topPct >= 0 && topPct <= 100 }
-  }
+  const mappable = useMemo(
+    () => places.filter((p) => p.latitude != null && p.longitude != null
+      && Number.isFinite(Number(p.latitude)) && Number.isFinite(Number(p.longitude))).slice(0, 120),
+    [places],
+  )
+
+  // Initialize Leaflet map once
+  useEffect(() => {
+    const container = mapNodeRef.current
+    if (!container || mapRef.current) return
+
+    const map = L.map(container, {
+      center: CR_CENTER,
+      zoom: CR_ZOOM,
+      zoomControl: false,
+      scrollWheelZoom: true,
+    })
+
+    createAuthTileLayer(token).addTo(map)
+    markersLayerRef.current = L.layerGroup().addTo(map)
+    routeLayerRef.current = L.layerGroup().addTo(map)
+
+    const syncView = () => {
+      const c = map.getCenter()
+      setViewState({ lat: c.lat, lon: c.lng, zoom: map.getZoom() })
+    }
+    map.on('moveend zoomend', syncView)
+    mapRef.current = map
+
+    return () => {
+      map.off('moveend zoomend', syncView)
+      map.remove()
+      mapRef.current = null
+      markersLayerRef.current = null
+      routeLayerRef.current = null
+    }
+  }, [token])
+
+  // Render markers whenever mappable places or selection changes
+  useEffect(() => {
+    const map = mapRef.current
+    const layer = markersLayerRef.current
+    if (!map || !layer) return
+    layer.clearLayers()
+
+    mappable.forEach((place) => {
+      const lat = Number(place.latitude)
+      const lon = Number(place.longitude)
+      const isFree = place.services?.includes('free')
+      const isAccessible = Boolean(place.accessibility_features?.length)
+      const isSelected = place.slug === selectedSlug
+      const modifier = isSelected ? 'p03-pin--selected' : isAccessible ? 'p03-pin--access' : isFree ? 'p03-pin--free' : ''
+      const symbol = isAccessible ? '♿' : isFree ? '★' : '●'
+
+      const icon = L.divIcon({
+        className: 'p03-pin-wrapper',
+        html: `<div class="p03-pin ${modifier}"><span>${symbol}</span></div>`,
+        iconSize: [30, 30],
+        iconAnchor: [15, 29],
+        popupAnchor: [0, -28],
+      })
+
+      const marker = L.marker([lat, lon], { icon, title: place.name })
+      marker.bindPopup(buildPopupHtml(place), { maxWidth: 280, minWidth: 268 })
+
+      marker.on('click', () => {
+        setSelectedSlug(place.slug)
+      })
+
+      marker.on('popupopen', (event) => {
+        const popupEl = event.popup.getElement()
+        if (!popupEl) return
+        const detailBtn = popupEl.querySelector('[data-action="detail"]')
+        const filterBtn = popupEl.querySelector('[data-action="filter"]')
+        if (detailBtn) {
+          detailBtn.onclick = () => {
+            if (onOpenDetailRef.current) onOpenDetailRef.current(place)
+            else if (onSelectPlaceRef.current) onSelectPlaceRef.current(place)
+          }
+        }
+        if (filterBtn) {
+          filterBtn.onclick = () => {
+            if (onSelectPlaceRef.current) onSelectPlaceRef.current(place)
+          }
+        }
+      })
+
+      marker.addTo(layer)
+    })
+  }, [mappable, selectedSlug])
+
+  // Render optional route polyline
+  useEffect(() => {
+    const layer = routeLayerRef.current
+    const map = mapRef.current
+    if (!layer || !map) return
+    layer.clearLayers()
+    if (routeGeometry?.length > 1) {
+      const latLngs = routeGeometry.map(([lon, lat]) => [lat, lon])
+      const poly = L.polyline(latLngs, { color: '#386641', weight: 4, opacity: 0.9, dashArray: '8 6' })
+      poly.addTo(layer)
+      map.fitBounds(poly.getBounds(), { padding: [36, 36] })
+    }
+  }, [routeGeometry])
 
   async function runGeocode(event) {
     event.preventDefault()
@@ -76,9 +249,8 @@ export default function InteractiveMap({ token, places = [], routeGeometry = [],
     try {
       const data = await api(`explore/geocode?q=${encodeURIComponent(geoQuery.trim())}`, { token })
       setGeoResults(data.features ?? [])
-      if (data.features?.[0]?.latitude != null) {
-        setCenter({ lat: data.features[0].latitude, lon: data.features[0].longitude })
-        setZoom(12)
+      if (data.features?.[0]?.latitude != null && mapRef.current) {
+        mapRef.current.flyTo([data.features[0].latitude, data.features[0].longitude], 12, { duration: 0.9 })
       }
     } catch {
       setGeoResults([])
@@ -88,7 +260,10 @@ export default function InteractiveMap({ token, places = [], routeGeometry = [],
   async function inspectNearby() {
     setBusyNearby(true)
     try {
-      const data = await api(`explore/nearby?lat=${center.lat}&lon=${center.lon}&q=${encodeURIComponent(geoQuery.trim())}`, { token })
+      const data = await api(
+        `explore/nearby?lat=${viewState.lat.toFixed(5)}&lon=${viewState.lon.toFixed(5)}&q=${encodeURIComponent(geoQuery.trim())}`,
+        { token },
+      )
       setNearby(data)
     } catch {
       setNearby(null)
@@ -97,117 +272,104 @@ export default function InteractiveMap({ token, places = [], routeGeometry = [],
     }
   }
 
-  const mappable = places.filter((p) => p.latitude != null && p.longitude != null).slice(0, 60)
-  const routePoints = routeGeometry
-    .map(([lon, lat]) => project(lat, lon))
-    .map(({ leftPct, topPct }) => `${leftPct},${topPct}`)
-    .join(' ')
+  const scaleInfo = computeScaleInfo(viewState.lat, viewState.zoom)
 
   return (
-    <section className="panel interactive-map-panel" aria-label="Mapa interactivo de Costa Rica">
-      <div className="section-title">
-        <h2><Compass size={20} aria-hidden="true" /> Mapa interactivo de destinos</h2>
-        <div className="place-actions">
-          <button type="button" className="secondary" aria-label="Acercar mapa" onClick={() => setZoom((z) => Math.min(15, z + 1))}><Plus size={16} /></button>
-          <button type="button" className="secondary" aria-label="Alejar mapa" onClick={() => setZoom((z) => Math.max(7, z - 1))}><Minus size={16} /></button>
-          <button type="button" className="secondary" onClick={() => { setCenter({ lat: 9.9333, lon: -84.0833 }); setZoom(8) }}>Centrar CR</button>
-          <button type="button" className="secondary" disabled={busyNearby} onClick={inspectNearby}>
-            {busyNearby ? 'Consultando zona…' : 'Explorar atractivos cercanos'}
+    <section className="p03-map-shell" aria-label="Mapa interactivo de Costa Rica">
+      <div className="p03-map-header">
+        <div className="p03-map-heading">
+          <span className="p03-map-eyebrow"><Compass size={14} aria-hidden="true" /> Carta Náutica &amp; Continental</span>
+          <h2>Mapa vivo de destinos ({mappable.length})</h2>
+        </div>
+        <div className="p03-map-toolbar">
+          <button type="button" className="p03-map-tool-btn" aria-label="Acercar mapa" onClick={() => mapRef.current?.zoomIn()}>
+            <Plus size={15} />
+          </button>
+          <button type="button" className="p03-map-tool-btn" aria-label="Alejar mapa" onClick={() => mapRef.current?.zoomOut()}>
+            <Minus size={15} />
+          </button>
+          <button type="button" className="p03-map-tool-btn" onClick={() => mapRef.current?.flyTo(CR_CENTER, CR_ZOOM, { duration: 0.8 })}>
+            <LocateFixed size={15} /> Centrar CR
+          </button>
+          <button type="button" className="p03-map-tool-btn" disabled={busyNearby} onClick={inspectNearby}>
+            <Radar size={15} /> {busyNearby ? 'Consultando…' : 'Explorar zona'}
           </button>
         </div>
       </div>
 
-      <form className="filter-bar" onSubmit={runGeocode}>
-        <label className="search-field">
-          <Search size={18} aria-hidden="true" />
-          <input aria-label="Buscar localidad en el mapa" placeholder="Ir a localidad (ej. Turrialba, Quepos, Nicoya)" value={geoQuery} onChange={(e) => setGeoQuery(e.target.value)} />
+      <form className="p03-geocode-bar" onSubmit={runGeocode}>
+        <label className="p03-search-input-wrap">
+          <Search size={16} aria-hidden="true" />
+          <input
+            aria-label="Buscar localidad en el mapa"
+            placeholder="Ir a localidad (ej. Turrialba, Quepos, Nicoya, Cahuita)"
+            value={geoQuery}
+            onChange={(e) => setGeoQuery(e.target.value)}
+          />
         </label>
-        <button type="submit" className="secondary">Ubicar</button>
+        <button type="submit" className="p03-btn-pill">Ubicar</button>
       </form>
 
       {Boolean(geoResults.length) && (
-        <div className="place-actions" aria-label="Resultados de geocodificación">
+        <div className="p03-geocode-results" aria-label="Resultados de geocodificación">
           {geoResults.map((feat) => (
-            <button key={feat.id} type="button" className="secondary" onClick={() => {
-              setCenter({ lat: feat.latitude, lon: feat.longitude })
-              setZoom(12)
-            }}>{feat.name}</button>
+            <button
+              key={feat.id}
+              type="button"
+              className="p03-geocode-chip"
+              onClick={() => mapRef.current?.flyTo([feat.latitude, feat.longitude], 12, { duration: 0.85 })}
+            >
+              {feat.name}
+            </button>
           ))}
         </div>
       )}
 
-      <div className="interactive-map-viewport" role="region" aria-label="Lienzo de mapa">
-        <div className="interactive-map-grid" style={{ width: `${GRID * TILE_SIZE}px`, height: `${GRID * TILE_SIZE}px` }}>
-          {tiles.map((t) => (
-            <img key={t.key} src={t.url} alt="" draggable={false} style={{
-              position: 'absolute',
-              left: `${(t.dx / GRID) * 100}%`,
-              top: `${(t.dy / GRID) * 100}%`,
-              width: `${100 / GRID}%`,
-              height: `${100 / GRID}%`,
-            }} />
-          ))}
-          {routePoints && (
-            <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="interactive-map-route" aria-hidden="true">
-              <polyline fill="none" stroke="#1d5947" strokeWidth="1.2" points={routePoints} />
-            </svg>
-          )}
-          {mappable.map((place) => {
-            const pos = project(Number(place.latitude), Number(place.longitude))
-            if (!pos.visible) return null
-            const isFree = place.services?.includes('free')
-            const isAccessible = Boolean(place.accessibility_features?.length)
-            return (
-              <button
-                key={place.slug}
-                type="button"
-                className={`map-pin ${isFree ? 'map-pin-free' : ''} ${isAccessible ? 'map-pin-access' : ''}`}
-                style={{ left: `${pos.leftPct}%`, top: `${pos.topPct}%` }}
-                title={`${place.name}${isFree ? ' (Gratuito)' : ''}${isAccessible ? ' (Accesibilidad documentada)' : ''}`}
-                onClick={() => {
-                  setSelected(place)
-                  setCenter({ lat: Number(place.latitude), lon: Number(place.longitude) })
-                }}
-              >
-                <MapPin size={14} aria-hidden="true" />
-              </button>
-            )
-          })}
+      <div className="p03-leaflet-frame" role="region" aria-label="Lienzo de mapa interactivo">
+        <div className="p03-map-floating-badge">
+          <Compass size={14} aria-hidden="true" />
+          <span>{viewState.lat.toFixed(3)}° N, {Math.abs(viewState.lon).toFixed(3)}° W</span>
+        </div>
+
+        <div ref={mapNodeRef} className="p03-leaflet-canvas" />
+
+        <div className="p03-map-scale-badge" aria-hidden="true">
+          <span>ESCALA {scaleInfo.ratioText} · {scaleInfo.label}</span>
+          <div className="p03-scale-bar-track" style={{ width: `${scaleInfo.barWidth}px` }}>
+            <span className="p03-scale-bar-seg" />
+            <span className="p03-scale-bar-seg" />
+            <span className="p03-scale-bar-seg" />
+            <span className="p03-scale-bar-seg" />
+          </div>
         </div>
       </div>
 
-      <div className="map-legend">
-        <span><i className="dot dot-default" /> Destino</span>
-        <span><i className="dot dot-free" /> Entrada gratuita</span>
-        <span><i className="dot dot-access" /> Accesibilidad documentada</span>
+      <div className="p03-map-legend">
+        <div className="p03-legend-items">
+          <span><i className="p03-legend-dot p03-legend-dot--default" /> Destino</span>
+          <span><i className="p03-legend-dot p03-legend-dot--free" /> Entrada gratuita</span>
+          <span><i className="p03-legend-dot p03-legend-dot--access" /> Ley 7600 documentada</span>
+        </div>
         <small>Mosaicos © MapTiler / OpenStreetMap</small>
       </div>
 
-      {selected && (
-        <div className="field-note" role="status">
-          <strong>{selected.name}</strong>
-          <p>{selected.address || selected.province} · {selected.subtype || selected.category}</p>
-          {onSelectPlace && <button type="button" className="secondary" onClick={() => onSelectPlace(selected)}>Filtrar ficha</button>}
-        </div>
-      )}
-
       {nearby && (
-        <details open>
+        <details className="p03-nearby-drawer" open>
           <summary>Fuentes externas en esta zona (OpenTripMap, Wikidata, Overpass)</summary>
-          <div className="card-grid">
-            <article className="panel">
+          <div className="p03-nearby-grid">
+            <article className="p03-nearby-card">
               <h3>OpenTripMap</h3>
               {nearby.opentripmap?.places?.length ? <ul>{nearby.opentripmap.places.slice(0, 6).map((p) => (
                 <li key={p.xid}><a href={p.url} target="_blank" rel="noopener noreferrer">{p.name}</a> ({p.distanceMeters} m)</li>
               ))}</ul> : <p>Sin registros cercanos.</p>}
             </article>
-            <article className="panel">
+            <article className="p03-nearby-card">
               <h3>Wikidata (Patrimonio)</h3>
               {nearby.wikidata?.length ? <ul>{nearby.wikidata.slice(0, 6).map((w) => (
                 <li key={w.id}><a href={w.url} target="_blank" rel="noopener noreferrer">{w.label}</a> · {w.description}</li>
               ))}</ul> : <p>Sin registros para este filtro.</p>}
             </article>
-            <article className="panel">
+            <article className="p03-nearby-card">
               <h3>Overpass (Accesibilidad OSM)</h3>
               {nearby.overpass?.length ? <ul>{nearby.overpass.slice(0, 6).map((o) => (
                 <li key={o.osmId}><a href={o.url} target="_blank" rel="noopener noreferrer">{o.name}</a> {o.wheelchair ? `· silla de ruedas: ${o.wheelchair}` : ''}</li>
