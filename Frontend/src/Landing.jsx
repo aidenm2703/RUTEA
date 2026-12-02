@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import {
   Accessibility,
-  ArrowLeft,
   ArrowRight,
   Bookmark,
   CloudRain,
@@ -11,8 +10,6 @@ import {
   MapPin,
   Mountain,
   Navigation,
-  Pause,
-  Play,
   Search,
   ShieldCheck,
   Sparkles,
@@ -895,7 +892,6 @@ export function Carousel() {
   const [slide, setSlide] = useState(0)
   const [paused, setPaused] = useState(false)
   const photo = slides[slide]
-  const step = (offset) => setSlide((index) => (index + offset + slides.length) % slides.length)
 
   useEffect(() => {
     if (paused) return undefined
@@ -938,8 +934,8 @@ export function Carousel() {
           </span>
         </div>
 
-        {/* Panel glass compacto con información de la imagen */}
-        <figcaption className="carousel-info-bar glass-forest" aria-live="polite">
+        {/* Panel blanco transparente (glassmorphism) con información de la imagen */}
+        <figcaption className="carousel-info-bar" aria-live="polite">
           <div className="carousel-progress-track" aria-hidden="true">
             <span
               key={`${slide}-${paused ? 'paused' : 'playing'}`}
@@ -953,31 +949,10 @@ export function Carousel() {
                 {String(slide + 1).padStart(2, '0')} / {String(slides.length).padStart(2, '0')}
               </span>
               <strong>{photo.title}</strong>
-              <span className="carousel-auto-badge">
-                <span className="live-dot" aria-hidden="true" />
-                {paused ? 'Pausa' : 'Auto'}
-              </span>
             </div>
             <p className="carousel-description">
               {photo.caption} <span className="carousel-credit-sep">·</span> <PhotoCredit photo={photo} />
             </p>
-          </div>
-
-          <div className="carousel-controls">
-            <button
-              type="button"
-              aria-label={paused ? 'Reanudar carrusel automático' : 'Pausar carrusel automático'}
-              title={paused ? 'Reanudar' : 'Pausar'}
-              onClick={() => setPaused((p) => !p)}
-            >
-              {paused ? <Play size={14} /> : <Pause size={14} />}
-            </button>
-            <button type="button" aria-label="Foto anterior" title="Anterior" onClick={() => step(-1)}>
-              <ArrowLeft size={15} />
-            </button>
-            <button type="button" aria-label="Foto siguiente" title="Siguiente" onClick={() => step(1)}>
-              <ArrowRight size={15} />
-            </button>
           </div>
         </figcaption>
       </figure>
