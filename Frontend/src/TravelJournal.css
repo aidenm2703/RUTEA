@@ -155,7 +155,7 @@
 .masthead {
   display: flex;
   align-items: center;
-  gap: clamp(10px, 1.5vw, 20px);
+  gap: clamp(8px, 1vw, 14px);
   min-height: 58px;
   padding-block: 6px;
 }
@@ -164,6 +164,7 @@
 .landing-brand {
   display: inline-flex;
   align-items: center;
+  flex-shrink: 0;
   gap: 9px;
   padding: 2px 4px 2px 0;
   border: 0;
@@ -246,26 +247,36 @@
 /* Pestañas de navegación estilo divisores de libreta de campo */
 .masthead nav {
   display: flex;
-  flex: 1;
+  flex: 1 1 auto;
+  min-width: 0;
   align-items: center;
-  gap: 4px;
-  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 2px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.masthead nav::-webkit-scrollbar {
+  display: none;
 }
 
 .masthead nav button {
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 0.48rem 0.78rem;
+  flex-shrink: 0;
+  white-space: nowrap;
+  gap: 5px;
+  padding: 0.42rem 0.56rem;
   border: 1px solid transparent;
   border-radius: var(--radius-md);
   background: transparent;
-  color: rgba(255, 249, 240, 0.86);
+  color: rgba(255, 249, 240, 0.88);
   font-family: var(--font-display);
-  font-size: 0.78rem;
+  font-size: 0.72rem;
   font-weight: 600;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.035em;
   text-transform: uppercase;
   transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
@@ -295,16 +306,18 @@
 .masthead .quiet {
   display: inline-flex;
   align-items: center;
+  flex-shrink: 0;
+  white-space: nowrap;
   gap: 6px;
-  padding: 0.48rem 0.82rem;
+  padding: 0.42rem 0.7rem;
   border: 1px solid rgba(176, 137, 104, 0.55);
   border-radius: var(--radius-md);
   background: rgba(23, 63, 74, 0.45);
   color: var(--rutea-ivory);
   font-family: var(--font-display);
-  font-size: 0.78rem;
+  font-size: 0.74rem;
   font-weight: 600;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.035em;
 }
 
 .masthead .quiet:hover:not(:disabled) {
