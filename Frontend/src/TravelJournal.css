@@ -147,20 +147,26 @@
   box-shadow: 0 8px 24px rgba(10, 30, 34, 0.28), inset 0 1px 0 rgba(255, 249, 240, 0.14);
 }
 
+.site-header .shell,
+.landing-header .shell {
+  width: min(1600px, 98%);
+  padding-inline: clamp(8px, 1.4vw, 20px);
+}
+
 .masthead {
   display: flex;
   align-items: center;
-  gap: clamp(10px, 1.8vw, 24px);
-  min-height: 76px;
-  padding-block: 10px;
+  gap: clamp(10px, 1.5vw, 20px);
+  min-height: 58px;
+  padding-block: 6px;
 }
 
 .brand,
 .landing-brand {
   display: inline-flex;
   align-items: center;
-  gap: 11px;
-  padding: 4px 6px;
+  gap: 9px;
+  padding: 2px 4px 2px 0;
   border: 0;
   border-radius: var(--radius-lg);
   background: transparent;
@@ -169,6 +175,7 @@
   text-decoration: none;
   font-family: var(--font-display);
   font-weight: 800;
+  font-size: 0.96rem;
   letter-spacing: 0.08em;
   transition: transform 0.16s ease;
 }
@@ -181,14 +188,14 @@
 
 .brand img,
 .landing-brand img {
-  width: 44px;
-  height: 44px;
+  width: 36px;
+  height: 36px;
   object-fit: contain;
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
   background: var(--rutea-ivory);
-  border: 2px solid var(--rutea-fresh);
+  border: 1.5px solid var(--rutea-fresh);
   padding: 2px;
-  box-shadow: 0 3px 10px rgba(23, 63, 74, 0.28);
+  box-shadow: 0 2px 8px rgba(23, 63, 74, 0.25);
   transform: rotate(-2deg);
   transition: transform 0.18s ease;
 }
@@ -230,11 +237,11 @@
 .brand-subtitle {
   display: block;
   font-family: var(--font-handwriting);
-  font-size: 0.96rem;
+  font-size: 0.86rem;
   font-weight: 600;
   letter-spacing: 0.02em;
   color: var(--rutea-sage);
-  line-height: 1.05;
+  line-height: 1;
 }
 
 /* Pestañas de navegación estilo divisores de libreta de campo */
@@ -484,7 +491,7 @@ input[type='radio'] {
 }
 
 .landing-nav {
-  min-height: 76px;
+  min-height: 58px;
 }
 
 .landing-links a {
