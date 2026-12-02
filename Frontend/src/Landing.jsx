@@ -938,7 +938,7 @@ export function Carousel() {
           </span>
         </div>
 
-        {/* Panel glass fijo con información completa de la imagen */}
+        {/* Panel glass compacto con información de la imagen */}
         <figcaption className="carousel-info-bar glass-forest" aria-live="polite">
           <div className="carousel-progress-track" aria-hidden="true">
             <span
@@ -950,16 +950,17 @@ export function Carousel() {
           <div className="carousel-info-copy" key={photo.src}>
             <div className="carousel-meta-line">
               <span className="carousel-index-badge">
-                POSTAL {String(slide + 1).padStart(2, '0')} / {String(slides.length).padStart(2, '0')}
+                {String(slide + 1).padStart(2, '0')} / {String(slides.length).padStart(2, '0')}
               </span>
+              <strong>{photo.title}</strong>
               <span className="carousel-auto-badge">
                 <span className="live-dot" aria-hidden="true" />
-                {paused ? 'En pausa' : 'Automático'}
+                {paused ? 'Pausa' : 'Auto'}
               </span>
             </div>
-            <strong>{photo.title}</strong>
-            <p className="carousel-description">{photo.caption}</p>
-            <PhotoCredit photo={photo} />
+            <p className="carousel-description">
+              {photo.caption} <span className="carousel-credit-sep">·</span> <PhotoCredit photo={photo} />
+            </p>
           </div>
 
           <div className="carousel-controls">
@@ -969,20 +970,20 @@ export function Carousel() {
               title={paused ? 'Reanudar' : 'Pausar'}
               onClick={() => setPaused((p) => !p)}
             >
-              {paused ? <Play size={16} /> : <Pause size={16} />}
+              {paused ? <Play size={14} /> : <Pause size={14} />}
             </button>
             <button type="button" aria-label="Foto anterior" title="Anterior" onClick={() => step(-1)}>
-              <ArrowLeft size={18} />
+              <ArrowLeft size={15} />
             </button>
             <button type="button" aria-label="Foto siguiente" title="Siguiente" onClick={() => step(1)}>
-              <ArrowRight size={18} />
+              <ArrowRight size={15} />
             </button>
           </div>
         </figcaption>
       </figure>
 
-      {/* Tira de miniaturas interactivas + puntos */}
-      <div className="carousel-filmstrip" role="tablist" aria-label="Elegir postal">
+      {/* Indicadores minimalistas sin miniaturas */}
+      <div className="carousel-dots" role="tablist" aria-label="Elegir postal">
         {slides.map((item, index) => (
           <button
             key={item.title}
@@ -990,12 +991,9 @@ export function Carousel() {
             role="tab"
             aria-selected={index === slide}
             aria-label={`Ver ${item.title}`}
-            className={`carousel-thumb-btn ${index === slide ? 'is-active' : ''}`}
+            className={index === slide ? 'is-active' : ''}
             onClick={() => setSlide(index)}
-          >
-            <img src={item.src} alt="" loading="lazy" />
-            <span>{item.location.split(',')[0]}</span>
-          </button>
+          />
         ))}
       </div>
     </div>
