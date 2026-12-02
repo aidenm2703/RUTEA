@@ -1,105 +1,993 @@
-﻿:root {
-  --journal-ink: #193830;
-  --journal-forest: #132f28;
-  --journal-moss: #37664e;
-  --journal-paper: #f7f1e5;
-  --journal-surface: #fffdf7;
-  --journal-line: #dcdaca;
-  --journal-gold: #f3d889;
-  --journal-shadow: 0 10px 32px #1b382a12;
-  color: var(--journal-ink);
-  background: var(--journal-paper);
+/* ============================================================================
+   RUTEA · Bitácora de Naturaleza — Capa Visual Oficial (DESIGN.md + P01)
+   Superficies de papel, sellos postales, cartografía y controles táctiles.
+   ============================================================================ */
+
+.shell {
+  width: min(1280px, 92%);
+  margin-inline: auto;
 }
 
-.shell { width: min(1200px, 92%); }
-h1, h2 { letter-spacing: -.025em; }
-.page-heading h1 { font-size: clamp(2.4rem, 6vw, 4.3rem); line-height: 1.05; }
-.panel { border-color: var(--journal-line); border-radius: 16px; background: var(--journal-surface); }
-main .panel, .google-card { box-shadow: var(--journal-shadow); }
-main > .panel + .panel { margin-block-start: 12px; }
-.site-header, .landing-header { background: var(--journal-forest); }
-.masthead { gap: clamp(10px, 1.75vw, 24px); padding-block: 10px; }
-.masthead nav { gap: 3px; }
-.masthead nav button { font-size: .87rem; padding: .55rem .65rem; }
-.masthead [aria-current] { background: #2c5141; color: #fff6d4; box-shadow: inset 0 -2px var(--journal-gold); }
-
-.landing-hero { min-height: clamp(430px, 53vw, 650px); }
-.landing-hero::before { background: linear-gradient(88deg, #102b24f5, #102b24ab 52%, #102b2448),
-    linear-gradient(0deg, #142f25b8, transparent 55%); }
-.landing-hero h1 { font-size: clamp(3.1rem, 8vw, 6.2rem); line-height: .96; letter-spacing: -.038em; }
-.landing-section h2 { font-size: clamp(2rem, 4.5vw, 3.6rem); }
-.landing-access { background: #e9eddf; border: 1px solid #d2dcca; }
-.landing-about .panel { border-top: 4px solid var(--journal-moss); }
-.landing-about .panel:nth-child(2) { border-top-color: #b66b45; }
-.landing-about .panel:nth-child(3) { border-top-color: #b6903d; }
-.landing-carousel, .discovery-filters, .google-results, .passport-cover { border-radius: 16px; }
-.discovery-heading { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); padding: 0;
-  margin: 24px 0 18px; border-radius: 16px; overflow: hidden; background: var(--journal-forest); color: #fff8e6; }
-.discovery-heading > div { padding: clamp(20px, 4vw, 48px); }
-.discovery-heading .eyebrow { color: var(--journal-gold); }
-.discovery-heading p:last-child { margin-bottom: 0; }
-.discovery-heading figure { position: relative; margin: 0; min-height: 150px; }
-.discovery-heading img { position: absolute; width: 100%; height: 100%; object-fit: cover; }
-.discovery-heading figcaption { position: absolute; right: 10px; bottom: 10px; padding: 3px 6px; border-radius: 6px;
-  background: #132f28e8; font-size: .72rem; }
-.discovery-heading a { color: inherit; }
-.discovery-filters { box-shadow: var(--journal-shadow); }
-.google-results { border-color: #c7d9ce; background: #edf3e9; }
-.place-card { border-top-color: var(--journal-moss); }
-.site-footer { color: #365c4e; }
-
-.rutea-glossary { margin-block: 28px 52px; }
-.glossary-cover { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); overflow: hidden; border-radius: 16px;
-  color: #fff8e6; background: var(--journal-forest); box-shadow: var(--journal-shadow); }
-.glossary-cover > div { padding: clamp(24px, 5vw, 64px); align-self: center; }
-.glossary-cover .eyebrow { color: var(--journal-gold); }
-.glossary-cover h1 { font-size: clamp(2.4rem, 5vw, 4.8rem); line-height: 1.02; }
-.glossary-cover p:last-child { max-width: 36ch; margin-bottom: 0; }
-.glossary-cover figure { position: relative; margin: 0; min-height: 220px; }
-.glossary-cover img { position: absolute; width: 100%; height: 100%; object-fit: cover; }
-.glossary-cover figcaption { position: absolute; right: 12px; bottom: 12px; padding: 4px 8px; border-radius: 6px; background: #132f28e8; font-size: .72rem; }
-.glossary-cover a { color: inherit; }
-.glossary-controls { display: grid; gap: 12px; margin-top: 18px; }
-.glossary-controls .search-field { margin: 0; }
-.glossary-categories { display: flex; flex-wrap: wrap; gap: 8px; }
-.glossary-categories button { padding: .48rem .78rem; border-radius: 99px; }
-.glossary-categories button[aria-pressed='true'] { background: var(--journal-moss); color: var(--journal-surface); }
-.glossary-count { color: #426453; margin: 18px 0 8px; }
-main .glossary-entry.panel { display: flex; flex-direction: column; align-items: flex-start; margin: 0; border-top: 3px solid #8aa68a; }
-.glossary-entry h2 { margin: .15rem 0 .7rem; font-size: 1.6rem; }
-.glossary-example { padding: .55rem .8rem; border-left: 3px solid #a47b36; background: #f7efda; }
-.glossary-entry .rutea-action { margin-top: auto; }
-
-@media (max-width: 650px) {
-  .glossary-cover { grid-template-columns: 1fr; }
-  .discovery-heading { grid-template-columns: 1fr; }
-  .glossary-cover figure { min-height: 165px; }
-  .glossary-controls { padding: 14px; }
-  .masthead nav { overflow-x: auto; flex-wrap: nowrap; }
-  .masthead nav button { white-space: nowrap; }
+/* ----------------------------------------------------------------------------
+   Header & Navegación (Estilo encabezado de expedición Deep Forest #386641)
+   ---------------------------------------------------------------------------- */
+.site-header,
+.landing-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: var(--rutea-forest);
+  color: var(--rutea-ivory);
+  border-bottom: 1.5px solid rgba(176, 137, 104, 0.45);
+  box-shadow: var(--shadow-header);
 }
 
-.province-map { margin-block: 18px; }
-.province-map-layout { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 16px; align-items: start; }
-.province-map canvas { display: block; width: 100%; height: auto; border-radius: 12px; background: #e3eee9; cursor: pointer; }
-.province-map-buttons { display: flex; flex-wrap: wrap; gap: 7px; }
-.province-map-buttons button[data-visited='true'] { background: #397657; color: #fff; }
-.province-map-buttons button[aria-pressed='true'] { background: #e3bc60; color: #193830; }
-.province-map-visits { margin-top: 12px; padding: 10px; background: #f6edd6; border-radius: 8px; }
-.province-map small { display: inline-block; margin-block: 6px; }
-.exhibit-invitation { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-block: 18px; }
-.exhibition-guide { position: fixed; z-index: 5; inset: auto 16px 16px auto; width: min(420px, calc(100% - 32px));
-  padding: 16px; border: 1px solid #b69142; border-radius: 14px; background: #fff9e7; color: #193830; box-shadow: 0 10px 42px #132f2840; }
-.exhibition-guide h2 { font-size: 1.2rem; }
-.exhibition-guide button { font-size: .85rem; }
-.event-card { border-top: 3px solid #b6903d; }
-.event-card time { white-space: nowrap; }
-.event-more { margin-top: 16px; }
-.passport-new-stamp { width: fit-content; max-width: 100%; display: flex; align-items: center; flex-wrap: wrap; gap: .6rem;
-  border: 2px dashed #397657; border-radius: 12px; color: #245940; padding: .7rem 1rem; margin-block: .8rem; animation: stamp-entry .35s ease-out both; }
-@keyframes stamp-entry { from { opacity: .35; transform: scale(1.08) rotate(-3deg); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .passport-new-stamp { animation: none; } }
-@media (max-width: 650px) {
-  .province-map-layout { grid-template-columns: 1fr; }
-  .exhibition-guide { position: sticky; margin: 12px auto 0; bottom: 8px; }
+.masthead {
+  display: flex;
+  align-items: center;
+  gap: clamp(10px, 1.8vw, 24px);
+  min-height: 76px;
+  padding-block: 10px;
+}
+
+.brand,
+.landing-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: transparent;
+  color: var(--rutea-ivory);
+  text-align: left;
+  text-decoration: none;
+  font-family: var(--font-display);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  transition: transform 0.16s ease;
+}
+
+.brand:hover,
+.landing-brand:hover {
+  color: var(--rutea-ivory);
+  filter: none;
+}
+
+.brand img,
+.landing-brand img {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+  border-radius: var(--radius-lg);
+  background: var(--rutea-ivory);
+  border: 2px solid var(--rutea-fresh);
+  padding: 2px;
+  box-shadow: 0 3px 10px rgba(23, 63, 74, 0.28);
+  transform: rotate(-2deg);
+  transition: transform 0.18s ease;
+}
+
+.brand:hover img,
+.landing-brand:hover img {
+  transform: rotate(0deg);
+}
+
+.brand-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.brand-title-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  line-height: 1;
+}
+
+.brand-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+  background: rgba(23, 63, 74, 0.85);
+  border: 1px solid rgba(167, 201, 87, 0.5);
+  color: var(--rutea-fresh);
+  font-family: var(--font-display);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.brand small,
+.brand-subtitle {
+  display: block;
+  font-family: var(--font-handwriting);
+  font-size: 0.96rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--rutea-sage);
+  line-height: 1.05;
+}
+
+/* Pestañas de navegación estilo divisores de libreta de campo */
+.masthead nav {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.masthead nav button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0.48rem 0.78rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: rgba(255, 249, 240, 0.86);
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.masthead nav button:hover:not(:disabled) {
+  background: rgba(106, 153, 78, 0.35);
+  color: var(--rutea-sage);
+  filter: none;
+}
+
+.masthead nav button[aria-current] {
+  background: var(--rutea-moss);
+  border-color: rgba(167, 201, 87, 0.55);
+  color: var(--rutea-ivory);
+  box-shadow: inset 0 1px 2px rgba(23, 63, 74, 0.22);
+}
+
+.masthead nav button[aria-current]::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-full);
+  background: var(--rutea-fresh);
+  flex-shrink: 0;
+}
+
+.masthead .quiet {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0.48rem 0.82rem;
+  border: 1px solid rgba(176, 137, 104, 0.55);
+  border-radius: var(--radius-md);
+  background: rgba(23, 63, 74, 0.45);
+  color: var(--rutea-ivory);
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.masthead .quiet:hover:not(:disabled) {
+  background: rgba(23, 63, 74, 0.8);
+  border-color: var(--rutea-fresh);
+  color: var(--rutea-sage);
+  filter: none;
+}
+
+/* ----------------------------------------------------------------------------
+   Botones y controles interactivos (DESIGN.md)
+   ---------------------------------------------------------------------------- */
+button {
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: var(--rutea-forest);
+  color: var(--rutea-ivory);
+  padding: 0.6rem 1rem;
+  font-family: var(--font-display);
+  font-size: 0.88rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.08s ease, box-shadow 0.15s ease;
+}
+
+button:hover:not(:disabled) {
+  background: var(--rutea-forest-dark);
+  filter: none;
+}
+
+button:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: inset 0 2px 4px rgba(23, 63, 74, 0.22);
+}
+
+.secondary {
+  background: var(--rutea-ivory);
+  color: var(--rutea-night);
+  border: 1.5px solid var(--rutea-earth);
+}
+
+.secondary:hover:not(:disabled) {
+  background: var(--rutea-sage);
+  border-color: var(--rutea-forest);
+  color: var(--rutea-night);
+}
+
+.rutea-action {
+  border-radius: var(--radius-sm);
+  border: 1.5px solid var(--rutea-earth);
+  background: var(--rutea-ivory);
+  color: var(--rutea-night);
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.rutea-action-directions,
+.rutea-action-internal {
+  background: var(--rutea-forest);
+  border-color: var(--rutea-forest);
+  color: var(--rutea-ivory);
+}
+
+.rutea-action:hover:not(:disabled) {
+  background: var(--rutea-lagoon);
+  border-color: var(--rutea-lagoon);
+  color: var(--rutea-ivory);
+}
+
+/* ----------------------------------------------------------------------------
+   Superficies, tarjetas, formularios y notas de campo
+   ---------------------------------------------------------------------------- */
+.panel {
+  background: var(--rutea-ivory);
+  border: 1px solid var(--rutea-sand);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-paper);
+  transition: box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+main > .panel + .panel {
+  margin-block-start: var(--space-md);
+}
+
+.place-card {
+  border-top: 3px solid var(--rutea-moss);
+}
+
+.place-card:hover,
+.google-card:hover,
+.event-card:hover,
+.glossary-entry.panel:hover {
+  box-shadow: var(--shadow-lifted);
+  border-color: rgba(176, 137, 104, 0.65);
+}
+
+.eyebrow {
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: var(--rutea-forest);
+}
+
+input,
+select,
+textarea {
+  background: var(--rutea-ivory);
+  color: var(--rutea-night);
+  border: 1px solid var(--rutea-sand);
+  border-radius: var(--radius-sm);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: rgba(65, 73, 65, 0.65);
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  border-color: var(--rutea-forest);
+  box-shadow: 0 0 0 3px var(--rutea-sage);
+}
+
+input[type='checkbox'],
+input[type='radio'] {
+  accent-color: var(--rutea-forest);
+}
+
+.field-note {
+  background: rgba(232, 216, 190, 0.45);
+  border: 1px solid var(--rutea-sand);
+  border-left: 2.5px dashed var(--rutea-earth);
+  border-radius: 0 var(--radius-lg) var(--radius-lg) 0;
+  padding: 14px 18px;
+  color: var(--rutea-night);
+}
+
+.field-note p {
+  font-style: italic;
+  color: var(--rutea-ink-muted);
+}
+
+/* Chips y badges taxonómicos */
+.menu-label,
+.google-facts span {
+  background: var(--rutea-sage);
+  color: var(--rutea-forest);
+  border-radius: var(--radius-full);
+  padding: 3px 10px;
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.place-access,
+.osm-attribution,
+.place-address {
+  color: var(--rutea-ink-muted);
+}
+
+.place-card .menu-preview {
+  border-left: 2.5px dashed var(--rutea-moss);
+  background: rgba(220, 232, 180, 0.35);
+  border-radius: var(--radius-sm);
+}
+
+/* ----------------------------------------------------------------------------
+   Landing y Portada pública (armonizada con paleta oficial)
+   ---------------------------------------------------------------------------- */
+.landing {
+  --forest: var(--rutea-forest);
+  --cream: var(--rutea-ivory);
+  --gold: var(--rutea-fresh);
+}
+
+.landing-nav {
+  min-height: 76px;
+}
+
+.landing-links a {
+  font-family: var(--font-display);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: rgba(255, 249, 240, 0.88);
+  padding: 0.4rem 0.65rem;
+  border-radius: var(--radius-md);
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.landing-links a:hover,
+.landing-links a:focus-visible {
+  background: rgba(106, 153, 78, 0.35);
+  color: var(--rutea-sage);
+  text-decoration: none;
+}
+
+.landing-outline {
+  border: 1.5px solid rgba(220, 232, 180, 0.75);
+  color: var(--rutea-ivory);
+  background: rgba(23, 63, 74, 0.55);
+}
+
+.landing-outline:hover:not(:disabled) {
+  background: var(--rutea-night);
+  border-color: var(--rutea-fresh);
+  color: var(--rutea-ivory);
+}
+
+.landing-hero {
+  min-height: clamp(440px, 56vw, 640px);
+  background: var(--rutea-night);
+}
+
+.landing-hero::before {
+  background:
+    linear-gradient(88deg, rgba(23, 63, 74, 0.92), rgba(56, 102, 65, 0.68) 54%, rgba(23, 63, 74, 0.32)),
+    linear-gradient(0deg, rgba(23, 63, 74, 0.78), transparent 55%);
+}
+
+.landing-hero h1 {
+  color: var(--rutea-ivory);
+  font-size: clamp(2.8rem, 7.5vw, 5.4rem);
+  line-height: 0.98;
+  letter-spacing: -0.025em;
+}
+
+.landing-hero .eyebrow {
+  color: var(--rutea-fresh);
+}
+
+.landing-actions button:first-child {
+  background: var(--rutea-terracotta);
+  border-color: var(--rutea-earth);
+  color: var(--rutea-ivory);
+  box-shadow: 0 4px 14px rgba(23, 63, 74, 0.35);
+}
+
+.landing-actions button:first-child:hover:not(:disabled) {
+  background: #9f4c2c;
+}
+
+.landing-access {
+  background: var(--rutea-ivory);
+  border: 1.5px solid var(--rutea-sand);
+  border-left: 4px solid var(--rutea-forest);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-paper);
+}
+
+.landing-section h2 {
+  font-size: clamp(1.9rem, 4.2vw, 3rem);
+}
+
+.landing-about .panel {
+  border-top: 3px solid var(--rutea-moss);
+}
+
+.landing-about .panel:nth-child(2) {
+  border-top-color: var(--rutea-lagoon);
+}
+
+.landing-about .panel:nth-child(3) {
+  border-top-color: var(--rutea-earth);
+}
+
+.landing-faq details {
+  border: 1px solid var(--rutea-sand);
+  border-radius: var(--radius-lg);
+  background: var(--rutea-ivory);
+  box-shadow: var(--shadow-paper);
+}
+
+.landing-carousel {
+  border-radius: var(--radius-xl);
+  background: var(--rutea-night);
+  border: 1px solid var(--rutea-sand);
+  box-shadow: var(--shadow-lifted);
+}
+
+.landing-carousel figcaption strong {
+  font-family: var(--font-display);
+  font-weight: 700;
+}
+
+/* ----------------------------------------------------------------------------
+   Exploración ("Adónde ir") y Filtros
+   ---------------------------------------------------------------------------- */
+.page-heading h1 {
+  font-size: clamp(2.2rem, 5.2vw, 3.6rem);
+  line-height: 1.08;
+}
+
+.discovery-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  padding: 0;
+  margin: 24px 0 20px;
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  background: linear-gradient(135deg, var(--rutea-forest) 0%, var(--rutea-night) 100%);
+  color: var(--rutea-ivory);
+  border: 1.5px solid rgba(176, 137, 104, 0.45);
+  box-shadow: var(--shadow-lifted);
+}
+
+.discovery-heading h1,
+.glossary-cover h1,
+.passport-cover h1,
+.passport-cover h2 {
+  color: var(--rutea-ivory);
+}
+
+.discovery-heading > div {
+  padding: clamp(20px, 4vw, 44px);
+}
+
+.discovery-heading .eyebrow,
+.glossary-cover .eyebrow {
+  color: var(--rutea-fresh);
+}
+
+.discovery-heading p:last-child {
+  margin-bottom: 0;
+  color: rgba(255, 249, 240, 0.9);
+}
+
+.discovery-heading figure {
+  position: relative;
+  margin: 0;
+  min-height: 165px;
+}
+
+.discovery-heading img {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.discovery-heading figcaption {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  padding: 3px 8px;
+  border-radius: var(--radius-sm);
+  background: rgba(23, 63, 74, 0.86);
+  color: var(--rutea-ivory);
+  font-size: 0.72rem;
+}
+
+.discovery-heading a {
+  color: inherit;
+}
+
+.discovery-filters {
+  background: var(--rutea-ivory);
+  border: 1px solid var(--rutea-sand);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-paper);
+}
+
+.filter-primary {
+  border: 1px solid var(--rutea-sand);
+  border-radius: var(--radius-lg);
+  background: var(--rutea-paper);
+}
+
+.discovery-filters .province-field {
+  color: var(--rutea-night);
+  font-family: var(--font-display);
+}
+
+.filter-region {
+  border-left-color: var(--rutea-sand);
+}
+
+.filter-trigger {
+  background: var(--rutea-forest);
+  color: var(--rutea-ivory);
+  border-radius: var(--radius-md);
+}
+
+.filter-trigger span {
+  background: var(--rutea-fresh);
+  color: var(--rutea-night);
+  font-weight: 700;
+}
+
+.category-tabs {
+  border-bottom-color: var(--rutea-sand);
+}
+
+.category-tabs button {
+  background: var(--rutea-paper);
+  color: var(--rutea-night);
+  border: 1px solid var(--rutea-sand);
+  border-radius: var(--radius-full);
+  font-family: var(--font-display);
+  font-size: 0.84rem;
+}
+
+.category-tabs button:hover:not(:disabled) {
+  background: var(--rutea-sage);
+  border-color: var(--rutea-moss);
+  color: var(--rutea-forest-dark);
+}
+
+.category-tabs button[aria-pressed='true'] {
+  background: var(--rutea-forest);
+  border-color: var(--rutea-forest);
+  color: var(--rutea-ivory);
+}
+
+.filter-toggles label {
+  border: 1px solid var(--rutea-sand);
+  background: var(--rutea-ivory);
+  color: var(--rutea-night);
+  border-radius: var(--radius-full);
+}
+
+.filter-toggles label:has(input:checked) {
+  background: var(--rutea-sage);
+  border-color: var(--rutea-moss);
+  color: var(--rutea-forest-dark);
+}
+
+.filter-reset {
+  color: var(--rutea-lagoon);
+  background: transparent;
+}
+
+.filter-reset:hover:not(:disabled) {
+  background: transparent;
+  color: var(--rutea-forest);
+}
+
+.filter-drawer {
+  background: var(--rutea-ivory);
+  color: var(--rutea-night);
+  border: 1.5px solid var(--rutea-sand);
+  border-radius: var(--radius-xl);
+}
+
+.filter-drawer-header,
+.filter-drawer-actions {
+  background: var(--rutea-ivory);
+  border-color: var(--rutea-sand);
+}
+
+.filter-drawer .access-filters {
+  background: var(--rutea-paper);
+  border-color: var(--rutea-sand);
+}
+
+.google-results {
+  border: 1px solid rgba(143, 184, 189, 0.55);
+  border-radius: var(--radius-xl);
+  background: rgba(143, 184, 189, 0.14);
+}
+
+.google-card {
+  background: var(--rutea-ivory);
+  border: 1px solid var(--rutea-sand);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-paper);
+}
+
+/* ----------------------------------------------------------------------------
+   Glosario Cultural
+   ---------------------------------------------------------------------------- */
+.rutea-glossary {
+  margin-block: 28px 52px;
+}
+
+.glossary-cover {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  overflow: hidden;
+  border-radius: var(--radius-xl);
+  color: var(--rutea-ivory);
+  background: linear-gradient(135deg, var(--rutea-forest) 0%, var(--rutea-night) 100%);
+  border: 1.5px solid rgba(176, 137, 104, 0.45);
+  box-shadow: var(--shadow-lifted);
+}
+
+.glossary-cover > div {
+  padding: clamp(24px, 5vw, 56px);
+  align-self: center;
+}
+
+.glossary-cover h1 {
+  font-size: clamp(2.2rem, 4.8vw, 4rem);
+  line-height: 1.04;
+}
+
+.glossary-cover p:last-child {
+  max-width: 38ch;
+  margin-bottom: 0;
+  color: rgba(255, 249, 240, 0.9);
+}
+
+.glossary-cover figure {
+  position: relative;
+  margin: 0;
+  min-height: 220px;
+}
+
+.glossary-cover img {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.glossary-cover figcaption {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+  background: rgba(23, 63, 74, 0.88);
+  color: var(--rutea-ivory);
+  font-size: 0.72rem;
+}
+
+.glossary-cover a {
+  color: inherit;
+}
+
+.glossary-controls {
+  display: grid;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.glossary-controls .search-field {
+  margin: 0;
+  background: var(--rutea-ivory);
+  border-color: var(--rutea-sand);
+}
+
+.glossary-categories {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.glossary-categories button {
+  padding: 0.45rem 0.85rem;
+  border-radius: var(--radius-full);
+  background: var(--rutea-ivory);
+  color: var(--rutea-night);
+  border: 1px solid var(--rutea-sand);
+}
+
+.glossary-categories button[aria-pressed='true'] {
+  background: var(--rutea-forest);
+  border-color: var(--rutea-forest);
+  color: var(--rutea-ivory);
+}
+
+.glossary-count {
+  color: var(--rutea-ink-muted);
+  margin: 18px 0 8px;
+}
+
+main .glossary-entry.panel {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  margin: 0;
+  border-top: 3px solid var(--rutea-moss);
+}
+
+.glossary-entry h2 {
+  margin: 0.15rem 0 0.7rem;
+  font-size: 1.5rem;
+}
+
+.glossary-example {
+  padding: 0.6rem 0.85rem;
+  border-left: 2.5px dashed var(--rutea-earth);
+  background: rgba(232, 216, 190, 0.4);
+  font-style: italic;
+}
+
+.glossary-entry .rutea-action {
+  margin-top: auto;
+}
+
+/* ----------------------------------------------------------------------------
+   Pasaporte Digital, Mapa de Provincias, Sellos, Eventos y Recorrido Guiado
+   ---------------------------------------------------------------------------- */
+.passport-cover {
+  background: linear-gradient(145deg, var(--rutea-forest) 0%, var(--rutea-night) 100%);
+  color: var(--rutea-ivory);
+  border: 3px double rgba(176, 137, 104, 0.85);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-lifted);
+}
+
+.stats div,
+.province-list li {
+  background: var(--rutea-paper);
+  border: 1px solid var(--rutea-sand);
+  border-radius: var(--radius-md);
+}
+
+.province-list .visited {
+  background: var(--rutea-sage);
+  border-color: var(--rutea-moss);
+}
+
+.province-map {
+  margin-block: 18px;
+}
+
+.province-map-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.province-map canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--rutea-sand);
+  background: rgba(143, 184, 189, 0.2);
+  cursor: pointer;
+}
+
+.province-map-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.province-map-buttons button {
+  background: var(--rutea-ivory);
+  color: var(--rutea-night);
+  border: 1px solid var(--rutea-sand);
+  border-radius: var(--radius-full);
+  padding: 0.42rem 0.8rem;
+  font-size: 0.82rem;
+}
+
+.province-map-buttons button[data-visited='true'] {
+  background: var(--rutea-moss);
+  border-color: var(--rutea-moss);
+  color: var(--rutea-ivory);
+}
+
+.province-map-buttons button[aria-pressed='true'] {
+  background: var(--rutea-lagoon);
+  border-color: var(--rutea-lagoon);
+  color: var(--rutea-ivory);
+}
+
+.province-map-visits {
+  margin-top: 12px;
+  padding: 12px;
+  background: var(--rutea-paper);
+  border: 1px dashed var(--rutea-earth);
+  border-radius: var(--radius-md);
+}
+
+.province-map small {
+  display: inline-block;
+  margin-block: 6px;
+}
+
+.passport-new-stamp {
+  width: fit-content;
+  max-width: 100%;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  border: 2px dashed rgba(176, 137, 104, 0.75);
+  border-radius: var(--radius-lg);
+  background: rgba(220, 232, 180, 0.45);
+  color: var(--rutea-forest-dark);
+  padding: 0.7rem 1rem;
+  margin-block: 0.8rem;
+  animation: stamp-entry 0.35s ease-out both;
+}
+
+@keyframes stamp-entry {
+  from { opacity: 0.35; transform: scale(1.08) rotate(-3deg); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .passport-new-stamp { animation: none; }
+}
+
+.exhibit-invitation {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-block: 18px;
+  border-left: 4px solid var(--rutea-lagoon);
+}
+
+.exhibition-guide {
+  position: fixed;
+  z-index: 50;
+  inset: auto 16px 16px auto;
+  width: min(420px, calc(100% - 32px));
+  padding: 18px;
+  border: 1.5px solid var(--rutea-earth);
+  border-radius: var(--radius-xl);
+  background: var(--rutea-ivory);
+  color: var(--rutea-night);
+  box-shadow: 0 12px 38px rgba(23, 63, 74, 0.24);
+}
+
+.exhibition-guide h2 {
+  font-size: 1.2rem;
+}
+
+.exhibition-guide button {
+  font-size: 0.85rem;
+}
+
+.event-card {
+  border-top: 3px solid var(--rutea-earth);
+}
+
+.event-card time {
+  white-space: nowrap;
+}
+
+.event-more {
+  margin-top: 16px;
+}
+
+/* Opiniones y reseñas */
+.rutea-opinions {
+  background: rgba(220, 232, 180, 0.28);
+  border-color: rgba(106, 153, 78, 0.45);
+}
+
+.google-opinions {
+  background: rgba(143, 184, 189, 0.16);
+  border-color: rgba(47, 111, 126, 0.35);
+}
+
+/* Pie de página estilo bitácora */
+.site-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  border-top: 1.5px dashed rgba(176, 137, 104, 0.65);
+  margin-top: 56px;
+  padding: 22px 0 32px;
+  color: var(--rutea-ink-muted);
+  font-size: 0.9rem;
+}
+
+.site-footer strong {
+  font-family: var(--font-display);
+  letter-spacing: 0.08em;
+  color: var(--rutea-forest);
+}
+
+/* ----------------------------------------------------------------------------
+   Responsividad
+   ---------------------------------------------------------------------------- */
+@media (max-width: 768px) {
+  .glossary-cover,
+  .discovery-heading,
+  .province-map-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .glossary-cover figure {
+    min-height: 165px;
+  }
+
+  .glossary-controls {
+    padding: 14px;
+  }
+
+  .masthead nav {
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    padding-bottom: 4px;
+  }
+
+  .masthead nav button {
+    white-space: nowrap;
+  }
+
+  .exhibition-guide {
+    position: sticky;
+    margin: 12px auto 0;
+    bottom: 8px;
+  }
 }

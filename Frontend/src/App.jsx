@@ -159,7 +159,11 @@ export default function App() {
       <header className="site-header">
         <div className="shell masthead">
           <button className="brand" onClick={() => navigate('inicio')}>
-            <img src={logo} alt="" /><span>RUTEA<small>Bitácora de Costa Rica</small></span>
+            <img src={logo} alt="" />
+            <span className="brand-meta">
+              <span className="brand-title-row">RUTEA <span className="brand-badge">Bitácora Viva</span></span>
+              <small className="brand-subtitle">Cuaderno de Exploración · C.R.</small>
+            </span>
           </button>
           <nav aria-label="Principal">
             {[['inicio', 'Qué es RUTEA'], ['explorar', 'Adónde ir'], ['glosario', 'Glosario'], ['agentes', 'Agentes'], ['viajes', 'Mis viajes'], ['pasaporte', 'Mi pasaporte'], ['postales', 'Postales'], ['ayuda', 'Ayuda'], ...(['admin', 'moderator'].includes(extra.role) ? [['moderacion', 'Moderación']] : []), ...(['admin', 'auditor'].includes(extra.role) ? [['auditoria', 'Auditoría']] : [])].map(([key, label]) => (
@@ -184,7 +188,7 @@ export default function App() {
         </section>}
         {view === 'inicio' && <section className="panel" aria-label="Recomendado por RUTEA">
           <h2>Recomendado por RUTEA</h2>
-          {extra.places.length === 0 && <p>A?n no hay lugares con suficientes visitas, favoritos y opiniones verificadas.</p>}
+          {extra.places.length === 0 && <p>Aún no hay lugares con suficientes visitas, favoritos y opiniones verificadas.</p>}
           {extra.places.map((place) => <article key={place.slug}>
             <h3>{place.name}</h3><RecommendationReason place={place} />
             <button className="secondary" onClick={() => { changeFilters({ ...emptyFilters, search: place.name }); navigate('explorar') }}>Buscar ficha</button>
@@ -354,7 +358,10 @@ export default function App() {
         {view === 'pasaporte' && <Passport token={token} updateSession={updateSession} catalog={catalog}
           catalogStatus={catalogStatus} places={places} destination={destination} clearDestination={() => setDestination('')} />}
       </main>
-      <footer className="shell site-footer"><strong>RUTEA</strong><span>Bitácora de Costa Rica</span></footer>
+      <footer className="shell site-footer">
+        <strong>RUTEA · Bitácora Viva</strong>
+        <span>Cuaderno de Exploración por Costa Rica</span>
+      </footer>
       {exhibition && <Exhibition onNavigate={navigate} onClose={() => setExhibition(false)} />}
     </>
   )

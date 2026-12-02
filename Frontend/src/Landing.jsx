@@ -18,7 +18,13 @@ export default function Landing({ onLogin, onExplore, section }) {
   return <div className="landing">
     {onLogin && <header className="landing-header">
       <div className="shell landing-nav">
-        <a className="landing-brand" href="#portada-rutea"><img src={logo} alt="" /> RUTEA</a>
+        <a className="landing-brand" href="#portada-rutea">
+          <img src={logo} alt="" />
+          <span className="brand-meta">
+            <span className="brand-title-row">RUTEA <span className="brand-badge">Bitácora Viva</span></span>
+            <small className="brand-subtitle">Cuaderno de Exploración · C.R.</small>
+          </span>
+        </a>
         <nav className="landing-links" aria-label="Información de RUTEA">
           <a href="#que-es-rutea">Qué es RUTEA</a>
           <a href="#postales-rutea">Postales</a>
