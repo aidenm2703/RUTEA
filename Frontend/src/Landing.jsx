@@ -610,7 +610,7 @@ export default function Landing({ onLogin, onExplore, section, places = [], toke
           <div className="page-section-head">
             <div>
               <span className="craft-tag">Punto de Control · Aduana de Montaña</span>
-              <h2>Entra o crea tu libreta RUTEA</h2>
+              <h2>Crea tu libreta RUTEA</h2>
               <p>Inicia sesión para desbloquear el catálogo completo, los 8 agentes y tu pasaporte digital.</p>
             </div>
             <span className="handwriting-note">¡Pura Vida, explorador! Registra tu huella.</span>
