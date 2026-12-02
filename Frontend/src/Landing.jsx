@@ -24,7 +24,64 @@ import LiveMapSection from './LiveMapSection'
 import { photos } from './media'
 import logo from './assets/rutea-logo.svg'
 
-const slides = Object.values(photos)
+const slides = [
+  {
+    ...photos.forest,
+    category: 'Flora y Canales',
+    location: 'Tortuguero, Limón',
+    coords: '10.5432° N, 83.5024° W',
+    caption: 'Laberinto de canales navegables rodeados de bosque húmedo tropical y vida silvestre del Caribe.',
+  },
+  {
+    ...photos.volcano,
+    category: 'Geología y Selva',
+    location: 'La Fortuna, Alajuela',
+    coords: '10.4633° N, 84.7032° W',
+    caption: 'Cono volcánico emblemático flanqueado por bosques lluviosos, senderos de lava y aguas termales.',
+  },
+  {
+    ...photos.national,
+    category: 'Historia y Patrimonio',
+    location: 'San José Centro',
+    coords: '9.9327° N, 84.0719° W',
+    caption: 'Antiguo Cuartel Bellavista, memoria histórica de la abolición del ejército y mariposario urbano.',
+  },
+  {
+    ...photos.jade,
+    category: 'Cultura Precolombina',
+    location: 'San José Centro',
+    coords: '9.9331° N, 84.0728° W',
+    caption: 'Colección de jade arqueológico americano y arte ancestral de los pueblos originarios de Costa Rica.',
+  },
+  {
+    ...photos.sloth,
+    category: 'Fauna Emblemática',
+    location: 'Bosques Tropicales',
+    coords: '9.7489° N, 83.7534° W',
+    caption: 'Símbolo nacional de la fauna silvestre, habitante tranquilo del dosel de guarumos y selvas húmedas.',
+  },
+  {
+    ...photos.ginger,
+    category: 'Flora Tropical',
+    location: 'Corredores Biológicos',
+    coords: '10.1200° N, 84.2100° W',
+    caption: 'Alpinia purpurata, flor vibrante de los bosques húmedos que atrae colibríes durante todo el año.',
+  },
+  {
+    ...photos.beach,
+    category: 'Pacífico Central',
+    location: 'Manuel Antonio, Puntarenas',
+    coords: '9.3892° N, 84.1417° W',
+    caption: 'Bahía de arena clara bordeada por selva tropical costera, pasarelas accesibles y arrecifes.',
+  },
+  {
+    ...photos.sphere,
+    category: 'Patrimonio UNESCO',
+    location: 'Valle del Diquís, Osa',
+    coords: '8.9108° N, 83.4769° W',
+    caption: 'Esculturas líticas casi perfectas creadas por las sociedades cacicales del sur de Costa Rica.',
+  },
+]
 
 const moodCards = [
   {
@@ -744,7 +801,7 @@ export function Carousel() {
     if (paused) return undefined
     const timer = window.setInterval(() => {
       setSlide((index) => (index + 1) % slides.length)
-    }, 6500)
+    }, 5000)
     return () => window.clearInterval(timer)
   }, [paused])
 
@@ -756,34 +813,76 @@ export function Carousel() {
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
     >
-      <figure key={photo.src} className="carousel-stage">
-        <img src={photo.src} alt={photo.title} loading="lazy" />
-        <figcaption className="glass-forest" aria-live="polite">
-          <div>
-            <span className="carousel-index-badge">
-              Postal {String(slide + 1).padStart(2, '0')} / {String(slides.length).padStart(2, '0')}
-            </span>
+      <figure className="carousel-stage">
+        <div className="carousel-media-stack">
+          {slides.map((item, index) => (
+            <img
+              key={item.src}
+              src={item.src}
+              alt={item.title}
+              loading={index === 0 ? 'eager' : 'lazy'}
+              className={index === slide ? 'is-active' : ''}
+              aria-hidden={index !== slide}
+            />
+          ))}
+        </div>
+
+        <div className="carousel-top-overlay">
+          <span className="carousel-category-pill glass-forest">
+            <Sparkles size={12} aria-hidden="true" />
+            {photo.category}
+          </span>
+          <span className="carousel-location-pill glass-forest">
+            <MapPin size={12} aria-hidden="true" />
+            {photo.location} · {photo.coords}
+          </span>
+        </div>
+
+        {/* Panel glass fijo con información completa de la imagen */}
+        <figcaption className="carousel-info-bar glass-forest" aria-live="polite">
+          <div className="carousel-progress-track" aria-hidden="true">
+            <span
+              key={`${slide}-${paused ? 'paused' : 'playing'}`}
+              className={`carousel-progress-fill ${paused ? 'is-paused' : ''}`}
+            />
+          </div>
+
+          <div className="carousel-info-copy" key={photo.src}>
+            <div className="carousel-meta-line">
+              <span className="carousel-index-badge">
+                POSTAL {String(slide + 1).padStart(2, '0')} / {String(slides.length).padStart(2, '0')}
+              </span>
+              <span className="carousel-auto-badge">
+                <span className="live-dot" aria-hidden="true" />
+                {paused ? 'En pausa' : 'Automático'}
+              </span>
+            </div>
             <strong>{photo.title}</strong>
+            <p className="carousel-description">{photo.caption}</p>
             <PhotoCredit photo={photo} />
           </div>
+
           <div className="carousel-controls">
             <button
               type="button"
-              aria-label={paused ? 'Reanudar carrusel' : 'Pausar carrusel'}
+              aria-label={paused ? 'Reanudar carrusel automático' : 'Pausar carrusel automático'}
+              title={paused ? 'Reanudar' : 'Pausar'}
               onClick={() => setPaused((p) => !p)}
             >
               {paused ? <Play size={16} /> : <Pause size={16} />}
             </button>
-            <button type="button" aria-label="Foto anterior" onClick={() => step(-1)}>
+            <button type="button" aria-label="Foto anterior" title="Anterior" onClick={() => step(-1)}>
               <ArrowLeft size={18} />
             </button>
-            <button type="button" aria-label="Foto siguiente" onClick={() => step(1)}>
+            <button type="button" aria-label="Foto siguiente" title="Siguiente" onClick={() => step(1)}>
               <ArrowRight size={18} />
             </button>
           </div>
         </figcaption>
       </figure>
-      <div className="carousel-dots" role="tablist" aria-label="Elegir postal">
+
+      {/* Tira de miniaturas interactivas + puntos */}
+      <div className="carousel-filmstrip" role="tablist" aria-label="Elegir postal">
         {slides.map((item, index) => (
           <button
             key={item.title}
@@ -791,9 +890,12 @@ export function Carousel() {
             role="tab"
             aria-selected={index === slide}
             aria-label={`Ver ${item.title}`}
-            className={index === slide ? 'is-active' : ''}
+            className={`carousel-thumb-btn ${index === slide ? 'is-active' : ''}`}
             onClick={() => setSlide(index)}
-          />
+          >
+            <img src={item.src} alt="" loading="lazy" />
+            <span>{item.location.split(',')[0]}</span>
+          </button>
         ))}
       </div>
     </div>
