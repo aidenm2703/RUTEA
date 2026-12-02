@@ -1,4 +1,4 @@
-﻿const { Router } = require('express');
+const { Router } = require('express');
 const bcrypt = require('bcrypt');
 const { notifyWorkflow, removalWebhook } = require('../services/automation');
 const { rateLimit } = require('express-rate-limit');
@@ -17,11 +17,21 @@ function createGovernanceRouter(database) {
     if (before !== undefined && (typeof before !== 'string' || !/^[1-9]\d{0,17}$/.test(before))) {
       return response.status(400).json({ error: 'Página inválida.' });
     }
-    const { rows } = await database.query(`
-      select id::text, user_id, agent_slug, status, duration_ms, created_at
-      from rutea.ai_agent_runs where ($1::bigint is null or id < $1)
-      order by id desc limit 51
-    `, [before ?? null]);
+    let rows;
+    try {
+      ({ rows } = await database.query(`
+        select id::text, user_id, agent_slug, specialist_slug, purpose, model_used, prompt_tokens, output_tokens, error_code, status, duration_ms, created_at
+        from rutea.ai_agent_runs where ($1::bigint is null or id < $1)
+        order by id desc limit 51
+      `, [before ?? null]));
+    } catch (error) {
+      if (error.code !== '42703') throw error;
+      ({ rows } = await database.query(`
+        select id::text, user_id, agent_slug, status, duration_ms, created_at
+        from rutea.ai_agent_runs where ($1::bigint is null or id < $1)
+        order by id desc limit 51
+      `, [before ?? null]));
+    }
     const runs = rows.slice(0, 50);
     return response.json({ runs, next: rows.length > 50 ? runs.at(-1).id : null });
   });

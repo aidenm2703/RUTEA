@@ -1,4 +1,4 @@
-﻿:root {
+:root {
   --journal-ink: #193830;
   --journal-forest: #132f28;
   --journal-moss: #37664e;
@@ -103,3 +103,21 @@ main .glossary-entry.panel { display: flex; flex-direction: column; align-items:
   .province-map-layout { grid-template-columns: 1fr; }
   .exhibition-guide { position: sticky; margin: 12px auto 0; bottom: 8px; }
 }
+
+.interactive-map-panel { margin-bottom: 20px; }
+.interactive-map-viewport { position: relative; width: 100%; max-width: 768px; height: 380px; margin-block: 12px; overflow: auto; border: 1px solid var(--journal-line); border-radius: 12px; background: #dce8e2; }
+.interactive-map-grid { position: relative; margin: auto; user-select: none; }
+.interactive-map-route { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.map-pin { position: absolute; transform: translate(-50%, -100%); display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border-radius: 999px; background: #1d5947; color: #fffdf7; border: 2px solid #fffdf7; box-shadow: 0 2px 6px #00000040; }
+.map-pin-free { background: #b6903d; color: #193830; }
+.map-pin-access { background: #1261a8; color: #fffdf7; }
+.map-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; font-size: .84rem; margin-bottom: 10px; }
+.map-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.map-legend .dot { display: inline-block; width: 11px; height: 11px; border-radius: 999px; }
+.dot-default { background: #1d5947; }
+.dot-free { background: #b6903d; }
+.dot-access { background: #1261a8; }
+.visited-challenge { border-top: 4px solid #397657; background: #eff6ea; }
+.audit-table { overflow-x: auto; }
+.audit-table table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+.audit-table th, .audit-table td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--journal-line); }

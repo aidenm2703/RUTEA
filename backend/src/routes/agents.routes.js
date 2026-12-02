@@ -1,95 +1,330 @@
 const { Router } = require('express');
 const { rateLimit } = require('express-rate-limit');
-const { agents, examples, canRun, generate } = require('../services/agents');
+const { agents, examples, canRun, routeIntent, generateDetailed } = require('../services/agents');
+const { loadGeminiCredentials } = require('../services/geminiService');
 const { packingRules } = require('../services/weatherService');
 const { findProvince, listProvinces, listCantons } = require('../repositories/catalog.repository');
 const { getPassport } = require('../repositories/passport.repository');
 
-function createAgentsRouter(database, gemini, exchange, forecastService) {
+function createAgentsRouter(database, gemini, exchange, forecastService, services = {}) {
   const router = Router();
-  const available = Boolean(gemini?.key && gemini?.model);
+  const credentials = loadGeminiCredentials(gemini);
+  const available = Boolean(credentials.length || (gemini?.key && gemini?.model));
+  const { recope, events, biodiversity, geoExplore, routing } = services;
+
   router.get('/', (_request, response) => response.json({
     available,
-    agents: agents.map(({ id, name, audience, description }) => ({ id, name, audience, description, example: examples[id] })),
+    credentialsConfigured: credentials.length,
+    agents: agents.map(({ id, name, audience, kind, specialist, complexity, description }) => ({
+      id, name, audience, kind, specialist, complexity, description, example: examples[id],
+    })),
   }));
+
   router.get('/permissions', (request, response) => {
     response.json({ allowed: agents.filter((agent) => canRun(agent, request.user.role)).map(({ id }) => id) });
   });
-  router.post('/:id', rateLimit({ windowMs: 60000, limit: 6,
+
+  async function buildCatalogContext(prompt, provinceSlug, sources) {
+    const province = provinceSlug ? await findProvince(database, provinceSlug) : null;
+    if (provinceSlug && !province) throw Object.assign(new Error('Provincia inválida'), { httpStatus: 400 });
+    const regions = province ? [province] : await Promise.all((await listProvinces(database))
+      .map(({ slug }) => findProvince(database, slug)));
+    const cantons = new Map((await listCantons(database)).map(({ code, name }) => [code, name]));
+    const terms = new Map();
+    const words = prompt.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '').match(/[a-z]{4,}/g) ?? [];
+    const placeMatches = [];
+    const regionSummary = regions.map((region) => {
+      if (province) sources.push({ label: `Información de ${region.name}`, url: region.source_url });
+      region.glossary.forEach(({ slug, expression, usage_notes }) => terms.set(slug, { expression, usage_notes }));
+      for (const place of region.places) {
+        const searchable = `${place.name} ${region.name} ${place.visit_notes} ${place.subtype ?? ''}`.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '');
+        placeMatches.push({ place, region: region.name, score: words.filter((word) => searchable.includes(word)).length });
+      }
+      return { name: region.name, curiosity: region.curiosity };
+    });
+    const topPlaces = placeMatches.sort((left, right) => right.score - left.score).slice(0, 12);
+    const firstWithCoords = topPlaces.find(({ place }) => place.latitude != null && place.longitude != null)?.place;
+    const places = topPlaces.map(({ place: { slug, name, visit_notes, category, subtype, vegan_menu, canton_code, links, cuisine_codes,
+      vegetarian_options, accessibility_features, services: placeServices, latitude, longitude, evidence_kind }, region }) => {
+      const link = links.find(({ kind }) => kind === 'official_site' || kind === 'source');
+      if (link) sources.push({ label: name, url: link.url });
+      return { slug, name, province: region, canton: cantons.get(canton_code), visit_notes, category, subtype, vegan_menu,
+        cuisine_codes, vegetarian_options, accessibility_features, services: placeServices, latitude, longitude, evidence_kind };
+    });
+    return {
+      regions: regionSummary,
+      places,
+      glossary: [...terms.values()].slice(0, 15),
+      focusPoint: firstWithCoords ? { lat: Number(firstWithCoords.latitude), lon: Number(firstWithCoords.longitude) } : { lat: 9.9333, lon: -84.0833 },
+    };
+  }
+
+  async function gatherSpecialistContext(agentId, { prompt, provinceSlug, cantonCode, userId }, sources) {
+    const context = {};
+    let weather;
+    const needsCatalog = ['preguntale', 'itinerario', 'accesibilidad', 'maleta', 'explorador', 'planificador'].includes(agentId);
+    let focusPoint = { lat: 9.9333, lon: -84.0833 };
+
+    if (needsCatalog) {
+      const cat = await buildCatalogContext(prompt, provinceSlug, sources);
+      context.regions = cat.regions;
+      context.places = cat.places;
+      context.glossary = cat.glossary;
+      focusPoint = cat.focusPoint;
+    }
+
+    if (agentId === 'presupuesto' || agentId === 'planificador') {
+      const rate = await exchange.get();
+      context.tipoCambioReferencia = rate ?? 'Desconocido';
+      if (rate) sources.push({ label: `Tipo de cambio de referencia (${rate.fecha})`, url: 'https://api.hacienda.go.cr/indicadores/tc/dolar' });
+      if (recope) {
+        const fuel = await recope.getFuelPrices().catch(() => null);
+        context.combustiblesRecope = fuel ?? 'Desconocido';
+        if (fuel) sources.push({ label: 'Precios oficiales RECOPE', url: fuel.sourceUrl });
+      }
+    }
+
+    if (agentId === 'maleta' || agentId === 'planificador') {
+      const resolvedCanton = cantonCode != null ? Number(cantonCode) : (context.places?.[0] && Number.isInteger(Number(cantonCode)) ? Number(cantonCode) : null);
+      if (resolvedCanton != null) {
+        weather = await forecastService.forCanton(resolvedCanton, 5);
+        context.pronostico = weather ?? 'Desconocido';
+        context.reglasEquipaje = weather ? packingRules(weather.days) : [];
+        if (weather) sources.push({ label: 'Weather data by Open-Meteo.com', url: weather.source });
+        if (forecastService.airQualityForCanton) {
+          const air = await forecastService.airQualityForCanton(resolvedCanton, 2).catch(() => null);
+          context.calidadAire = air ?? 'Desconocido';
+        }
+      }
+    }
+
+    if (agentId === 'explorador') {
+      if (geoExplore) {
+        const geo = await geoExplore.discoverNearby({ lat: focusPoint.lat, lon: focusPoint.lon, query: prompt.slice(0, 60) }).catch(() => null);
+        if (geo) {
+          context.atractivosOpenTripMap = geo.opentripmap?.places?.slice(0, 6) ?? [];
+          context.patrimonioWikidata = geo.wikidata?.slice(0, 6) ?? [];
+          context.accesibilidadOverpass = geo.overpass?.slice(0, 6) ?? [];
+          if (geo.opentripmap?.places?.length) sources.push({ label: 'OpenTripMap', url: 'https://opentripmap.com/' });
+          if (geo.wikidata?.length) sources.push({ label: 'Wikidata', url: 'https://www.wikidata.org/' });
+        }
+      }
+      if (biodiversity && /\b(naturaleza|biodiversidad|ave|pajaro|flora|fauna|especie|parque|bosque|volcan)\b/i.test(prompt)) {
+        const bio = await biodiversity.explore({ lat: focusPoint.lat, lon: focusPoint.lon }).catch(() => null);
+        if (bio) {
+          context.biodiversidad = {
+            inaturalist: bio.inaturalist?.slice(0, 5) ?? [],
+            ebird: bio.ebird?.birds?.slice(0, 5) ?? [],
+            gbifTotalArea: bio.gbif?.totalInArea ?? 0,
+          };
+          sources.push({ label: 'iNaturalist Costa Rica', url: 'https://www.inaturalist.org/' });
+          if (bio.ebird?.birds?.length) sources.push({ label: 'eBird Costa Rica', url: 'https://ebird.org/' });
+        }
+      }
+    }
+
+    if (agentId === 'eventos') {
+      if (events) {
+        const agenda = await events.listEvents({ province: provinceSlug || undefined, canton: cantonCode || undefined }).catch(() => ({ events: [] }));
+        context.agendaEventos = agenda.events.slice(0, 12);
+        sources.push({ label: 'Agenda Cultural MCJ', url: 'https://agenda.mcj.go.cr/listado-eventos' });
+      }
+    }
+
+    if (agentId === 'planificador' || agentId === 'itinerario') {
+      if (routing && context.places?.length >= 2) {
+        const withCoords = context.places.filter((p) => p.latitude != null && p.longitude != null).slice(0, 3);
+        if (withCoords.length >= 2) {
+          const route = await routing.calculateRoute(withCoords.map((p) => ({ lat: Number(p.latitude), lon: Number(p.longitude) }))).catch(() => null);
+          if (route) {
+            context.rutaEstimada = { provider: route.provider, distanceKm: route.distanceKm, durationMinutes: route.durationMinutes, isEstimate: route.isEstimate };
+            if (route.sourceUrl) sources.push({ label: route.provider, url: route.sourceUrl });
+          }
+        }
+        const safety = await routing.getSafetyInfo().catch(() => null);
+        if (safety) {
+          context.seguridadBomberos = { emergencia: safety.emergencyNumber, avisos: safety.bulletins.slice(0, 3) };
+          sources.push({ label: safety.source, url: safety.sourceUrl });
+        }
+      }
+    }
+
+    if (agentId === 'recuerdos') {
+      const passport = await getPassport(database, userId);
+      context.visits = passport.visits.slice(0, 15).map(({ place_slug, province_slug, visited_on }) => ({ place_slug, province_slug, visited_on }));
+    }
+
+    return { context, weather };
+  }
+
+  async function logRun({ userId, agentSlug, specialistSlug, purpose, result, failure, durationMs }) {
+    await database.query(
+      `insert into rutea.ai_agent_runs (user_id, agent_slug, specialist_slug, purpose, model_used, prompt_tokens, output_tokens, error_code, status, duration_ms)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+      [
+        userId,
+        agentSlug,
+        specialistSlug,
+        purpose,
+        result?.model ?? null,
+        result?.usage?.promptTokens ?? null,
+        result?.usage?.outputTokens ?? null,
+        failure ? String(failure.status ?? failure.code ?? failure.name ?? 'error') : null,
+        failure ? 'error' : 'ok',
+        durationMs,
+      ],
+    ).catch(async () => {
+      // Compatibility fallback if running against pre-v2 schema in legacy unit tests.
+      await database.query(
+        'insert into rutea.ai_agent_runs (user_id, agent_slug, status, duration_ms) values ($1, $2, $3, $4)',
+        [userId, agentSlug, failure ? 'error' : 'ok', durationMs],
+      ).catch(() => {});
+    });
+  }
+
+  router.post('/:id', rateLimit({ windowMs: 60000, limit: 8,
     message: { error: 'Espera un minuto antes de realizar más consultas.' } }), async (request, response) => {
     const agent = agents.find((item) => item.id === request.params.id);
     if (!agent) return response.status(404).json({ error: 'Agente no encontrado' });
     if (!canRun(agent, request.user.role)) return response.status(403).json({ error: 'Tu rol no tiene acceso a este agente' });
     if (!available) return response.status(503).json({ error: 'Configura la llave y el modelo de Gemini en el backend' });
+
     const { prompt, provinceSlug, cantonCode } = request.body ?? {};
     if (typeof prompt !== 'string' || prompt.trim().length < 5 || prompt.length > 2500
       || (provinceSlug != null && (typeof provinceSlug !== 'string' || !/^[a-z-]{1,30}$/.test(provinceSlug)))) {
       return response.status(400).json({ error: 'Escribe una consulta de 5 a 2500 caracteres y elige una provincia válida' });
     }
-    const province = provinceSlug ? await findProvince(database, provinceSlug) : null;
-    if (provinceSlug && !province) return response.status(400).json({ error: 'Provincia inválida' });
-    const context = {};
+    if (cantonCode != null && !/^[0-9]{3}$/.test(String(cantonCode))) {
+      return response.status(400).json({ error: 'Cantón inválido.' });
+    }
+
     const sources = [];
-    let weather;
-    if (agent.id === 'presupuesto') {
-      const rate = await exchange.get();
-      context.tipoCambioReferencia = rate ?? 'Desconocido';
-      if (rate) sources.push({ label: 'Tipo de cambio de referencia (' + rate.date + ')', url: 'https://api.hacienda.go.cr/indicadores/tc/dolar' });
-    }
-    if (agent.id === 'maleta') {
-      if (cantonCode != null && !/^[0-9]{3}$/.test(String(cantonCode))) return response.status(400).json({ error: 'Cantón inválido.' });
-      weather = cantonCode != null ? await forecastService.forCanton(Number(cantonCode), 5) : null;
-      context.pronostico = weather ?? 'Desconocido';
-      context.reglasEquipaje = weather ? packingRules(weather.days) : [];
-      if (weather) sources.push({ label: 'Weather data by Open-Meteo.com', url: weather.source });
-    }
-    if (['preguntale', 'itinerario', 'accesibilidad', 'maleta'].includes(agent.id)) {
-      const regions = province ? [province] : await Promise.all((await listProvinces(database))
-        .map(({ slug }) => findProvince(database, slug)));
-      const cantons = new Map((await listCantons(database)).map(({ code, name }) => [code, name]));
-      const terms = new Map();
-      const words = prompt.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '').match(/[a-z]{4,}/g) ?? [];
-      const placeMatches = [];
-      context.regions = regions.map((region) => {
-        if (province) sources.push({ label: `Información de ${region.name}`, url: region.source_url });
-        region.glossary.forEach(({ slug, expression, usage_notes }) => terms.set(slug, { expression, usage_notes }));
-        for (const place of region.places) {
-          const searchable = `${place.name} ${region.name} ${place.visit_notes}`.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '');
-          placeMatches.push({ place, region: region.name, score: words.filter((word) => searchable.includes(word)).length });
-        }
-        return { name: region.name, curiosity: region.curiosity };
+    const dedupeSources = (items) => {
+      const seen = new Set();
+      return items.filter((s) => {
+        const k = `${s.label}::${s.url}`;
+        if (seen.has(k)) return false;
+        seen.add(k);
+        return true;
       });
-      context.places = placeMatches.sort((left, right) => right.score - left.score).slice(0, 12)
-        .map(({ place: { name, visit_notes, category, vegan_menu, canton_code, links, cuisine_codes,
-          vegetarian_options, accessibility_features, evidence_kind }, region }) => {
-          const link = links.find(({ kind }) => kind === 'official_site' || kind === 'source');
-          if (link) sources.push({ label: name, url: link.url });
-          return { name, province: region, canton: cantons.get(canton_code), visit_notes, category, vegan_menu,
-            cuisine_codes, vegetarian_options, accessibility_features, evidence_kind };
+    };
+
+    try {
+      if (agent.id === 'orquestador') {
+        const selectedSlugs = routeIntent(prompt);
+        const specialistsUsed = [];
+        let weatherResult = null;
+        const specialistReports = [];
+
+        for (const specSlug of selectedSlugs) {
+          const specAgent = agents.find((a) => a.id === specSlug);
+          if (!specAgent) continue;
+          const startedSpec = Date.now();
+          const { context, weather } = await gatherSpecialistContext(specSlug, {
+            prompt, provinceSlug, cantonCode, userId: request.user.id,
+          }, sources);
+          if (weather) weatherResult = weather;
+          let specRes;
+          let specErr;
+          try {
+            specRes = await generateDetailed(gemini, specAgent, prompt.trim(), context, database, { specialistSlug: specSlug });
+            specialistReports.push({ specialist: specSlug, name: specAgent.name, model: specRes.model, summary: specRes.answer });
+            specialistsUsed.push(specSlug);
+          } catch (error) {
+            specErr = error;
+          }
+          await logRun({
+            userId: request.user.id,
+            agentSlug: specSlug,
+            specialistSlug: specSlug,
+            purpose: `orchestrated:${specSlug}`,
+            result: specRes,
+            failure: specErr,
+            durationMs: Date.now() - startedSpec,
+          });
+          if (specErr && selectedSlugs.length === 1) throw specErr;
+        }
+
+        if (!specialistReports.length) {
+          return response.status(502).json({ error: 'Los especialistas no pudieron responder en este momento.' });
+        }
+
+        if (specialistReports.length === 1) {
+          return response.json({
+            answer: specialistReports[0].summary,
+            sources: dedupeSources(sources),
+            weather: weatherResult,
+            orchestration: { routedTo: specialistsUsed, model: specialistReports[0].model },
+          });
+        }
+
+        const startedOrch = Date.now();
+        let orchRes;
+        let orchErr;
+        try {
+          orchRes = await generateDetailed(gemini, agent, prompt.trim(), { reportesEspecialistas: specialistReports }, database, { specialistSlug: 'orquestador' });
+        } catch (error) {
+          orchErr = error;
+        }
+        await logRun({
+          userId: request.user.id,
+          agentSlug: 'orquestador',
+          specialistSlug: 'orquestador',
+          purpose: `synthesize:${specialistsUsed.join('+')}`,
+          result: orchRes,
+          failure: orchErr,
+          durationMs: Date.now() - startedOrch,
         });
-      context.glossary = [...terms.values()];
+        if (orchErr) throw orchErr;
+        return response.json({
+          answer: orchRes.answer,
+          sources: dedupeSources(sources),
+          weather: weatherResult,
+          orchestration: { routedTo: specialistsUsed, model: orchRes.model },
+        });
+      }
+
+      const { context, weather } = await gatherSpecialistContext(agent.id, {
+        prompt, provinceSlug, cantonCode, userId: request.user.id,
+      }, sources);
+      const started = Date.now();
+      let res;
+      let failure;
+      try {
+        res = await generateDetailed(gemini, agent, prompt.trim(), context, database, { specialistSlug: agent.specialist });
+      } catch (error) {
+        failure = error;
+      }
+      await logRun({
+        userId: request.user.id,
+        agentSlug: agent.id,
+        specialistSlug: agent.specialist,
+        purpose: agent.kind === 'specialist' ? `specialist:${agent.id}` : `registered:${agent.id}`,
+        result: res,
+        failure,
+        durationMs: Date.now() - started,
+      });
+      if (failure?.name === 'TimeoutError') return response.status(504).json({
+        error: 'Gemini tardó demasiado en responder. Intenta de nuevo.',
+      });
+      if (failure) return response.status(failure.status === 429 ? 429 : 502).json({
+        error: failure.status === 429 ? 'Gemini alcanzó su cuota. Intenta más tarde.' : 'Gemini no pudo responder. Intenta de nuevo.',
+      });
+      return response.json({
+        answer: res.answer,
+        sources: dedupeSources(sources),
+        weather,
+        meta: { model: res.model, specialist: agent.specialist },
+      });
+    } catch (error) {
+      if (error.httpStatus === 400) return response.status(400).json({ error: error.message });
+      if (error.name === 'TimeoutError') return response.status(504).json({ error: 'Gemini tardó demasiado en responder. Intenta de nuevo.' });
+      return response.status(error.status === 429 ? 429 : 502).json({
+        error: error.status === 429 ? 'Gemini alcanzó su cuota. Intenta más tarde.' : 'No se pudo completar la consulta del agente.',
+      });
     }
-    if (agent.id === 'recuerdos') {
-      const passport = await getPassport(database, request.user.id);
-      context.visits = passport.visits.slice(0, 15).map(({ place_slug, province_slug, visited_on }) => ({ place_slug, province_slug, visited_on }));
-    }
-    const started = Date.now();
-    let answer;
-    let failure;
-    try { answer = await generate(gemini, agent, prompt.trim(), context, database); }
-    catch (error) { failure = error; }
-    await database.query(
-      'insert into rutea.ai_agent_runs (user_id, agent_slug, status, duration_ms) values ($1, $2, $3, $4)',
-      [request.user.id, agent.id, failure ? 'error' : 'ok', Date.now() - started],
-    );
-    if (failure?.name === 'TimeoutError') return response.status(504).json({
-      error: 'Gemini tardó demasiado en responder. Intenta de nuevo.',
-    });
-    if (failure) return response.status(failure.status === 429 ? 429 : 502).json({
-      error: failure.status === 429 ? 'Gemini alcanzó su cuota. Intenta más tarde.' : 'Gemini no pudo responder. Intenta de nuevo.',
-    });
-    return response.json({ answer, sources, weather });
   });
+
   return router;
 }
 

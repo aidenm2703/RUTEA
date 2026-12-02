@@ -22,7 +22,51 @@ async function getPassport(database, userId) {
           when 'provinces' then progress.provinces end), '[]') as badges
     from progress
   `, [userId]);
-  return passport;
+
+  let challenges = [];
+  try {
+    const { rows } = await database.query(`
+      with visits as (
+        select distinct v.place_slug, p.category, p.accessibility_features
+        from rutea.visits v
+        left join rutea.places p on p.slug = v.place_slug
+        where v.user_id = $1 and v.place_slug is not null
+      ),
+      metrics as (
+        select
+          (select count(distinct place_slug)::int from rutea.passport_visits where user_id = $1) as places,
+          (select count(distinct canton_code)::int from rutea.passport_visits where user_id = $1) as cantons,
+          (select count(distinct province_slug)::int from rutea.passport_visits where user_id = $1) as provinces,
+          count(*) filter (where category = 'nature')::int as nature_places,
+          count(*) filter (where category = 'culture')::int as culture_places,
+          count(*) filter (where category = 'restaurant')::int as restaurant_places,
+          count(*) filter (where cardinality(accessibility_features) > 0)::int as accessible_places,
+          (select count(*)::int from rutea.reviews where user_id = $1 and status = 'aprobada') as reviews_count
+        from visits
+      )
+      select c.slug, c.title, c.collection, c.metric, c.threshold, c.description,
+        case c.metric
+          when 'places' then m.places
+          when 'cantons' then m.cantons
+          when 'provinces' then m.provinces
+          when 'nature_places' then m.nature_places
+          when 'culture_places' then m.culture_places
+          when 'restaurant_places' then m.restaurant_places
+          when 'accessible_places' then m.accessible_places
+          when 'reviews_count' then m.reviews_count
+        end as current_value
+      from rutea.passport_challenges c cross join metrics m
+      order by c.collection, c.threshold
+    `, [userId]);
+    challenges = rows.map((row) => ({
+      ...row,
+      completed: Number(row.current_value) >= Number(row.threshold),
+    }));
+  } catch {
+    challenges = [];
+  }
+
+  return { ...passport, challenges };
 }
 
 async function addVisit(database, userId, visit) {

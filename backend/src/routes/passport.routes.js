@@ -58,6 +58,128 @@ function createPassportRouter(database, authenticate) {
       throw error;
     }
   });
+
+  router.get('/preferences', async (request, response) => {
+    const { rows: [prefs] } = await database.query(
+      'select * from rutea.user_preferences where user_id = $1',
+      [request.user.id],
+    ).catch(() => ({ rows: [] }));
+    return response.json({
+      preferences: prefs ?? {
+        interests: [],
+        dietary_prefs: [],
+        accessibility_needs: [],
+        travel_style: 'balanced',
+        allow_personalization: true,
+        passport_visibility: 'private',
+      },
+    });
+  });
+
+  router.put('/preferences', async (request, response) => {
+    const {
+      interests = [],
+      dietaryPrefs = [],
+      accessibilityNeeds = [],
+      travelStyle = 'balanced',
+      allowPersonalization = true,
+      passportVisibility = 'private',
+    } = request.body ?? {};
+    if (!['relaxed', 'balanced', 'active', 'family', 'accessible'].includes(travelStyle)
+      || !['private', 'friends', 'public'].includes(passportVisibility)
+      || typeof allowPersonalization !== 'boolean') {
+      return response.status(400).json({ error: 'Preferencias o nivel de privacidad inválido.' });
+    }
+    const cleanArr = (arr, allowed) => (Array.isArray(arr) ? arr.filter((v) => allowed.includes(v)).slice(0, 8) : []);
+    const cleanInterests = cleanArr(interests, ['nature', 'culture', 'restaurant', 'lodging', 'biodiversity', 'gastronomy', 'rural', 'free']);
+    const cleanDiet = cleanArr(dietaryPrefs, ['fully_vegan', 'vegan_options', 'vegetarian', 'pet_friendly']);
+    const cleanAccess = cleanArr(accessibilityNeeds, ['ramp', 'wheelchair', 'accessible_toilet', 'elevator', 'braille']);
+
+    const { rows: [saved] } = await database.query(
+      `insert into rutea.user_preferences (user_id, interests, dietary_prefs, accessibility_needs, travel_style, allow_personalization, passport_visibility, updated_at)
+       values ($1, $2, $3, $4, $5, $6, $7, now())
+       on conflict (user_id) do update set
+         interests = excluded.interests,
+         dietary_prefs = excluded.dietary_prefs,
+         accessibility_needs = excluded.accessibility_needs,
+         travel_style = excluded.travel_style,
+         allow_personalization = excluded.allow_personalization,
+         passport_visibility = excluded.passport_visibility,
+         updated_at = now()
+       returning *`,
+      [request.user.id, cleanInterests, cleanDiet, cleanAccess, travelStyle, allowPersonalization, passportVisibility],
+    );
+    return response.json({ preferences: saved });
+  });
+
+  router.get('/recommendations', async (request, response) => {
+    const { rows: [prefs] } = await database.query(
+      'select * from rutea.user_preferences where user_id = $1',
+      [request.user.id],
+    ).catch(() => ({ rows: [] }));
+    if (prefs && prefs.allow_personalization === false) {
+      return response.json({ enabled: false, places: [], message: 'Personalización desactivada por privacidad.' });
+    }
+    const [{ rows: visits }, { rows: favs }, { rows: candidates }] = await Promise.all([
+      database.query('select place_slug, province_slug from rutea.visits where user_id = $1 and place_slug is not null', [request.user.id]),
+      database.query('select place_slug from rutea.favorites where user_id = $1', [request.user.id]),
+      database.query(`
+        select p.slug, p.name, p.province_slug, p.canton_code, p.category, p.subtype, p.visit_notes,
+          p.accessibility_features, p.vegan_menu, p.vegetarian_options, p.services, p.evidence_kind
+        from rutea.places p
+        where p.evidence_kind = 'editorial'
+        order by p.reviewed_on desc limit 120
+      `),
+    ]);
+
+    const visitedSet = new Set(visits.map((v) => v.place_slug));
+    const favSet = new Set(favs.map((f) => f.place_slug));
+    const interests = prefs?.interests ?? [];
+    const accessNeeds = prefs?.accessibility_needs ?? [];
+    const dietary = prefs?.dietary_prefs ?? [];
+
+    const scored = candidates
+      .filter((p) => !visitedSet.has(p.slug))
+      .map((p) => {
+        let score = 1;
+        const reasons = [];
+        if (interests.includes(p.category)) {
+          score += 3;
+          reasons.push('Coincide con tus categorías favoritas');
+        }
+        if (interests.includes('free') && p.services?.includes('free')) {
+          score += 2;
+          reasons.push('Entrada gratuita');
+        }
+        if (accessNeeds.some((a) => p.accessibility_features?.includes(a))) {
+          score += 4;
+          reasons.push('Accesibilidad documentada acorde a tu preferencia');
+        }
+        if (dietary.includes('fully_vegan') && p.vegan_menu === 'fully_vegan') {
+          score += 3;
+          reasons.push('Menú 100 % vegano');
+        } else if (dietary.includes('vegetarian') && p.vegetarian_options) {
+          score += 2;
+          reasons.push('Opciones vegetarianas');
+        }
+        if (dietary.includes('pet_friendly') && p.services?.some((s) => ['pet_friendly', 'dogs'].includes(s))) {
+          score += 2;
+          reasons.push('Admite mascotas');
+        }
+        if (request.user.home_province_slug && p.province_slug !== request.user.home_province_slug) {
+          score += 1;
+        }
+        if (favSet.size > 0 && !reasons.length) {
+          reasons.push('Sugerencia curada por RUTEA fuera de tus lugares ya visitados');
+        }
+        return { ...p, score, reasons: reasons.length ? reasons : ['Catálogo editorial verificado de Costa Rica'] };
+      })
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 6);
+
+    return response.json({ enabled: true, places: scored });
+  });
+
   return router;
 }
 

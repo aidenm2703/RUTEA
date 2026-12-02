@@ -1,0 +1,281 @@
+const { readFileSync } = require('node:fs');
+const { resolve } = require('node:path');
+const { PGlite } = require('@electric-sql/pglite');
+const bcrypt = require('bcrypt');
+const jwt = require('jsonwebtoken');
+const { createApp } = require('../src/app');
+const { routeIntent, agents } = require('../src/services/agents');
+const { pickModelsForComplexity } = require('../src/services/geminiService');
+const { parseMcjHtml } = require('../src/services/eventsService');
+const { resolveOrsBase } = require('../src/services/routingService');
+const { getAirQuality } = require('../src/services/weatherService');
+const { clearMemoryCache } = require('../src/services/externalCache');
+
+jest.setTimeout(30000);
+const sqlDir = resolve(__dirname, '../../database');
+const secret = 'local-test-secret-only-for-validation';
+const realFetch = global.fetch;
+
+let db;
+let server;
+let origin;
+let travelerToken;
+let businessToken;
+let moderatorToken;
+let auditorToken;
+
+async function call(path, method = 'GET', body, token = travelerToken) {
+  const response = await realFetch(`${origin}/api/${path}`, {
+    method,
+    headers: { 'Content-Type': 'application/json', ...(token && { Authorization: `Bearer ${token}` }) },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  return { status: response.status, data: await response.json().catch(() => null) };
+}
+
+beforeAll(async () => {
+  db = new PGlite();
+  const files = [
+    'catalogo-schema.sql', 'catalogo-seed.sql', 'cantones.sql', 'catalogo-ampliacion.sql',
+    'pasaporte.sql', 'catalogo-filtros-agentes.sql', 'catalogo-atributos.sql',
+    'catalogo-detalles.sql', 'catalogo-entradas.sql', 'catalogo-mascotas-menu.sql',
+    'catalogo-google-id.sql', 'resenas.sql', 'gobernanza.sql', 'tipo-cambio.sql',
+    'integraciones.sql', 'expansion-v2.sql',
+  ];
+  for (const file of files) {
+    await db.exec(readFileSync(resolve(sqlDir, file), 'utf8'));
+  }
+
+  const hash = await bcrypt.hash('local-test-password-123', 4);
+  const createUser = async (email, role) => {
+    const { rows: [u] } = await db.query(
+      `insert into rutea.users (email, password_hash, display_name, role, email_verified_at)
+       values ($1, $2, $3, $4, now()) returning id, role`,
+      [email, hash, `Test ${role}`, role],
+    );
+    return jwt.sign({ role: u.role, version: 0 }, secret, { issuer: 'rutea', subject: u.id, algorithm: 'HS256', expiresIn: '30m' });
+  };
+
+  travelerToken = await createUser('traveler@rutea.test', 'traveler');
+  businessToken = await createUser('business@rutea.test', 'business');
+  moderatorToken = await createUser('moderator@rutea.test', 'moderator');
+  auditorToken = await createUser('auditor@rutea.test', 'auditor');
+
+  await new Promise((done) => {
+    server = createApp(db, {
+      jwtSecret: secret,
+      allowRegistration: true,
+      gemini: { key: 'fake-test-gemini-key', model: 'gemini-2.5-flash', skipEnvScan: true },
+    }).listen(0, '127.0.0.1', done);
+  });
+  origin = `http://127.0.0.1:${server.address().port}`;
+});
+
+afterEach(() => {
+  jest.restoreAllMocks();
+  clearMemoryCache();
+});
+
+afterAll(async () => {
+  if (server) await new Promise((done) => server.close(done));
+  if (db) await db.close();
+});
+
+test('preserves 8 registered agents and adds 3 specialists plus orchestrator', async () => {
+  expect(agents.length).toBe(12);
+  const res = await call('agents');
+  expect(res.status).toBe(200);
+  const ids = res.data.agents.map((a) => a.id);
+  for (const required of ['preguntale', 'itinerario', 'accesibilidad', 'maleta', 'presupuesto', 'moderacion', 'recuerdos', 'privacidad', 'explorador', 'eventos', 'planificador', 'orquestador']) {
+    expect(ids).toContain(required);
+  }
+});
+
+test('orchestrator intent router activates only needed specialists', () => {
+  expect(routeIntent('Quiero saber qué aves y museos hay en Cartago')).toEqual(['explorador']);
+  expect(routeIntent('¿Qué conciertos y ferias gratis hay este fin de semana?')).toEqual(['eventos']);
+  expect(routeIntent('Planifica un viaje de 3 días con presupuesto de gasolina y clima')).toEqual(['planificador']);
+  expect(routeIntent('Planifica una ruta por San José y dime qué eventos gratuitos hay')).toEqual(['planificador', 'eventos']);
+});
+
+test('selects Gemini models by complexity tier and normalizes deprecated ORS URL', () => {
+  expect(pickModelsForComplexity('simple')[0]).toBe('gemini-2.5-flash-lite');
+  expect(pickModelsForComplexity('standard')[0]).toBe('gemini-2.5-flash');
+  expect(pickModelsForComplexity('complex')[0]).toBe('gemini-2.5-pro');
+  process.env.OPENROUTESERVICE_API_URL = 'https://api.openrouteservice.org';
+  expect(resolveOrsBase()).toBe('https://api.heigit.org/openrouteservice');
+});
+
+test('parses MCJ Schema.org events HTML and validates Open-Meteo Air Quality', async () => {
+  const sampleHtml = String.raw`{\"name\":\"startDate\",\"content\":\"2026-12-10T18:00:00-06:00\"},{\"name\":\"@id\",\"content\":\"https://www.mcj.go.cr/evento/recital-sinem-limon\"},{\"name\":\"name\",\"content\":\"Recital SINEM Limón\"},{\"name\":\"location\",\"content\":{\"@type\":\"Place\",\"name\":\"Casa de la Cultura de Limón\",\"geo\":{\"@type\":\"GeoCoordinates\",\"latitude\":\"9.991\",\"longitude\":\"-83.030\"}}}`;
+  const parsed = parseMcjHtml(sampleHtml);
+  expect(parsed).toHaveLength(1);
+  expect(parsed[0]).toMatchObject({
+    title: 'Recital SINEM Limón',
+    province_slug: 'limon',
+    is_free: true,
+  });
+
+  jest.spyOn(global, 'fetch').mockResolvedValueOnce(Response.json({
+    hourly: { time: ['2026-12-02T12:00'], us_aqi: [28], pm2_5: [6.4], pm10: [12.1], uv_index: [5] },
+  }));
+  const air = await getAirQuality(9.93, -84.08, 1);
+  expect(air).toMatchObject({ aqiMax: 28, category: 'Buena', uvMax: 5 });
+});
+
+test('orchestrator logs specialist runs in ai_agent_runs and enforces role permissions', async () => {
+  expect((await call('agents/moderacion', 'POST', { prompt: 'Revisa este texto de prueba' }, travelerToken)).status).toBe(403);
+  expect((await call('agents/privacidad', 'POST', { prompt: 'Revisa este texto de prueba' }, travelerToken)).status).toBe(403);
+
+  jest.spyOn(global, 'fetch').mockImplementation(async (url) => {
+    const str = String(url);
+    if (str.includes('generativelanguage.googleapis.com')) {
+      return Response.json({
+        candidates: [{ content: { parts: [{ text: 'Eventos culturales encontrados en San José.' }] } }],
+        usageMetadata: { promptTokenCount: 40, candidatesTokenCount: 18 },
+      });
+    }
+    if (str.includes('agenda.mcj.go.cr')) return new Response('<html></html>', { status: 200 });
+    return new Response('{}', { status: 404 });
+  });
+
+  const orchRes = await call('agents/orquestador', 'POST', { prompt: '¿Qué eventos y ferias gratuitas hay en San José?' }, travelerToken);
+  expect(orchRes.status).toBe(200);
+  expect(orchRes.data.orchestration.routedTo).toEqual(['eventos']);
+
+  const auditRes = await call('governance/audit/agents', 'GET', null, auditorToken);
+  expect(auditRes.status).toBe(200);
+  expect(auditRes.data.runs[0]).toMatchObject({
+    agent_slug: 'eventos',
+    specialist_slug: 'eventos',
+    purpose: 'orchestrated:eventos',
+    status: 'ok',
+  });
+});
+
+test('supports trips, route-estimate with RECOPE/Hacienda, travel mode passport stamping, and shared expenses', async () => {
+  const dateCR = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Costa_Rica' }).format(new Date());
+  jest.spyOn(global, 'fetch').mockImplementation(async (url) => {
+    const str = String(url);
+    if (str.includes('recope.go.cr')) {
+      return Response.json([{ id: '1', nomprod: 'GASOLINA SUPER', preciototal: '805.00', impuesto: '270', fecha: dateCR.replaceAll('-', '') }]);
+    }
+    if (str.includes('hacienda.go.cr')) {
+      return Response.json({ compra: { fecha: dateCR, valor: 500 }, venta: { fecha: dateCR, valor: 510 } });
+    }
+    if (str.includes('heigit.org/openrouteservice')) {
+      return Response.json({ features: [{ properties: { summary: { distance: 25000, duration: 1800 } }, geometry: { coordinates: [[-84.08, 9.93], [-83.92, 9.86]] } }] });
+    }
+    if (str.includes('bomberos.go.cr')) return Response.json([]);
+    if (str.includes('open-meteo.com')) return new Response('{}', { status: 404 });
+    return new Response('{}', { status: 404 });
+  });
+
+  const est = await call('trips/route-estimate', 'POST', {
+    points: [{ lat: 9.9333, lon: -84.0833 }, { lat: 9.8644, lon: -83.9194 }],
+    fuelProduct: 'SUPER',
+    litersPer100Km: 10,
+    entranceFeesCrc: 5000,
+    travelersCount: 2,
+  });
+  expect(est.status).toBe(200);
+  expect(est.data.route.distanceKm).toBe(25);
+  expect(est.data.fuel.pricePerLiterCrc).toBe(805);
+  expect(est.data.costs.totalCrc).toBe(2013 + 5000);
+  expect(est.data.costs.perPersonCrc).toBe(3507);
+
+  const created = await call('trips', 'POST', {
+    title: 'Escapada Cartago',
+    provinceSlug: 'cartago',
+    startDate: dateCR,
+    endDate: dateCR,
+    transportMode: 'car',
+    travelersCount: 2,
+    stopSlugs: ['monumento-guayabo'],
+  });
+  expect(created.status).toBe(201);
+  const tripId = created.data.trip.id;
+  const stopId = created.data.trip.stops[0].id;
+
+  const mode = await call(`trips/${tripId}`, 'PATCH', { travelModeActive: true });
+  expect(mode.status).toBe(200);
+  expect(mode.data.trip.travel_mode_active).toBe(true);
+
+  const stamped = await call(`trips/${tripId}/stops/${stopId}`, 'PATCH', { visitedInTrip: true });
+  expect(stamped.status).toBe(200);
+
+  const passport = await call('me/passport');
+  expect(passport.status).toBe(200);
+  expect(passport.data.stamps.some((s) => s.place_slug === 'monumento-guayabo')).toBe(true);
+  expect(passport.data.challenges.length).toBeGreaterThan(0);
+
+  const exp = await call(`trips/${tripId}/expenses`, 'POST', {
+    description: 'Café y chorreadas',
+    category: 'food',
+    amount: 6000,
+    currency: 'CRC',
+    splitBetween: 2,
+  });
+  expect(exp.status).toBe(201);
+  expect(exp.data.trip.expenses).toHaveLength(1);
+});
+
+test('enforces community moderation, photo privacy, business claims roles, and personalization opt-out', async () => {
+  // Traveler cannot submit business claim
+  const deniedClaim = await call('community/business-claims', 'POST', {
+    placeSlug: 'teatro-nacional-san-jose',
+    businessLegalId: '3-101-123456',
+    contactNote: 'Soy el administrador',
+  }, travelerToken);
+  expect(deniedClaim.status).toBe(403);
+
+  // Business account can submit claim
+  const okClaim = await call('community/business-claims', 'POST', {
+    placeSlug: 'teatro-nacional-san-jose',
+    businessLegalId: '3-101-123456',
+    contactNote: 'Actualización de horario oficial',
+  }, businessToken);
+  expect(okClaim.status).toBe(201);
+
+  // Private photo visible only to owner
+  const ph = await call('community/photos', 'POST', {
+    placeSlug: 'teatro-nacional-san-jose',
+    caption: 'Fachada del teatro',
+    imageUrl: 'https://example.invalid/foto.jpg',
+    visibility: 'private',
+  }, travelerToken);
+  expect(ph.status).toBe(201);
+  expect((await call('community/photos', 'GET', null, businessToken)).data.photos).toHaveLength(0);
+  expect((await call('community/photos', 'GET', null, travelerToken)).data.photos).toHaveLength(1);
+
+  // Shared route moderation workflow
+  const routeRes = await call('community/routes', 'POST', {
+    title: 'Ruta cultural centro',
+    provinceSlug: 'san-jose',
+    theme: 'culture',
+    durationDays: 1,
+    summary: 'Recorrido peatonal por museos históricos de San José.',
+    stops: [{ placeSlug: 'teatro-nacional-san-jose', note: 'Inicio' }],
+  }, travelerToken);
+  expect(routeRes.status).toBe(201);
+  expect((await call('community/moderation', 'GET', null, travelerToken)).status).toBe(403);
+  const queue = await call('community/moderation', 'GET', null, moderatorToken);
+  expect(queue.status).toBe(200);
+  expect(queue.data.routes.some((r) => r.id === routeRes.data.routeId)).toBe(true);
+
+  const approved = await call(`community/moderation/route/${routeRes.data.routeId}`, 'PATCH', { status: 'aprobada' }, moderatorToken);
+  expect(approved.status).toBe(200);
+  expect((await call('community/routes', 'GET', null, businessToken)).data.routes.some((r) => r.id === routeRes.data.routeId)).toBe(true);
+
+  // Personalization privacy opt-out
+  const prefSave = await call('me/preferences', 'PUT', {
+    interests: ['nature'],
+    allowPersonalization: false,
+    passportVisibility: 'private',
+  }, travelerToken);
+  expect(prefSave.status).toBe(200);
+  const recs = await call('me/recommendations', 'GET', null, travelerToken);
+  expect(recs.status).toBe(200);
+  expect(recs.data.enabled).toBe(false);
+  expect(recs.data.places).toEqual([]);
+});
