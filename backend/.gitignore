@@ -1,3 +1,4 @@
 .env
+# Keep local credentials out of every commit and branch operation.
 .rutea-demo/
 node_modules/
