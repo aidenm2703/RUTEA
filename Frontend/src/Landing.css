@@ -1722,57 +1722,91 @@
   box-shadow: inset 0 2px 8px rgba(23, 63, 74, 0.14);
 }
 
-.live-osm-iframe {
-  display: block;
+.live-leaflet-canvas {
   width: 100%;
   height: 100%;
   min-height: 460px;
+  z-index: 1;
+}
+
+/* Marcadores personalizados RUTEA en Leaflet */
+.rutea-map-pin-icon {
+  position: relative;
+  background: transparent;
   border: 0;
 }
 
-/* Cuadrito flotante con foto del lugar al lado del marcador dentro del mapa */
-.live-map-pin-card {
+.rutea-pin-core {
   position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(18px, -54%);
-  z-index: 4;
+  inset: 3px;
+  border-radius: 999px;
+  background: var(--rutea-lagoon);
+  border: 2.5px solid var(--rutea-ivory);
+  box-shadow: 0 3px 10px rgba(16, 40, 44, 0.42);
+}
+
+.rutea-map-pin-icon.is-active .rutea-pin-core {
+  inset: 5px;
+  background: var(--rutea-forest);
+  border: 3px solid var(--rutea-ivory);
+}
+
+.rutea-map-pin-icon.is-active .rutea-pin-halo {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: rgba(167, 201, 87, 0.42);
+  animation: ruteaPulseDot 2.1s infinite;
+}
+
+/* Popup Leaflet con foto anclada físicamente al punto del mapa */
+.rutea-leaflet-popup .leaflet-popup-content-wrapper {
+  background: rgba(255, 249, 240, 0.94);
+  backdrop-filter: blur(12px) saturate(135%);
+  -webkit-backdrop-filter: blur(12px) saturate(135%);
+  border: 1.5px solid rgba(56, 102, 65, 0.45);
+  border-radius: 13px;
+  padding: 0;
+  box-shadow: 0 14px 30px rgba(16, 40, 44, 0.28);
+  color: var(--rutea-night);
+}
+
+.rutea-leaflet-popup .leaflet-popup-content {
+  margin: 8px 26px 8px 8px;
+}
+
+.rutea-leaflet-popup .leaflet-popup-tip {
+  background: rgba(255, 249, 240, 0.95);
+  border-right: 1.5px solid rgba(56, 102, 65, 0.45);
+  border-bottom: 1.5px solid rgba(56, 102, 65, 0.45);
+}
+
+.rutea-leaflet-popup a.leaflet-popup-close-button {
+  top: 7px;
+  right: 7px;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: rgba(232, 216, 190, 0.72);
+  color: var(--rutea-night);
+  font-size: 16px;
+  line-height: 21px;
+  text-align: center;
+  padding: 0;
+}
+
+.rutea-leaflet-popup a.leaflet-popup-close-button:hover {
+  background: var(--rutea-forest);
+  color: var(--rutea-ivory);
+}
+
+.rutea-popup-card {
   display: flex;
   align-items: center;
   gap: 10px;
-  max-width: min(295px, calc(50% - 26px));
-  padding: 8px 10px 8px 8px;
-  border-radius: 12px;
-  border: 1.5px solid rgba(56, 102, 65, 0.45);
-  box-shadow: 0 14px 30px rgba(16, 40, 44, 0.28);
-  animation: ruteaPinPop 0.32s var(--ease-fluid) both;
 }
 
-@keyframes ruteaPinPop {
-  from {
-    opacity: 0;
-    transform: translate(12px, -46%) scale(0.94);
-  }
-  to {
-    opacity: 1;
-    transform: translate(18px, -54%) scale(1);
-  }
-}
-
-.pin-card-pointer {
-  position: absolute;
-  left: -7px;
-  top: 50%;
-  width: 12px;
-  height: 12px;
-  margin-top: -6px;
-  background: rgba(255, 249, 240, 0.94);
-  border-left: 1.5px solid rgba(56, 102, 65, 0.45);
-  border-bottom: 1.5px solid rgba(56, 102, 65, 0.45);
-  transform: rotate(45deg);
-}
-
-.pin-card-thumb {
+.rutea-popup-thumb {
   width: 72px;
   height: 62px;
   border-radius: 8px;
@@ -1782,23 +1816,20 @@
   background: var(--rutea-night);
 }
 
-.pin-card-thumb img {
+.rutea-popup-thumb img {
   width: 100%;
   height: 100%;
   object-fit: cover;
   display: block;
 }
 
-.pin-card-info {
+.rutea-popup-info {
   min-width: 0;
   display: grid;
   gap: 2px;
 }
 
-.pin-card-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
+.rutea-popup-region {
   font-family: var(--font-display);
   font-size: 0.62rem;
   font-weight: 700;
@@ -1807,59 +1838,34 @@
   color: var(--rutea-lagoon);
 }
 
-.pin-card-info strong {
+.rutea-popup-title {
   font-family: var(--font-display);
-  font-size: 0.84rem;
+  font-size: 0.86rem;
   line-height: 1.18;
   color: var(--rutea-night);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
 }
 
-.pin-card-info small {
+.rutea-popup-coords {
   font-family: ui-monospace, SFMono-Regular, monospace;
   font-size: 0.62rem;
   color: var(--rutea-earth);
 }
 
-.pin-card-close {
-  align-self: flex-start;
-  padding: 4px;
-  border-radius: 999px;
-  background: rgba(232, 216, 190, 0.7);
-  color: var(--rutea-night);
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
+/* Mantener controles flotantes por encima de las capas de Leaflet (z-index > 400) */
+.live-map-toolbar {
+  z-index: 650;
 }
 
-.pin-card-close:hover:not(:disabled) {
-  background: var(--rutea-forest);
-  color: var(--rutea-ivory);
+.live-map-scale {
+  z-index: 650;
 }
 
-.pin-card-reopen {
-  position: absolute;
-  top: 12px;
-  left: 12px;
-  z-index: 4;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 11px;
-  border-radius: 999px;
-  font-size: 0.72rem;
-}
-
-/* Barra de zoom y escalas rápidas */
+/* Barra de zoom y escalas rápidas (por encima de Leaflet z-index 400) */
 .live-map-toolbar {
   position: absolute;
   top: 12px;
   right: 12px;
-  z-index: 4;
+  z-index: 650;
   display: inline-flex;
   align-items: center;
   flex-wrap: wrap;
@@ -1899,7 +1905,7 @@
   position: absolute;
   left: 12px;
   bottom: 12px;
-  z-index: 4;
+  z-index: 650;
   padding: 7px 11px;
   border-radius: 10px;
   border: 1px solid rgba(176, 137, 104, 0.6);
@@ -2063,21 +2069,8 @@
   }
 
   .live-map-viewport,
-  .live-osm-iframe {
+  .live-leaflet-canvas {
     min-height: 360px;
-  }
-
-  .live-map-pin-card {
-    left: 12px;
-    top: auto;
-    bottom: 66px;
-    transform: none;
-    max-width: calc(100% - 24px);
-    animation: ruteaFadeUp 0.25s var(--ease-fluid) both;
-  }
-
-  .pin-card-pointer {
-    display: none;
   }
 }
 

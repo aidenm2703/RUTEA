@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import L from 'leaflet'
+import 'leaflet/dist/leaflet.css'
 import {
-  Camera,
   Compass,
   Expand,
   ExternalLink,
@@ -177,13 +178,13 @@ const curatedRoutes = [
 ]
 
 const scalePresets = [
-  { label: '1:15k', delta: 0.012, title: 'Escala local detallada' },
-  { label: '1:50k', delta: 0.045, title: 'Escala cantonal' },
-  { label: '1:250k', delta: 0.22, title: 'Escala regional' },
-  { label: 'País', delta: 1.45, title: 'Vista completa de Costa Rica' },
+  { label: '1:15k', zoom: 15, title: 'Escala local detallada' },
+  { label: '1:50k', zoom: 13, title: 'Escala cantonal' },
+  { label: '1:250k', zoom: 10, title: 'Escala regional' },
+  { label: 'País', zoom: 8, title: 'Vista completa de Costa Rica' },
 ]
 
-const scaleStepsKm = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100, 200]
+const scaleStepsMeters = [50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000, 100000, 200000]
 
 function normalizeText(value) {
   return String(value ?? '')
@@ -200,33 +201,13 @@ function fallbackPhotoByCategory(category) {
   return photos.forest
 }
 
-function buildOsmEmbedUrl(latitude, longitude, zoomDelta) {
-  const lonSpan = zoomDelta
-  const latSpan = zoomDelta * 0.62
-  const bounds = [
-    (longitude - lonSpan).toFixed(5),
-    (latitude - latSpan).toFixed(5),
-    (longitude + lonSpan).toFixed(5),
-    (latitude + latSpan).toFixed(5),
-  ]
-  const query = new URLSearchParams({
-    bbox: bounds.join(','),
-    layer: 'mapnik',
-    marker: `${latitude},${longitude}`,
-  })
-  return `https://www.openstreetmap.org/export/embed.html?${query}`
-}
-
-function computeGraphicScale(latitude, zoomDelta, viewportPx) {
-  const widthPx = Math.max(260, viewportPx || 680)
-  const kmPerDegreeLon = 111.32 * Math.cos((latitude * Math.PI) / 180)
-  const totalKm = 2 * zoomDelta * kmPerDegreeLon
-  const kmPerPx = totalKm / widthPx
-  const targetKm = kmPerPx * 110
-  const barKm = scaleStepsKm.find((step) => step >= targetKm) ?? scaleStepsKm[scaleStepsKm.length - 1]
-  const barPx = Math.max(54, Math.min(148, Math.round(barKm / kmPerPx)))
-  // Relación cartográfica aproximada (96 DPI ≈ 3780 px/m)
-  const rawRatio = Math.round(kmPerPx * 1000 * 3780)
+function computeMercatorScale(latitude, zoom) {
+  const metersPerPx = (156543.03392 * Math.cos((latitude * Math.PI) / 180)) / Math.pow(2, zoom)
+  const targetMeters = metersPerPx * 112
+  const barMeters =
+    scaleStepsMeters.find((step) => step >= targetMeters) ?? scaleStepsMeters[scaleStepsMeters.length - 1]
+  const barPx = Math.max(58, Math.min(148, Math.round(barMeters / metersPerPx)))
+  const rawRatio = Math.round(metersPerPx * 3780)
   const roundedRatio =
     rawRatio >= 100000
       ? Math.round(rawRatio / 10000) * 10000
@@ -234,42 +215,74 @@ function computeGraphicScale(latitude, zoomDelta, viewportPx) {
         ? Math.round(rawRatio / 1000) * 1000
         : Math.max(1000, Math.round(rawRatio / 500) * 500)
 
-  const label = barKm < 1 ? `${Math.round(barKm * 1000)} m` : `${barKm} km`
-  const halfLabel =
-    barKm < 1 ? `${Math.round((barKm * 1000) / 2)} m` : barKm === 1 ? '500 m' : `${barKm / 2} km`
+  const formatDist = (meters) => (meters < 1000 ? `${Math.round(meters)} m` : `${meters / 1000} km`)
 
   return {
     barPx,
-    label,
-    halfLabel,
+    label: formatDist(barMeters),
+    halfLabel: formatDist(barMeters / 2),
     ratioText: `1:${roundedRatio.toLocaleString('es-CR')}`,
   }
+}
+
+function createPinIcon(isActive) {
+  return L.divIcon({
+    className: `rutea-map-pin-icon ${isActive ? 'is-active' : ''}`,
+    html: '<span class="rutea-pin-halo"></span><span class="rutea-pin-core"></span>',
+    iconSize: isActive ? [28, 28] : [20, 20],
+    iconAnchor: isActive ? [14, 14] : [10, 10],
+    popupAnchor: [0, -14],
+  })
+}
+
+function createPopupElement(point, photoSrc) {
+  const card = document.createElement('div')
+  card.className = 'rutea-popup-card'
+
+  const thumbWrap = document.createElement('div')
+  thumbWrap.className = 'rutea-popup-thumb'
+  const img = document.createElement('img')
+  img.src = photoSrc
+  img.alt = point.name
+  img.referrerPolicy = 'no-referrer'
+  thumbWrap.appendChild(img)
+
+  const info = document.createElement('div')
+  info.className = 'rutea-popup-info'
+
+  const badge = document.createElement('span')
+  badge.className = 'rutea-popup-region'
+  badge.textContent = point.region || 'Costa Rica'
+
+  const title = document.createElement('strong')
+  title.className = 'rutea-popup-title'
+  title.textContent = point.name
+
+  const coords = document.createElement('small')
+  coords.className = 'rutea-popup-coords'
+  coords.textContent = `${point.latitude.toFixed(4)}° N, ${Math.abs(point.longitude).toFixed(4)}° W`
+
+  info.append(badge, title, coords)
+  card.append(thumbWrap, info)
+  return card
 }
 
 export default function LiveMapSection({ onExplore, places = [], token = '' }) {
   const [activeRouteId, setActiveRouteId] = useState('volcanica')
   const [selectedPoint, setSelectedPoint] = useState(curatedRoutes[0].points[0])
-  const [zoomDelta, setZoomDelta] = useState(0.045)
+  const [zoomLevel, setZoomLevel] = useState(13)
+  const [mapCenterLat, setMapCenterLat] = useState(curatedRoutes[0].points[0].latitude)
   const [mapQuery, setMapQuery] = useState('')
-  const [showPinCard, setShowPinCard] = useState(true)
   const [remotePhoto, setRemotePhoto] = useState({ placeId: '', url: '' })
-  const [viewportWidth, setViewportWidth] = useState(680)
-  const viewportRef = useRef(null)
+
+  const mapContainerRef = useRef(null)
+  const mapInstanceRef = useRef(null)
+  const markersLayerRef = useRef(null)
+  const markerMapRef = useRef(new Map())
 
   const activeRoute = curatedRoutes.find((route) => route.id === activeRouteId) ?? curatedRoutes[0]
 
-  useEffect(() => {
-    const element = viewportRef.current
-    if (!element || typeof ResizeObserver === 'undefined') return undefined
-    const observer = new ResizeObserver((entries) => {
-      const nextWidth = entries[0]?.contentRect?.width
-      if (nextWidth) setViewportWidth(nextWidth)
-    })
-    observer.observe(element)
-    return () => observer.disconnect()
-  }, [])
-
-  // Índice unificado de todos los lugares con coordenadas reales (catálogo de Aiden + rutas curadas)
+  // Índice unificado de lugares con coordenadas reales (catálogo de Aiden + rutas curadas)
   const allSearchablePoints = useMemo(() => {
     const curatedAll = curatedRoutes.flatMap((route) =>
       route.points.map((point) => ({ ...point, province: route.province })),
@@ -309,7 +322,7 @@ export default function LiveMapSection({ onExplore, places = [], token = '' }) {
     return merged
   }, [places])
 
-  // Puntos visibles en la lista lateral según búsqueda o ruta activa
+  // Puntos visibles según búsqueda o ruta activa
   const displayedPoints = useMemo(() => {
     const q = normalizeText(mapQuery)
     if (q) {
@@ -325,7 +338,7 @@ export default function LiveMapSection({ onExplore, places = [], token = '' }) {
     return catalogMatches.length > 0 ? catalogMatches : activeRoute.points
   }, [activeRoute, allSearchablePoints, mapQuery])
 
-  // Si hay sesión y el lugar seleccionado tiene google_place_id sin foto local, consulta foto real vía API de Aiden
+  // Foto en vivo vía API de Aiden cuando hay sesión y google_place_id
   useEffect(() => {
     if (!token || !selectedPoint?.placeId || selectedPoint.hasVerifiedLocalPhoto) return undefined
     const controller = new AbortController()
@@ -347,26 +360,114 @@ export default function LiveMapSection({ onExplore, places = [], token = '' }) {
           setRemotePhoto({ placeId: selectedPoint.placeId, url })
         }
       } catch {
-        // Si Google Places no está configurado en local, se mantiene la foto local de respaldo
+        // Respaldo con foto local de RUTEA
       }
     }
     loadGoogleThumbnail()
     return () => controller.abort()
   }, [selectedPoint, token])
 
-  const activePhotoSrc =
-    selectedPoint.placeId && remotePhoto.placeId === selectedPoint.placeId && remotePhoto.url
-      ? remotePhoto.url
-      : selectedPoint.photo?.src ?? photos.forest.src
+  // Inicializar mapa Leaflet real con teselas de OpenStreetMap
+  useEffect(() => {
+    const container = mapContainerRef.current
+    if (!container || mapInstanceRef.current) return undefined
 
-  const mapEmbedUrl = buildOsmEmbedUrl(selectedPoint.latitude, selectedPoint.longitude, zoomDelta)
-  const osmFullUrl = `https://www.openstreetmap.org/?mlat=${selectedPoint.latitude}&mlon=${selectedPoint.longitude}#map=14/${selectedPoint.latitude}/${selectedPoint.longitude}`
-  const scale = computeGraphicScale(selectedPoint.latitude, zoomDelta, viewportWidth)
+    const map = L.map(container, {
+      center: [curatedRoutes[0].points[0].latitude, curatedRoutes[0].points[0].longitude],
+      zoom: 13,
+      minZoom: 7,
+      maxZoom: 18,
+      zoomControl: false,
+      attributionControl: true,
+    })
 
-  function selectDestination(point, nextDelta = 0.03) {
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>',
+    }).addTo(map)
+
+    const layer = L.layerGroup().addTo(map)
+    mapInstanceRef.current = map
+    markersLayerRef.current = layer
+
+    const syncViewState = () => {
+      setZoomLevel(map.getZoom())
+      setMapCenterLat(map.getCenter().lat)
+    }
+
+    map.on('zoomend', syncViewState)
+    map.on('moveend', syncViewState)
+
+    return () => {
+      map.off('zoomend', syncViewState)
+      map.off('moveend', syncViewState)
+      map.remove()
+      mapInstanceRef.current = null
+      markersLayerRef.current = null
+    }
+  }, [])
+
+  // Sincronizar marcadores y Popup con foto anclado físicamente al punto del mapa
+  useEffect(() => {
+    const map = mapInstanceRef.current
+    const layer = markersLayerRef.current
+    if (!map || !layer) return
+
+    layer.clearLayers()
+    markerMapRef.current.clear()
+
+    const pointsToDraw = displayedPoints.some((p) => p.id === selectedPoint.id)
+      ? displayedPoints
+      : [selectedPoint, ...displayedPoints]
+
+    for (const point of pointsToDraw) {
+      const isSelected = point.id === selectedPoint.id
+      const photoSrc =
+        isSelected && point.placeId && remotePhoto.placeId === point.placeId && remotePhoto.url
+          ? remotePhoto.url
+          : point.photo?.src ?? photos.forest.src
+
+      const marker = L.marker([point.latitude, point.longitude], {
+        icon: createPinIcon(isSelected),
+        zIndexOffset: isSelected ? 400 : 100,
+      })
+
+      const popupContent = createPopupElement(point, photoSrc)
+      marker.bindPopup(popupContent, {
+        className: 'rutea-leaflet-popup',
+        maxWidth: 300,
+        minWidth: 230,
+        closeButton: true,
+        autoPan: true,
+        autoPanPadding: [24, 56],
+      })
+
+      marker.on('click', () => {
+        setSelectedPoint(point)
+      })
+
+      marker.addTo(layer)
+      markerMapRef.current.set(point.id, marker)
+    }
+
+    const activeMarker = markerMapRef.current.get(selectedPoint.id)
+    if (activeMarker) {
+      activeMarker.openPopup()
+    }
+  }, [displayedPoints, remotePhoto, selectedPoint])
+
+  const osmFullUrl = `https://www.openstreetmap.org/?mlat=${selectedPoint.latitude}&mlon=${selectedPoint.longitude}#map=${zoomLevel}/${selectedPoint.latitude}/${selectedPoint.longitude}`
+  const scale = computeMercatorScale(mapCenterLat, zoomLevel)
+
+  function flyToPoint(point, nextZoom = 13) {
     setSelectedPoint(point)
-    setZoomDelta(nextDelta)
-    setShowPinCard(true)
+    const map = mapInstanceRef.current
+    if (map) {
+      map.flyTo([point.latitude, point.longitude], nextZoom, { duration: 0.85 })
+    } else {
+      setZoomLevel(nextZoom)
+      setMapCenterLat(point.latitude)
+    }
   }
 
   function handleSelectRoute(route) {
@@ -375,22 +476,32 @@ export default function LiveMapSection({ onExplore, places = [], token = '' }) {
     const catalogFirst = allSearchablePoints.find(
       (item) => item.fromCatalog && item.province === route.province,
     )
-    selectDestination(catalogFirst ?? route.points[0], 0.045)
+    flyToPoint(catalogFirst ?? route.points[0], 12)
   }
 
   function handleMapSearchSubmit(event) {
     event.preventDefault()
     if (displayedPoints.length > 0) {
-      selectDestination(displayedPoints[0], 0.022)
+      flyToPoint(displayedPoints[0], 14)
     }
   }
 
   function handleZoomIn() {
-    setZoomDelta((value) => Math.max(0.006, Number((value * 0.55).toFixed(4))))
+    mapInstanceRef.current?.zoomIn()
   }
 
   function handleZoomOut() {
-    setZoomDelta((value) => Math.min(1.6, Number((value * 1.8).toFixed(4))))
+    mapInstanceRef.current?.zoomOut()
+  }
+
+  function handleSetScaleZoom(targetZoom) {
+    const map = mapInstanceRef.current
+    if (!map) return
+    if (targetZoom <= 8) {
+      map.flyTo([9.93, -84.08], targetZoom, { duration: 0.75 })
+    } else {
+      map.flyTo([selectedPoint.latitude, selectedPoint.longitude], targetZoom, { duration: 0.65 })
+    }
   }
 
   return (
@@ -400,7 +511,7 @@ export default function LiveMapSection({ onExplore, places = [], token = '' }) {
           <span className="craft-tag">Cartografía Viva · OpenStreetMap &amp; Escala Real</span>
           <h2>Explora Costa Rica en mapa vivo</h2>
           <p>
-            Busca cualquier destino o elige una ruta: el mapa se ubica a escala real y muestra la foto del lugar junto al marcador.
+            Arrastra o acerca el mapa libremente: la tarjeta con foto permanece anclada al marcador y la escala se actualiza en vivo.
           </p>
         </div>
 
@@ -456,56 +567,15 @@ export default function LiveMapSection({ onExplore, places = [], token = '' }) {
           </div>
         </div>
 
-        {/* Layout principal: Mapa OpenStreetMap con cuadrito de foto junto al pin + Escala real */}
+        {/* Layout principal: Mapa Leaflet interactivo + Panel lateral */}
         <div className="live-map-grid">
-          <div className="live-map-viewport" ref={viewportRef}>
-            <iframe
-              key={mapEmbedUrl}
-              className="live-osm-iframe"
-              title={`Mapa interactivo de ${selectedPoint.name}`}
-              src={mapEmbedUrl}
-              loading="lazy"
+          <div className="live-map-viewport">
+            <div
+              ref={mapContainerRef}
+              className="live-leaflet-canvas"
+              role="application"
+              aria-label={`Mapa interactivo de Costa Rica centrado en ${selectedPoint.name}`}
             />
-
-            {/* Cuadrito pequeño con foto del lugar al lado del punto dentro del mapa */}
-            {showPinCard ? (
-              <div className="live-map-pin-card glass-ivory" key={selectedPoint.id} role="status">
-                <span className="pin-card-pointer" aria-hidden="true" />
-                <div className="pin-card-thumb">
-                  <img
-                    src={activePhotoSrc}
-                    alt={selectedPoint.name}
-                    referrerPolicy="no-referrer"
-                  />
-                </div>
-                <div className="pin-card-info">
-                  <span className="pin-card-badge">
-                    <Camera size={11} aria-hidden="true" /> {selectedPoint.region}
-                  </span>
-                  <strong>{selectedPoint.name}</strong>
-                  <small>
-                    {selectedPoint.latitude.toFixed(4)}° N, {Math.abs(selectedPoint.longitude).toFixed(4)}° W
-                  </small>
-                </div>
-                <button
-                  type="button"
-                  className="pin-card-close"
-                  aria-label="Ocultar tarjeta de foto del marcador"
-                  onClick={() => setShowPinCard(false)}
-                >
-                  <X size={14} />
-                </button>
-              </div>
-            ) : (
-              <button
-                type="button"
-                className="pin-card-reopen glass-forest"
-                onClick={() => setShowPinCard(true)}
-              >
-                <Camera size={14} aria-hidden="true" />
-                <span>Ver foto del punto</span>
-              </button>
-            )}
 
             {/* Barra de controles de zoom y escalas rápidas */}
             <div className="live-map-toolbar glass-forest" aria-label="Controles de escala y acercamiento">
@@ -521,8 +591,8 @@ export default function LiveMapSection({ onExplore, places = [], token = '' }) {
                   key={preset.label}
                   type="button"
                   title={preset.title}
-                  className={Math.abs(zoomDelta - preset.delta) < 0.006 ? 'is-active' : ''}
-                  onClick={() => setZoomDelta(preset.delta)}
+                  className={zoomLevel === preset.zoom ? 'is-active' : ''}
+                  onClick={() => handleSetScaleZoom(preset.zoom)}
                 >
                   {preset.label === 'País' && <Compass size={13} aria-hidden="true" />}
                   <span>{preset.label}</span>
@@ -530,7 +600,7 @@ export default function LiveMapSection({ onExplore, places = [], token = '' }) {
               ))}
             </div>
 
-            {/* Escala gráfica cartográfica real (km / m + relación 1:X) */}
+            {/* Escala gráfica cartográfica real en vivo */}
             <div className="live-map-scale glass-ivory" aria-label={`Escala del mapa ${scale.ratioText}`}>
               <div className="scale-top-row">
                 <span className="scale-title">ESCALA {scale.ratioText}</span>
@@ -574,7 +644,7 @@ export default function LiveMapSection({ onExplore, places = [], token = '' }) {
                       role="option"
                       aria-selected={isSelected}
                       className={`live-point-btn ${isSelected ? 'is-selected' : ''}`}
-                      onClick={() => selectDestination(point, 0.025)}
+                      onClick={() => flyToPoint(point, 14)}
                     >
                       <img
                         className="live-point-thumb"
