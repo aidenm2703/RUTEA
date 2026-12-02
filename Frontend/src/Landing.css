@@ -61,6 +61,16 @@
   to { opacity: 1; transform: translateY(0); }
 }
 
+@keyframes ruteaFloat {
+  0%, 100% { transform: translateY(0) rotate(1.4deg); }
+  50% { transform: translateY(-7px) rotate(0.6deg); }
+}
+
+@keyframes ruteaKenBurns {
+  from { transform: scale(1.02); }
+  to { transform: scale(1.09); }
+}
+
 @keyframes ruteaPulseDot {
   0%, 100% { box-shadow: 0 0 0 0 rgba(167, 201, 87, 0.7); }
   65% { box-shadow: 0 0 0 7px rgba(167, 201, 87, 0); }
@@ -259,6 +269,392 @@
 
 .stamp-wave-lines span:nth-child(2) { width: 58px; }
 .stamp-wave-lines span:nth-child(3) { width: 34px; }
+
+/* ----------------------------------------------------------------------------
+   PORTADA INMERSIVA (Hero atmosférico de bosque + Glassmorphism + Postal)
+   Se integra suavemente sobre la libreta física de bitácoras
+   ---------------------------------------------------------------------------- */
+.landing-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: clamp(540px, 68vh, 720px);
+  display: grid;
+  align-items: center;
+  background: var(--rutea-night);
+  color: var(--rutea-ivory);
+}
+
+.landing-hero--public {
+  padding-bottom: 36px;
+}
+
+.landing-hero--cover {
+  min-height: clamp(460px, 56vh, 620px);
+  border-bottom: 3px dashed rgba(176, 137, 104, 0.55);
+}
+
+.landing-cover {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: -2;
+  animation: ruteaKenBurns 22s ease-in-out infinite alternate;
+}
+
+.landing-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(circle at 80% 25%, rgba(167, 201, 87, 0.16), transparent 45%),
+    linear-gradient(100deg, rgba(16, 46, 52, 0.93) 0%, rgba(32, 78, 43, 0.74) 52%, rgba(23, 63, 74, 0.54) 100%);
+}
+
+.landing-hero-inner {
+  width: min(1280px, 92%);
+  margin: 0 auto;
+  padding: clamp(30px, 4.5vw, 52px) 0 clamp(46px, 5.5vw, 68px);
+  animation: ruteaFadeUp 0.75s var(--ease-fluid) both;
+}
+
+.landing-hero--cover .landing-hero-inner {
+  width: 100%;
+  padding: clamp(28px, 4vw, 44px) clamp(20px, 4vw, 56px) clamp(38px, 4.5vw, 54px) clamp(40px, 4.8vw, 66px);
+}
+
+.hero-telemetry-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin-bottom: clamp(20px, 3vw, 30px);
+}
+
+.hero-telemetry-left {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.telemetry-tag,
+.telemetry-coords {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  border-radius: var(--radius-full);
+  font-family: var(--font-display);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.telemetry-coords {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.74rem;
+  letter-spacing: 0.03em;
+  text-transform: none;
+}
+
+.hero-handwriting {
+  font-family: var(--font-handwriting);
+  font-size: 1.35rem;
+  color: var(--rutea-sage);
+  transform: rotate(-1.5deg);
+}
+
+.hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.28fr) minmax(0, 0.92fr);
+  gap: clamp(24px, 4vw, 52px);
+  align-items: center;
+}
+
+.hero-copy .eyebrow {
+  color: var(--rutea-fresh);
+  margin-bottom: 10px;
+}
+
+.hero-copy h1 {
+  color: var(--rutea-ivory);
+  font-size: clamp(2.45rem, 5.2vw, 4.25rem);
+  line-height: 1.03;
+  letter-spacing: -0.025em;
+  margin-bottom: 14px;
+}
+
+.hero-accent-word {
+  color: var(--rutea-sage);
+  text-decoration: underline;
+  text-decoration-style: wavy;
+  text-decoration-color: rgba(167, 201, 87, 0.8);
+  text-underline-offset: 6px;
+  text-decoration-thickness: 2.5px;
+}
+
+.hero-lead {
+  max-width: 54ch;
+  font-size: clamp(1rem, 1.28vw, 1.12rem);
+  color: rgba(255, 249, 240, 0.92);
+  margin-bottom: 22px;
+}
+
+.hero-glass-dock {
+  border-radius: 16px;
+  padding: 12px;
+  color: var(--rutea-night);
+  margin-bottom: 20px;
+  transition: transform 0.25s var(--ease-fluid), box-shadow 0.25s var(--ease-fluid);
+}
+
+.hero-glass-dock:focus-within {
+  transform: translateY(-2px);
+  box-shadow: 0 18px 38px rgba(10, 30, 34, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+.hero-dock-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(195px, 0.92fr) auto;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.hero-dock-input,
+.hero-dock-select {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  min-height: 46px;
+  border-radius: 10px;
+  background: rgba(245, 235, 221, 0.9);
+  border: 1px solid rgba(176, 137, 104, 0.42);
+  color: var(--rutea-lagoon);
+}
+
+.hero-dock-input input,
+.hero-dock-select select {
+  border: 0;
+  background: transparent;
+  padding: 8px 0;
+  color: var(--rutea-night);
+  font-size: 0.9rem;
+  box-shadow: none;
+}
+
+.hero-dock-input input:focus,
+.hero-dock-select select:focus {
+  box-shadow: none;
+  border: 0;
+}
+
+.hero-dock-submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 18px;
+  min-height: 46px;
+  border-radius: 10px;
+  background: var(--rutea-forest);
+  color: var(--rutea-ivory);
+  white-space: nowrap;
+}
+
+.hero-dock-submit svg,
+.landing-actions button svg {
+  transition: transform 0.2s var(--ease-fluid);
+}
+
+.hero-dock-submit:hover:not(:disabled) svg,
+.landing-actions button:hover:not(:disabled) svg {
+  transform: translateX(4px);
+}
+
+.hero-frequent-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  padding-top: 9px;
+  border-top: 1px dashed rgba(176, 137, 104, 0.45);
+}
+
+.hero-frequent-label {
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--rutea-earth);
+  margin-right: 4px;
+}
+
+.hero-chip {
+  padding: 4px 11px;
+  border-radius: var(--radius-full);
+  background: rgba(245, 235, 221, 0.92);
+  border: 1px solid rgba(176, 137, 104, 0.45);
+  color: var(--rutea-night);
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+
+.hero-chip:hover:not(:disabled) {
+  background: var(--rutea-sage);
+  border-color: var(--rutea-moss);
+  color: var(--rutea-forest-dark);
+  transform: translateY(-1px);
+}
+
+.landing-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.landing-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0.75rem 1.25rem;
+  border-radius: var(--radius-md);
+}
+
+.landing-actions button:first-child {
+  background: var(--rutea-terracotta);
+  border-color: rgba(255, 249, 240, 0.35);
+  color: var(--rutea-ivory);
+  box-shadow: 0 8px 22px rgba(16, 36, 32, 0.35);
+}
+
+.landing-actions button:first-child:hover:not(:disabled) {
+  background: #a24d2c;
+  transform: translateY(-2px);
+}
+
+.landing-hero > .photo-credit {
+  position: absolute;
+  right: 4%;
+  bottom: 42px;
+  color: rgba(255, 249, 240, 0.8);
+}
+
+.landing-hero--cover > .photo-credit {
+  bottom: 12px;
+}
+
+.hero-postcard-col {
+  display: flex;
+  justify-content: center;
+}
+
+.hero-postcard {
+  position: relative;
+  width: min(100%, 430px);
+  padding: 14px 14px 18px;
+  border-radius: 14px;
+  background: var(--rutea-ivory);
+  color: var(--rutea-night);
+  border: 1px solid rgba(176, 137, 104, 0.55);
+  box-shadow: 0 24px 50px rgba(8, 26, 30, 0.45);
+  animation: ruteaFloat 7s ease-in-out infinite;
+  transition: transform 0.35s var(--ease-fluid), box-shadow 0.35s var(--ease-fluid);
+}
+
+.hero-postcard:hover {
+  animation-play-state: paused;
+  transform: rotate(0deg) translateY(-6px) scale(1.01);
+  box-shadow: 0 30px 60px rgba(8, 26, 30, 0.55);
+}
+
+.hero-postcard-media {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  border-radius: 9px;
+  overflow: hidden;
+  background: var(--rutea-night);
+}
+
+.hero-postcard-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.7s var(--ease-fluid);
+}
+
+.hero-postcard:hover .hero-postcard-media img {
+  transform: scale(1.06);
+}
+
+.postcard-stamp {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1.5px dashed rgba(167, 201, 87, 0.85);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  transform: rotate(-8deg);
+  line-height: 1.15;
+}
+
+.postcard-stamp small { font-size: 0.56rem; letter-spacing: 0.1em; color: var(--rutea-sage); }
+.postcard-stamp strong { font-family: var(--font-display); font-size: 0.68rem; letter-spacing: 0.08em; color: var(--rutea-ivory); }
+.postcard-stamp span { font-family: ui-monospace, SFMono-Regular, monospace; font-size: 0.54rem; color: var(--rutea-fresh); }
+
+.postcard-weather {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: var(--radius-full);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.postcard-weather svg { color: var(--rutea-fresh); }
+
+.hero-postcard-body {
+  padding: 14px 4px 2px;
+}
+
+.hero-postcard-body h3 {
+  font-size: 1.25rem;
+  margin-bottom: 10px;
+}
+
+.postcard-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px dashed rgba(176, 137, 104, 0.55);
+}
+
+/* Transición fluida: la libreta física se eleva suavemente sobre el borde inferior del hero */
+.journal-desk--overlap {
+  position: relative;
+  z-index: 6;
+  margin-top: -34px;
+  padding-top: 0;
+}
 
 /* ----------------------------------------------------------------------------
    PÁGINA 1 (P01): HERO DE PAPEL + TICKET LEDGER + POSTAL CON WASHI TAPE
@@ -2151,10 +2547,15 @@
 }
 
 @media (max-width: 960px) {
+  .hero-grid,
   .notebook-hero-grid,
   .auth-binder,
   .landing-help-grid,
   .agent-layout:has(.agent-selection) {
+    grid-template-columns: 1fr;
+  }
+
+  .hero-dock-fields {
     grid-template-columns: 1fr;
   }
 

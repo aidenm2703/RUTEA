@@ -5,7 +5,6 @@ import {
   ArrowRight,
   Bookmark,
   CloudRain,
-  Compass,
   Expand,
   Flame,
   Heart,
@@ -16,11 +15,11 @@ import {
   Pause,
   Play,
   Route,
+  Search,
   ShieldCheck,
   Sparkles,
   Sun,
   Trees,
-  Wind,
 } from 'lucide-react'
 import Account from './Account'
 import { photos } from './media'
@@ -317,101 +316,80 @@ export default function Landing({ onLogin, onExplore, section }) {
     })
   }
 
-  const notebookBody = (
-    <>
-      {/* =====================================================================
-          PÁGINA 1 (P01): ENTRADA DE BITÁCORA EN PAPEL CÁLIDO + POSTAL PEGADA
-          ===================================================================== */}
-      <section id="portada-rutea" className="notebook-page notebook-hero-page">
-        <div className="rubber-stamp-float rubber-stamp-corridor" aria-hidden="true">
-          <div className="rubber-stamp-circle">
-            <small>CORREDOR</small>
-            <Wind size={18} />
-            <span>BIOLÓGICO</span>
-          </div>
-          <div className="stamp-wave-lines">
-            <span />
-            <span />
-            <span />
-          </div>
-        </div>
-
-        <div className="notebook-telemetry-bar">
-          <div className="notebook-telemetry-left">
-            <span className="craft-tag">
+  const heroSection = (
+    <section id="portada-rutea" className={`landing-hero ${onLogin ? 'landing-hero--public' : 'landing-hero--cover'}`}>
+      <img className="landing-cover" src={photos.forest.src} alt="" fetchPriority="high" />
+      <div className="landing-hero-inner">
+        <div className="hero-telemetry-bar">
+          <div className="hero-telemetry-left">
+            <span className="glass-forest telemetry-tag">
               <Bookmark size={13} aria-hidden="true" />
               ENTRADA DE BITÁCORA Nº 001 · COSTA RICA
             </span>
-            <span className="handwriting-note handwriting-tilted">— &ldquo;Conociendo lo nuestro&rdquo;</span>
+            <span className="hero-handwriting">— &ldquo;Conociendo lo nuestro&rdquo;</span>
           </div>
-          <div className="notebook-telemetry-right">
-            <span className="coord-readout">
-              <span className="live-dot" aria-hidden="true" />
-              Coord: 9°44&apos;51&quot; N, 84°14&apos;02&quot; O
-            </span>
-            <span className="edition-chip">Edición 2026</span>
+          <div className="glass-forest telemetry-coords">
+            <span className="live-dot" aria-hidden="true" />
+            <span>9°44&apos;51&quot; N, 84°14&apos;02&quot; O</span>
           </div>
         </div>
 
-        <div className="notebook-hero-grid">
-          <div className="notebook-hero-copy">
-            <div className="eyebrow-lined">
-              <span className="eyebrow-rule" aria-hidden="true" />
-              <span className="eyebrow">Bitácora viva de exploración</span>
-            </div>
+        <div className="hero-grid">
+          <div className="hero-copy">
+            <p className="eyebrow">
+              <Sparkles size={14} aria-hidden="true" />
+              Bitácora viva de exploración
+            </p>
             <h1>
-              Tu próxima historia <span className="wavy-underline">empieza aquí</span>.
+              Tu próxima historia <span className="hero-accent-word">empieza aquí</span>.
             </h1>
-            <p className="notebook-hero-lead">
-              Descubre lugares, guarda tus favoritos y arma una ruta a tu ritmo por los senderos, volcanes y costas de
-              Costa Rica.
+            <p className="hero-lead">
+              Descubre destinos por provincia y cantón, consulta agentes locales y guarda cada visita como un sello en
+              tu pasaporte de Costa Rica.
             </p>
 
-            {/* Formulario Ticket Ledger con agujero de papel + Glassmorphism cálido */}
-            <form className="ticket-ledger glass-ivory" onSubmit={handleQuickSearch}>
-              <span className="paper-pin-hole" aria-hidden="true">
-                <span />
-              </span>
-              <div className="ticket-ledger-row">
-                <label className="ticket-input-wrap">
-                  <Compass size={19} aria-hidden="true" />
+            {/* Dock de búsqueda con Glassmorphism cálido */}
+            <form className="hero-glass-dock glass-ivory" onSubmit={handleQuickSearch}>
+              <div className="hero-dock-fields">
+                <label className="hero-dock-input">
+                  <Search size={18} aria-hidden="true" />
                   <input
-                    aria-label="Buscar sendero, volcán, poza o pueblo"
-                    placeholder="Buscar sendero, volcán, poza o pueblo..."
+                    aria-label="Buscar sendero, volcán, museo o platillo"
+                    placeholder="Volcán, parque nacional, soda o museo..."
                     value={quickSearch}
                     onChange={(event) => setQuickSearch(event.target.value)}
                   />
                 </label>
-                <label className="ticket-select-wrap">
-                  <MapPin size={17} aria-hidden="true" />
+                <label className="hero-dock-select">
+                  <MapPin size={16} aria-hidden="true" />
                   <select
-                    aria-label="Provincias"
+                    aria-label="Elegir provincia"
                     value={quickProvince}
                     onChange={(event) => setQuickProvince(event.target.value)}
                   >
-                    <option value="">Provincias (Todas)</option>
+                    <option value="">Todas las provincias</option>
+                    <option value="san-jose">San José</option>
                     <option value="alajuela">Alajuela</option>
-                    <option value="puntarenas">Puntarenas</option>
-                    <option value="guanacaste">Guanacaste</option>
                     <option value="cartago">Cartago</option>
                     <option value="heredia">Heredia</option>
+                    <option value="guanacaste">Guanacaste</option>
+                    <option value="puntarenas">Puntarenas</option>
                     <option value="limon">Limón</option>
-                    <option value="san-jose">San José</option>
                   </select>
                 </label>
-                <button type="submit" className="ticket-submit-btn">
+                <button type="submit" className="hero-dock-submit">
                   <span>{onExplore ? 'Registrar en ruta' : 'Empezar bitácora'}</span>
                   <ArrowRight size={17} aria-hidden="true" />
                 </button>
               </div>
 
-              <div className="ticket-frequent-row">
-                <span className="ticket-frequent-label">Frecuentes:</span>
+              <div className="hero-frequent-row">
+                <span className="hero-frequent-label">Frecuentes:</span>
                 {frequentQueries.map((item) => (
                   <button
                     key={item.label}
                     type="button"
-                    className="paper-pill"
+                    className="hero-chip"
                     onClick={() => launchDiscovery(item.preset)}
                   >
                     {item.label}
@@ -420,56 +398,59 @@ export default function Landing({ onLogin, onExplore, section }) {
               </div>
             </form>
 
-            <p className="handwriting-quote">
-              &ldquo;Pura vida: el camino se hace al andar con respeto por la montaña.&rdquo;
-            </p>
+            <div className="landing-actions">
+              <button type="button" onClick={() => launchDiscovery()}>
+                <span>{onExplore ? 'Abrir catálogo completo' : 'Crear mi cuenta gratis'}</span>
+                <ArrowRight size={17} aria-hidden="true" />
+              </button>
+              {onLogin && (
+                <button type="button" className="landing-outline glass-forest" onClick={() => openAccount(false)}>
+                  Ya tengo una cuenta
+                </button>
+              )}
+            </div>
           </div>
 
-          {/* Postal física pegada con Washi Tape en el lado derecho de la hoja */}
-          <div className="notebook-hero-photo">
-            <article className="taped-postcard">
+          {/* Postal física flotante con Washi Tape */}
+          <div className="hero-postcard-col">
+            <article className="hero-postcard">
               <span className="washi-tape washi-tape-top" aria-hidden="true" />
               <span className="washi-tape washi-tape-bottom" aria-hidden="true" />
-              <div className="taped-postcard-media">
-                <img src={photos.volcano.src} alt={photos.volcano.title} fetchPriority="high" />
-                <div className="verified-stamp glass-forest" aria-hidden="true">
-                  <small>COSTA RICA · SINAC</small>
+              <div className="hero-postcard-media">
+                <img src={photos.volcano.src} alt={photos.volcano.title} />
+                <div className="postcard-stamp glass-forest" aria-hidden="true">
+                  <small>COSTA RICA · RUTEA</small>
                   <strong>LUGAR VERIFICADO</strong>
                   <span>10.4633° N, 84.7032° W</span>
                 </div>
-                <div className="weather-chip glass-forest">
+                <div className="postcard-weather glass-forest">
                   <Sun size={14} aria-hidden="true" />
-                  <span>24°C Despejado</span>
+                  <span>24°C · Brisa tropical</span>
                 </div>
               </div>
-              <div className="taped-postcard-meta">
-                <div>
-                  <div className="postcard-location">
-                    <MapPin size={13} aria-hidden="true" />
-                    <span>La Fortuna, Alajuela · Parque Nacional</span>
-                  </div>
-                  <h3>Volcán Arenal &amp; Heliconias</h3>
+              <div className="hero-postcard-body">
+                <div className="postcard-location">
+                  <MapPin size={13} aria-hidden="true" />
+                  <span>La Fortuna, Alajuela · Parque Nacional</span>
                 </div>
-                <button
-                  type="button"
-                  className="postcard-bookmark-btn"
-                  aria-label="Explorar Volcán Arenal"
-                  onClick={() => launchDiscovery({ search: 'Arenal' })}
-                >
-                  <Bookmark size={18} />
-                </button>
-              </div>
-              <div className="taped-postcard-foot">
-                <span className="handwriting-note">&ldquo;Aquí comienza la próxima aventura.&rdquo;</span>
-                <span className="folio-code">Folio #CR-AR-01</span>
+                <h3>{photos.volcano.title}</h3>
+                <div className="postcard-footer">
+                  <span className="handwriting-note">&ldquo;Aquí comienza la próxima aventura.&rdquo;</span>
+                  <span className="folio-code">Folio #CR-AR-01</span>
+                </div>
               </div>
             </article>
           </div>
         </div>
-      </section>
+      </div>
+      <PhotoCredit photo={photos.forest} />
+    </section>
+  )
 
+  const notebookBody = (
+    <>
       {/* =====================================================================
-          PÁGINA 2 (P01): ¿QUÉ TE GUSTARÍA VIVIR HOY? (7 TARJETAS DE CAMPO)
+          PÁGINA 1 (P01): ¿QUÉ TE GUSTARÍA VIVIR HOY? (7 TARJETAS DE CAMPO)
           ===================================================================== */}
       <section id="sensaciones-rutea" className="notebook-page notebook-page-tinted reveal">
         <div className="rubber-stamp-float rubber-stamp-frog" aria-hidden="true">
@@ -827,12 +808,13 @@ export default function Landing({ onLogin, onExplore, section }) {
   if (!onLogin) {
     return (
       <div className="landing" ref={rootRef}>
+        {heroSection}
         {notebookBody}
       </div>
     )
   }
 
-  /* Vista pública (sin sesión): Header Deep Forest + Mesa Night Teal + Libreta física + Footer */
+  /* Vista pública (sin sesión): Header Deep Forest + Hero inmersivo + Libreta física + Footer */
   return (
     <div className="landing" ref={rootRef}>
       <header className="landing-header">
@@ -856,12 +838,14 @@ export default function Landing({ onLogin, onExplore, section }) {
             <a href="#ayuda-rutea">Ayuda</a>
           </nav>
           <button className="landing-cta-header" onClick={() => openAccount(false)}>
-            Entrar a mi bitácora
+            Iniciar sesión
           </button>
         </div>
       </header>
 
-      <div className="journal-desk">
+      {heroSection}
+
+      <div className="journal-desk journal-desk--overlap">
         <main className="journal-notebook">
           <div className="journal-corner-ribbon" aria-hidden="true">
             <span>CR &apos;26</span>
