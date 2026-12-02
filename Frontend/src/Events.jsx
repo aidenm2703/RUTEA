@@ -22,6 +22,8 @@ export default function Events({ token, province, canton, search }) {
   const [category, setCategory] = useState('')
   const [freeOnly, setFreeOnly] = useState(false)
   const [familyOnly, setFamilyOnly] = useState(false)
+  const [fromDate, setFromDate] = useState('')
+  const [toDate, setToDate] = useState('')
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
 
@@ -34,12 +36,14 @@ export default function Events({ token, province, canton, search }) {
     if (category) params.set('category', category)
     if (freeOnly) params.set('freeOnly', 'true')
     if (familyOnly) params.set('familyOnly', 'true')
+    if (fromDate) params.set('fromDate', fromDate)
+    if (toDate) params.set('toDate', toDate)
     if (search.trim()) params.set('search', search.trim())
     api(`explore/events?${params}`, { token, signal: controller.signal })
       .then((res) => { if (!controller.signal.aborted) { setData(res); setError('') } })
       .catch((err) => { if (!controller.signal.aborted) setError(err.message) })
     return () => controller.abort()
-  }, [token, province, canton, category, freeOnly, familyOnly, search])
+  }, [token, province, canton, category, freeOnly, familyOnly, fromDate, toDate, search])
 
   return (
     <section aria-labelledby="events-title">
@@ -54,9 +58,16 @@ export default function Events({ token, province, canton, search }) {
             {Object.entries(eventCategories).map(([k, label]) => <option key={k} value={k}>{label}</option>)}
           </select>
         </label>
+        <label>Desde <input type="date" value={fromDate} onChange={(e) => setFromDate(e.target.value)} /></label>
+        <label>Hasta <input type="date" value={toDate} onChange={(e) => setToDate(e.target.value)} /></label>
         <label><input type="checkbox" checked={freeOnly} onChange={(e) => setFreeOnly(e.target.checked)} /> Solo gratuitos</label>
         <label><input type="checkbox" checked={familyOnly} onChange={(e) => setFamilyOnly(e.target.checked)} /> Aptos para familia</label>
       </div>
+      {data?.sources && (
+        <p className="place-access">
+          Fuentes: <strong>MCJ</strong> ({data.sources.mcj?.status}) · <strong>Ticketmaster</strong> ({data.sources.ticketmaster?.status === 'missing_key' ? 'pendiente de API key' : data.sources.ticketmaster?.status}) · <strong>AllEvents</strong> (no viable sin plan comercial).
+        </p>
+      )}
       {error && <p role="alert">{error}</p>}
       {!data && !error && <p role="status">Cargando agenda cultural…</p>}
       {data && (

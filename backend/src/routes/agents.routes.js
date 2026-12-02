@@ -105,8 +105,11 @@ function createAgentsRouter(database, gemini, exchange, forecastService, service
           context.atractivosOpenTripMap = geo.opentripmap?.places?.slice(0, 6) ?? [];
           context.patrimonioWikidata = geo.wikidata?.slice(0, 6) ?? [];
           context.accesibilidadOverpass = geo.overpass?.slice(0, 6) ?? [];
+          context.fotografiasFlickr = geo.flickr?.photos?.slice(0, 4) ?? [];
           if (geo.opentripmap?.places?.length) sources.push({ label: 'OpenTripMap', url: 'https://opentripmap.com/' });
           if (geo.wikidata?.length) sources.push({ label: 'Wikidata', url: 'https://www.wikidata.org/' });
+          if (geo.overpass?.length) sources.push({ label: 'OpenStreetMap / Overpass', url: 'https://www.openstreetmap.org/' });
+          if (geo.flickr?.photos?.length) sources.push({ label: 'Flickr Creative Commons', url: 'https://www.flickr.com/' });
         }
       }
       if (biodiversity && /\b(naturaleza|biodiversidad|ave|pajaro|flora|fauna|especie|parque|bosque|volcan)\b/i.test(prompt)) {

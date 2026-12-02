@@ -76,9 +76,9 @@ function canRun(agent, role) {
  */
 function routeIntent(prompt) {
   const norm = prompt.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '');
-  const wantsExplorer = /\b(destino|lugar|museo|parque|naturaleza|biodiversidad|ave|pajaro|flora|fauna|especie|patrimonio|historia|cultura|poco conocido|escondido|accesib|rampa|sendero|foto)\b/.test(norm);
-  const wantsEvents = /\b(evento|concierto|festival|feria|exposicion|agenda|teatro|ballet|actividad gratuita|familiar|fin de semana|hoy|manana)\b/.test(norm);
-  const wantsPlanner = /\b(itinerario|ruta|distancia|tiempo|viaje|dia|dias|presupuesto|costo|gasto|gasolina|combustible|recope|clima|lluvia|aire|maleta|equipaje|transporte|planifica|plan)\b/.test(norm);
+  const wantsExplorer = /\b(destinos?|lugares?|museos?|parques?|naturaleza|biodiversidad|aves?|pajaros?|flora|fauna|especies?|patrimonio|historia|cultura|poco conocidos?|escondidos?|accesib\w*|rampas?|senderos?|fotos?|fotografias?)\b/.test(norm);
+  const wantsEvents = /\b(eventos?|conciertos?|festival(?:es)?|ferias?|exposicion(?:es)?|agenda|teatro|ballet|actividad(?:es)? gratuitas?|familiar(?:es)?|fin de semana|hoy|manana)\b/.test(norm);
+  const wantsPlanner = /\b(itinerarios?|rutas?|distancias?|tiempos?|viajes?|dias?|presupuestos?|costos?|gastos?|gasolina|combustibles?|recope|clima|lluvias?|aire|maletas?|equipajes?|transportes?|planific\w*|plan)\b/.test(norm);
 
   const selected = [];
   if (wantsPlanner) selected.push('planificador');

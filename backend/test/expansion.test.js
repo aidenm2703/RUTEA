@@ -154,70 +154,81 @@ test('orchestrator logs specialist runs in ai_agent_runs and enforces role permi
 });
 
 test('supports trips, route-estimate with RECOPE/Hacienda, travel mode passport stamping, and shared expenses', async () => {
-  const dateCR = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Costa_Rica' }).format(new Date());
-  jest.spyOn(global, 'fetch').mockImplementation(async (url) => {
-    const str = String(url);
-    if (str.includes('recope.go.cr')) {
-      return Response.json([{ id: '1', nomprod: 'GASOLINA SUPER', preciototal: '805.00', impuesto: '270', fecha: dateCR.replaceAll('-', '') }]);
-    }
-    if (str.includes('hacienda.go.cr')) {
-      return Response.json({ compra: { fecha: dateCR, valor: 500 }, venta: { fecha: dateCR, valor: 510 } });
-    }
-    if (str.includes('heigit.org/openrouteservice')) {
-      return Response.json({ features: [{ properties: { summary: { distance: 25000, duration: 1800 } }, geometry: { coordinates: [[-84.08, 9.93], [-83.92, 9.86]] } }] });
-    }
-    if (str.includes('bomberos.go.cr')) return Response.json([]);
-    if (str.includes('open-meteo.com')) return new Response('{}', { status: 404 });
-    return new Response('{}', { status: 404 });
-  });
+  const prevOrsKey = process.env.OPENROUTESERVICE_API_KEY;
+  const prevGoogleRoutesKey = process.env.GOOGLE_ROUTES_API_KEY;
+  process.env.OPENROUTESERVICE_API_KEY = 'fake-test-ors-key';
+  delete process.env.GOOGLE_ROUTES_API_KEY;
+  try {
+    const dateCR = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Costa_Rica' }).format(new Date());
+    jest.spyOn(global, 'fetch').mockImplementation(async (url) => {
+      const str = String(url);
+      if (str.includes('recope.go.cr')) {
+        return Response.json([{ id: '1', nomprod: 'GASOLINA SUPER', preciototal: '805.00', impuesto: '270', fecha: dateCR.replaceAll('-', '') }]);
+      }
+      if (str.includes('hacienda.go.cr')) {
+        return Response.json({ compra: { fecha: dateCR, valor: 500 }, venta: { fecha: dateCR, valor: 510 } });
+      }
+      if (str.includes('heigit.org/openrouteservice')) {
+        return Response.json({ features: [{ properties: { summary: { distance: 25000, duration: 1800 } }, geometry: { coordinates: [[-84.08, 9.93], [-83.92, 9.86]] } }] });
+      }
+      if (str.includes('bomberos.go.cr')) return Response.json([]);
+      if (str.includes('open-meteo.com')) return new Response('{}', { status: 404 });
+      return new Response('{}', { status: 404 });
+    });
 
-  const est = await call('trips/route-estimate', 'POST', {
-    points: [{ lat: 9.9333, lon: -84.0833 }, { lat: 9.8644, lon: -83.9194 }],
-    fuelProduct: 'SUPER',
-    litersPer100Km: 10,
-    entranceFeesCrc: 5000,
-    travelersCount: 2,
-  });
-  expect(est.status).toBe(200);
-  expect(est.data.route.distanceKm).toBe(25);
-  expect(est.data.fuel.pricePerLiterCrc).toBe(805);
-  expect(est.data.costs.totalCrc).toBe(2013 + 5000);
-  expect(est.data.costs.perPersonCrc).toBe(3507);
+    const est = await call('trips/route-estimate', 'POST', {
+      points: [{ lat: 9.9333, lon: -84.0833 }, { lat: 9.8644, lon: -83.9194 }],
+      fuelProduct: 'SUPER',
+      litersPer100Km: 10,
+      entranceFeesCrc: 5000,
+      travelersCount: 2,
+    });
+    expect(est.status).toBe(200);
+    expect(est.data.route.distanceKm).toBe(25);
+    expect(est.data.fuel.pricePerLiterCrc).toBe(805);
+    expect(est.data.costs.totalCrc).toBe(2013 + 5000);
+    expect(est.data.costs.perPersonCrc).toBe(3507);
 
-  const created = await call('trips', 'POST', {
-    title: 'Escapada Cartago',
-    provinceSlug: 'cartago',
-    startDate: dateCR,
-    endDate: dateCR,
-    transportMode: 'car',
-    travelersCount: 2,
-    stopSlugs: ['monumento-guayabo'],
-  });
-  expect(created.status).toBe(201);
-  const tripId = created.data.trip.id;
-  const stopId = created.data.trip.stops[0].id;
+    const created = await call('trips', 'POST', {
+      title: 'Escapada Cartago',
+      provinceSlug: 'cartago',
+      startDate: dateCR,
+      endDate: dateCR,
+      transportMode: 'car',
+      travelersCount: 2,
+      stopSlugs: ['monumento-guayabo'],
+    });
+    expect(created.status).toBe(201);
+    const tripId = created.data.trip.id;
+    const stopId = created.data.trip.stops[0].id;
 
-  const mode = await call(`trips/${tripId}`, 'PATCH', { travelModeActive: true });
-  expect(mode.status).toBe(200);
-  expect(mode.data.trip.travel_mode_active).toBe(true);
+    const mode = await call(`trips/${tripId}`, 'PATCH', { travelModeActive: true });
+    expect(mode.status).toBe(200);
+    expect(mode.data.trip.travel_mode_active).toBe(true);
 
-  const stamped = await call(`trips/${tripId}/stops/${stopId}`, 'PATCH', { visitedInTrip: true });
-  expect(stamped.status).toBe(200);
+    const stamped = await call(`trips/${tripId}/stops/${stopId}`, 'PATCH', { visitedInTrip: true });
+    expect(stamped.status).toBe(200);
 
-  const passport = await call('me/passport');
-  expect(passport.status).toBe(200);
-  expect(passport.data.stamps.some((s) => s.place_slug === 'monumento-guayabo')).toBe(true);
-  expect(passport.data.challenges.length).toBeGreaterThan(0);
+    const passport = await call('me/passport');
+    expect(passport.status).toBe(200);
+    expect(passport.data.stamps.some((s) => s.place_slug === 'monumento-guayabo')).toBe(true);
+    expect(passport.data.challenges.length).toBeGreaterThan(0);
 
-  const exp = await call(`trips/${tripId}/expenses`, 'POST', {
-    description: 'Café y chorreadas',
-    category: 'food',
-    amount: 6000,
-    currency: 'CRC',
-    splitBetween: 2,
-  });
-  expect(exp.status).toBe(201);
-  expect(exp.data.trip.expenses).toHaveLength(1);
+    const exp = await call(`trips/${tripId}/expenses`, 'POST', {
+      description: 'Café y chorreadas',
+      category: 'food',
+      amount: 6000,
+      currency: 'CRC',
+      splitBetween: 2,
+    });
+    expect(exp.status).toBe(201);
+    expect(exp.data.trip.expenses).toHaveLength(1);
+  } finally {
+    if (prevOrsKey === undefined) delete process.env.OPENROUTESERVICE_API_KEY;
+    else process.env.OPENROUTESERVICE_API_KEY = prevOrsKey;
+    if (prevGoogleRoutesKey === undefined) delete process.env.GOOGLE_ROUTES_API_KEY;
+    else process.env.GOOGLE_ROUTES_API_KEY = prevGoogleRoutesKey;
+  }
 });
 
 test('enforces community moderation, photo privacy, business claims roles, and personalization opt-out', async () => {

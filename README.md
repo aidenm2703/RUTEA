@@ -12,7 +12,16 @@ Para crear cuentas de prueba con los cinco roles, detén la API de demo y ejecut
 
 Supabase aloja PostgreSQL. Express verifica las contraseñas con bcrypt y firma sesiones JWT propias. Copia `backend/.env.example` a `backend/.env` para configurar las integraciones del servidor. Ejecuta `npm test` desde `backend` y `npm run lint` y `npm run build` desde `Frontend`.
 
-En una instalación ya inicializada, aplica las migraciones nuevas `catalogo-google-id.sql`, `resenas.sql`, `gobernanza.sql` `tipo-cambio.sql` y `integraciones.sql` desde el directorio `database` antes del arranque con `npm start`.
+En una instalación ya inicializada, aplica las migraciones nuevas `catalogo-google-id.sql`, `resenas.sql`, `gobernanza.sql`, `tipo-cambio.sql`, `integraciones.sql` y `expansion-v2.sql` desde el directorio `database` antes del arranque con `npm start`.
+
+## Expansión Full Stack: 3 Especialistas, Orquestador y 20 APIs
+
+RUTEA conserva sus **8 agentes registrados** (`preguntale`, `itinerario`, `accesibilidad`, `maleta`, `presupuesto`, `moderacion`, `recuerdos`, `privacidad`) y añade un **Orquestador** (`orquestador`) que coordina tres especialistas bajo demanda:
+- **Agente Explorador (`explorador`):** Google Places, OpenTripMap, Flickr (CC), Wikidata, GBIF, iNaturalist, eBird y Overpass.
+- **Agente Eventos y Experiencias (`eventos`):** Agenda MCJ, Ticketmaster y agenda local (AllEvents evaluado como no viable por plan comercial exclusivo).
+- **Agente Planificador (`planificador`):** Google Routes, OpenRouteService, Open-Meteo (clima y calidad del aire), Hacienda, RECOPE y avisos de Bomberos de Costa Rica.
+
+Nuevas áreas funcionales conectadas extremo a extremo: **Mapa vivo (Leaflet/OpenStreetMap y proxy MapTiler)**, **Agenda turística con filtros por fecha**, **Planificador de viajes con comparador de costos RECOPE/Hacienda, gastos grupales y Modo Viaje**, **Explorador de biodiversidad**, **Pasaporte con colecciones/retos/preferencias** y **Comunidad viajera con moderación**.
 
 Para verificar fotos de una ficha en la demo, detén la API y ejecuta `npm run demo -- --match-place <slug> --apply` en `backend`. El script busca una coincidencia de nombre, cantón y coordenadas. La ficha muestra «Sin foto disponible» cuando falta esa evidencia.
 

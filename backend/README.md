@@ -117,3 +117,16 @@ curl -sS --json '{"token":"invalido"}' "$BASE/auth/reset"
 ```
 
 Verificación en la demo del 1 de diciembre de 2026. Hacienda devolvió HTTP 200, compra 439,39 y venta 445,39, con fecha del día. El refresco interno respondió HTTP 200 con la clave y HTTP 401 sin ella. Clima devolvió tres días para San José. Recuperación y reenvío devolvieron HTTP 200 con la respuesta genérica. Verificación y reinicio devolvieron HTTP 400 para el token inválido. La bitácora respondió HTTP 200 para Auditor y HTTP 403 para Viajero. Jest cubre el caso positivo de los tokens con transporte SMTP simulado.
+
+## Expansión v2 (`database/expansion-v2.sql`)
+
+Aplica `database/expansion-v2.sql` después de `integraciones.sql` (la demo local la aplica automáticamente). Agrega en 3FN las tablas `external_api_cache`, `fuel_prices`, `events`, `trips`, `trip_stops`, `trip_expenses`, `trip_packing_items`, `user_preferences`, `passport_challenges`, `shared_routes`, `shared_route_stops`, `community_photos` y `business_claims`, además de columnas de trazabilidad en `ai_agent_runs` (`specialist_slug`, `purpose`, `model_used`, `prompt_tokens`, `output_tokens`, `error_code`).
+
+| Grupo de rutas | Endpoints principales |
+| --- | --- |
+| Exploración y APIs | `GET /api/explore/status`, `GET /api/explore/events`, `GET /api/explore/biodiversity`, `GET /api/explore/nearby`, `GET /api/explore/geocode`, `GET /api/explore/tiles/:z/:x/:y`, `GET /api/explore/safety`, `GET /api/explore/weather-destinations` |
+| Viajes y costos | `GET /api/trips/fuel-prices`, `POST /api/trips/route-estimate`, `GET/POST /api/trips`, `GET/PATCH/DELETE /api/trips/:id`, `POST/PATCH /api/trips/:id/stops`, `POST/DELETE /api/trips/:id/expenses`, `PATCH /api/trips/:id/packing/:itemId` |
+| Comunidad | `GET/POST /api/community/routes`, `GET/POST /api/community/photos`, `GET/POST /api/community/business-claims` |
+| Pasaporte y preferencias | `GET/PATCH /api/me/preferences`, `GET /api/me/recommendations` |
+| Orquestación IA | `POST /api/agents/orquestador`, `POST /api/agents/explorador`, `POST /api/agents/eventos`, `POST /api/agents/planificador` |
+

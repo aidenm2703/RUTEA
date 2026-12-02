@@ -363,7 +363,18 @@ export default function Trips({ token, provinces, cantons, places, onVisitCatalo
                     {detail.airQuality ? ` · Calidad del aire: ${detail.airQuality.category} (AQI ${detail.airQuality.aqiMax ?? '—'})` : ''}
                   </p>
                   {detail.safety && (
-                    <p><ShieldAlert size={14} aria-hidden="true" /> Emergencias CR: <strong>{detail.safety.emergencyNumber}</strong> · Bomberos: <strong>{detail.safety.bomberosPhone}</strong></p>
+                    <div>
+                      <p><ShieldAlert size={14} aria-hidden="true" /> Emergencias CR: <strong>{detail.safety.emergencyNumber}</strong> · Bomberos: <strong>{detail.safety.bomberosPhone}</strong></p>
+                      {Boolean(detail.safety.bulletins?.length) && (
+                        <ul>
+                          {detail.safety.bulletins.slice(0, 3).map((b) => (
+                            <li key={b.id}>
+                              <a href={b.url} target="_blank" rel="noopener noreferrer">{b.title}</a> ({b.date})
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
                   )}
                 </div>
               )}
