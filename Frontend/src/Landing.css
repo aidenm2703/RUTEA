@@ -286,7 +286,31 @@
 }
 
 .landing-hero--public {
-  padding-bottom: 36px;
+  padding-bottom: 112px;
+}
+
+.landing-hero--public::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 230px;
+  z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    rgba(23, 63, 74, 0) 0%,
+    rgba(23, 63, 74, 0.38) 38%,
+    rgba(23, 63, 74, 0.84) 74%,
+    #173F4A 100%
+  );
+}
+
+.landing-hero--public .landing-hero-inner,
+.landing-hero--public > .photo-credit {
+  position: relative;
+  z-index: 2;
 }
 
 .landing-hero--cover {
@@ -421,7 +445,7 @@
 
 .hero-dock-fields {
   display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(195px, 0.92fr) auto;
+  grid-template-columns: minmax(0, 1.28fr) minmax(222px, 0.96fr) auto;
   gap: 8px;
   align-items: stretch;
 }
@@ -544,7 +568,7 @@
 .landing-hero > .photo-credit {
   position: absolute;
   right: 4%;
-  bottom: 42px;
+  bottom: 94px;
   color: rgba(255, 249, 240, 0.8);
 }
 
@@ -648,11 +672,11 @@
   border-top: 1px dashed rgba(176, 137, 104, 0.55);
 }
 
-/* Transición fluida: la libreta física se eleva suavemente sobre el borde inferior del hero */
+/* Transición fluida: la libreta física emerge desde la bruma del hero sin línea de corte */
 .journal-desk--overlap {
   position: relative;
   z-index: 6;
-  margin-top: -34px;
+  margin-top: -86px;
   padding-top: 0;
 }
 
