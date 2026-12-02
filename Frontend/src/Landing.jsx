@@ -934,7 +934,7 @@ export function Carousel() {
           </span>
         </div>
 
-        {/* Panel blanco transparente (glassmorphism) con información de la imagen */}
+        {/* Panel blanco muy transparente con información de la imagen */}
         <figcaption className="carousel-info-bar" aria-live="polite">
           <div className="carousel-progress-track" aria-hidden="true">
             <span
@@ -956,21 +956,6 @@ export function Carousel() {
           </div>
         </figcaption>
       </figure>
-
-      {/* Indicadores minimalistas sin miniaturas */}
-      <div className="carousel-dots" role="tablist" aria-label="Elegir postal">
-        {slides.map((item, index) => (
-          <button
-            key={item.title}
-            type="button"
-            role="tab"
-            aria-selected={index === slide}
-            aria-label={`Ver ${item.title}`}
-            className={index === slide ? 'is-active' : ''}
-            onClick={() => setSlide(index)}
-          />
-        ))}
-      </div>
     </div>
   )
 }
