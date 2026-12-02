@@ -178,7 +178,10 @@ export default function App() {
         </div>
       </header>
       <main className="shell">
-        {['inicio', 'postales', 'ayuda'].includes(view) && <Landing onExplore={() => navigate('explorar')}
+        {['inicio', 'postales', 'ayuda'].includes(view) && <Landing onExplore={(preset) => {
+          if (preset && Object.keys(preset).length > 0) changeFilters({ ...emptyFilters, ...preset })
+          navigate('explorar')
+        }}
           section={({ inicio: 'que-es-rutea', postales: 'postales-rutea', ayuda: 'ayuda-rutea' })[view]} />}
         {view === 'auditoria' && <Audit token={token} />}
         {view === 'moderacion' && <Moderation token={token} />}

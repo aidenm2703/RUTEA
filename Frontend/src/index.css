@@ -47,10 +47,15 @@
   --space-lg: 1.5rem;
   --space-xl: 2.5rem;
 
-  /* Elevación táctil (papel y cartografía) */
+  /* Elevación táctil (papel, cartografía y glassmorphism orgánico) */
   --shadow-paper: 0 2px 8px -1px rgba(23, 63, 74, 0.08), 0 1px 3px 0 rgba(23, 63, 74, 0.04);
-  --shadow-lifted: 0 8px 20px -2px rgba(23, 63, 74, 0.12), 0 4px 6px -1px rgba(23, 63, 74, 0.06);
-  --shadow-header: 0 6px 20px rgba(23, 63, 74, 0.22);
+  --shadow-lifted: 0 12px 28px -6px rgba(23, 63, 74, 0.16), 0 4px 10px -2px rgba(23, 63, 74, 0.06);
+  --shadow-header: 0 8px 24px rgba(23, 63, 74, 0.24);
+  --glass-ivory: rgba(255, 249, 240, 0.8);
+  --glass-ivory-border: rgba(255, 249, 240, 0.68);
+  --glass-forest: rgba(23, 63, 74, 0.66);
+  --glass-forest-border: rgba(220, 232, 180, 0.28);
+  --ease-fluid: cubic-bezier(0.22, 1, 0.36, 1);
 
   /* Compatibilidad con variables previas */
   --place-photo-height: 170px;
@@ -67,6 +72,10 @@
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   line-height: 1.58;
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 *, *::before, *::after {
