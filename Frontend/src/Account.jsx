@@ -8,11 +8,13 @@ import {
   EyeOff,
   Fingerprint,
   KeyRound,
+  Leaf,
   Lock,
   LockOpen,
   Mail,
+  MapPin,
   ShieldCheck,
-  Sparkles,
+  Trees,
   User,
 } from 'lucide-react'
 import { api } from './services/api'
@@ -107,17 +109,17 @@ export default function Account({ onLogin, register, setRegister }) {
   return (
     <div className="auth-binder">
       <div className="auth-binder-spine" aria-hidden="true">
-        {Array.from({ length: 7 }).map((_, index) => (
+        {Array.from({ length: 8 }).map((_, index) => (
           <span key={index} />
         ))}
       </div>
 
-      {/* Columna izquierda: Libreta interactiva de acceso (P02) */}
+      {/* Página izquierda: Libreta interactiva de acceso (P02 mockup) */}
       <section className="auth-ledger" aria-label="Acceso a RUTEA">
         <div className="auth-ledger-top">
           <span className="auth-ledger-tag">
             <Fingerprint size={16} aria-hidden="true" />
-            Entrada de Explorador · Edición 2026
+            ENTRADA DE EXPLORADOR · EDICIÓN 2026
           </span>
           <span className="auth-folio-pill">
             <span className="live-dot" aria-hidden="true" />
@@ -164,11 +166,14 @@ export default function Account({ onLogin, register, setRegister }) {
               <div className="auth-heading">
                 <span className="handwriting-note">Bitácora de Expediciones</span>
                 <h2>Vuelve a tu bitácora</h2>
-                <p>Ingresa tus credenciales para explorar destinos, consultar agentes y registrar tus visitas.</p>
+                <p>Ingresa tus credenciales para continuar explorando senderos, postales y rutas guardadas en Costa Rica.</p>
               </div>
               <form className="auth-form" onSubmit={submitAuth}>
                 <label className="auth-field">
-                  <span>Correo electrónico</span>
+                  <span className="auth-field-row">
+                    <span>Correo electrónico</span>
+                    <span className="folio-code">guardaparque@rutea.cr</span>
+                  </span>
                   <div className="input-with-icon">
                     <Mail size={17} aria-hidden="true" />
                     <input
@@ -215,10 +220,17 @@ export default function Account({ onLogin, register, setRegister }) {
                 </label>
 
                 <button className="auth-submit-btn" disabled={busy}>
-                  <span>{busy ? 'Abriendo bitácora…' : 'Entrar a mi bitácora'}</span>
+                  <span>{busy ? 'Abriendo bitácora…' : 'Iniciar sesión'}</span>
                   <ArrowRight size={17} aria-hidden="true" />
                 </button>
               </form>
+
+              <p className="auth-switch-hint">
+                ¿Aún no tienes libreta?{' '}
+                <button type="button" className="auth-link-btn" onClick={() => switchTab('register')}>
+                  Crear una cuenta
+                </button>
+              </p>
             </>
           )}
 
@@ -231,7 +243,7 @@ export default function Account({ onLogin, register, setRegister }) {
               </div>
               <form className="auth-form" onSubmit={submitAuth}>
                 <label className="auth-field">
-                  <span>Nombre o apodo de explorador</span>
+                  <span>Nombre de explorador</span>
                   <div className="input-with-icon">
                     <User size={17} aria-hidden="true" />
                     <input
@@ -314,7 +326,7 @@ export default function Account({ onLogin, register, setRegister }) {
                 </label>
 
                 <button className="auth-submit-btn" disabled={busy}>
-                  <span>{busy ? 'Creando libreta…' : 'Crear mi cuenta'}</span>
+                  <span>{busy ? 'Creando libreta…' : 'Crear mi libreta'}</span>
                   <ArrowRight size={17} aria-hidden="true" />
                 </button>
               </form>
@@ -369,38 +381,72 @@ export default function Account({ onLogin, register, setRegister }) {
             </div>
           )}
         </div>
+
+        <div className="auth-ledger-foot">
+          <span>
+            <Leaf size={13} aria-hidden="true" /> Custodia SINAC · Ley 8968 · Cero Huella Digital
+          </span>
+          <span className="folio-code">v2.0-CR</span>
+        </div>
       </section>
 
-      {/* Columna derecha: Postal y beneficios con Glassmorphism */}
-      <aside className="auth-showcase" aria-label="Beneficios de tu cuenta RUTEA">
-        <div className="auth-showcase-bg">
-          <img src={photos.beach.src} alt={photos.beach.title} loading="lazy" />
+      {/* Página derecha: Hoja de folleto de campo con postales pegadas (P02 mockup) */}
+      <aside className="auth-field-page" aria-label="Folleto de campo de RUTEA">
+        <svg className="auth-topo-lines" viewBox="0 0 500 620" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M-40 120 Q130 70 280 140 T540 110" fill="none" stroke="#B08968" strokeOpacity="0.24" strokeWidth="1.4" />
+          <path d="M-30 260 Q160 210 310 290 T540 250" fill="none" stroke="#2F6F7E" strokeOpacity="0.18" strokeWidth="1.2" />
+          <path d="M-40 430 Q140 370 300 455 T540 420" fill="none" stroke="#B08968" strokeOpacity="0.22" strokeWidth="1.4" />
+        </svg>
+
+        <div className="auth-field-top">
+          <div>
+            <div className="auth-coords">
+              <MapPin size={13} aria-hidden="true" />
+              <span>9°44&apos;51&quot; N, 84°14&apos;02&quot; W</span>
+            </div>
+            <p className="auth-leaflet-title">FOLLETO DE CAMPO N° CR-2026 · ARENAL &amp; MONTEVERDE</p>
+          </div>
+          <div className="auth-circular-seal" aria-hidden="true">
+            <Compass size={16} />
+            <strong>SINAC C.R.</strong>
+            <small>EXP. 2026</small>
+          </div>
         </div>
-        <div className="auth-showcase-content">
-          <div className="auth-stamp-chip glass-forest">
-            <Compass size={15} aria-hidden="true" />
-            <span>Aduana de Montaña · Costa Rica</span>
+
+        <div className="auth-collage">
+          <div className="auth-main-polaroid">
+            <span className="auth-archived-label">ARCHIVADO · RUTEA</span>
+            <div className="auth-polaroid-frame">
+              <img src={photos.volcano.src} alt={photos.volcano.title} loading="lazy" />
+              <span className="auth-polaroid-pill glass-ivory">
+                <Trees size={13} aria-hidden="true" /> BOSQUE NUBOSO
+              </span>
+              <div className="auth-polaroid-overlay glass-forest">
+                <span className="handwriting-note">&ldquo;Tu historia comienza aquí&rdquo;</span>
+                <span className="folio-badge">V-ARENAL</span>
+              </div>
+            </div>
+            <div className="auth-polaroid-caption">
+              <span>Kilómetros de recuerdos</span>
+              <span className="folio-code">POSTAL N° 18/25</span>
+            </div>
           </div>
 
-          <div className="auth-showcase-card glass-ivory">
-            <span className="handwriting-note">¡Pura Vida, explorador!</span>
-            <h3>Tu cuaderno digital por las 7 provincias</h3>
-            <ul className="auth-perks">
-              <li>
-                <Sparkles size={16} aria-hidden="true" />
-                <span>Explora naturaleza, cultura, gastronomía y hospedaje con filtros avanzados.</span>
-              </li>
-              <li>
-                <BookOpen size={16} aria-hidden="true" />
-                <span>Desbloquea sellos digitales e insignias en tu pasaporte interactivo.</span>
-              </li>
-              <li>
-                <ShieldCheck size={16} aria-hidden="true" />
-                <span>Control total de tus datos y privacidad bajo la Ley 8968 de Costa Rica.</span>
-              </li>
-            </ul>
-          </div>
+          <figure className="auth-mini-polaroid">
+            <img src={photos.forest.src} alt={photos.forest.title} loading="lazy" />
+            <figcaption className="handwriting-note">Bosque · 1,600 msnm</figcaption>
+          </figure>
         </div>
+
+        <blockquote className="auth-ranger-quote">
+          <span className="auth-quote-icon">
+            <ShieldCheck size={18} aria-hidden="true" />
+          </span>
+          <div>
+            <p>&ldquo;Caminar por Costa Rica no es solo viajar, es aprender a leer el bosque.&rdquo;</p>
+            <cite>— Registro de Guardaparques, Sector Volcán</cite>
+          </div>
+        </blockquote>
       </aside>
     </div>
   )
@@ -431,40 +477,43 @@ export function ConfirmEmail({ purpose, code }) {
   }
 
   return (
-    <main className="shell confirm-email-shell">
-      <section className="panel account confirm-card glass-ivory">
-        <span className="handwriting-note">Verificación de Bitácora</span>
-        <h1>{purpose === 'verify' ? 'Confirma tu correo' : 'Crea una nueva contraseña'}</h1>
-        {done ? (
-          <p className="auth-feedback is-success" role="status">
-            Listo. Ya puedes iniciar sesión en tu bitácora.
-          </p>
-        ) : (
-          <form className="auth-form" onSubmit={submit}>
-            {purpose === 'reset' && (
-              <label className="auth-field">
-                <span>Contraseña nueva (mínimo 12 caracteres)</span>
-                <div className="input-with-icon">
-                  <Lock size={17} aria-hidden="true" />
-                  <input name="password" type="password" minLength={12} required autoComplete="new-password" />
-                </div>
-              </label>
-            )}
-            <button className="auth-submit-btn" disabled={busy}>
-              <span>{busy ? 'Confirmando…' : 'Confirmar'}</span>
-              <ArrowRight size={17} aria-hidden="true" />
-            </button>
-          </form>
-        )}
-        {feedback && (
-          <p className="auth-feedback is-error" role="alert">
-            {feedback}
-          </p>
-        )}
-        <a className="secondary rutea-action" href="/?cuenta=1#acceso">
-          Volver a RUTEA
-        </a>
-      </section>
-    </main>
+    <div className="journal-desk">
+      <main className="journal-notebook confirm-email-shell">
+        <div className="journal-corner-ribbon" aria-hidden="true"><span>CR &apos;26</span></div>
+        <section className="panel account confirm-card glass-ivory">
+          <span className="handwriting-note">Verificación de Bitácora</span>
+          <h1>{purpose === 'verify' ? 'Confirma tu correo' : 'Crea una nueva contraseña'}</h1>
+          {done ? (
+            <p className="auth-feedback is-success" role="status">
+              Listo. Ya puedes iniciar sesión en tu bitácora.
+            </p>
+          ) : (
+            <form className="auth-form" onSubmit={submit}>
+              {purpose === 'reset' && (
+                <label className="auth-field">
+                  <span>Contraseña nueva (mínimo 12 caracteres)</span>
+                  <div className="input-with-icon">
+                    <Lock size={17} aria-hidden="true" />
+                    <input name="password" type="password" minLength={12} required autoComplete="new-password" />
+                  </div>
+                </label>
+              )}
+              <button className="auth-submit-btn" disabled={busy}>
+                <span>{busy ? 'Confirmando…' : 'Confirmar'}</span>
+                <ArrowRight size={17} aria-hidden="true" />
+              </button>
+            </form>
+          )}
+          {feedback && (
+            <p className="auth-feedback is-error" role="alert">
+              {feedback}
+            </p>
+          )}
+          <a className="secondary rutea-action" href="/?cuenta=1#acceso">
+            Volver a RUTEA
+          </a>
+        </section>
+      </main>
+    </div>
   )
 }

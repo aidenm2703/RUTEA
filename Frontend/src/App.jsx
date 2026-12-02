@@ -177,12 +177,14 @@ export default function App() {
           <button className="quiet" onClick={() => updateSession('')}>Cerrar sesión</button>
         </div>
       </header>
-      <main className="shell">
+      <div className="journal-desk">
+        <main className={`journal-notebook ${['inicio', 'postales', 'ayuda'].includes(view) ? 'journal-app-pages--landing' : 'journal-app-pages'}`}>
+          <div className="journal-corner-ribbon" aria-hidden="true"><span>CR &apos;26</span></div>
         {['inicio', 'postales', 'ayuda'].includes(view) && <Landing onExplore={(preset) => {
           if (preset && Object.keys(preset).length > 0) changeFilters({ ...emptyFilters, ...preset })
           navigate('explorar')
         }}
-          section={({ inicio: 'que-es-rutea', postales: 'postales-rutea', ayuda: 'ayuda-rutea' })[view]} />}
+          section={({ inicio: 'portada-rutea', postales: 'postales-rutea', ayuda: 'ayuda-rutea' })[view]} />}
         {view === 'auditoria' && <Audit token={token} />}
         {view === 'moderacion' && <Moderation token={token} />}
         {view === 'inicio' && <section className="panel exhibit-invitation">
@@ -360,10 +362,49 @@ export default function App() {
         {view === 'pasaporte' && <AccountRemoval token={token} onRemoved={() => updateSession('')} />}
         {view === 'pasaporte' && <Passport token={token} updateSession={updateSession} catalog={catalog}
           catalogStatus={catalogStatus} places={places} destination={destination} clearDestination={() => setDestination('')} />}
-      </main>
-      <footer className="shell site-footer">
-        <strong>RUTEA · Bitácora Viva</strong>
-        <span>Cuaderno de Exploración por Costa Rica</span>
+        </main>
+      </div>
+      <footer className="site-footer">
+        <div className="shell">
+          <div className="footer-grid">
+            <div className="footer-col">
+              <div className="footer-brand-row">
+                <strong>RUTEA</strong>
+                <span className="footer-edition-tag">C.R. Edición</span>
+              </div>
+              <p>Bitácora de expedición y guía viva de Costa Rica. Destinos documentados, glosario cultural y pasaporte digital.</p>
+              <p className="folio-code">San José, C.R. · 9.9281° N, 84.0907° W</p>
+            </div>
+            <div className="footer-col">
+              <h3>Compromiso Silvestre</h3>
+              <p>Turismo responsable sin dejar rastro, respeto a la biodiversidad costarricense y protección de datos bajo la Ley 8968.</p>
+            </div>
+            <div className="footer-col">
+              <h3>Rutas y Archivo</h3>
+              <ul className="footer-links">
+                <li><a href="/privacidad.html">Política de privacidad</a></li>
+                <li><a href="/terminos.html">Términos de uso</a></li>
+              </ul>
+            </div>
+            <div className="footer-col">
+              <h3>Estado de Bitácora</h3>
+              <div className="footer-status-box">
+                <div className="footer-status-head">
+                  <span>Catálogo Activo</span>
+                  <span className="live-dot" aria-hidden="true" />
+                </div>
+                <p>7 provincias y 84 cantones documentados con fuentes verificadas.</p>
+              </div>
+            </div>
+          </div>
+          <div className="footer-bottom">
+            <span>© 2026 RUTEA Bitácora de Expedición Costa Rica.</span>
+            <div className="footer-bottom-links">
+              <a href="/privacidad.html">Privacidad Ley 8968</a>
+              <a href="/terminos.html">Términos</a>
+            </div>
+          </div>
+        </div>
       </footer>
       {exhibition && <Exhibition onNavigate={navigate} onClose={() => setExhibition(false)} />}
     </>

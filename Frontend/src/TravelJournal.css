@@ -4,8 +4,113 @@
    ============================================================================ */
 
 .shell {
-  width: min(1280px, 92%);
+  width: min(1320px, 94%);
   margin-inline: auto;
+}
+
+/* ============================================================================
+   LIBRETA FÍSICA DE BITÁCORAS (Physical Travel Notebook sobre mesa #173F4A)
+   ============================================================================ */
+.journal-desk {
+  width: 100%;
+  padding: clamp(14px, 2.4vw, 28px) clamp(8px, 2vw, 24px) clamp(28px, 4vw, 48px);
+}
+
+.journal-notebook {
+  position: relative;
+  width: min(1340px, 100%);
+  margin-inline: auto;
+  border-radius: 24px;
+  background-color: var(--rutea-paper);
+  background-image:
+    radial-gradient(rgba(23, 63, 74, 0.055) 1.1px, transparent 1.1px),
+    radial-gradient(rgba(56, 102, 65, 0.04) 1.1px, transparent 1.1px);
+  background-size: 32px 32px;
+  background-position: 0 0, 16px 16px;
+  color: var(--rutea-night);
+  border: 4px solid var(--rutea-sand);
+  box-shadow:
+    0 28px 64px -16px rgba(4, 16, 20, 0.62),
+    0 0 0 1px rgba(176, 137, 104, 0.38),
+    inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  overflow: hidden;
+}
+
+/* Costura izquierda de libreta (saddle-stitch binding) */
+.journal-notebook::before {
+  content: '';
+  position: absolute;
+  left: 12px;
+  top: 0;
+  bottom: 0;
+  width: 10px;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    rgba(176, 137, 104, 0.72) 0,
+    rgba(176, 137, 104, 0.72) 6px,
+    transparent 6px,
+    transparent 15px
+  );
+  z-index: 5;
+  pointer-events: none;
+}
+
+/* Pliegue vertical junto a la costura */
+.journal-notebook::after {
+  content: '';
+  position: absolute;
+  left: 28px;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: linear-gradient(180deg, rgba(176, 137, 104, 0.25), rgba(176, 137, 104, 0.55), rgba(176, 137, 104, 0.25));
+  z-index: 5;
+  pointer-events: none;
+}
+
+.journal-corner-ribbon {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 68px;
+  height: 68px;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 8;
+}
+
+.journal-corner-ribbon span {
+  position: absolute;
+  top: 12px;
+  right: -24px;
+  width: 92px;
+  padding: 4px 0;
+  background: var(--rutea-earth);
+  color: var(--rutea-ivory);
+  font-family: var(--font-display);
+  font-size: 0.58rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-align: center;
+  transform: rotate(45deg);
+  box-shadow: 0 2px 6px rgba(23, 63, 74, 0.25);
+}
+
+.journal-app-pages {
+  padding: clamp(18px, 3vw, 34px) clamp(18px, 3.6vw, 48px) clamp(28px, 4vw, 48px) clamp(38px, 4.4vw, 60px);
+}
+
+.journal-app-pages--landing {
+  padding: 0;
+}
+
+.journal-app-pages > .panel {
+  margin-inline: clamp(18px, 3.6vw, 48px);
+}
+
+.journal-app-pages--landing > .panel {
+  margin: 24px clamp(18px, 3.6vw, 48px) 24px clamp(38px, 4.4vw, 60px);
 }
 
 /* ----------------------------------------------------------------------------
@@ -275,7 +380,7 @@ button:active:not(:disabled) {
   transition: transform 0.28s var(--ease-fluid), box-shadow 0.28s var(--ease-fluid), border-color 0.22s ease;
 }
 
-main > .panel + .panel {
+main>.panel+.panel {
   margin-block-start: var(--space-md);
 }
 
@@ -517,7 +622,7 @@ input[type='radio'] {
   color: var(--rutea-ivory);
 }
 
-.discovery-heading > div {
+.discovery-heading>div {
   padding: clamp(20px, 4vw, 44px);
 }
 
@@ -690,7 +795,7 @@ input[type='radio'] {
   box-shadow: var(--shadow-lifted);
 }
 
-.glossary-cover > div {
+.glossary-cover>div {
   padding: clamp(24px, 5vw, 56px);
   align-self: center;
 }
@@ -896,12 +1001,21 @@ main .glossary-entry.panel {
 }
 
 @keyframes stamp-entry {
-  from { opacity: 0.35; transform: scale(1.08) rotate(-3deg); }
-  to { opacity: 1; transform: none; }
+  from {
+    opacity: 0.35;
+    transform: scale(1.08) rotate(-3deg);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .passport-new-stamp { animation: none; }
+  .passport-new-stamp {
+    animation: none;
+  }
 }
 
 .exhibit-invitation {
@@ -958,30 +1072,163 @@ main .glossary-entry.panel {
   border-color: rgba(47, 111, 126, 0.35);
 }
 
-/* Pie de página estilo bitácora */
+/* Pie de página estilo expedición sobre el escritorio Night Teal #173F4A */
 .site-footer {
+  width: 100%;
+  border-top: 1px solid rgba(176, 137, 104, 0.3);
+  background: rgba(14, 41, 49, 0.72);
+  color: rgba(245, 235, 221, 0.85);
+  margin-top: 12px;
+  padding: clamp(28px, 4vw, 48px) 0 24px;
+  font-size: 0.88rem;
+}
+
+.footer-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.15fr) minmax(0, 0.9fr) minmax(0, 1fr);
+  gap: clamp(20px, 3vw, 36px);
+  padding-bottom: 28px;
+  border-bottom: 1px solid rgba(176, 137, 104, 0.24);
+}
+
+.footer-col h3 {
+  font-family: var(--font-display);
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--rutea-fresh);
+  margin-bottom: 12px;
+}
+
+.footer-col p {
+  font-size: 0.84rem;
+  line-height: 1.55;
+  color: rgba(245, 235, 221, 0.76);
+  margin: 0 0 10px;
+}
+
+.footer-brand-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.footer-brand-row strong {
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  letter-spacing: 0.08em;
+  color: var(--rutea-ivory);
+}
+
+.footer-edition-tag {
+  font-family: ui-monospace, SFMono-Regular, monospace;
+  font-size: 0.66rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: rgba(56, 102, 65, 0.65);
+  border: 1px solid rgba(167, 201, 87, 0.45);
+  color: var(--rutea-fresh);
+  text-transform: uppercase;
+}
+
+.footer-links {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 7px;
+  font-size: 0.83rem;
+}
+
+.footer-links a {
+  color: rgba(245, 235, 221, 0.78);
+  text-decoration: none;
+}
+
+.footer-links a:hover {
+  color: var(--rutea-fresh);
+  text-decoration: underline;
+}
+
+.footer-status-box {
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: rgba(56, 102, 65, 0.28);
+  border: 1px solid rgba(167, 201, 87, 0.32);
+  backdrop-filter: blur(10px);
+}
+
+.footer-status-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 14px;
-  border-top: 1.5px dashed rgba(176, 137, 104, 0.65);
-  margin-top: 56px;
-  padding: 22px 0 32px;
-  color: var(--rutea-ink-muted);
-  font-size: 0.9rem;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-family: var(--font-display);
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--rutea-ivory);
 }
 
-.site-footer strong {
-  font-family: var(--font-display);
-  letter-spacing: 0.08em;
-  color: var(--rutea-forest);
+.footer-bottom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 18px;
+  font-size: 0.76rem;
+  color: rgba(245, 235, 221, 0.62);
+}
+
+.footer-bottom-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.footer-bottom-links a {
+  color: rgba(245, 235, 221, 0.72);
+  text-decoration: none;
+}
+
+.footer-bottom-links a:hover {
+  color: var(--rutea-fresh);
+}
+
+@media (max-width: 900px) {
+  .footer-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .footer-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .journal-notebook::before {
+    left: 6px;
+    width: 6px;
+  }
+
+  .journal-notebook::after {
+    left: 16px;
+  }
+
+  .journal-app-pages {
+    padding: 16px 14px 28px 24px;
+  }
 }
 
 /* ----------------------------------------------------------------------------
    Responsividad
    ---------------------------------------------------------------------------- */
 @media (max-width: 768px) {
+
   .glossary-cover,
   .discovery-heading,
   .province-map-layout {
