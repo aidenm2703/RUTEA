@@ -31,7 +31,7 @@ function createApp(database, { jwtSecret, allowRegistration = false, gemini, goo
   const geoExplore = createGeoExploreService(database);
   const routing = createRoutingService(database);
 
-  const sharedServices = { weather, exchange, recope, events, biodiversity, geoExplore, routing };
+  const sharedServices = { weather, exchange, recope, events, biodiversity, geoExplore, routing, googlePlacesKey };
 
   app.disable('x-powered-by');
   app.use(express.json({ limit: '160kb' }));

@@ -37,18 +37,21 @@ function parseMcjHtml(html) {
   for (const m of slugMatches) {
     const slug = m[1];
     if (seen.has(slug)) continue;
-    seen.add(slug);
     const idx = m.index;
-    const windowSlice = unescaped.slice(Math.max(0, idx - 1200), idx + 1500);
+    const windowSlice = unescaped.slice(Math.max(0, idx - 2500), idx + 1500);
     const startMatch = windowSlice.match(/"name":"startDate","content":"([^"]+)"/);
     const endMatch = windowSlice.match(/"name":"endDate","content":"([^"]+)"/);
-    const nameMatch = windowSlice.match(/"name":"name","content":"([^"]+)"/);
+    const nameMatch = windowSlice.match(/"name":"name","content":"((?:[^"\\]|\\.)+)"/);
+    const descMatch = windowSlice.match(/"name":"description","content":"((?:[^"\\]|\\.){10,500})"/);
     const locMatch = windowSlice.match(/"name":"location","content":\{"@type":"Place","name":"([^"]*)"(?:,"geo":\{"@type":"GeoCoordinates","latitude":"([^"]+)","longitude":"([^"]+)"\})?/);
-    const title = nameMatch?.[1] || slug.replace(/-/g, ' ');
+    const cleanJsonText = (s) => s.replace(/\\"/g, '"').replace(/\\\\/g, '').replace(/\\r|\\n/g, ' ').replace(/\s+/g, ' ').trim();
+    const title = nameMatch?.[1] ? cleanJsonText(nameMatch[1]) : slug.replace(/-/g, ' ');
     const venue = locMatch?.[1] || 'Espacio cultural MCJ';
+    const rawDesc = descMatch?.[1] ? cleanJsonText(descMatch[1]) : '';
     const startDate = startMatch?.[1]?.slice(0, 10);
     const endDate = endMatch?.[1]?.slice(0, 10) || startDate;
     if (!startDate || !/^\d{4}-\d{2}-\d{2}$/.test(startDate)) continue;
+    seen.add(slug);
     const lat = locMatch?.[2] ? Number(locMatch[2]) : null;
     const lon = locMatch?.[3] ? Number(locMatch[3]) : null;
     events.push({
@@ -62,10 +65,10 @@ function parseMcjHtml(html) {
       longitude: Number.isFinite(lon) ? lon : null,
       start_date: startDate,
       end_date: endDate && /^\d{4}-\d{2}-\d{2}$/.test(endDate) ? endDate : startDate,
-      is_free: /sinem|gratuit|entrada libre|biblioteca/i.test(`${title} ${venue}`) ? true : null,
-      price_notes: 'Consultar condiciones con el Ministerio de Cultura y Juventud',
+      is_free: /sinem|gratuit|entrada libre|biblioteca/i.test(`${title} ${venue} ${rawDesc}`) ? true : null,
+      price_notes: /gratuit|entrada libre/i.test(rawDesc) ? 'Entrada gratuita según agenda MCJ' : 'Consultar condiciones con el Ministerio de Cultura y Juventud',
       family_friendly: true,
-      description: `Actividad registrada en la agenda oficial del Ministerio de Cultura y Juventud (${venue}).`,
+      description: rawDesc || `Actividad registrada en la agenda oficial del Ministerio de Cultura y Juventud (${venue}).`,
       source_name: 'Agenda MCJ',
       source_url: `https://agenda.mcj.go.cr/evento/${slug}`,
     });
@@ -74,7 +77,8 @@ function parseMcjHtml(html) {
 }
 
 async function fetchMcjEvents() {
-  const baseUrl = process.env.MCJ_DATA_URL?.includes('agenda.mcj.go.cr') ? process.env.MCJ_DATA_URL : MCJ_LIST_URL;
+  const configured = process.env.MCJ_DATA_URL?.trim();
+  const baseUrl = configured?.includes('listado-eventos') ? configured : MCJ_LIST_URL;
   const response = await fetch(baseUrl, {
     signal: AbortSignal.timeout(10000),
     headers: { 'User-Agent': 'RUTEA-CostaRica/1.0' },

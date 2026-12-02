@@ -4,12 +4,12 @@ const { resolve } = require('node:path');
 const { tracked } = require('./integrationLogs');
 
 const MODEL_TIERS = {
-  simple: ['gemini-2.5-flash-lite', 'gemini-2.5-flash'],
-  standard: ['gemini-2.5-flash', 'gemini-2.5-flash-lite'],
-  complex: ['gemini-2.5-pro', 'gemini-2.5-flash'],
+  simple: ['gemini-flash-lite-latest', 'gemini-2.5-flash'],
+  standard: ['gemini-2.5-flash', 'gemini-flash-lite-latest'],
+  complex: ['gemini-2.5-flash', 'gemini-flash-latest', 'gemini-flash-lite-latest'],
 };
 
-const MAX_RETRIES = 1;
+const MAX_RETRIES = 2;
 const RETRYABLE_STATUSES = new Set([429, 503, 504]);
 
 /**

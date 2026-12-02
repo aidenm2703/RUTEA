@@ -99,9 +99,9 @@ test('orchestrator intent router activates only needed specialists', () => {
 });
 
 test('selects Gemini models by complexity tier and normalizes deprecated ORS URL', () => {
-  expect(pickModelsForComplexity('simple')[0]).toBe('gemini-2.5-flash-lite');
+  expect(pickModelsForComplexity('simple')[0]).toBe('gemini-flash-lite-latest');
   expect(pickModelsForComplexity('standard')[0]).toBe('gemini-2.5-flash');
-  expect(pickModelsForComplexity('complex')[0]).toBe('gemini-2.5-pro');
+  expect(pickModelsForComplexity('complex')[0]).toBe('gemini-2.5-flash');
   process.env.OPENROUTESERVICE_API_URL = 'https://api.openrouteservice.org';
   expect(resolveOrsBase()).toBe('https://api.heigit.org/openrouteservice');
 });

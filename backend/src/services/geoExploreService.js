@@ -40,17 +40,16 @@ async function fetchWikidataCulture(term = '') {
   const endpoint = process.env.WIKIDATA_API_URL || 'https://query.wikidata.org/sparql';
   const cleanFilter = term.replace(/[^a-zA-ZáéíóúñÁÉÍÓÚÑ\s]/g, '').trim().slice(0, 40);
   const filterClause = cleanFilter
-    ? `FILTER(CONTAINS(LCASE(?itemLabel), LCASE("${cleanFilter}")))`
-    : '';
+    ? `?item rdfs:label ?itemLabel . FILTER(LANG(?itemLabel) = "es" && CONTAINS(LCASE(?itemLabel), LCASE("${cleanFilter}")))`
+    : 'SERVICE wikibase:label { bd:serviceParam wikibase:language "es,en" . }';
   const sparql = `
     SELECT ?item ?itemLabel ?desc ?coord WHERE {
       ?item wdt:P17 wd:Q800 .
-      ?item wdt:P31/wdt:P279* ?type .
-      VALUES ?type { wd:Q570116 wd:Q33506 wd:Q46169 wd:Q23397 wd:Q11707 }
+      VALUES ?type { wd:Q33506 wd:Q46169 wd:Q570116 wd:Q23397 wd:Q11707 }
+      ?item wdt:P31 ?type .
       OPTIONAL { ?item wdt:P625 ?coord . }
-      SERVICE wikibase:label { bd:serviceParam wikibase:language "es,en" . }
-      OPTIONAL { ?item schema:description ?desc . FILTER(LANG(?desc) = "es") }
       ${filterClause}
+      OPTIONAL { ?item schema:description ?desc . FILTER(LANG(?desc) = "es") }
     } LIMIT 12
   `;
   const url = `${endpoint}?format=json&query=${encodeURIComponent(sparql)}`;
@@ -70,30 +69,46 @@ async function fetchWikidataCulture(term = '') {
 }
 
 async function fetchOverpassAccessible(lat, lon, radiusMeters = 5000) {
-  const endpoint = process.env.OVERPASS_API_URL || 'https://overpass-api.de/api/interpreter';
+  const configured = process.env.OVERPASS_API_URL?.trim();
+  const mirrors = [...new Set([
+    configured,
+    'https://overpass-api.de/api/interpreter',
+    'https://overpass.kumi.systems/api/interpreter',
+  ].filter(Boolean))];
   const query = `[out:json][timeout:6];(node(around:${Math.min(radiusMeters, 8000)},${lat},${lon})["wheelchair"~"yes|limited"];node(around:${Math.min(radiusMeters, 8000)},${lat},${lon})["tourism"~"museum|attraction|viewpoint"];);out 10;`;
-  const response = await fetch(endpoint, {
-    method: 'POST',
-    signal: AbortSignal.timeout(8000),
-    headers: {
-      'User-Agent': 'RUTEA-CostaRica/1.0',
-      'Accept': 'application/json',
-      'Content-Type': 'application/x-www-form-urlencoded',
-    },
-    body: `data=${encodeURIComponent(query)}`,
-  });
-  if (!response.ok) throw Object.assign(new Error('Overpass no disponible'), { upstreamStatus: response.status });
-  const data = await response.json();
-  return (data.elements ?? []).filter((e) => e.tags?.name).map((e) => ({
-    source: 'OpenStreetMap / Overpass',
-    osmId: e.id,
-    name: e.tags.name,
-    wheelchair: e.tags.wheelchair || null,
-    tourism: e.tags.tourism || null,
-    latitude: e.lat,
-    longitude: e.lon,
-    url: `https://www.openstreetmap.org/node/${e.id}`,
-  }));
+  let lastError = null;
+  for (const endpoint of mirrors) {
+    try {
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        signal: AbortSignal.timeout(8000),
+        headers: {
+          'User-Agent': 'RUTEA-CostaRica/1.0',
+          'Accept': 'application/json',
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: `data=${encodeURIComponent(query)}`,
+      });
+      if (!response.ok) {
+        lastError = Object.assign(new Error('Overpass no disponible'), { upstreamStatus: response.status });
+        continue;
+      }
+      const data = await response.json();
+      return (data.elements ?? []).filter((e) => e.tags?.name).map((e) => ({
+        source: 'OpenStreetMap / Overpass',
+        osmId: e.id,
+        name: e.tags.name,
+        wheelchair: e.tags.wheelchair || null,
+        tourism: e.tags.tourism || null,
+        latitude: e.lat,
+        longitude: e.lon,
+        url: `https://www.openstreetmap.org/node/${e.id}`,
+      }));
+    } catch (error) {
+      lastError = error;
+    }
+  }
+  throw lastError ?? new Error('Overpass no disponible');
 }
 
 async function fetchFlickrPhotos(query) {

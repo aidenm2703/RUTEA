@@ -5,12 +5,39 @@ const { loadGeminiCredentials } = require('../services/geminiService');
 const { packingRules } = require('../services/weatherService');
 const { findProvince, listProvinces, listCantons } = require('../repositories/catalog.repository');
 const { getPassport } = require('../repositories/passport.repository');
+const { requestGoogle } = require('./google-places.routes');
 
 function createAgentsRouter(database, gemini, exchange, forecastService, services = {}) {
   const router = Router();
   const credentials = loadGeminiCredentials(gemini);
   const available = Boolean(credentials.length || (gemini?.key && gemini?.model));
-  const { recope, events, biodiversity, geoExplore, routing } = services;
+  const { recope, events, biodiversity, geoExplore, routing, googlePlacesKey } = services;
+
+  async function lookupGooglePlacesContext(textQuery) {
+    const key = googlePlacesKey || process.env.GOOGLE_PLACES_API_KEY?.trim();
+    if (!key || !textQuery) return [];
+    try {
+      const result = await requestGoogle(key, 'places:searchText', {
+        fields: 'places.displayName,places.formattedAddress,places.googleMapsUri,places.rating',
+        timeout: 4500,
+        database,
+        body: {
+          textQuery: `${textQuery.slice(0, 120)}, Costa Rica`,
+          languageCode: 'es',
+          regionCode: 'CR',
+          pageSize: 4,
+        },
+      });
+      return (result.places ?? []).map((p) => ({
+        name: p.displayName?.text,
+        address: p.formattedAddress,
+        rating: p.rating ?? null,
+        url: p.googleMapsUri ?? null,
+      })).filter((p) => p.name);
+    } catch {
+      return [];
+    }
+  }
 
   router.get('/', (_request, response) => response.json({
     available,
@@ -48,7 +75,7 @@ function createAgentsRouter(database, gemini, exchange, forecastService, service
       vegetarian_options, accessibility_features, services: placeServices, latitude, longitude, evidence_kind }, region }) => {
       const link = links.find(({ kind }) => kind === 'official_site' || kind === 'source');
       if (link) sources.push({ label: name, url: link.url });
-      return { slug, name, province: region, canton: cantons.get(canton_code), visit_notes, category, subtype, vegan_menu,
+      return { slug, name, province: region, canton: cantons.get(canton_code), canton_code, visit_notes, category, subtype, vegan_menu,
         cuisine_codes, vegetarian_options, accessibility_features, services: placeServices, latitude, longitude, evidence_kind };
     });
     return {
@@ -85,8 +112,9 @@ function createAgentsRouter(database, gemini, exchange, forecastService, service
     }
 
     if (agentId === 'maleta' || agentId === 'planificador') {
-      const resolvedCanton = cantonCode != null ? Number(cantonCode) : (context.places?.[0] && Number.isInteger(Number(cantonCode)) ? Number(cantonCode) : null);
-      if (resolvedCanton != null) {
+      const fallbackCanton = context.places?.find((p) => Number.isInteger(Number(p.canton_code)))?.canton_code ?? null;
+      const resolvedCanton = cantonCode != null ? Number(cantonCode) : (fallbackCanton != null ? Number(fallbackCanton) : null);
+      if (resolvedCanton != null && resolvedCanton >= 101) {
         weather = await forecastService.forCanton(resolvedCanton, 5);
         context.pronostico = weather ?? 'Desconocido';
         context.reglasEquipaje = weather ? packingRules(weather.days) : [];
@@ -95,6 +123,14 @@ function createAgentsRouter(database, gemini, exchange, forecastService, service
           const air = await forecastService.airQualityForCanton(resolvedCanton, 2).catch(() => null);
           context.calidadAire = air ?? 'Desconocido';
         }
+      }
+    }
+
+    if (['explorador', 'eventos', 'planificador'].includes(agentId)) {
+      const gPlaces = await lookupGooglePlacesContext(prompt.trim());
+      if (gPlaces.length) {
+        context.establecimientosGooglePlaces = gPlaces;
+        sources.push({ label: 'Google Places', url: 'https://maps.google.com/' });
       }
     }
 
@@ -119,8 +155,10 @@ function createAgentsRouter(database, gemini, exchange, forecastService, service
             inaturalist: bio.inaturalist?.slice(0, 5) ?? [],
             ebird: bio.ebird?.birds?.slice(0, 5) ?? [],
             gbifTotalArea: bio.gbif?.totalInArea ?? 0,
+            gbifRecords: bio.gbif?.records?.slice(0, 5) ?? [],
           };
           sources.push({ label: 'iNaturalist Costa Rica', url: 'https://www.inaturalist.org/' });
+          if (bio.gbif?.records?.length) sources.push({ label: 'GBIF Costa Rica', url: 'https://www.gbif.org/' });
           if (bio.ebird?.birds?.length) sources.push({ label: 'eBird Costa Rica', url: 'https://ebird.org/' });
         }
       }
