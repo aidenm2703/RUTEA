@@ -659,9 +659,36 @@
   padding: 14px 4px 2px;
 }
 
-.hero-postcard-body h3 {
-  font-size: 1.25rem;
+.hero-postcard-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
   margin-bottom: 10px;
+}
+
+.hero-postcard-body h3 {
+  font-size: 1.22rem;
+  margin: 0;
+}
+
+.hero-postcard-go {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: 999px;
+  background: var(--rutea-paper);
+  border: 1px solid rgba(176, 137, 104, 0.55);
+  color: var(--rutea-forest);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.hero-postcard-go:hover:not(:disabled) {
+  background: var(--rutea-forest);
+  color: var(--rutea-ivory);
+  transform: translateX(2px);
 }
 
 .postcard-footer {

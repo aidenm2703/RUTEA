@@ -21,8 +21,96 @@ import {
 } from 'lucide-react'
 import Account from './Account'
 import LiveMapSection from './LiveMapSection'
-import { photos } from './media'
+import { catalogPhoto, photos } from './media'
 import logo from './assets/rutea-logo.svg'
+
+const dailyRecommendations = [
+  {
+    title: 'Volcán Arenal',
+    location: 'La Fortuna, Alajuela · Parque Nacional',
+    coords: '10.4633° N, 84.7032° W',
+    weather: '24°C · Brisa de montaña',
+    note: 'Aquí comienza la próxima aventura.',
+    folio: 'Folio #CR-AR-01',
+    photo: photos.volcano,
+    preset: { search: 'Arenal' },
+  },
+  {
+    title: 'Canales de Tortuguero',
+    location: 'Pococí, Limón · Caribe Norte',
+    coords: '10.5432° N, 83.5024° W',
+    weather: '27°C · Brisa caribeña',
+    note: 'Navega entre canales y selva viva.',
+    folio: 'Folio #CR-TG-02',
+    photo: photos.forest,
+    preset: { province: 'limon' },
+  },
+  {
+    title: 'Playa Espadilla Sur, Manuel Antonio',
+    location: 'Quepos, Puntarenas · Pacífico Central',
+    coords: '9.3892° N, 84.1417° W',
+    weather: '28°C · Sol costero',
+    note: 'Selva, mar y pasarelas accesibles.',
+    folio: 'Folio #CR-MA-03',
+    photo: photos.beach,
+    preset: { search: 'Manuel Antonio' },
+  },
+  {
+    title: 'Museo Nacional de Costa Rica',
+    location: 'San José Centro · Patrimonio Histórico',
+    coords: '9.9327° N, 84.0719° W',
+    weather: '22°C · Valle Central',
+    note: 'Historia viva y jardín de mariposas.',
+    folio: 'Folio #CR-MN-04',
+    photo: photos.national,
+    preset: { search: 'Museo Nacional' },
+  },
+  {
+    title: 'Sitio Museo Finca 6',
+    location: 'Osa, Puntarenas · Patrimonio UNESCO',
+    coords: '8.9108° N, 83.4769° W',
+    weather: '29°C · Valle del Diquís',
+    note: 'Esferas milenarias en su sitio original.',
+    folio: 'Folio #CR-F6-05',
+    photo: catalogPhoto('sitio-museo-finca-6-palmar-sur-de-osa') ?? photos.sphere,
+    preset: { search: 'Finca 6' },
+  },
+  {
+    title: 'Museo del Jade',
+    location: 'San José Centro · Cultura Precolombina',
+    coords: '9.9331° N, 84.0728° W',
+    weather: '21°C · Plan cultural',
+    note: 'Arte ancestral en el corazón de la capital.',
+    folio: 'Folio #CR-MJ-06',
+    photo: photos.jade,
+    preset: { search: 'Jade' },
+  },
+  {
+    title: 'Parque de la Paz',
+    location: 'San José · Lago y Senderos Urbanos',
+    coords: '9.9145° N, 84.0724° W',
+    weather: '23°C · Tarde despejada',
+    note: 'Un respiro verde sin salir de la ciudad.',
+    folio: 'Folio #CR-PP-07',
+    photo: catalogPhoto('osm-way-371504082') ?? photos.forest,
+    preset: { search: 'Parque de la Paz' },
+  },
+]
+
+function getDailyRecommendation() {
+  const now = new Date()
+  const dayNumber = Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000)
+  const pick = dailyRecommendations[((dayNumber % dailyRecommendations.length) + dailyRecommendations.length) % dailyRecommendations.length]
+  const dateLabel = new Intl.DateTimeFormat('es-CR', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+  })
+    .format(now)
+    .replaceAll('.', '')
+    .toUpperCase()
+  return { ...pick, dateLabel }
+}
 
 const slides = [
   {
@@ -218,6 +306,7 @@ export default function Landing({ onLogin, onExplore, section, places = [], toke
   const [quickProvince, setQuickProvince] = useState('')
   const [postcardFilter, setPostcardFilter] = useState('todos')
   const [savedPostcards, setSavedPostcards] = useState(() => new Set())
+  const [dailyPick] = useState(() => getDailyRecommendation())
   const rootRef = useRef(null)
 
   const visiblePostcards =
@@ -389,32 +478,43 @@ export default function Landing({ onLogin, onExplore, section, places = [], toke
             </div>
           </div>
 
-          {/* Postal física flotante con Washi Tape */}
+          {/* Postal física flotante: Recomendación del día actual */}
           <div className="hero-postcard-col">
             <article className="hero-postcard">
               <span className="washi-tape washi-tape-top" aria-hidden="true" />
               <span className="washi-tape washi-tape-bottom" aria-hidden="true" />
               <div className="hero-postcard-media">
-                <img src={photos.volcano.src} alt={photos.volcano.title} />
+                <img src={dailyPick.photo.src} alt={dailyPick.title} />
                 <div className="postcard-stamp glass-forest" aria-hidden="true">
-                  <small>COSTA RICA · RUTEA</small>
-                  <strong>LUGAR VERIFICADO</strong>
-                  <span>10.4633° N, 84.7032° W</span>
+                  <small>RECOMENDADO DE HOY · {dailyPick.dateLabel}</small>
+                  <strong>DESTINO DEL DÍA</strong>
+                  <span>{dailyPick.coords}</span>
                 </div>
                 <div className="postcard-weather glass-forest">
                   <Sun size={14} aria-hidden="true" />
-                  <span>24°C · Brisa tropical</span>
+                  <span>{dailyPick.weather}</span>
                 </div>
               </div>
               <div className="hero-postcard-body">
                 <div className="postcard-location">
                   <MapPin size={13} aria-hidden="true" />
-                  <span>La Fortuna, Alajuela · Parque Nacional</span>
+                  <span>{dailyPick.location}</span>
                 </div>
-                <h3>{photos.volcano.title}</h3>
+                <div className="hero-postcard-title-row">
+                  <h3>{dailyPick.title}</h3>
+                  <button
+                    type="button"
+                    className="hero-postcard-go"
+                    aria-label={`Explorar ${dailyPick.title}`}
+                    title="Explorar destino del día"
+                    onClick={() => launchDiscovery(dailyPick.preset)}
+                  >
+                    <ArrowRight size={15} />
+                  </button>
+                </div>
                 <div className="postcard-footer">
-                  <span className="handwriting-note">&ldquo;Aquí comienza la próxima aventura.&rdquo;</span>
-                  <span className="folio-code">Folio #CR-AR-01</span>
+                  <span className="handwriting-note">&ldquo;{dailyPick.note}&rdquo;</span>
+                  <span className="folio-code">{dailyPick.folio}</span>
                 </div>
               </div>
             </article>
