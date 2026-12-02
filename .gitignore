@@ -1,0 +1,13 @@
+# Dependencias y entornos locales
+node_modules/
+.env
+.env.local
+
+# Documentación pesada de referencia local (evita inflar el repo de código con binarios)
+docs/entregables/
+docs/mockups/
+
+# Archivos del sistema
+.DS_Store
+Thumbs.db
+desktop.ini
