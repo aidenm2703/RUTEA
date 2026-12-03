@@ -13,6 +13,7 @@ function fetchExactPlacePhotos(place, token) {
   if (inflight.has(key)) return inflight.get(key)
 
   const params = new URLSearchParams({
+    v: 'exact2',
     slug: place.slug || '',
     name: place.name || '',
     province: place.province || '',

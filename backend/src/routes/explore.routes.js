@@ -94,7 +94,7 @@ function createExploreRouter(database, services) {
     const googlePlaceId = typeof request.query.googlePlaceId === 'string' ? request.query.googlePlaceId.trim().slice(0, 255) : '';
     if (!slug && !name) return response.status(400).json({ error: 'Indica un lugar para buscar fotografía.' });
     const data = await geoExplore.resolvePlacePhoto({ slug, name, province, googlePlaceId });
-    response.set('Cache-Control', 'private, max-age=3600');
+    response.set('Cache-Control', 'no-store');
     return response.json(data);
   });
 

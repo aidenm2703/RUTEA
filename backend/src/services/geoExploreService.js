@@ -222,34 +222,42 @@ function createGeoExploreService(database) {
     return { allTokens, distinctive };
   }
 
-  function matchesExactPlace(candidateText, placeName) {
-    const hay = normalizeText(candidateText);
-    const cleanName = normalizeText(placeName);
-    if (!hay || !cleanName) return false;
-    if (hay.includes(cleanName)) return true;
+  function matchesStrictTitle(fileTitle, placeName) {
+    const titleNorm = normalizeText(fileTitle);
+    const nameNorm = normalizeText(placeName);
+    if (!titleNorm || !nameNorm) return false;
+    // Direct full place name match in filename
+    if (titleNorm.includes(nameNorm)) return true;
 
-    const { allTokens, distinctive } = extractDistinctiveTokens(placeName);
-    // Must have at least one distinctive non-generic word (avoid matching generic "Hotel" or "10")
-    if (distinctive.length === 0) {
-      return allTokens.length >= 2 && allTokens.every((t) => hay.includes(t));
+    // Strip leading generic Costa Rica landmark prefixes ONLY when the rest is a famous landmark core
+    // (e.g. "Parque Nacional Volcán Poás" -> "volcan poas", "Monumento Nacional Guayabo" -> "guayabo")
+    const stripped = nameNorm
+      .replace(/^(parque nacional|monumento nacional|reserva biologica|refugio nacional de vida silvestre|sitio museo|jardin botanico)\s+/, '')
+      .replace(/\s+de costa rica$/, '')
+      .trim();
+
+    if (stripped !== nameNorm && stripped.length >= 5) {
+      const strippedTokens = stripped.split(' ').filter((t) => t.length >= 3);
+      if (strippedTokens.length > 0 && strippedTokens.every((t) => titleNorm.includes(t))) {
+        return true;
+      }
     }
-    if (distinctive.length === 1) {
-      // Single distinctive word must appear AND at least one context word (if the name has 2+ words)
-      if (!hay.includes(distinctive[0])) return false;
-      if (allTokens.length === 1) return true;
-      return allTokens.filter((t) => hay.includes(t)).length >= Math.min(2, allTokens.length);
-    }
-    // 2+ distinctive words: require all distinctive tokens (or >= 75% for long names)
-    const matched = distinctive.filter((t) => hay.includes(t)).length;
-    return matched >= Math.ceil(distinctive.length * 0.75);
+
+    return false;
   }
 
-  async function searchCommonsExactPhotos(placeName, province = '', limit = 12) {
+  async function searchCommonsExactPhotos(placeName, province = '', limit = 15) {
     const cleanName = String(placeName || '').replace(/[^\p{L}\p{N}\s-]/gu, ' ').replace(/\s+/g, ' ').trim();
     const { distinctive, allTokens } = extractDistinctiveTokens(cleanName);
-    if (cleanName.replace(/[^\p{L}]/gu, '').length < 4 || (distinctive.length === 0 && allTokens.length < 2)) {
+    if (cleanName.replace(/[^\p{L}]/gu, '').length < 5 || (distinctive.length === 0 && allTokens.length < 2)) {
       return [];
     }
+
+    const strippedSearch = cleanName
+      .replace(/^(Parque Nacional|Monumento Nacional|Reserva Biológica|Refugio Nacional de Vida Silvestre|Sitio Museo)\s+/i, '')
+      .replace(/\s+de Costa Rica$/i, '')
+      .trim();
+    const searchPhrase = strippedSearch.length >= 5 ? strippedSearch : cleanName;
 
     const url = new URL('https://commons.wikimedia.org/w/api.php');
     url.search = new URLSearchParams({
@@ -258,7 +266,7 @@ function createGeoExploreService(database) {
       origin: '*',
       generator: 'search',
       gsrnamespace: '6',
-      gsrsearch: `filetype:bitmap "${cleanName}" "Costa Rica" -map -mapa -escudo -logo -flag -coat -locator -chart -stamp`,
+      gsrsearch: `filetype:bitmap intitle:"${searchPhrase}" "Costa Rica" -map -mapa -escudo -logo -flag -coat -locator -chart -stamp -specimen -herbarium -holotype`,
       gsrlimit: String(limit),
       prop: 'imageinfo',
       iiprop: 'url|extmetadata|mime|size',
@@ -271,7 +279,7 @@ function createGeoExploreService(database) {
     if (!response.ok) return [];
     const data = await response.json();
     const pages = Object.values(data.query?.pages ?? {});
-    const badTitle = /(map|mapa|escudo|bandera|flag|logo|coat_of_arms|locator|diagram|stamp|sello|icon|plan|route|carta|chart|party|partido|delegation|election|politic)/i;
+    const badTitle = /(map|mapa|escudo|bandera|flag|logo|coat_of_arms|locator|diagram|stamp|sello|icon|plan|route|carta|chart|party|partido|delegation|election|politic|specimen|herbarium|holotype|isotype|syntype|usnm|mhnt|jade|escultura|moneda|billete)/i;
 
     return pages
       .map((p) => {
@@ -283,19 +291,18 @@ function createGeoExploreService(database) {
         if (!thumbUrl || !thumbUrl.startsWith('https://')) return null;
 
         const cleanTitle = (p.title || '').replace(/^File:/i, '').replace(/\.[^.]+$/, '').replace(/_/g, ' ');
-        const rawDesc = (info.extmetadata?.ImageDescription?.value || '').replace(/<[^>]+>/g, ' ').slice(0, 260);
-        const combinedMeta = `${cleanTitle} ${rawDesc}`;
+        const rawArtist = info.extmetadata?.Artist?.value || '';
+        const artist = rawArtist.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60) || 'Wikimedia Commons';
+        if (/museum of natural history|smithsonian|herbarium/i.test(artist)) return null;
 
-        // Strictly verify this photo's title or primary description actually depicts THIS exact place
-        if (!matchesExactPlace(combinedMeta, cleanName)) return null;
-        // If province is known and photo mentions another country explicitly without Costa Rica, reject
-        const normMeta = normalizeText(combinedMeta);
-        if (province && /\b(argentina|colombia|mexico|espana|peru|ecuador|bolivia)\b/.test(normMeta) && !normMeta.includes('costa rica')) {
+        // Strictly require the ACTUAL FILE TITLE to match this exact place name!
+        if (!matchesStrictTitle(cleanTitle, cleanName)) return null;
+
+        const normTitle = normalizeText(cleanTitle);
+        if (province && /\b(argentina|colombia|mexico|espana|peru|ecuador|bolivia|nicaragua|panama|honduras|guatemala)\b/.test(normTitle) && !normTitle.includes('costa rica')) {
           return null;
         }
 
-        const rawArtist = info.extmetadata?.Artist?.value || '';
-        const artist = rawArtist.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60) || 'Wikimedia Commons';
         const license = info.extmetadata?.LicenseShortName?.value || 'Creative Commons';
         return {
           url: thumbUrl,
@@ -351,7 +358,7 @@ function createGeoExploreService(database) {
   async function resolvePlacePhoto({ slug = '', name = '', province = '', googlePlaceId = '' } = {}) {
     const cleanSlug = String(slug || name).toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 90) || 'cr';
     const PHOTO_TTL_MS = 7 * 24 * 60 * 60 * 1000;
-    const cached = await cachedExternal(database, `place-photos-exact:v1:${cleanSlug}`, 'Exact Place Photos', PHOTO_TTL_MS, async () => {
+    const cached = await cachedExternal(database, `place-photos-exact:v2:${cleanSlug}`, 'Exact Place Photos', PHOTO_TTL_MS, async () => {
       const collected = [];
       const seenUrls = new Set();
       const addPhoto = (item) => {
@@ -379,7 +386,7 @@ function createGeoExploreService(database) {
           const flickr = await tracked(database, 'Flickr', 'flickr.photos.search', () =>
             fetchFlickrPhotos(`"${name}"`));
           (flickr?.photos ?? [])
-            .filter((p) => matchesExactPlace(p.title || '', name))
+            .filter((p) => matchesStrictTitle(p.title || '', name))
             .forEach((p) => addPhoto({
               url: p.url,
               title: p.title || name,
