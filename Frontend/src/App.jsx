@@ -25,6 +25,7 @@ import AboutRutea from './AboutRutea'
 import Landing, { Carousel } from './Landing'
 import logo from './assets/rutea-logo.svg'
 import { accessibilityLabels, categories, cuisineLabel, filterPlaces, googlePriceLabels, serviceLabels } from './utils/catalog-filters'
+import { triggerDropletBurst } from './utils/burst'
 import './App.css'
 import './Landing.css'
 import './TravelJournal.css'
@@ -614,10 +615,13 @@ export default function App() {
                         type="button"
                         className="p03-toggle-chip"
                         aria-pressed={plants}
-                        onClick={() => changeFilters({
-                          plants: !plants,
-                          ...(!plants && { category: 'nature', subtype: '', services: [], diet: '', cuisine: '' }),
-                        })}
+                        onClick={(event) => {
+                          if (!plants) triggerDropletBurst(event, 'nature', { count: 8, radius: 34 })
+                          changeFilters({
+                            plants: !plants,
+                            ...(!plants && { category: 'nature', subtype: '', services: [], diet: '', cuisine: '' }),
+                          })
+                        }}
                       >
                         <Leaf size={13} aria-hidden="true" /> Con plantas
                       </button>
@@ -625,7 +629,10 @@ export default function App() {
                         type="button"
                         className="p03-toggle-chip"
                         aria-pressed={ruralOnly}
-                        onClick={() => changeFilters({ ruralOnly: !ruralOnly })}
+                        onClick={(event) => {
+                          if (!ruralOnly) triggerDropletBurst(event, 'stamp', { count: 8, radius: 34 })
+                          changeFilters({ ruralOnly: !ruralOnly })
+                        }}
                       >
                         Rural comunitario
                       </button>
@@ -633,7 +640,10 @@ export default function App() {
                         type="button"
                         className="p03-toggle-chip"
                         aria-pressed={petFriendly}
-                        onClick={() => changeFilters({ petFriendly: !petFriendly })}
+                        onClick={(event) => {
+                          if (!petFriendly) triggerDropletBurst(event, 'favorite', { count: 8, radius: 34 })
+                          changeFilters({ petFriendly: !petFriendly })
+                        }}
                       >
                         <PawPrint size={13} aria-hidden="true" /> Pet friendly
                       </button>
@@ -641,7 +651,10 @@ export default function App() {
                         type="button"
                         className="p03-toggle-chip"
                         aria-pressed={withPhotos}
-                        onClick={() => changeFilters({ withPhotos: !withPhotos })}
+                        onClick={(event) => {
+                          if (!withPhotos) triggerDropletBurst(event, 'compare', { count: 8, radius: 34 })
+                          changeFilters({ withPhotos: !withPhotos })
+                        }}
                       >
                         <Camera size={13} aria-hidden="true" /> Con fotos
                       </button>
@@ -649,7 +662,10 @@ export default function App() {
                         type="button"
                         className="p03-toggle-chip"
                         aria-pressed={openNow}
-                        onClick={() => changeFilters({ openNow: !openNow })}
+                        onClick={(event) => {
+                          if (!openNow) triggerDropletBurst(event, 'star', { count: 8, radius: 34 })
+                          changeFilters({ openNow: !openNow })
+                        }}
                       >
                         <Clock3 size={13} aria-hidden="true" /> Abierto ahora
                       </button>

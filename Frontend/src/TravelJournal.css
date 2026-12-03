@@ -1384,3 +1384,87 @@ main .glossary-entry.panel {
   padding: 8px 10px;
   border-bottom: 1px solid var(--rutea-sand);
 }
+
+/* ----------------------------------------------------------------------------
+   Micro-interacciones orgánicas RUTEA (explosión de gotitas y pulso de tinta)
+   ---------------------------------------------------------------------------- */
+.rutea-burst-layer {
+  position: fixed;
+  z-index: 9999;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.rutea-burst-ring {
+  position: absolute;
+  left: -18px;
+  top: -18px;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 2.5px solid #B85C38;
+  opacity: 0;
+  animation: ruteaBurstRing 0.56s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.rutea-burst-drop {
+  position: absolute;
+  left: -4px;
+  top: -4px;
+  border-radius: 50% 50% 50% 3px;
+  box-shadow: 0 2px 6px rgba(23, 63, 74, 0.18);
+  opacity: 0;
+  animation: ruteaBurstDrop 0.66s cubic-bezier(0.12, 0.88, 0.28, 1) var(--delay, 0ms) forwards;
+}
+
+.rutea-burst-dot {
+  position: absolute;
+  left: -3px;
+  top: -3px;
+  border-radius: 50%;
+  opacity: 0;
+  animation: ruteaBurstDrop 0.58s cubic-bezier(0.16, 0.88, 0.3, 1) var(--delay, 0ms) forwards;
+}
+
+@keyframes ruteaBurstRing {
+  0% {
+    transform: scale(0.3);
+    opacity: 0.85;
+  }
+  100% {
+    transform: scale(2.35);
+    opacity: 0;
+  }
+}
+
+@keyframes ruteaBurstDrop {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(var(--rot, 0deg)) scale(0.35);
+    opacity: 1;
+  }
+  58% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(var(--dx, 0px), var(--dy, 0px), 0) rotate(var(--rot, 0deg)) scale(0.15);
+    opacity: 0;
+  }
+}
+
+@keyframes ruteaHeartPop {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.42) rotate(-10deg); }
+  65% { transform: scale(0.9) rotate(5deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+
+.p04-fav-btn.is-favorite svg {
+  animation: ruteaHeartPop 0.48s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rutea-burst-layer { display: none; }
+  .p04-fav-btn.is-favorite svg { animation: none; }
+}

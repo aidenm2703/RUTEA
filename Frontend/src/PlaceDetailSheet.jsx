@@ -22,6 +22,7 @@ import Action from './Action'
 import PlaceReviews from './PlaceReviews'
 import PlaceMedia from './PlaceMedia'
 import { isEmblematicPlace } from './utils/emblematic'
+import { triggerDropletBurst } from './utils/burst'
 
 function DetailMiniMap({ latitude, longitude, name }) {
   const [open, setOpen] = useState(false)
@@ -299,12 +300,19 @@ export default function PlaceDetailSheet({ place, token, canton, onClose, onVisi
             <aside className="p04-sheet-col">
               <section className="p04-card">
                 <h3><Compass size={18} aria-hidden="true" /> Acciones de bitácora</h3>
-                <button type="button" className="p04-open-btn" onClick={() => { onClose(); onVisit() }}>
+                <button type="button" className="p04-open-btn" onClick={(event) => {
+                  triggerDropletBurst(event, 'stamp', { count: 16, radius: 60 })
+                  onClose()
+                  onVisit()
+                }}>
                   <Stamp size={16} aria-hidden="true" /> Registrar visita en mi pasaporte
                 </button>
                 <div className="place-actions">
                   <Action kind="directions" destination={destination} placeId={place.google_place_id}>Cómo llegar</Action>
-                  <button type="button" className="secondary" aria-pressed={compared} onClick={onCompare}>
+                  <button type="button" className="secondary" aria-pressed={compared} onClick={(event) => {
+                    if (!compared) triggerDropletBurst(event, 'compare', { count: 10, radius: 44 })
+                    onCompare()
+                  }}>
                     {compared ? 'Quitar de comparación' : 'Comparar lugar'}
                   </button>
                 </div>
@@ -358,7 +366,11 @@ export default function PlaceDetailSheet({ place, token, canton, onClose, onVisi
                   <div className="p04-stamp-copy">
                     <h4>Sello emblemático disponible</h4>
                     <p>Este es un destino icónico de Costa Rica. Al registrar tu visita en {place.name}, desbloqueás su sello oficial en tu Pasaporte Digital.</p>
-                    <button type="button" onClick={() => { onClose(); onVisit() }}>
+                    <button type="button" onClick={(event) => {
+                      triggerDropletBurst(event, 'stamp', { count: 18, radius: 66 })
+                      onClose()
+                      onVisit()
+                    }}>
                       <CheckCircle2 size={14} aria-hidden="true" style={{ verticalAlign: '-2px', marginRight: '5px' }} />
                       Sellar en pasaporte
                     </button>

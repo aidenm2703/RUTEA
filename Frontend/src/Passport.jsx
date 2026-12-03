@@ -5,6 +5,7 @@ import PassportStamp from './PassportStamp'
 import ProvinceMap from './ProvinceMap'
 import { api } from './services/api'
 import { playSound, prepareSound } from './services/sounds'
+import { triggerDropletBurst } from './utils/burst'
 
 const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Costa_Rica' }).format(new Date())
 
@@ -111,6 +112,7 @@ function PersonalPassport({ token, updateSession, catalog, catalogStatus, places
       <section className="panel"><h2>Registrar visita</h2>
         <form onSubmit={(event) => {
           prepareSound()
+          const submitBtn = event.currentTarget.querySelector('button')
           const visitedOn = new FormData(event.currentTarget).get('visitedOn')
           save(event, 'me/passport/visits', 'POST', { visitedOn, [visitType]: visitType === 'cantonCode' ? Number(target) : target },
             (updated) => {
@@ -119,6 +121,7 @@ function PersonalPassport({ token, updateSession, catalog, catalogStatus, places
               const previousStamps = new Set(passport.stamps.map(({ place_slug }) => place_slug))
               const stamp = updated.stamps.find(({ place_slug }) => !previousStamps.has(place_slug))
               if (unlocked.length > 0 || stamp) playSound('badge')
+              triggerDropletBurst(submitBtn, 'stamp', { count: 20, radius: 70 })
               setNewStamp(stamp?.place_slug ?? '')
               setData({ profile, passport: updated }); clearDestination(); setTarget('')
               setStatus(unlocked.length ? `Insignia desbloqueada · ${unlocked.map(({ name }) => name).join(', ')}`
@@ -183,9 +186,12 @@ function PersonalPassport({ token, updateSession, catalog, catalogStatus, places
       <section className="panel"><h2><MapPin size={22} /> Historial</h2>
         {passport.visits.length ? <ul className="history">{passport.visits.map((visit) => (
           <li key={visit.id}><strong>{visitLabel(visit)}</strong><time dateTime={visit.visited_on}>{visit.visited_on}</time>
-            <button type="button" className="secondary" onClick={() => downloadPostcard({
-              label: visitLabel(visit), date: visit.visited_on, slug: visit.place_slug,
-            }).catch((failure) => setError(failure.message))}>Descargar postal</button></li>
+            <button type="button" className="secondary" onClick={(event) => {
+              triggerDropletBurst(event, 'nature', { count: 12, radius: 48 })
+              downloadPostcard({
+                label: visitLabel(visit), date: visit.visited_on, slug: visit.place_slug,
+              }).catch((failure) => setError(failure.message))
+            }}>Descargar postal</button></li>
         ))}</ul> : <p>Tus visitas aparecerán aquí.</p>}
       </section>
     </div>

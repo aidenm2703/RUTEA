@@ -3,6 +3,7 @@ import { Award, CheckCircle2, Compass, Download, Lock, MapPin, Navigation, Stamp
 import { api } from './services/api'
 import PassportStamp from './PassportStamp'
 import { downloadStampPng } from './postcard'
+import { triggerDropletBurst } from './utils/burst'
 
 const CATEGORY_TABS = [
   { id: 'todos', label: 'Todos', icon: Stamp },
@@ -68,7 +69,10 @@ function StampCardItem({ stamp, index, onAction }) {
             <button
               type="button"
               className="stamp-action-btn"
-              onClick={() => downloadStampPng(svgRef.current, `sello-${stamp.id}`)}
+              onClick={(event) => {
+                triggerDropletBurst(event, 'stamp', { count: 16, radius: 58 })
+                downloadStampPng(svgRef.current, `sello-${stamp.id}`)
+              }}
             >
               <Download size={14} aria-hidden="true" /> Descargar PNG
             </button>

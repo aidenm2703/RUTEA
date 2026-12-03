@@ -19,6 +19,7 @@ import {
 import Account from './Account'
 import LiveMapSection from './LiveMapSection'
 import PassportStamp from './PassportStamp'
+import { triggerDropletBurst } from './utils/burst'
 import { catalogPhoto, photos } from './media'
 import logo from './assets/rutea-logo.svg'
 
@@ -370,7 +371,8 @@ export default function Landing({ onLogin, onExplore, section, places = [], toke
     }
   }
 
-  function handleSurprise() {
+  function handleSurprise(event) {
+    triggerDropletBurst(event, 'nature', { count: 18, radius: 66 })
     const picks = [
       { province: 'guanacaste', category: 'nature' },
       { province: 'limon', category: 'nature' },
