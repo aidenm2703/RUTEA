@@ -779,9 +779,7 @@ export default function Landing({ onLogin, onExplore, section, places = [], toke
           <a className="landing-brand" href="#portada-rutea">
             <img src={logo} alt="" />
             <span className="brand-meta">
-              <span className="brand-title-row">
-                RUTEA <span className="brand-badge">Bitácora Viva</span>
-              </span>
+              <span className="brand-title-row">RUTEA</span>
               <small className="brand-subtitle">Cuaderno de Exploración · C.R.</small>
             </span>
           </a>

@@ -212,7 +212,7 @@ export default function App() {
           <button className="brand" onClick={() => navigate('inicio')}>
             <img src={logo} alt="" />
             <span className="brand-meta">
-              <span className="brand-title-row">RUTEA <span className="brand-badge">Bitácora Viva</span></span>
+              <span className="brand-title-row">RUTEA</span>
               <small className="brand-subtitle">Cuaderno de Exploración · C.R.</small>
             </span>
           </button>
