@@ -8,10 +8,12 @@ const TTL_SAFETY_MS = 6 * 60 * 60 * 1000;
 
 function resolveOrsBase() {
   const configured = process.env.OPENROUTESERVICE_API_URL?.trim();
-  if (!configured || configured.includes('api.openrouteservice.org')) {
-    return DEFAULT_ORS_BASE;
-  }
-  return configured.replace(/\/+$/, '');
+  if (!configured) return DEFAULT_ORS_BASE;
+  try {
+    const url = new URL(configured);
+    if (url.protocol === 'https:' && !url.username && !url.password) return url.href.replace(/\/+$/, '');
+  } catch { /* Use the free public ORS mirror for malformed local configuration. */ }
+  return DEFAULT_ORS_BASE;
 }
 
 function haversineKm(a, b) {

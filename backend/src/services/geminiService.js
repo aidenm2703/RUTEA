@@ -38,11 +38,13 @@ function loadGeminiCredentials(explicitConfig = {}) {
     explicitConfig.keys.forEach((item, index) => pushKey(item.key, item.model, `config-${index + 1}`));
   }
 
-  // Also inspect .env for multiple GEMINI_API_KEY entries if running with dotenv file.
-  const envFile = resolve(__dirname, '../../.env');
-  if (existsSync(envFile) && !explicitConfig.skipEnvScan) {
-    try {
-      const lines = readFileSync(envFile, 'utf8').split(/\r?\n/);
+  // Inspect local env files for multiple keys; only fingerprints are ever logged.
+  const envFiles = [resolve(__dirname, '../../.env'), resolve(__dirname, '../../env/claves.env')];
+  if (!explicitConfig.skipEnvScan) {
+    for (const envFile of envFiles) {
+      if (!existsSync(envFile)) continue;
+      try {
+        const lines = readFileSync(envFile, 'utf8').split(/\r?\n/);
       let pendingKey = '';
       let slot = 0;
       for (const line of lines) {
@@ -61,9 +63,10 @@ function loadGeminiCredentials(explicitConfig = {}) {
           pendingKey = '';
         }
       }
-      if (pendingKey) pushKey(pendingKey, process.env.GEMINI_MODEL, `env-slot-${slot}`);
-    } catch {
-      // Ignore unreadable .env during tests.
+        if (pendingKey) pushKey(pendingKey, process.env.GEMINI_MODEL, `env-slot-${slot}`);
+      } catch {
+        // Ignore unreadable local env files.
+      }
     }
   }
 

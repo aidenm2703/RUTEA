@@ -152,7 +152,16 @@ async function fetchConfiguredEvents(endpoint, sourceName) {
 
 async function fetchMcjEvents() {
   const configured = process.env.MCJ_DATA_URL?.trim();
-  const baseUrl = configured?.includes('listado-eventos') ? configured : MCJ_LIST_URL;
+  let baseUrl = MCJ_LIST_URL;
+  if (configured) {
+    try {
+      const url = new URL(configured);
+      if (url.protocol === 'https:' && !url.username && !url.password) {
+        baseUrl = url.pathname.includes('listado-eventos') ? url.href
+          : new URL('listado-eventos', `${url.href.replace(/\/+$/, '')}/`).href;
+      }
+    } catch { /* Use the official agenda endpoint when the local URL is malformed. */ }
+  }
   const response = await fetch(baseUrl, {
     signal: AbortSignal.timeout(10000),
     headers: { 'User-Agent': 'RUTEA-CostaRica/1.0' },
