@@ -1,4 +1,5 @@
 const express = require('express');
+const { errorHandler } = require('./middlewares/errorHandler');
 const { createCatalogRouter } = require('./routes/catalog.routes');
 const { createAuthRouter, createAuthentication } = require('./routes/auth.routes');
 const { createPassportRouter } = require('./routes/passport.routes');
@@ -58,12 +59,7 @@ function createApp(database, { jwtSecret, allowRegistration = false, gemini, goo
   app.use('/api/community', authenticate, createCommunityRouter(database, gemini));
 
   app.use((_request, response) => response.status(404).json({ error: 'Ruta no encontrada' }));
-  app.use((error, _request, response, _next) => {
-    if (error.type === 'entity.parse.failed') return response.status(400).json({ error: 'JSON inválido' });
-    if (error.type === 'entity.too.large') return response.status(413).json({ error: 'Solicitud demasiado grande' });
-    console.error('Error de API', error.code ?? error.name);
-    response.status(500).json({ error: 'No se pudo completar la consulta' });
-  });
+  app.use(errorHandler);
   return app;
 }
 

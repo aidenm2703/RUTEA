@@ -1,22 +1,15 @@
 const { Router } = require('express');
-const { listProvinces, findProvince, listGlossary, listCantons } = require('../repositories/catalog.repository');
+const { createCatalogController } = require('../controllers/catalog.controller');
+const { asyncHandler } = require('../middlewares/asyncHandler');
+const { validate } = require('../middlewares/validate');
 
 function createCatalogRouter(database) {
   const router = Router();
-  router.get('/cantons', async (_request, response) => response.json(await listCantons(database)));
-  router.get('/provinces', async (_request, response) => {
-    response.json(await listProvinces(database));
-  });
-
-  router.get('/provinces/:slug', async (request, response) => {
-    const province = await findProvince(database, request.params.slug);
-    if (!province) return response.status(404).json({ error: 'Provincia no encontrada' });
-    response.json(province);
-  });
-
-  router.get('/glossary', async (_request, response) => {
-    response.json(await listGlossary(database));
-  });
+  const controller = createCatalogController(database);
+  router.get('/cantons', asyncHandler(controller.listCantons));
+  router.get('/provinces', asyncHandler(controller.listProvinces));
+  router.get('/provinces/:slug', validate(({ params }) => /^[a-z0-9-]{1,100}$/.test(params.slug) || 'Identificador de provincia inválido'), asyncHandler(controller.findProvince));
+  router.get('/glossary', asyncHandler(controller.listGlossary));
   return router;
 }
 
