@@ -1,31 +1,31 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Camera, ChevronLeft, ChevronRight } from 'lucide-react'
 import { api } from './services/api'
 import { catalogPhoto } from './media'
 
-// Client-side cache so cards and P04 detail sheet share fetched photos instantaneously
-const photoCache = new Map()
+// Client-side cache of exact-place photo arrays shared between PlaceCard and PlaceDetailSheet
+const photoListCache = new Map()
 const inflight = new Map()
 
-function fetchPlacePhoto(place, canton, token) {
+function fetchExactPlacePhotos(place, token) {
   const key = place.slug || place.name
-  if (photoCache.has(key)) return Promise.resolve(photoCache.get(key))
+  if (photoListCache.has(key)) return Promise.resolve(photoListCache.get(key))
   if (inflight.has(key)) return inflight.get(key)
 
   const params = new URLSearchParams({
     slug: place.slug || '',
     name: place.name || '',
     province: place.province || '',
-    canton: canton || '',
-    category: place.category || '',
+    ...(place.google_place_id ? { googlePlaceId: place.google_place_id } : {}),
   })
 
   const promise = api(`explore/place-photo?${params.toString()}`, { token })
     .then((res) => {
-      const result = res?.photo ?? null
-      photoCache.set(key, result)
-      return result
+      const list = Array.isArray(res?.photos) ? res.photos : (res?.photo ? [res.photo] : [])
+      photoListCache.set(key, list)
+      return list
     })
-    .catch(() => null)
+    .catch(() => [])
     .finally(() => {
       inflight.delete(key)
     })
@@ -34,16 +34,18 @@ function fetchPlacePhoto(place, canton, token) {
   return promise
 }
 
-export default function PlaceMedia({ place, canton, token, variant = 'card' }) {
+export default function PlaceMedia({ place, token, variant = 'card' }) {
   const curated = catalogPhoto(place.slug)
   const cacheKey = place.slug || place.name
   const containerRef = useRef(null)
-  const [visible, setVisible] = useState(variant === 'hero' || photoCache.has(cacheKey))
-  const [remote, setRemote] = useState(() => (photoCache.has(cacheKey) ? photoCache.get(cacheKey) : undefined))
-  const [imgFailed, setImgFailed] = useState(false)
+  const [visible, setVisible] = useState(variant === 'hero' || photoListCache.has(cacheKey))
+  const [remoteList, setRemoteList] = useState(() => (photoListCache.has(cacheKey) ? photoListCache.get(cacheKey) : undefined))
+  const [brokenUrls, setBrokenUrls] = useState(() => new Set())
+  const [slide, setSlide] = useState(0)
 
+  // Observe card visibility before querying backend so we don't fire offscreen requests
   useEffect(() => {
-    if (curated || visible) return undefined
+    if (visible) return undefined
     const node = containerRef.current
     if (!node || typeof IntersectionObserver === 'undefined') {
       const id = window.setTimeout(() => setVisible(true), 0)
@@ -60,78 +62,167 @@ export default function PlaceMedia({ place, canton, token, variant = 'card' }) {
     )
     observer.observe(node)
     return () => observer.disconnect()
-  }, [curated, visible])
+  }, [visible])
 
+  // Fetch exact-place photos: on cards when no curated photo exists, and ALWAYS in hero to gather full gallery
   useEffect(() => {
-    if (curated || !visible || !token || remote !== undefined) return undefined
+    const shouldFetch = variant === 'hero' || !curated
+    if (!shouldFetch || !visible || !token || remoteList !== undefined) return undefined
     let active = true
-    fetchPlacePhoto(place, canton, token).then((photo) => {
-      if (active) setRemote(photo)
+    fetchExactPlacePhotos(place, token).then((list) => {
+      if (active) setRemoteList(list)
     })
     return () => { active = false }
-  }, [curated, visible, token, remote, place, canton])
+  }, [variant, curated, visible, token, remoteList, place])
 
-  if (curated) {
-    if (variant === 'hero') {
-      return <img src={curated.src} alt={curated.title} className="p04-media-img" />
+  const allPhotos = useMemo(() => {
+    const merged = []
+    const seen = new Set()
+    if (curated?.src) {
+      seen.add(curated.src)
+      merged.push({
+        url: curated.src,
+        title: curated.title,
+        author: curated.author,
+        license: 'Licencia',
+        licenseUrl: curated.license,
+        sourceUrl: curated.source,
+      })
     }
-    return (
-      <figure className="place-photo catalog-photo">
-        <img src={curated.src} alt={curated.title} loading="lazy" className="p04-media-img" />
-        <figcaption>
-          <a href={curated.source} target="_blank" rel="noopener noreferrer">{curated.author}</a>
-          {' · '}
-          <a href={curated.license} target="_blank" rel="noopener noreferrer">Licencia</a>
-        </figcaption>
-      </figure>
-    )
+    for (const item of remoteList ?? []) {
+      if (!item?.url || seen.has(item.url)) continue
+      seen.add(item.url)
+      merged.push(item)
+    }
+    return merged.filter((item) => !brokenUrls.has(item.url))
+  }, [curated, remoteList, brokenUrls])
+
+  const safeIndex = allPhotos.length ? slide % allPhotos.length : 0
+  const current = allPhotos[safeIndex] ?? null
+
+  const handleBroken = (url) => {
+    setBrokenUrls((prev) => {
+      const next = new Set(prev)
+      next.add(url)
+      return next
+    })
   }
 
-  if (remote && !imgFailed) {
-    const scopeNote = remote.scope === 'canton' && canton
-      ? `Zona ${canton}`
-      : remote.scope === 'province' && place.province
-        ? `Ref. ${place.province}`
-        : null
-    if (variant === 'hero') {
+  // ---------- CARD VARIANT ----------
+  if (variant === 'card') {
+    if (current) {
       return (
-        <img
-          src={remote.url}
-          alt={remote.title || place.name}
-          referrerPolicy="no-referrer"
-          className="p04-media-img"
-          onError={() => setImgFailed(true)}
-        />
+        <figure ref={containerRef} className="place-photo catalog-photo">
+          {allPhotos.length > 1 && (
+            <span className="p04-photo-count-badge" title={`${allPhotos.length} fotografías reales en la ficha`}>
+              <Camera size={11} aria-hidden="true" /> {allPhotos.length}
+            </span>
+          )}
+          <img
+            src={current.url}
+            alt={current.title || place.name}
+            loading="lazy"
+            referrerPolicy="no-referrer"
+            className="p04-media-img"
+            onError={() => handleBroken(current.url)}
+          />
+          <figcaption>
+            <a href={current.sourceUrl} target="_blank" rel="noopener noreferrer">{current.author}</a>
+            {' · '}
+            {current.licenseUrl
+              ? <a href={current.licenseUrl} target="_blank" rel="noopener noreferrer">{current.license}</a>
+              : <span>{current.license}</span>}
+          </figcaption>
+        </figure>
       )
     }
+
+    const loading = remoteList === undefined && Boolean(token)
     return (
-      <figure className="place-photo catalog-photo">
-        <img
-          src={remote.url}
-          alt={remote.title || place.name}
-          loading="lazy"
-          referrerPolicy="no-referrer"
-          className="p04-media-img"
-          onError={() => setImgFailed(true)}
-        />
-        <figcaption>
-          {scopeNote && <span>{scopeNote} · </span>}
-          <a href={remote.sourceUrl} target="_blank" rel="noopener noreferrer">{remote.author}</a>
-          {' · '}
-          <span>{remote.license}</span>
-        </figcaption>
-      </figure>
+      <div
+        ref={containerRef}
+        className={`p04-media-fallback ${loading ? 'p04-media-fallback--loading' : ''}`}
+      >
+        <span className="p04-placeholder-label">
+          {loading ? 'Buscando fotografía del lugar…' : 'Sin fotografía documentada'}
+        </span>
+      </div>
     )
   }
 
-  const loading = remote === undefined && Boolean(token)
+  // ---------- HERO GALLERY VARIANT (P04 Detail Sheet) ----------
+  if (!current) {
+    const loading = remoteList === undefined && Boolean(token)
+    return (
+      <div className={`p04-hero-empty ${loading ? 'p04-media-fallback--loading' : ''}`}>
+        <span className="p04-placeholder-label">
+          {loading ? 'Consultando fotografías verificadas del lugar…' : 'Sin fotografía verificada para este lugar'}
+        </span>
+      </div>
+    )
+  }
+
+  const hasMultiple = allPhotos.length > 1
+  const prev = () => setSlide((idx) => (idx - 1 + allPhotos.length) % allPhotos.length)
+  const next = () => setSlide((idx) => (idx + 1) % allPhotos.length)
+
   return (
-    <div
-      ref={containerRef}
-      className={`p04-media-fallback ${loading ? 'p04-media-fallback--loading' : ''}`}
-    >
-      <span className="p04-placeholder-label">
-        {loading ? `Cargando foto de ${canton || place.province || 'Costa Rica'}…` : `${place.province || 'Costa Rica'} · Ficha documental`}
+    <div className="p04-gallery">
+      <img
+        key={current.url}
+        src={current.url}
+        alt={current.title || place.name}
+        referrerPolicy="no-referrer"
+        className="p04-media-img p04-gallery-img"
+        onError={() => handleBroken(current.url)}
+      />
+
+      {hasMultiple && (
+        <>
+          <button
+            type="button"
+            className="p04-gallery-nav p04-gallery-nav--prev"
+            aria-label="Fotografía anterior"
+            onClick={prev}
+          >
+            <ChevronLeft size={20} />
+          </button>
+          <button
+            type="button"
+            className="p04-gallery-nav p04-gallery-nav--next"
+            aria-label="Siguiente fotografía"
+            onClick={next}
+          >
+            <ChevronRight size={20} />
+          </button>
+
+          <div className="p04-gallery-controls" aria-label="Galería de fotografías">
+            <span className="p04-gallery-counter">
+              <Camera size={12} aria-hidden="true" /> {safeIndex + 1} / {allPhotos.length}
+            </span>
+            <div className="p04-gallery-dots">
+              {allPhotos.map((item, i) => (
+                <button
+                  key={item.url}
+                  type="button"
+                  className={`p04-gallery-dot ${i === safeIndex ? 'is-active' : ''}`}
+                  aria-label={`Ver fotografía ${i + 1}`}
+                  aria-pressed={i === safeIndex}
+                  onClick={() => setSlide(i)}
+                />
+              ))}
+            </div>
+          </div>
+        </>
+      )}
+
+      <span className="p04-gallery-credit">
+        Foto:{' '}
+        <a href={current.sourceUrl} target="_blank" rel="noopener noreferrer">{current.author}</a>
+        {' · '}
+        {current.licenseUrl
+          ? <a href={current.licenseUrl} target="_blank" rel="noopener noreferrer">{current.license}</a>
+          : <span>{current.license}</span>}
       </span>
     </div>
   )

@@ -91,10 +91,9 @@ function createExploreRouter(database, services) {
     const slug = typeof request.query.slug === 'string' ? request.query.slug.trim().slice(0, 120) : '';
     const name = typeof request.query.name === 'string' ? request.query.name.trim().slice(0, 120) : '';
     const province = typeof request.query.province === 'string' ? request.query.province.trim().slice(0, 60) : '';
-    const canton = typeof request.query.canton === 'string' ? request.query.canton.trim().slice(0, 60) : '';
-    const category = typeof request.query.category === 'string' ? request.query.category.trim().slice(0, 40) : '';
+    const googlePlaceId = typeof request.query.googlePlaceId === 'string' ? request.query.googlePlaceId.trim().slice(0, 255) : '';
     if (!slug && !name) return response.status(400).json({ error: 'Indica un lugar para buscar fotografía.' });
-    const data = await geoExplore.resolvePlacePhoto({ slug, name, province, canton, category });
+    const data = await geoExplore.resolvePlacePhoto({ slug, name, province, googlePlaceId });
     response.set('Cache-Control', 'private, max-age=3600');
     return response.json(data);
   });

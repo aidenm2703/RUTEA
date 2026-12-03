@@ -197,13 +197,60 @@ function createGeoExploreService(database) {
       tracked(database, 'MapTiler', '/geocoding', () => geocodeMapTiler(query)));
   }
 
-  function hashSlug(slug = '') {
-    let h = 0;
-    for (let i = 0; i < slug.length; i++) h = ((h << 5) - h + slug.charCodeAt(i)) | 0;
-    return Math.abs(h);
+  function normalizeText(value = '') {
+    return String(value)
+      .normalize('NFD')
+      .replace(/\p{Diacritic}/gu, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9\s]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
   }
 
-  async function searchCommonsPhotos(searchQuery, limit = 10) {
+  function extractDistinctiveTokens(placeName) {
+    const stopWords = new Set([
+      'de', 'del', 'la', 'las', 'el', 'los', 'en', 'y', 'a', 'al', 'con', 'por', 'para', 'un', 'una',
+      'san', 'santa', 'santo', 'costa', 'rica', 'cr', 'parque', 'nacional', 'reserva', 'biologica',
+      'refugio', 'vida', 'silvestre', 'museo', 'teatro', 'centro', 'cultural', 'casa', 'cultura',
+      'hotel', 'albergue', 'alojamiento', 'cabinas', 'cabina', 'hostal', 'lodge', 'resort', 'posada',
+      'restaurante', 'soda', 'cafe', 'cafeteria', 'bar', 'bistro', 'cocina', 'mirador', 'playa',
+      'sendero', 'catarata', 'volcan', 'rio', 'jardin', 'botanico', 'plaza', 'iglesia', 'sitio',
+      'monumento', 'historico', 'turismo', 'finca', 'hacienda', 'rancho', 'villa', 'villas', 'eco',
+    ]);
+    const allTokens = normalizeText(placeName).split(' ').filter((t) => t.length >= 3);
+    const distinctive = allTokens.filter((t) => !stopWords.has(t));
+    return { allTokens, distinctive };
+  }
+
+  function matchesExactPlace(candidateText, placeName) {
+    const hay = normalizeText(candidateText);
+    const cleanName = normalizeText(placeName);
+    if (!hay || !cleanName) return false;
+    if (hay.includes(cleanName)) return true;
+
+    const { allTokens, distinctive } = extractDistinctiveTokens(placeName);
+    // Must have at least one distinctive non-generic word (avoid matching generic "Hotel" or "10")
+    if (distinctive.length === 0) {
+      return allTokens.length >= 2 && allTokens.every((t) => hay.includes(t));
+    }
+    if (distinctive.length === 1) {
+      // Single distinctive word must appear AND at least one context word (if the name has 2+ words)
+      if (!hay.includes(distinctive[0])) return false;
+      if (allTokens.length === 1) return true;
+      return allTokens.filter((t) => hay.includes(t)).length >= Math.min(2, allTokens.length);
+    }
+    // 2+ distinctive words: require all distinctive tokens (or >= 75% for long names)
+    const matched = distinctive.filter((t) => hay.includes(t)).length;
+    return matched >= Math.ceil(distinctive.length * 0.75);
+  }
+
+  async function searchCommonsExactPhotos(placeName, province = '', limit = 12) {
+    const cleanName = String(placeName || '').replace(/[^\p{L}\p{N}\s-]/gu, ' ').replace(/\s+/g, ' ').trim();
+    const { distinctive, allTokens } = extractDistinctiveTokens(cleanName);
+    if (cleanName.replace(/[^\p{L}]/gu, '').length < 4 || (distinctive.length === 0 && allTokens.length < 2)) {
+      return [];
+    }
+
     const url = new URL('https://commons.wikimedia.org/w/api.php');
     url.search = new URLSearchParams({
       action: 'query',
@@ -211,11 +258,11 @@ function createGeoExploreService(database) {
       origin: '*',
       generator: 'search',
       gsrnamespace: '6',
-      gsrsearch: `filetype:bitmap ${searchQuery} "Costa Rica" -map -mapa -escudo -logo -flag -coat -locator -chart -party -partido -delegation -marcha -protest -election -politician -futbol -soccer`,
+      gsrsearch: `filetype:bitmap "${cleanName}" "Costa Rica" -map -mapa -escudo -logo -flag -coat -locator -chart -stamp`,
       gsrlimit: String(limit),
       prop: 'imageinfo',
       iiprop: 'url|extmetadata|mime|size',
-      iiurlwidth: '720',
+      iiurlwidth: '800',
     });
     const response = await fetch(url, {
       signal: AbortSignal.timeout(7000),
@@ -224,21 +271,35 @@ function createGeoExploreService(database) {
     if (!response.ok) return [];
     const data = await response.json();
     const pages = Object.values(data.query?.pages ?? {});
-    const badTitle = /(map|mapa|escudo|bandera|flag|logo|coat_of_arms|locator|diagram|stamp|sello|icon|plan|route|carta|chart|party|partido|delegation|diputad|president|marcha|protest|eleccion|election|politic|futbol|soccer|argentina|cordoba|colombia|mexico)/i;
+    const badTitle = /(map|mapa|escudo|bandera|flag|logo|coat_of_arms|locator|diagram|stamp|sello|icon|plan|route|carta|chart|party|partido|delegation|election|politic)/i;
+
     return pages
       .map((p) => {
         const info = p.imageinfo?.[0];
         if (!info || !/^image\/(jpeg|webp|png)$/i.test(info.mime || '')) return null;
         if (badTitle.test(p.title || '')) return null;
-        if (info.width && info.height && (info.width < 400 || info.height > info.width * 1.4)) return null;
+        if (info.width && info.height && info.width < 400) return null;
         const thumbUrl = info.thumburl || info.url;
         if (!thumbUrl || !thumbUrl.startsWith('https://')) return null;
+
+        const cleanTitle = (p.title || '').replace(/^File:/i, '').replace(/\.[^.]+$/, '').replace(/_/g, ' ');
+        const rawDesc = (info.extmetadata?.ImageDescription?.value || '').replace(/<[^>]+>/g, ' ').slice(0, 260);
+        const combinedMeta = `${cleanTitle} ${rawDesc}`;
+
+        // Strictly verify this photo's title or primary description actually depicts THIS exact place
+        if (!matchesExactPlace(combinedMeta, cleanName)) return null;
+        // If province is known and photo mentions another country explicitly without Costa Rica, reject
+        const normMeta = normalizeText(combinedMeta);
+        if (province && /\b(argentina|colombia|mexico|espana|peru|ecuador|bolivia)\b/.test(normMeta) && !normMeta.includes('costa rica')) {
+          return null;
+        }
+
         const rawArtist = info.extmetadata?.Artist?.value || '';
         const artist = rawArtist.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60) || 'Wikimedia Commons';
         const license = info.extmetadata?.LicenseShortName?.value || 'Creative Commons';
         return {
           url: thumbUrl,
-          title: (p.title || '').replace(/^File:/i, '').replace(/\.[^.]+$/, '').replace(/_/g, ' '),
+          title: cleanTitle,
           author: artist,
           license,
           source: 'Wikimedia Commons',
@@ -248,97 +309,96 @@ function createGeoExploreService(database) {
       .filter(Boolean);
   }
 
-  async function resolvePlacePhoto({ slug = '', name = '', province = '', canton = '', category = '' } = {}) {
+  async function fetchGooglePlacePhotosList(googlePlaceId) {
+    const key = process.env.GOOGLE_PLACES_API_KEY?.trim();
+    if (!key || !googlePlaceId || !/^[A-Za-z0-9_-]{1,255}$/.test(googlePlaceId)) return [];
+    try {
+      const detailRes = await fetch(`https://places.googleapis.com/v1/places/${encodeURIComponent(googlePlaceId)}`, {
+        signal: AbortSignal.timeout(5000),
+        headers: { 'x-goog-api-key': key, 'x-goog-fieldmask': 'photos' },
+      });
+      if (!detailRes.ok) return [];
+      const { photos = [] } = await detailRes.json();
+      const candidates = photos.filter((p) => typeof p?.name === 'string').slice(0, 5);
+      const resolved = await Promise.all(candidates.map(async (p) => {
+        try {
+          const mediaRes = await fetch(`https://places.googleapis.com/v1/${p.name}/media?maxWidthPx=800&skipHttpRedirect=true`, {
+            signal: AbortSignal.timeout(4500),
+            headers: { 'x-goog-api-key': key },
+          });
+          if (!mediaRes.ok) return null;
+          const { photoUri } = await mediaRes.json();
+          if (!photoUri || !photoUri.startsWith('https://')) return null;
+          const author = p.authorAttributions?.[0];
+          return {
+            url: photoUri,
+            title: '',
+            author: author?.displayName || 'Google Maps',
+            license: 'Google Places',
+            source: 'Google Places',
+            sourceUrl: author?.uri || 'https://maps.google.com/',
+          };
+        } catch {
+          return null;
+        }
+      }));
+      return resolved.filter(Boolean);
+    } catch {
+      return [];
+    }
+  }
+
+  async function resolvePlacePhoto({ slug = '', name = '', province = '', googlePlaceId = '' } = {}) {
     const cleanSlug = String(slug || name).toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 90) || 'cr';
     const PHOTO_TTL_MS = 7 * 24 * 60 * 60 * 1000;
-    const cached = await cachedExternal(database, `place-photo:v2:${cleanSlug}`, 'Wikimedia Commons', PHOTO_TTL_MS, async () => {
-      const cleanName = String(name || '').replace(/[^\p{L}\p{N}\s-]/gu, ' ').replace(/\s+/g, ' ').trim();
-      const lettersOnly = cleanName.replace(/[^\p{L}]/gu, '');
-      const cleanCanton = String(canton || '').trim();
-      const cleanProvince = String(province || '').trim();
-      const categoryHints = {
-        nature: 'parque',
-        culture: 'iglesia',
-        restaurant: 'cafe',
-        lodging: 'volcan',
+    const cached = await cachedExternal(database, `place-photos-exact:v1:${cleanSlug}`, 'Exact Place Photos', PHOTO_TTL_MS, async () => {
+      const collected = [];
+      const seenUrls = new Set();
+      const addPhoto = (item) => {
+        if (!item?.url || seenUrls.has(item.url)) return;
+        seenUrls.add(item.url);
+        collected.push(item);
       };
-      const catHint = categoryHints[category] || '';
 
-      // 1. Optional Flickr CC if key is configured and place has a descriptive name
-      if (process.env.FLICKR_API_KEY?.trim() && lettersOnly.length >= 5) {
+      // 1. Google Places exact place photos (when googlePlaceId and working key exist)
+      if (googlePlaceId && process.env.GOOGLE_PLACES_API_KEY?.trim()) {
+        const gPhotos = await fetchGooglePlacePhotosList(googlePlaceId);
+        gPhotos.forEach(addPhoto);
+      }
+
+      // 2. Wikimedia Commons STRICT exact-place photos (no generic canton/province fallback!)
+      if (collected.length < 6 && name) {
+        const commons = await tracked(database, 'Wikimedia Commons', '/w/api.php:exact-place', () =>
+          searchCommonsExactPhotos(name, province, 12)).catch(() => []);
+        commons.forEach(addPhoto);
+      }
+
+      // 3. Flickr Creative Commons STRICT exact-place photos (if FLICKR_API_KEY is configured)
+      if (collected.length < 6 && process.env.FLICKR_API_KEY?.trim() && name) {
         try {
           const flickr = await tracked(database, 'Flickr', 'flickr.photos.search', () =>
-            fetchFlickrPhotos([cleanName, cleanProvince].filter(Boolean).join(' ')));
-          if (flickr?.photos?.length) {
-            const pick = flickr.photos[0];
-            return {
-              photo: {
-                url: pick.url,
-                title: pick.title || cleanName,
-                author: pick.author || 'Flickr',
-                license: 'Creative Commons',
-                source: 'Flickr',
-                sourceUrl: pick.sourcePage || 'https://www.flickr.com/',
-                scope: 'place',
-              },
-            };
-          }
+            fetchFlickrPhotos(`"${name}"`));
+          (flickr?.photos ?? [])
+            .filter((p) => matchesExactPlace(p.title || '', name))
+            .forEach((p) => addPhoto({
+              url: p.url,
+              title: p.title || name,
+              author: p.author || 'Flickr',
+              license: 'Creative Commons',
+              source: 'Flickr',
+              sourceUrl: p.sourcePage || 'https://www.flickr.com/',
+            }));
         } catch {
-          // Continue to Wikimedia Commons
+          // Ignore optional Flickr failure
         }
       }
 
-      // 2. Wikimedia Commons exact place name search (only if name has meaningful words)
-      if (lettersOnly.length >= 5) {
-        const specific = await tracked(database, 'Wikimedia Commons', '/w/api.php:place', () =>
-          searchCommonsPhotos(`"${cleanName}" ${cleanProvince || ''}`, 6)).catch(() => []);
-        if (specific.length) {
-          return { photo: { ...specific[0], scope: 'place' } };
-        }
-      }
-
-      // 3. Wikimedia Commons canton + province real photography (deterministic variety per slug)
-      if (cleanCanton) {
-        const byCanton = await cachedExternal(
-          database,
-          `commons-area:v2:${cleanCanton.toLowerCase()}:${cleanProvince.toLowerCase()}`,
-          'Wikimedia Commons',
-          PHOTO_TTL_MS,
-          () => tracked(database, 'Wikimedia Commons', '/w/api.php:canton', () =>
-            searchCommonsPhotos(`"${cleanCanton}" ${cleanProvince}`, 10)),
-        ).then((r) => r.data ?? []).catch(() => []);
-        if (byCanton.length) {
-          const pick = byCanton[hashSlug(cleanSlug) % byCanton.length];
-          return { photo: { ...pick, scope: 'canton' } };
-        }
-      }
-
-      // 4. Wikimedia Commons province + category photography (deterministic variety per slug)
-      const areaKey = `${(cleanProvince || 'costa-rica').toLowerCase()}:${category || 'all'}`;
-      const byProvince = await cachedExternal(
-        database,
-        `commons-prov:v3:${areaKey}`,
-        'Wikimedia Commons',
-        PHOTO_TTL_MS,
-        async () => {
-          const withCat = catHint
-            ? await tracked(database, 'Wikimedia Commons', '/w/api.php:province', () =>
-              searchCommonsPhotos(`${catHint} "${cleanProvince || 'Costa Rica'}"`, 12))
-            : [];
-          if (withCat.length) return withCat;
-          return tracked(database, 'Wikimedia Commons', '/w/api.php:province', () =>
-            searchCommonsPhotos(`"${cleanProvince || 'Alajuela'}"`, 12));
-        },
-      ).then((r) => r.data ?? []).catch(() => []);
-      if (byProvince.length) {
-        const pick = byProvince[hashSlug(cleanSlug) % byProvince.length];
-        return { photo: { ...pick, scope: 'province' } };
-      }
-
-      return { photo: null };
+      const photos = collected.slice(0, 6);
+      return { photo: photos[0] ?? null, photos };
     });
 
-    return cached.data ?? { photo: null };
+    const data = cached.data ?? { photo: null, photos: [] };
+    return { photo: data.photo ?? data.photos?.[0] ?? null, photos: data.photos ?? [] };
   }
 
   return { discoverNearby, geocode, resolvePlacePhoto };

@@ -1106,6 +1106,140 @@
   100% { background-position: -100% 0; }
 }
 
+.p04-photo-count-badge {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: rgba(23, 63, 74, 0.84);
+  backdrop-filter: blur(6px);
+  color: #FFF9F0;
+  font-size: 0.7rem;
+  font-weight: 800;
+}
+
+/* Multi-photo Gallery inside P04 Detail Sheet */
+.p04-gallery {
+  position: relative;
+  width: 100%;
+  height: 330px;
+}
+
+.p04-gallery-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.p04-hero-empty {
+  width: 100%;
+  height: 240px;
+  padding: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.p04-gallery-nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 6;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 249, 240, 0.7);
+  background: rgba(23, 63, 74, 0.72);
+  backdrop-filter: blur(8px);
+  color: #FFF9F0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+  transition: background 0.16s ease, transform 0.16s ease;
+}
+
+.p04-gallery-nav:hover {
+  background: var(--rutea-forest, #386641);
+  transform: translateY(-50%) scale(1.08);
+}
+
+.p04-gallery-nav--prev { left: 14px; }
+.p04-gallery-nav--next { right: 14px; }
+
+.p04-gallery-controls {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(23, 63, 74, 0.76);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 249, 240, 0.35);
+}
+
+.p04-gallery-counter {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #FFF9F0;
+  white-space: nowrap;
+}
+
+.p04-gallery-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.p04-gallery-dot {
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  border-radius: 50%;
+  border: none;
+  background: rgba(255, 249, 240, 0.45);
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.p04-gallery-dot.is-active {
+  width: 20px;
+  border-radius: 999px;
+  background: #A7C957;
+}
+
+.p04-gallery-credit {
+  position: absolute;
+  bottom: 12px;
+  right: 14px;
+  z-index: 6;
+  padding: 4px 9px;
+  border-radius: 8px;
+  background: rgba(23, 63, 74, 0.72);
+  backdrop-filter: blur(6px);
+  font-size: 0.7rem;
+  color: rgba(255, 249, 240, 0.92);
+}
+
+.p04-gallery-credit a {
+  color: #DCE8B4;
+}
+
 .p04-card-media figcaption {
   position: absolute;
   bottom: 0;

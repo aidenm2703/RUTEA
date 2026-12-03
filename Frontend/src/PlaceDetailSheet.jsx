@@ -21,7 +21,6 @@ import ExchangeRate from './ExchangeRate'
 import Action from './Action'
 import PlaceReviews from './PlaceReviews'
 import PlaceMedia from './PlaceMedia'
-import { catalogPhoto } from './media'
 
 function DetailMiniMap({ latitude, longitude, name }) {
   const [open, setOpen] = useState(false)
@@ -63,7 +62,6 @@ export default function PlaceDetailSheet({ place, token, canton, onClose, onVisi
 
   if (!place) return null
 
-  const photo = catalogPhoto(place.slug)
   const hasCoordinates = place.latitude != null && place.longitude != null
     && Number.isFinite(Number(place.latitude)) && Number.isFinite(Number(place.longitude))
   const destination = hasCoordinates
@@ -105,7 +103,7 @@ export default function PlaceDetailSheet({ place, token, canton, onClose, onVisi
           {/* Hero Polaroid Frame */}
           <div className="p04-hero-frame">
             <div className="p04-hero-media">
-              <PlaceMedia place={place} canton={canton} token={token} variant="hero" />
+              <PlaceMedia key={place.slug} place={place} token={token} variant="hero" />
               <div className="p04-hero-overlay">
                 <div className="p04-hero-top-stamps">
                   <span className="p04-verified-badge">
@@ -118,14 +116,6 @@ export default function PlaceDetailSheet({ place, token, canton, onClose, onVisi
                   <p className="p04-hero-quote">
                     &ldquo;{place.subtype || categories[place.category] || 'Rincón vivo de Costa Rica'}&rdquo;
                   </p>
-                  {photo && (
-                    <span className="p04-hero-credit">
-                      Foto:{' '}
-                      <a href={photo.source} target="_blank" rel="noopener noreferrer">{photo.author}</a>
-                      {' · '}
-                      <a href={photo.license} target="_blank" rel="noopener noreferrer">Licencia</a>
-                    </span>
-                  )}
                 </div>
               </div>
             </div>
