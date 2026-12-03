@@ -128,7 +128,7 @@ Estos cuatro son capacidades extendidas, no sustituyen ni cambian la cuenta de o
 | Wikipedia en español | Foto thumbnail de respaldo sin llave cuando Google Places no entrega foto; se cachea y se informa la fuente. |
 | Transformers.js | Modelo `Xenova/all-MiniLM-L6-v2` ejecutado localmente para embeddings del RAG del catálogo; el primer uso puede descargar el modelo. |
 | Bomberos de Costa Rica | Avisos públicos para el contexto de planificación. |
-| MCJ, OpenTripMap, Wikidata, Overpass, Flickr, iNaturalist, GBIF y eBird | Agenda, atractivos, patrimonio, accesibilidad comunitaria, fotos y biodiversidad para exploración. |
+| MCJ, ChepeTown (Events y Tribe), CulturaCR, OpenTripMap, Wikidata, Overpass, Flickr, iNaturalist, GBIF y eBird | Agendas culturales, atractivos, patrimonio, accesibilidad comunitaria, fotos y biodiversidad para exploración. Las tres fuentes de eventos configurables se normalizan, cachean y se entregan al agente Eventos. |
 | Brevo SMTP | Correo de verificación y recuperación si se configura. Variables: `BREVO_SMTP_USER`, `BREVO_SMTP_KEY`, `MAIL_FROM`. |
 | n8n | Webhooks de bienvenida y baja, más actualización programada de tipo de cambio. |
 
@@ -182,7 +182,9 @@ Las credenciales del webhook usan `INTERNAL_API_KEY` (mínimo 32 caracteres). Lo
 
 ## Funciones añadidas en la expansión actual
 
-- **Fotografías:** la API resuelve referencias de Google Places desde el servidor y devuelve `photoUri` y atribución; el frontend nunca recibe la llave. Si Google falla o no entrega foto, se intenta Wikipedia en español. Las integraciones existentes de Flickr/iNaturalist siguen disponibles para exploración.
+- **Fotografías:** la API resuelve Google Places con el ID conocido o busca una coincidencia por nombre/provincia y devuelve `photoUri` y atribución; la llave solo se usa en el backend. Las URI temporales de Google no se guardan en caché. Si Google no entrega foto, se prueban Wikipedia, Wikimedia Commons y Flickr cuando está configurado.
+- **Glosario:** `database/glosario-ampliado.sql` incorpora más de cincuenta expresiones de habla, comida, cultura y naturaleza costarricense con ejemplos y enlaces de consulta; el buscador separa habla cotidiana, mesa y tradiciones/regiones.
+- **Insignias:** las insignias logradas ahora tienen medallas visuales únicas en Pasaporte y Sellos; al desbloquear una aparece una tarjeta visual destacada junto con el sello que se acaba de ganar.
 - **Geografía y viajes:** `proximityService` usa Turf para distancias, radio y vecino más cercano. `POST /api/trips/:id/optimize` reordena las paradas por día, guarda el orden y vuelve a calcular distancias/costo estimado de combustible. La interfaz Viajes incluye la acción de optimizar. Rutas en carretera usan Google Routes, ORS, OSRM y estimación geométrica como respaldo.
 - **Mapa y agentes:** `/api/explore/earthquakes` entrega sismos USGS recientes cacheados. `/api/explore/snit-layers` publica las capas configuradas con `SNIT_GEOJSON_LAYERS`; la vista Explorar puede superponerlas. `/api/explore/proximity` permite buscar lugares por radio. La elevación de Open-Elevation entra al contexto de `maleta`.
 - **RAG:** fichas, provincias y términos del glosario se vectorizan de forma asíncrona al iniciar el backend (salvo `NODE_ENV=test` o `RUTEA_INDEX_CATALOG_EMBEDDINGS=false`). Pregúntale recupera los cinco lugares y hasta cinco términos pertinentes antes de invocar Gemini. Vectores en JSONB evitan requerir extensión pgvector y el ranking léxico permite degradación si falla el modelo.
@@ -193,7 +195,7 @@ Las credenciales del webhook usan `INTERNAL_API_KEY` (mínimo 32 caracteres). Lo
 ## Configuración y migración de la expansión
 
 1. Desde `backend`, usa `npm ci`; para frontend repite en `Frontend`.
-2. Copia `backend/.env.example` a `backend/.env`. Las llaves de Gemini/Google/otros son opcionales; `SNIT_GEOJSON_LAYERS` acepta hasta ocho capas públicas HTTPS como JSON de `{id,name,url}`. Déjalo en `[]` si no se configura SNIT.
+2. Copia `backend/.env.example` a `backend/.env`. El backend también completa valores ausentes con el archivo local ignorado `backend/env/claves.env`. Las llaves de Gemini/Google/otros son opcionales; `SNIT_GEOJSON_LAYERS` acepta hasta ocho capas públicas HTTPS como JSON de `{id,name,url}`. Déjalo en `[]` si no se configura SNIT.
 3. Ejecuta la demo local con `npm run demo` en `backend` y `npm run dev` en `Frontend`. La primera indexación semántica puede descargar el modelo Transformers; se puede desactivar con `RUTEA_INDEX_CATALOG_EMBEDDINGS=false`.
 4. En PostgreSQL, aplica primero las migraciones previas siguiendo `backend/README.md` y después `database/social-year-review.sql`; la demo PGlite lo aplica automáticamente.
 5. Verificación: `npm test` en backend; `npm run lint` y `npm run build` en Frontend.

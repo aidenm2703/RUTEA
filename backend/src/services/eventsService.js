@@ -76,6 +76,80 @@ function parseMcjHtml(html) {
   return events.slice(0, 30);
 }
 
+function stripMarkup(value = '') {
+  return String(value).replace(/<[^>]*>/g, ' ').replace(/&nbsp;|&#160;/gi, ' ')
+    .replace(/&amp;/gi, '&').replace(/&#8217;|&rsquo;/gi, '’').replace(/&#8211;|&ndash;/gi, '–')
+    .replace(/\s+/g, ' ').trim();
+}
+
+function eventItems(payload) {
+  if (Array.isArray(payload)) return payload;
+  for (const value of [payload?.events, payload?.results, payload?.data, payload?._embedded?.events]) {
+    if (Array.isArray(value)) return value;
+    if (Array.isArray(value?.events)) return value.events;
+  }
+  return [];
+}
+
+function eventDate(value) {
+  if (typeof value !== 'string') return null;
+  const match = value.match(/^\d{4}-\d{2}-\d{2}/);
+  if (match) return match[0];
+  const parsed = new Date(value);
+  return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString().slice(0, 10);
+}
+
+function parseConfiguredEvents(payload, sourceName) {
+  return eventItems(payload).slice(0, 100).flatMap((item) => {
+    const title = stripMarkup(item?.name ?? item?.title?.rendered ?? item?.title ?? item?.event_name ?? item?.eventName ?? '');
+    const venueValue = item?.venue?.venue?.name ?? item?.venue?.name ?? item?.venue?.title?.rendered
+      ?? item?.location?.name ?? item?.location ?? item?.place?.name ?? '';
+    const venue = stripMarkup(typeof venueValue === 'object' ? venueValue?.venue : venueValue) || 'Lugar por confirmar';
+    const startDate = eventDate(item?.start_date ?? item?.startDate ?? item?.start?.localDate
+      ?? item?.date_start ?? item?.date ?? item?.start_time ?? item?.start);
+    if (!title || !startDate) return [];
+    const endDate = eventDate(item?.end_date ?? item?.endDate ?? item?.end?.localDate ?? item?.date_end) ?? startDate;
+    const description = stripMarkup(item?.description?.rendered ?? item?.description ?? item?.excerpt?.rendered ?? item?.excerpt ?? '');
+    const cost = item?.cost ?? item?.price ?? item?.price_note ?? item?.ticket_cost;
+    const free = item?.is_free ?? item?.free ?? (cost === 0 || /^(gratis|free|0(?:\.0+)?(?:\s|$))/i.test(String(cost ?? '').trim())
+      ? true : cost != null && String(cost).trim() !== '' ? false : null);
+    const link = item?.url ?? item?.website ?? item?.permalink ?? item?.link ?? item?.event_url;
+    const id = item?.id ?? item?.slug ?? `${title}-${startDate}`;
+    const province = item?.province_slug ?? item?.province ?? item?.province_name ?? item?.address?.province ?? '';
+    const canton = Number(item?.canton_code ?? item?.cantonCode);
+    return [{
+      slug: `${sourceName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${String(id).replace(/[^a-z0-9-]+/gi, '-').slice(0, 90)}`,
+      title,
+      category: inferEventCategory(title),
+      province_slug: /^[a-z-]{2,30}$/.test(String(province)) ? String(province) : inferProvinceSlug(`${title} ${venue} ${province}`),
+      canton_code: Number.isInteger(canton) && canton > 0 ? canton : null,
+      venue,
+      latitude: Number.isFinite(Number(item?.latitude ?? item?.lat)) ? Number(item.latitude ?? item.lat) : null,
+      longitude: Number.isFinite(Number(item?.longitude ?? item?.lon ?? item?.lng)) ? Number(item.longitude ?? item.lon ?? item.lng) : null,
+      start_date: startDate,
+      end_date: endDate,
+      is_free: typeof free === 'boolean' ? free : null,
+      price_notes: cost != null && String(cost).trim() ? stripMarkup(cost).slice(0, 180) : 'Consultar condiciones con la organización',
+      family_friendly: item?.family_friendly ?? item?.familyFriendly ?? null,
+      description: description.slice(0, 1000),
+      source_name: sourceName,
+      source_url: typeof link === 'string' && /^https:\/\//i.test(link) ? link : 'https://www.google.com/search?q=' + encodeURIComponent(`${title} Costa Rica`),
+    }];
+  });
+}
+
+async function fetchConfiguredEvents(endpoint, sourceName) {
+  if (!endpoint) return [];
+  const url = new URL(endpoint);
+  if (url.protocol !== 'https:' || url.username || url.password) throw new Error(`URL ${sourceName} inválida`);
+  const response = await fetch(url, {
+    signal: AbortSignal.timeout(9000),
+    headers: { Accept: 'application/json', 'User-Agent': 'RUTEA-CostaRica/1.0' },
+  });
+  if (!response.ok) throw Object.assign(new Error(`${sourceName} no disponible`), { upstreamStatus: response.status });
+  return parseConfiguredEvents(await response.json(), sourceName);
+}
+
 async function fetchMcjEvents() {
   const configured = process.env.MCJ_DATA_URL?.trim();
   const baseUrl = configured?.includes('listado-eventos') ? configured : MCJ_LIST_URL;
@@ -162,10 +236,29 @@ function createEventsService(database) {
       }
     }
 
+    const configuredFeeds = [
+      ['chepetown', process.env.CHEPETOWN_EVENTS_API?.trim(), 'ChepeTown'],
+      ['chepetownTribe', process.env.CHEPETOWN_TRIBE_API?.trim(), 'ChepeTown Tribe'],
+      ['culturaCr', process.env.CULTURACR_EVENTS_API?.trim(), 'CulturaCR'],
+    ];
+    const feedEvents = [];
+    const feedStatuses = {};
+    await Promise.all(configuredFeeds.map(async ([key, endpoint, name]) => {
+      if (!endpoint) { feedStatuses[key] = { status: 'not_configured' }; return; }
+      try {
+        const cachedFeed = await cachedExternal(database, `events:${key}:v1`, name, TTL_MS,
+          () => tracked(database, name, '/configured-events', () => fetchConfiguredEvents(endpoint, name)));
+        feedEvents.push(...(cachedFeed.data ?? []));
+        feedStatuses[key] = { status: cachedFeed.stale ? 'cached' : 'active', count: cachedFeed.data?.length ?? 0 };
+      } catch {
+        feedStatuses[key] = { status: 'error' };
+      }
+    }));
+
     // Merge deduplicating by normalized title + start_date
     const combined = [];
     const seenKeys = new Set();
-    for (const item of [...dbRows, ...mcjEvents, ...tmEvents]) {
+    for (const item of [...dbRows, ...mcjEvents, ...tmEvents, ...feedEvents]) {
       const startStr = String(item.start_date).slice(0, 10);
       const endStr = String(item.end_date || item.start_date).slice(0, 10);
       const key = `${item.title.toLowerCase().trim()}::${startStr}`;
@@ -196,6 +289,7 @@ function createEventsService(database) {
       sources: {
         mcj: { status: mcjLive ? 'active' : mcjEvents.length ? 'cached' : 'fallback_db' },
         ticketmaster: { status: tmStatus },
+        ...feedStatuses,
         allevents: { status: 'not_viable_commercial_only', note: 'Requiere aprobación comercial y plan de pago (~$500/mes); se prioriza MCJ, Ticketmaster y catálogo local.' },
       },
     };
@@ -204,4 +298,4 @@ function createEventsService(database) {
   return { listEvents };
 }
 
-module.exports = { parseMcjHtml, fetchMcjEvents, fetchTicketmasterEvents, createEventsService };
+module.exports = { parseMcjHtml, parseConfiguredEvents, fetchConfiguredEvents, fetchMcjEvents, fetchTicketmasterEvents, createEventsService };

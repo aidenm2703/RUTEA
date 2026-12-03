@@ -1019,6 +1019,17 @@ main .glossary-entry.panel {
   animation: stamp-entry 0.35s ease-out both;
 }
 
+.passport-new-stamp-visual {
+  width: 82px;
+  height: 82px;
+  flex: 0 0 82px;
+}
+
+.passport-new-stamp-visual .rutea-stamp-svg {
+  width: 100%;
+  height: 100%;
+}
+
 @keyframes stamp-entry {
   from {
     opacity: 0.35;

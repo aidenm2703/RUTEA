@@ -5,6 +5,16 @@ const RECOPE_CONSUMER_URL = 'https://api.recope.go.cr/ventas/precio/consumidor';
 const TTL_MS = 6 * 60 * 60 * 1000;
 const todayCR = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Costa_Rica' }).format(new Date());
 
+function resolveRecopeConsumerUrl() {
+  const configured = process.env.RECOPE_DATA_URL?.trim();
+  if (!configured) return RECOPE_CONSUMER_URL;
+  const url = new URL(configured);
+  if (url.protocol !== 'https:' || url.username || url.password) return RECOPE_CONSUMER_URL;
+  // A portal root is not a JSON endpoint; retain the official API path for older local configs.
+  if (url.pathname === '/' && url.hostname === 'datosabiertos.recope.go.cr') return RECOPE_CONSUMER_URL;
+  return url.href;
+}
+
 function normalizeRecopeDate(rawDate, rawUpd) {
   if (typeof rawDate === 'string' && /^\d{8}$/.test(rawDate.trim())) {
     const s = rawDate.trim();
@@ -17,7 +27,7 @@ function normalizeRecopeDate(rawDate, rawUpd) {
 }
 
 async function fetchRecopeConsumerPrices() {
-  const response = await fetch(RECOPE_CONSUMER_URL, {
+  const response = await fetch(resolveRecopeConsumerUrl(), {
     redirect: 'error',
     signal: AbortSignal.timeout(8000),
     headers: { Accept: 'application/json' },
@@ -113,4 +123,4 @@ function createRecopeService(database) {
   return { getFuelPrices };
 }
 
-module.exports = { fetchRecopeConsumerPrices, createRecopeService };
+module.exports = { fetchRecopeConsumerPrices, resolveRecopeConsumerUrl, createRecopeService };

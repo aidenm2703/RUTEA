@@ -23,7 +23,8 @@ function fetchExactPlacePhotos(place, token) {
   const promise = api(`explore/place-photo?${params.toString()}`, { token })
     .then((res) => {
       const list = Array.isArray(res?.photos) ? res.photos : (res?.photo ? [res.photo] : [])
-      photoListCache.set(key, list)
+      // Google photoUri values are temporary and must not be cached.
+      if (list.length > 0 && !list.some((photo) => photo.source === 'Google Places')) photoListCache.set(key, list)
       return list
     })
     .catch(() => [])
@@ -133,6 +134,7 @@ export default function PlaceMedia({ place, token, variant = 'card' }) {
             {current.licenseUrl
               ? <a href={current.licenseUrl} target="_blank" rel="noopener noreferrer">{current.license}</a>
               : <span>{current.license}</span>}
+            {current.placeUrl && <> · <a href={current.placeUrl} target="_blank" rel="noopener noreferrer">Ver en Google Maps</a></>}
           </figcaption>
         </figure>
       )
@@ -224,6 +226,7 @@ export default function PlaceMedia({ place, token, variant = 'card' }) {
         {current.licenseUrl
           ? <a href={current.licenseUrl} target="_blank" rel="noopener noreferrer">{current.license}</a>
           : <span>{current.license}</span>}
+        {current.placeUrl && <> · <a href={current.placeUrl} target="_blank" rel="noopener noreferrer">Ver en Google Maps</a></>}
       </span>
     </div>
   )

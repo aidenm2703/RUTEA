@@ -3,6 +3,7 @@ import { Award, BookOpen, LockKeyhole, MapPin } from 'lucide-react'
 import { downloadPostcard } from './postcard'
 import PassportStamp from './PassportStamp'
 import ProvinceMap from './ProvinceMap'
+import AchievementBadge from './AchievementBadge'
 import { api } from './services/api'
 import { playSound, prepareSound } from './services/sounds'
 
@@ -26,6 +27,7 @@ function PersonalPassport({ token, updateSession, catalog, catalogStatus, places
   const [homeCanton, setHomeCanton] = useState('')
   const [visitType, setVisitType] = useState('placeSlug')
   const [newStamp, setNewStamp] = useState('')
+  const [newBadges, setNewBadges] = useState([])
   const [target, setTarget] = useState(destination)
 
   useEffect(() => {
@@ -79,6 +81,14 @@ function PersonalPassport({ token, updateSession, catalog, catalogStatus, places
   const visitLabel = (visit) => placeNames.get(visit.place_slug) ?? cantonNames.get(visit.canton_code)
     ?? provinceNames.get(visit.province_slug) ?? visit.province_slug
   const visitedProvinces = new Set(passport.visits.map((visit) => visit.province_slug))
+  const savedStamp = passport.earnedStamps?.find((stamp) => stamp.placeSlug === newStamp || stamp.place_slug === newStamp)
+  const visitedPlace = passport.visits.find((visit) => visit.place_slug === newStamp)
+  const newlyEarnedStamp = savedStamp ?? (newStamp ? {
+    shape: 'postage', tone: 'lagoon', topLabel: 'COSTA RICA · RUTEA',
+    title: (placeNames.get(newStamp) ?? newStamp).toUpperCase().slice(0, 22),
+    actionText: `Visita registrada en ${placeNames.get(newStamp) ?? newStamp}`,
+    bottomLabel: visitedPlace?.visited_on ?? 'VISITADO',
+  } : null)
 
   return <>
     <div className="passport-top">
@@ -103,8 +113,17 @@ function PersonalPassport({ token, updateSession, catalog, catalogStatus, places
     </div>
     <ProvinceMap provinces={provinces} visits={passport.visits} formatVisit={visitLabel} />
     {newStamp && <div className="passport-new-stamp" role="status" key={newStamp}>
+      {newlyEarnedStamp && <div className="passport-new-stamp-visual"><PassportStamp
+        shape={newlyEarnedStamp.shape} tone={newlyEarnedStamp.tone} topLabel={newlyEarnedStamp.topLabel}
+        title={newlyEarnedStamp.title} actionText={newlyEarnedStamp.actionText}
+        bottomLabel={newlyEarnedStamp.bottomLabel} earned
+      /></div>}
       <Award size={26} aria-hidden="true" /><strong>Sello nuevo</strong><span>{placeNames.get(newStamp) ?? newStamp}</span>
     </div>}
+    {newBadges.length > 0 && <section className="achievement-unlock-notice" role="status" aria-label="Insignias desbloqueadas">
+      <div><p className="eyebrow">¡Nuevo logro!</p><h2>Insignia desbloqueada</h2><p>Tu recorrido ahora tiene una marca única.</p></div>
+      <div className="achievement-badge-grid">{newBadges.map((badge) => <AchievementBadge key={badge.slug} badge={badge} highlighted />)}</div>
+    </section>}
     {error && <p className="field-note" role="alert">{error}</p>}
     {status && <p className="field-note" role="status">{status}</p>}
     {catalogStatus ?? <div className="passport-forms">
@@ -119,6 +138,7 @@ function PersonalPassport({ token, updateSession, catalog, catalogStatus, places
               const previousStamps = new Set(passport.stamps.map(({ place_slug }) => place_slug))
               const stamp = updated.stamps.find(({ place_slug }) => !previousStamps.has(place_slug))
               if (unlocked.length > 0 || stamp) playSound('badge')
+              setNewBadges(unlocked)
               setNewStamp(stamp?.place_slug ?? '')
               setData({ profile, passport: updated }); clearDestination(); setTarget('')
               setStatus(unlocked.length ? `Insignia desbloqueada · ${unlocked.map(({ name }) => name).join(', ')}`
@@ -156,7 +176,7 @@ function PersonalPassport({ token, updateSession, catalog, catalogStatus, places
     </div>}
     <div className="passport-forms">
       <section className="panel"><h2><Award size={22} /> Insignias</h2>
-        {passport.badges.length ? <ul>{passport.badges.map((badge) => <li key={badge.slug}>{badge.name}</li>)}</ul> : <p>Aún no tienes insignias.</p>}
+        {passport.badges.length ? <div className="achievement-badge-grid">{passport.badges.map((badge) => <AchievementBadge key={badge.slug} badge={badge} />)}</div> : <p>Aún no tienes insignias.</p>}
         <h3>Sellos conseguidos</h3>
         {(passport.earnedStamps?.filter((s) => s.earned).length ?? 0) > 0 ? (
           <div className="passport-stamps-grid">

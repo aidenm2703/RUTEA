@@ -1,4 +1,4 @@
-require('dotenv').config({ quiet: true });
+require('./config/loadEnv').loadEnv();
 const { createApp } = require('./app');
 const { createDatabase } = require('./config/database');
 const database = createDatabase();

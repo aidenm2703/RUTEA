@@ -122,7 +122,7 @@ Verificación en la demo del 1 de diciembre de 2026. Hacienda devolvió HTTP 200
 
 ## Expansión v2 (`database/expansion-v2.sql`)
 
-Aplica `database/expansion-v2.sql` después de `integraciones.sql` y después `database/social-year-review.sql` (la demo local las aplica automáticamente). La segunda migración agrega amistades, niveles de privacidad de fotos, fecha de visita, compartición del resumen anual y embeddings JSONB del catálogo.
+Aplica `database/expansion-v2.sql` después de `integraciones.sql`, luego `database/social-year-review.sql` y `database/glosario-ampliado.sql` (la demo local los aplica automáticamente). La migración social agrega amistades, privacidad de fotos, fecha de visita, compartición anual y embeddings JSONB; la del glosario añade entradas temáticas idempotentes.
 
 | Grupo de rutas | Endpoints principales |
 | --- | --- |
@@ -133,5 +133,7 @@ Aplica `database/expansion-v2.sql` después de `integraciones.sql` y después `d
 | Pasaporte y preferencias | `GET/PATCH /api/me/preferences`, `GET /api/me/recommendations`, `GET /api/me/passport` |
 | Orquestación IA | `POST /api/agents/orquestador`, `POST /api/agents/explorador`, `POST /api/agents/eventos`, `POST /api/agents/planificador` y `POST /api/agents/:id` para los ocho agentes registrados. |
 
-La expansión también añade `privacyScanner` a reseñas y escritura comunitaria, embeddings JSONB con Transformers.js para Pregúntale, elevación Open-Elevation para Maleta, rutas OSRM como respaldo y fotografías Wikipedia cuando Google no devuelve una imagen. La migración `database/social-year-review.sql` debe aplicarse después de `database/expansion-v2.sql`. Las capas SNIT se configuran como JSON en `SNIT_GEOJSON_LAYERS`; cada fuente debe ser HTTPS y entregar GeoJSON público.
+La expansión también añade `privacyScanner` a reseñas y escritura comunitaria, embeddings JSONB con Transformers.js para Pregúntale, elevación Open-Elevation para Maleta, rutas OSRM como respaldo y fotos de Wikipedia cuando Google no devuelve imagen. Las capas SNIT se configuran como JSON en `SNIT_GEOJSON_LAYERS`; cada fuente debe ser HTTPS y entregar GeoJSON público.
+
+El backend carga `backend/.env` y completa las variables ausentes desde el archivo local ignorado `backend/env/claves.env`. Google Places busca fotos por ID o por nombre/provincia. Sus URI de foto son temporales, por lo que se solicitan al mostrar la ficha y no se guardan en caché. Para fotos de Maps, habilita Places API (New) y Place Photos en Google Cloud. Las agendas `CHEPETOWN_EVENTS_API`, `CHEPETOWN_TRIBE_API` y `CULTURACR_EVENTS_API` aceptan endpoints HTTPS con respuesta JSON; Eventos y el agente correspondiente usan sus resultados junto con MCJ, Ticketmaster y el catálogo local.
 

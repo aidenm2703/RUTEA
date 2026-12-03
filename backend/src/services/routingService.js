@@ -102,7 +102,19 @@ async function fetchOsrmRoute(points, profile = 'driving-car') {
 }
 
 async function fetchBomberosNotices() {
-  const response = await fetch(BOMBEROS_WP_URL, {
+  const configured = process.env.BOMBEROS_DATA_URL?.trim();
+  let sourceUrl = BOMBEROS_WP_URL;
+  if (configured) {
+    try {
+      const base = new URL(configured);
+      if (base.protocol === 'https:' && !base.username && !base.password) {
+        sourceUrl = base.pathname.includes('/wp-json/wp/v2/posts')
+          ? base.href
+          : new URL('wp-json/wp/v2/posts?per_page=5', `${base.href.replace(/\/+$/, '')}/`).href;
+      }
+    } catch { /* Use the official default URL for malformed local configuration. */ }
+  }
+  const response = await fetch(sourceUrl, {
     signal: AbortSignal.timeout(8000),
     headers: { Accept: 'application/json' },
   });

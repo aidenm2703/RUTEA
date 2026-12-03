@@ -3,15 +3,21 @@ import { BookOpen, Search } from 'lucide-react'
 import Action from './Action'
 import { photos } from './media'
 
-const food = new Set(['soda', 'gallo-pinto', 'casado', 'chorreador', 'pipa', 'olla-de-carne', 'agua-dulce', 'chorreada'])
-const categories = [['all', 'Todos'], ['speech', 'Habla cotidiana'], ['food', 'En la mesa'], ['region', 'Tradiciones y regiones']]
+const food = new Set([
+  'soda', 'gallo-pinto', 'casado', 'chorreador', 'pipa', 'olla-de-carne', 'agua-dulce', 'chorreada',
+  'chifrijo', 'pejibaye', 'tapa-de-dulce', 'tamal-tico', 'rice-and-beans', 'rondon', 'vigoron', 'churchill',
+  'granizado', 'miel-de-chiverre', 'patacones', 'cocada', 'tamal-asado', 'empanada-de-chiverre', 'cajeta',
+  'sopa-negra', 'picadillo', 'chorreada-de-maiz', 'cafe-chorreado', 'boca',
+])
+const categories = [['all', 'Todos'], ['speech', 'Habla cotidiana'], ['food', 'En la mesa'], ['region', 'Tradiciones, naturaleza y regiones']]
 const normalize = (value) => value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
 
 export default function Glossary({ terms, provinces }) {
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState('all')
   const provinceNames = new Map(provinces.map(({ slug, name }) => [slug, name]))
-  const classify = (term) => term.province_slug ? 'region' : food.has(term.slug) ? 'food' : 'speech'
+  const classify = (term) => term.province_slug || /^(tradición|turismo|gastronomía caribeña|gastronomía de puntarenas|gastronomía limonense)/i.test(term.language)
+    ? 'region' : food.has(term.slug) || term.language.startsWith('gastronomía') ? 'food' : 'speech'
   const query = normalize(search.trim())
   const matches = terms.filter((term) => (category === 'all' || category === classify(term))
     && normalize([term.expression, term.usage_notes, term.language, provinceNames.get(term.province_slug)].join(' ')).includes(query))

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Award, CheckCircle2, Compass, Download, Lock, MapPin, Navigation, Stamp, Utensils } from 'lucide-react'
 import { api } from './services/api'
 import PassportStamp from './PassportStamp'
+import AchievementBadge from './AchievementBadge'
 import { downloadStampPng } from './postcard'
 
 const CATEGORY_TABS = [
@@ -159,6 +160,12 @@ export default function StampCollection({ token, onNavigate }) {
 
       {error && <p className="field-note" role="alert">{error}</p>}
       {!passport && !error && <p role="status">Cargando tu libreta de sellos…</p>}
+
+      {passport?.badges?.length > 0 && <section className="panel" aria-labelledby="earned-badges-title" style={{ margin: '16px 0' }}>
+        <h2 id="earned-badges-title">Insignias desbloqueadas</h2>
+        <p>Cada insignia tiene su propia marca gráfica y queda guardada en tu pasaporte.</p>
+        <div className="achievement-badge-grid">{passport.badges.map((badge) => <AchievementBadge key={badge.slug} badge={badge} />)}</div>
+      </section>}
 
       {passport && (
         <>
