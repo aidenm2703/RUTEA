@@ -1,0 +1,69 @@
+const bcrypt = require('bcrypt');
+const jwt = require('jsonwebtoken');
+const model = require('../models/auth.model');
+const { termsVersion, emailConfigured, sendChallenge, consumeChallenge, validChallenge } = require('../services/auth-email');
+const { notifyWorkflow } = require('../services/automation');
+const { issuer, dummyHash } = require('../config/auth');
+
+function credentials(body) {
+  const email = typeof body?.email === 'string' ? body.email.trim().toLowerCase() : '';
+  const password = body?.password;
+  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+    || typeof password !== 'string' || password.length < 12 || Buffer.byteLength(password) > 72) return null;
+  return { email, password };
+}
+
+function createAuthController(database, secret, requireEmail) {
+  return {
+    register: async (request, response) => {
+      const input = credentials(request.body);
+      const name = typeof request.body?.displayName === 'string' ? request.body.displayName.trim() : '';
+      if (!input || name.length < 1 || name.length > 80) return response.status(400).json({ error: 'Indica nombre, correo y una contraseña de 12 caracteres como mínimo' });
+      if (request.body.acceptTerms !== true) return response.status(400).json({ error: 'Acepta los términos y la política de privacidad.' });
+      if (requireEmail && !emailConfigured()) return response.status(503).json({ error: 'La verificación por correo no está disponible.' });
+      const passwordHash = await bcrypt.hash(input.password, 12);
+      const user = await model.createUser(database, { name, email: input.email, passwordHash, termsVersion });
+      if (!user) return response.status(409).json({ error: 'Ya existe una cuenta con ese correo. Puedes iniciar sesión o recuperar tu contraseña.' });
+      const delivered = emailConfigured() ? await sendChallenge(database, user, 'verify').catch(() => false) : false;
+      void notifyWorkflow(process.env.N8N_WEBHOOK_URL, { type: 'onboarding', role: 'traveler', termsVersion }, database);
+      return response.status(201).json({ status: 'created', verificationRequired: requireEmail,
+        ...(requireEmail && !delivered && { message: 'La cuenta se creó. El correo no pudo enviarse. Puedes pedir otro enlace.' }) });
+    },
+    requestChallenge: async (request, response) => {
+      if (!emailConfigured()) return response.status(503).json({ error: 'El correo de cuentas no está configurado.' });
+      const { email, purpose: requestedPurpose } = request.body ?? {};
+      const purpose = request.path === '/forgot' ? 'reset' : request.path === '/verify/resend' ? 'verify' : requestedPurpose;
+      if (typeof email !== 'string' || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
+        || !['verify', 'reset'].includes(purpose)) return response.status(400).json({ error: 'Solicitud inválida.' });
+      const user = await model.findByEmail(database, email.trim().toLowerCase());
+      if (user && (purpose === 'reset' || !user.email_verified_at)) {
+        void sendChallenge(database, user, purpose).catch(() => console.error('Error al generar enlace de cuenta'));
+      }
+      return response.json({ status: 'recibida' });
+    },
+    confirmChallenge: async (request, response) => {
+      const { token, purpose: requestedPurpose, password } = request.body ?? {};
+      const purpose = request.path === '/verify' ? 'verify' : request.path === '/reset' ? 'reset' : requestedPurpose;
+      if (!validChallenge(token) || !['verify', 'reset'].includes(purpose)
+        || (purpose === 'reset' && (typeof password !== 'string' || password.length < 12 || Buffer.byteLength(password) > 72))) {
+        return response.status(400).json({ error: 'Revisa el enlace y la contraseña.' });
+      }
+      const hash = purpose === 'reset' ? await bcrypt.hash(password, 12) : null;
+      if (!await consumeChallenge(database, token, purpose, hash)) return response.status(400).json({ error: 'El enlace venció o ya se usó.' });
+      return response.json({ status: 'confirmada' });
+    },
+    login: async (request, response) => {
+      const input = credentials(request.body);
+      if (!input) return response.status(401).json({ error: 'Credenciales inválidas' });
+      const user = await model.findCredentials(database, input.email);
+      const valid = await bcrypt.compare(input.password, user?.password_hash ?? dummyHash);
+      if (!user || !valid) return response.status(401).json({ error: 'Credenciales inválidas' });
+      if (requireEmail && !user.email_verified_at) return response.status(403).json({ error: 'Confirma tu correo antes de iniciar sesión.' });
+      const accessToken = jwt.sign({ role: user.role, version: user.credential_version }, secret,
+        { issuer, subject: user.id, algorithm: 'HS256', expiresIn: '30m' });
+      return response.json({ accessToken });
+    },
+  };
+}
+
+module.exports = { createAuthController, credentials };
