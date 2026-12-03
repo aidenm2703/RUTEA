@@ -6,6 +6,7 @@ const { packingRules } = require('../services/weatherService');
 const { findProvince, listProvinces, listCantons } = require('../repositories/catalog.repository');
 const { getPassport } = require('../repositories/passport.repository');
 const { requestGoogle } = require('./google-places.routes');
+const { minimizeSensitiveText } = require('../services/agents/privacy');
 
 function createAgentsRouter(database, gemini, exchange, forecastService, services = {}) {
   const router = Router();
@@ -42,8 +43,8 @@ function createAgentsRouter(database, gemini, exchange, forecastService, service
   router.get('/', (_request, response) => response.json({
     available,
     credentialsConfigured: credentials.length,
-    agents: agents.map(({ id, name, audience, kind, specialist, complexity, description }) => ({
-      id, name, audience, kind, specialist, complexity, description, example: examples[id],
+    agents: agents.map(({ id, name, audience, kind, specialist, complexity, description, inputs, outputs }) => ({
+      id, name, audience, kind, specialist, complexity, description, inputs, outputs, example: examples[id],
     })),
   }));
 
@@ -240,6 +241,7 @@ function createAgentsRouter(database, gemini, exchange, forecastService, service
     }
 
     const sources = [];
+    const providerPrompt = ['privacidad', 'moderacion'].includes(agent.id) ? minimizeSensitiveText(prompt.trim()) : prompt.trim();
     const dedupeSources = (items) => {
       const seen = new Set();
       return items.filter((s) => {
@@ -268,7 +270,7 @@ function createAgentsRouter(database, gemini, exchange, forecastService, service
           let specRes;
           let specErr;
           try {
-            specRes = await generateDetailed(gemini, specAgent, prompt.trim(), context, database, { specialistSlug: specSlug });
+          specRes = await generateDetailed(gemini, specAgent, providerPrompt, context, database, { specialistSlug: specSlug });
             specialistReports.push({ specialist: specSlug, name: specAgent.name, model: specRes.model, summary: specRes.answer });
             specialistsUsed.push(specSlug);
           } catch (error) {
@@ -332,7 +334,7 @@ function createAgentsRouter(database, gemini, exchange, forecastService, service
       let res;
       let failure;
       try {
-        res = await generateDetailed(gemini, agent, prompt.trim(), context, database, { specialistSlug: agent.specialist });
+        res = await generateDetailed(gemini, agent, providerPrompt, context, database, { specialistSlug: agent.specialist });
       } catch (error) {
         failure = error;
       }

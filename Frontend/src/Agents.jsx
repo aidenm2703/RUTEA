@@ -99,6 +99,8 @@ function AgentForm({ agent, available, token, restricted, provinces, cantons, op
   }
 
   return <section className="panel agent-form"><h2>{agent.name}</h2><p>{agent.description}</p>
+    {agent.inputs?.length > 0 && <p><strong>Recibe:</strong> {agent.inputs.join('; ')}</p>}
+    {agent.outputs?.length > 0 && <p><strong>Entrega:</strong> {agent.outputs.join('; ')}</p>}
     {agent.id === 'presupuesto' && <ExchangeRate token={token} convert />}
     <p><strong>Ejemplo de consulta</strong><br />{agent.example}</p>
     {!token && <button onClick={openPassport}>Iniciar sesión</button>}

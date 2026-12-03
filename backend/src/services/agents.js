@@ -1,34 +1,7 @@
 const { tracked } = require('./integrationLogs');
 const { generateWithTiering, loadGeminiCredentials } = require('./geminiService');
 
-const legacyAgents = [
-  ['preguntale', 'Pregúntale a RUTEA', 'Viajero', 'simple_or_standard', 'explorador',
-    'Pregunta por la historia, cultura o actividades de un lugar.',
-    'Responde con el catálogo, Wikidata y el glosario aportados. Señala los datos que falten.'],
-  ['itinerario', 'Planificador de itinerarios', 'Viajero', 'complex', 'planificador',
-    'Indica fechas, destino, presupuesto e intereses.',
-    'Propón paradas del catálogo agrupadas por cantón usando distancias y tiempos reales del contexto cuando existan. No inventes tiempos, distancias ni costos.'],
-  ['accesibilidad', 'Asistente de accesibilidad', 'Viajero', 'standard', 'explorador',
-    'Describe el lugar y las condiciones de acceso que buscas.',
-    'Distingue cada condición con evidencia de las que se desconocen. No supongas que una característica aplica a todo el lugar.'],
-  ['maleta', 'Maleta y clima', 'Viajero', 'simple', 'planificador',
-    'Indica la localidad, las fechas y las actividades para preparar tu equipaje.',
-    'Prepara una lista de equipaje usando el pronóstico y calidad del aire solo para la localidad y fechas cubiertas. Conserva las reglas de equipaje del backend. Si el pronóstico dice Desconocido, indícalo.'],
-  ['presupuesto', 'Presupuesto y gastos', 'Viajero', 'standard', 'planificador',
-    'Introduce presupuesto, gastos y moneda.',
-    'Clasifica los gastos y presenta montos por moneda. Usa el tipo de cambio de Hacienda y precios de combustible RECOPE del contexto indicando fecha y fuente. Diferencia estimaciones de precios reales.'],
-  ['moderacion', 'Moderador de reseñas', 'Moderación', 'simple', null,
-    'Pega una reseña de prueba sin datos personales.',
-    'Señala posibles indicios de spam, ofensas o publicidad encubierta. Presenta razones para revisión humana.'],
-  ['recuerdos', 'Recuerdos y diario', 'Viajero', 'standard', null,
-    'Cuenta qué hiciste y añade notas del viaje sin datos personales.',
-    'Redacta una entrada breve de diario usando únicamente hechos de las notas y visitas aportadas.'],
-  ['privacidad', 'Cumplimiento y privacidad', 'Auditoría', 'simple', null,
-    'Introduce un texto de ejemplo anonimizado para revisarlo.',
-    'Identifica categorías de datos personales presentes sin reproducir los valores. Sugiere cómo redactar el texto de forma más privada.'],
-].map(([id, name, audience, complexity, specialist, description, instruction]) => ({
-  id, name, audience, complexity, specialist, kind: 'registered', description, instruction,
-}));
+const legacyAgents = require('./agents/registered');
 
 const specialistAgents = [
   ['explorador', 'Agente Explorador', 'Especialista', 'standard', 'explorador',
@@ -50,24 +23,29 @@ const specialistAgents = [
 const agents = [...legacyAgents, ...specialistAgents];
 
 const examples = {
-  preguntale: '¿Qué se puede observar en el Monumento Nacional Guayabo y qué sabemos sobre su historia?',
-  itinerario: 'Voy a Cartago dos días. Quiero combinar naturaleza e historia, con un plan tranquilo.',
-  accesibilidad: '¿Qué lugares de San José tienen una rampa documentada y dónde puedo consultar la fuente?',
-  maleta: 'Haré caminatas por la mañana durante dos días. ¿Qué debería llevar para el clima?',
-  presupuesto: 'Presupuesté ₡40.000. Gasté ₡15.000 en transporte, ₡9.500 en comida y ₡6.500 en entradas.',
-  moderacion: 'Revisa esta reseña ficticia: «Buen servicio. Compra ahora el producto de mi tienda con un cupón».',
-  recuerdos: 'Caminé entre calzadas de piedra y después almorcé en el pueblo. Redacta una entrada breve para mi diario.',
-  privacidad: 'Revisa este texto ficticio: «La guía me pidió publicar su teléfono [TELÉFONO] en la reseña».',
+  ...Object.fromEntries(legacyAgents.map(({ id, example }) => [id, example])),
   explorador: 'Recomiéndame naturaleza, aves y patrimonio cultural poco conocido cerca de Cartago o Turrialba.',
   eventos: '¿Qué ferias, conciertos o actividades culturales gratuitas hay próximamente en San José o Limón?',
   planificador: 'Planifica una ruta de 2 días por Cartago saliendo desde San José con clima, distancia y presupuesto de gasolina.',
   orquestador: 'Quiero ir este fin de semana a San José y Cartago: dime qué museos o parques ver, si hay eventos gratuitos y cuánto gastaría en gasolina.',
 };
-
-const staff = { moderacion: ['admin', 'moderator'], privacidad: ['admin', 'auditor'] };
+const roleAccess = {
+  preguntale: ['traveler', 'admin'],
+  itinerario: ['traveler', 'admin'],
+  accesibilidad: ['traveler', 'admin'],
+  maleta: ['traveler', 'admin'],
+  presupuesto: ['traveler', 'admin'],
+  moderacion: ['admin', 'moderator'],
+  recuerdos: ['traveler', 'admin'],
+  privacidad: ['admin', 'auditor'],
+  explorador: ['traveler', 'admin'],
+  eventos: ['traveler', 'admin'],
+  planificador: ['traveler', 'admin'],
+  orquestador: ['traveler', 'admin'],
+};
 
 function canRun(agent, role) {
-  return staff[agent.id]?.includes(role) ?? Boolean(role);
+  return roleAccess[agent.id]?.includes(role) ?? false;
 }
 
 /**

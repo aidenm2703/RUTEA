@@ -2,6 +2,8 @@
 
 RUTEA es una guía turística y bitácora privada de Costa Rica. La portada y las páginas legales son públicas. Los lugares, el pasaporte, las opiniones y los ocho agentes requieren sesión.
 
+Consulta [proyecto.md](proyecto.md) para conocer los módulos, rutas, integraciones, los ocho agentes y el estado actual del proyecto.
+
 ## Ejecutar en local
 
 En terminales separadas, instala dependencias con `npm ci` en `backend` y `Frontend`. Inicia `npm run demo` desde `backend` y `npm run dev` desde `Frontend`. Abre [RUTEA](http://127.0.0.1:5173/). La base embebida de la demo se inicializa y actualiza al arrancar.

@@ -45,18 +45,20 @@ Envía el token en `Authorization: Bearer <accessToken>` para usar `/api/me`. El
 
 ## Agentes Gemini
 
-Configura `GEMINI_API_KEY` y `GEMINI_MODEL` con un modelo que tenga habilitado `generateContent` en tu proyecto de Google AI Studio. `GET /api/agents` lista los ocho agentes con ejemplos e indica si el entorno está configurado. `GET /api/agents/permissions` devuelve los agentes habilitados para el titular de la sesión. `POST /api/agents/:id` requiere una sesión JWT y recibe `prompt` y `provinceSlug` opcional. El backend conserva estado, autor y duración en `rutea.ai_agent_runs`. Las consultas y respuestas quedan fuera de la bitácora.
+Configura `GEMINI_API_KEY` y `GEMINI_MODEL` con un modelo que tenga habilitado `generateContent` en tu proyecto de Google AI Studio. `GET /api/agents` lista los ocho agentes requeridos más los especialistas y el orquestador, con ejemplos y disponibilidad del proveedor. `GET /api/agents/permissions` devuelve los agentes habilitados para el titular de la sesión. `POST /api/agents/:id` requiere JWT y recibe `prompt`, `provinceSlug` y `cantonCode` opcionales. Las definiciones de los ocho agentes requeridos están separadas en `src/services/agents/`; el servicio común ejecuta Gemini y guarda autor, estado, duración y metadatos de uso en `rutea.ai_agent_runs`. Las consultas y respuestas quedan fuera de la bitácora.
 
 | Agente | ID | Comportamiento actual |
 | --- | --- | --- |
 | Pregúntale a RUTEA | `preguntale` | Consulta el catálogo y el glosario de la provincia elegida. |
-| Planificador | `itinerario` | Propone paradas por cantón. Queda pendiente calcular distancias con PostGIS. |
+| Planificador | `itinerario` | Propone paradas del catálogo y agrega estimaciones de ruta cuando existen coordenadas y un proveedor de rutas disponible. El cálculo espacial con PostGIS sigue pendiente. |
 | Accesibilidad | `accesibilidad` | Resume la evidencia disponible e identifica información pendiente. |
 | Maleta y clima | `maleta` | Con `cantonCode` usa el punto de una ficha del catálogo en ese cantón y consulta [Open-Meteo](https://open-meteo.com/). El backend calcula las recomendaciones de equipaje. |
 | Presupuesto | `presupuesto` | Organiza gastos y recibe la tasa de referencia vigente o el último dato guardado de Hacienda. |
-| Moderación | `moderacion` | Sugiere una revisión para moderadores y administradores. |
+| Moderación | `moderacion` | Sugiere revisión humana; también clasifica reseñas y rutas compartidas si Gemini está configurado. La decisión final es del personal moderador. |
 | Recuerdos | `recuerdos` | Redacta un diario con notas y visitas del titular. |
-| Privacidad | `privacidad` | Revisa textos de ejemplo para auditores y administradores. |
+| Privacidad | `privacidad` | Revisa texto enviado por auditores/administradores, redactando patrones comunes de correo, teléfono e identificación antes de llamar al proveedor. No escanea automáticamente todas las publicaciones. |
+
+Los permisos se validan en el backend: viajeros usan los seis asistentes de viaje, moderadores y administradores usan moderación, y auditores y administradores usan privacidad. El mapa completo de entradas, contexto, integraciones y límites está en [proyecto.md](../proyecto.md#los-ocho-agentes-requeridos).
 
 ## Búsqueda en Google Maps
 

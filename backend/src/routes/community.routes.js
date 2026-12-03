@@ -1,6 +1,7 @@
 const { Router } = require('express');
 const { rateLimit } = require('express-rate-limit');
 const { agents, generate } = require('../services/agents');
+const { minimizeSensitiveText } = require('../services/agents/privacy');
 
 const moderationAgent = agents.find(({ id }) => id === 'moderacion');
 const staff = new Set(['admin', 'moderator']);
@@ -57,7 +58,7 @@ function createCommunityRouter(database, gemini) {
       try {
         moderationNote = (await generate(gemini, moderationAgent,
           'Revisa esta ruta compartida en busca de spam, publicidad encubierta o datos personales.',
-          { title: title.trim(), summary: summary.trim() }, database)).slice(0, 1500);
+          { title: minimizeSensitiveText(title.trim()), summary: minimizeSensitiveText(summary.trim()) }, database)).slice(0, 1500);
       } catch {
         moderationNote = null;
       }
