@@ -40,6 +40,7 @@ const migrations = [
   ['resenas.sql', "to_regclass('rutea.reviews') is not null"],
   ['catalogo-actualizacion.sql', "to_regclass('rutea.visits_user_date_idx') is not null"],
   ['expansion-v2.sql', "to_regclass('rutea.trips') is not null"],
+  ['social-year-review.sql', "to_regclass('rutea.friendships') is not null and to_regclass('rutea.catalog_embeddings') is not null and exists (select 1 from information_schema.columns where table_schema = 'rutea' and table_name = 'community_photos' and column_name = 'visited_on')"],
 ];
 
 async function openDatabase() {

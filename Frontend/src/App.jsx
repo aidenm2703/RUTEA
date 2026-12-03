@@ -9,6 +9,7 @@ import Glossary from './Glossary'
 import Events from './Events'
 import Biodiversity from './Biodiversity'
 import Trips from './Trips'
+import YearReview from './YearReview'
 import Community from './Community'
 import InteractiveMap from './InteractiveMap'
 import Exhibition from './Exhibition'
@@ -41,7 +42,7 @@ const emptyCatalog = { loading: true, provinces: [], cantons: [], glossary: [] }
 const categoryIcons = { '': Compass, nature: Trees, culture: Landmark, restaurant: Utensils, lodging: BedDouble }
 const validViews = new Set([
   'inicio', 'explorar', 'biodiversidad', 'glosario', 'agentes', 'viajes',
-  'comunidad', 'pasaporte', 'postales', 'ayuda', 'moderacion', 'auditoria',
+  'comunidad', 'pasaporte', 'postales', 'year-review', 'ayuda', 'moderacion', 'auditoria',
 ])
 
 function readInitialView(hasEmailAction) {
@@ -217,7 +218,7 @@ export default function App() {
             </span>
           </button>
           <nav aria-label="Principal">
-            {[['inicio', 'Qué es RUTEA'], ['explorar', 'Adónde ir'], ['biodiversidad', 'Biodiversidad'], ['glosario', 'Glosario'], ['agentes', 'Agentes'], ['viajes', 'Mis viajes'], ['comunidad', 'Comunidad'], ['pasaporte', 'Mi pasaporte'], ['postales', 'Sellos'], ['ayuda', 'Ayuda'], ...(['admin', 'moderator'].includes(extra.role) ? [['moderacion', 'Moderación']] : []), ...(['admin', 'auditor'].includes(extra.role) ? [['auditoria', 'Auditoría']] : [])].map(([key, label]) => (
+            {[['inicio', 'Qué es RUTEA'], ['explorar', 'Adónde ir'], ['biodiversidad', 'Biodiversidad'], ['glosario', 'Glosario'], ['agentes', 'Agentes'], ['viajes', 'Mis viajes'], ['year-review', 'Resumen anual'], ['comunidad', 'Comunidad'], ['pasaporte', 'Mi pasaporte'], ['postales', 'Sellos'], ['ayuda', 'Ayuda'], ...(['admin', 'moderator'].includes(extra.role) ? [['moderacion', 'Moderación']] : []), ...(['admin', 'auditor'].includes(extra.role) ? [['auditoria', 'Auditoría']] : [])].map(([key, label]) => (
               <button key={key} aria-current={view === key ? 'page' : undefined} onClick={() => navigate(key)}>{label}</button>
             ))}
           </nav>
@@ -433,6 +434,7 @@ export default function App() {
                   <InteractiveMap
                     token={token}
                     places={visiblePlaces}
+                    showSnitLayers={view === 'explorar'}
                     onSelectPlace={(place) => changeFilters({ ...emptyFilters, search: place.name })}
                     onOpenDetail={(place) => setSelectedPlace(place)}
                   />
@@ -742,6 +744,7 @@ export default function App() {
         )}
         {view === 'viajes' && (catalogStatus ?? <Trips token={token} provinces={catalog.provinces} cantons={catalog.cantons} places={places}
           onVisitCatalog={(name) => { changeFilters({ ...emptyFilters, search: name }); navigate('explorar') }} />)}
+        {view === 'year-review' && <YearReview token={token} />}
         {view === 'biodiversidad' && (catalogStatus ?? <Biodiversity token={token} places={places} />)}
         {view === 'comunidad' && (catalogStatus ?? <Community token={token} role={extra.role} provinces={catalog.provinces} places={places} />)}
         {view === 'agentes' && <Agents launch={agentLaunch} token={token} provinces={catalog.provinces} cantons={catalog.cantons} openPassport={() => navigate('pasaporte')} />}

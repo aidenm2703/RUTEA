@@ -339,6 +339,7 @@ function createGeoExploreService(database) {
           const author = p.authorAttributions?.[0];
           return {
             url: photoUri,
+            photoUri,
             title: '',
             author: author?.displayName || 'Google Maps',
             license: 'Google Places',
@@ -353,6 +354,28 @@ function createGeoExploreService(database) {
     } catch {
       return [];
     }
+  }
+
+  async function fetchWikipediaPhoto(placeName) {
+    const title = String(placeName ?? '').trim().slice(0, 120);
+    if (!title) return null;
+    const endpoint = `https://es.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`;
+    const response = await fetch(endpoint, {
+      signal: AbortSignal.timeout(5000),
+      headers: { Accept: 'application/json', 'User-Agent': 'RUTEA-CostaRica/1.0' },
+    });
+    if (!response.ok) return null;
+    const page = await response.json();
+    const photoUri = page.thumbnail?.source;
+    if (!photoUri || new URL(photoUri).protocol !== 'https:') return null;
+    return {
+      url: photoUri,
+      title: page.title || title,
+      author: 'Wikipedia',
+      license: 'Consulta la licencia de la imagen original',
+      source: 'Wikipedia',
+      sourceUrl: page.content_urls?.desktop?.page || endpoint,
+    };
   }
 
   async function resolvePlacePhoto({ slug = '', name = '', province = '', googlePlaceId = '' } = {}) {
@@ -373,14 +396,20 @@ function createGeoExploreService(database) {
         gPhotos.forEach(addPhoto);
       }
 
-      // 2. Wikimedia Commons STRICT exact-place photos (no generic canton/province fallback!)
+      // Free, keyless fallback when Google does not provide a usable place photo.
+      if (!collected.length && name) {
+        const wikipedia = await tracked(database, 'Wikipedia', '/api/rest_v1/page/summary', () => fetchWikipediaPhoto(name)).catch(() => null);
+        if (wikipedia) addPhoto(wikipedia);
+      }
+
+      // 3. Wikimedia Commons STRICT exact-place photos (no generic canton/province fallback!)
       if (collected.length < 6 && name) {
         const commons = await tracked(database, 'Wikimedia Commons', '/w/api.php:exact-place', () =>
           searchCommonsExactPhotos(name, province, 12)).catch(() => []);
         commons.forEach(addPhoto);
       }
 
-      // 3. Flickr Creative Commons STRICT exact-place photos (if FLICKR_API_KEY is configured)
+      // 4. Flickr Creative Commons STRICT exact-place photos (if FLICKR_API_KEY is configured)
       if (collected.length < 6 && process.env.FLICKR_API_KEY?.trim() && name) {
         try {
           const flickr = await tracked(database, 'Flickr', 'flickr.photos.search', () =>

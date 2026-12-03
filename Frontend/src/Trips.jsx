@@ -4,6 +4,8 @@ import { api } from './services/api'
 import ExchangeRate from './ExchangeRate'
 import WeatherCard from './WeatherCard'
 import InteractiveMap from './InteractiveMap'
+import TripCalendar from './TripCalendar'
+import { holidaysForYear } from './utils/costa-rica-holidays'
 
 const todayCR = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Costa_Rica' }).format(new Date())
 
@@ -26,6 +28,7 @@ export default function Trips({ token, provinces, cantons, places, onVisitCatalo
   const [entranceFees, setEntranceFees] = useState('0')
   const [groupSize, setGroupSize] = useState('2')
   const [estimate, setEstimate] = useState(null)
+  const [optimization, setOptimization] = useState(null)
 
   const [reload, setReload] = useState(0)
 
@@ -135,6 +138,18 @@ export default function Trips({ token, provinces, cantons, places, onVisitCatalo
       await loadDetail(detail.trip.id)
       event.currentTarget.reset()
     } catch (e) { setError(e.message) }
+    finally { setBusy(false) }
+  }
+
+  async function optimizeTrip() {
+    if (!detail?.trip) return
+    setBusy(true); setError(''); setStatus('')
+    try {
+      const result = await api(`trips/${detail.trip.id}/optimize`, { token, method: 'POST', body: {} })
+      setDetail((current) => ({ ...current, trip: result.trip }))
+      setOptimization(result)
+      setStatus(result.message)
+    } catch (failure) { setError(failure.message) }
     finally { setBusy(false) }
   }
 
@@ -379,6 +394,9 @@ export default function Trips({ token, provinces, cantons, places, onVisitCatalo
                 </div>
               )}
 
+              <TripCalendar token={token} trip={trip} places={places}
+                onUpdated={(updatedTrip) => setDetail((current) => ({ ...current, trip: updatedTrip }))} />
+
               {detail.route && (
                 <>
                   <p className="place-access">
@@ -391,10 +409,21 @@ export default function Trips({ token, provinces, cantons, places, onVisitCatalo
               <div className="passport-forms" style={{ marginTop: '12px' }}>
                 <div>
                   <h3>Paradas por día</h3>
+                  <button type="button" className="secondary" disabled={busy || trip.stops.length < 2} onClick={optimizeTrip}>
+                    <Navigation size={15} aria-hidden="true" /> Optimizar orden de paradas
+                  </button>
+                  {optimization && <p className="place-access">Distancia recalculada: {optimization.distanceKm} km · Combustible estimado: {optimization.fuel.estimatedCostCrc == null ? 'sin precio RECOPE disponible' : `₡${Number(optimization.fuel.estimatedCostCrc).toLocaleString('es-CR')}`}</p>}
                   <ul>
                     {trip.stops.map((s) => (
                       <li key={s.id}>
-                        <strong>Día {s.day_number}: {s.place_name || s.custom_name}</strong>
+                        {(() => {
+                          const date = new Date(`${String(trip.start_date).slice(0, 10)}T00:00:00.000Z`)
+                          date.setUTCDate(date.getUTCDate() + Number(s.day_number) - 1)
+                          const holiday = holidaysForYear(date.getUTCFullYear())[date.toISOString().slice(0, 10)]
+                          return <strong className={holiday ? `trip-day-holiday-label holiday-${holiday.tone}` : ''}>
+                            Día {s.day_number}: {s.place_name || s.custom_name}{holiday ? ` · ${holiday.icon} ${holiday.name}` : ''}
+                          </strong>
+                        })()}
                         {Number(s.estimated_cost_crc) > 0 && ` · ₡${Number(s.estimated_cost_crc).toLocaleString('es-CR')} (${s.cost_is_estimate ? 'estimado' : 'oficial'})`}
                         {' '}
                         <button type="button" className="secondary" onClick={() => toggleStopVisited(s)}>

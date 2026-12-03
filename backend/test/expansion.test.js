@@ -10,6 +10,7 @@ const { parseMcjHtml } = require('../src/services/eventsService');
 const { resolveOrsBase } = require('../src/services/routingService');
 const { getAirQuality } = require('../src/services/weatherService');
 const { clearMemoryCache } = require('../src/services/externalCache');
+const { distanceKm, placesWithinRadius, optimizeNearestNeighbor } = require('../src/services/proximityService');
 
 jest.setTimeout(30000);
 const sqlDir = resolve(__dirname, '../../database');
@@ -40,7 +41,7 @@ beforeAll(async () => {
     'pasaporte.sql', 'catalogo-filtros-agentes.sql', 'catalogo-atributos.sql',
     'catalogo-detalles.sql', 'catalogo-entradas.sql', 'catalogo-mascotas-menu.sql',
     'catalogo-google-id.sql', 'resenas.sql', 'gobernanza.sql', 'tipo-cambio.sql',
-    'integraciones.sql', 'expansion-v2.sql',
+    'integraciones.sql', 'expansion-v2.sql', 'social-year-review.sql',
   ];
   for (const file of files) {
     await db.exec(readFileSync(resolve(sqlDir, file), 'utf8'));
@@ -89,6 +90,75 @@ test('preserves 8 registered agents and adds 3 specialists plus orchestrator', a
   for (const required of ['preguntale', 'itinerario', 'accesibilidad', 'maleta', 'presupuesto', 'moderacion', 'recuerdos', 'privacidad', 'explorador', 'eventos', 'planificador', 'orquestador']) {
     expect(ids).toContain(required);
   }
+});
+
+test('supports friend requests, private year reviews, shared photos and photo visibility controls', async () => {
+  const { rows: [owner] } = await db.query("select id from rutea.users where email = 'traveler@rutea.test'");
+  const hash = await bcrypt.hash('local-test-password-123', 4);
+  const { rows: [friend] } = await db.query(`
+    insert into rutea.users (email, password_hash, display_name, role, email_verified_at)
+    values ('friend@rutea.test', $1, 'Amiga RUTEA', 'traveler', now()) returning id
+  `, [hash]);
+  const friendToken = jwt.sign({ role: 'traveler', version: 0 }, secret,
+    { issuer: 'rutea', subject: friend.id, algorithm: 'HS256', expiresIn: '30m' });
+
+  expect((await call(`me/friends/${friend.id}`, 'POST', {})).status).toBe(201);
+  expect((await call(`me/friends/${owner.id}/accept`, 'POST', {}, friendToken)).status).toBe(200);
+  expect((await call('me/friends')).data.friends).toEqual(expect.arrayContaining([
+    expect.objectContaining({ other_id: friend.id, other_name: 'Amiga RUTEA' }),
+  ]));
+
+  await db.query(`insert into rutea.visits (user_id, place_slug, visited_on)
+    values ($1, 'teatro-nacional-san-jose', '2026-12-01')`, [owner.id]);
+  const { rows: [photo] } = await db.query(`insert into rutea.community_photos
+    (user_id, place_slug, caption, image_url, visibility, status, visited_on)
+    values ($1, 'teatro-nacional-san-jose', 'Recuerdo del viaje', 'https://example.test/photo.jpg', 'friends', 'aprobada', '2026-12-01') returning id`, [owner.id]);
+  const own = await call('me/year-in-review?year=2026&preview=true');
+  expect(own.status).toBe(200);
+  expect(own.data).toMatchObject({ available: true, stats: { places: 1, visits: 1 }, photos: [{ id: photo.id }] });
+  expect((await call('me/year-in-review/share', 'POST', { year: 2026, visibility: 'friends' })).status).toBe(200);
+  const shared = await call(`me/friends/${owner.id}/year-in-review?year=2026`, 'GET', null, friendToken);
+  expect(shared.status).toBe(200);
+  expect(shared.data.photos).toEqual([expect.objectContaining({ id: photo.id, visibility: 'friends' })]);
+  expect((await call(`me/community-photos/${photo.id}/visibility`, 'PATCH', { visibility: 'private' }, friendToken)).status).toBe(404);
+  expect((await call(`me/community-photos/${photo.id}/visibility`, 'PATCH', { visibility: 'private' })).data.photo.visibility).toBe('private');
+  await db.query('delete from rutea.community_photos where id = $1', [photo.id]);
+  await db.query('delete from rutea.visits where user_id = $1 and visited_on = $2', [owner.id, '2026-12-01']);
+  await db.query('delete from rutea.users where id = $1', [friend.id]);
+});
+
+test('uses Turf for proximity and nearest-neighbor itinerary ordering', () => {
+  const points = [{ slug: 'a', lat: 9.9, lon: -84.1 }, { slug: 'b', lat: 9.91, lon: -84.1 }, { slug: 'c', lat: 10.1, lon: -84.1 }];
+  expect(distanceKm(points[0], points[1])).toBeGreaterThan(0);
+  expect(placesWithinRadius(points[0], points, 5).map(({ slug }) => slug)).toEqual(['a', 'b']);
+  expect(optimizeNearestNeighbor(points).stops.map(({ slug }) => slug)).toEqual(['a', 'b', 'c']);
+});
+
+test('optimizes an owned trip and estimates RECOPE fuel cost without a paid route provider', async () => {
+  const { rows: [owner] } = await db.query("select id from rutea.users where email = 'traveler@rutea.test'");
+  const { rows: [trip] } = await db.query(`insert into rutea.trips
+    (user_id, title, start_date, end_date, transport_mode)
+    values ($1, 'Ruta Turf de prueba', '2026-12-03', '2026-12-03', 'car') returning id`, [owner.id]);
+  const { rows: stops } = await db.query(`insert into rutea.trip_stops
+    (trip_id, day_number, stop_order, custom_name, latitude, longitude)
+    values ($1, 1, 1, 'Inicio', 10.2, -84.1), ($1, 1, 2, 'Lejos', 10.4, -84.1), ($1, 1, 3, 'Cerca', 10.21, -84.1) returning id`, [trip.id]);
+  jest.spyOn(global, 'fetch').mockRejectedValue(new Error('offline'));
+  const optimized = await call(`trips/${trip.id}/optimize`, 'POST', {});
+  expect(optimized.status).toBe(200);
+  expect(optimized.data).toMatchObject({ optimizedBy: 'Turf nearest-neighbor', trip: { stops: expect.any(Array) } });
+  expect(optimized.data.distanceKm).toBeGreaterThan(0);
+  expect(optimized.data.trip.stops.map(({ custom_name }) => custom_name)).toEqual(['Inicio', 'Cerca', 'Lejos']);
+  await db.query('delete from rutea.trips where id = $1', [trip.id]);
+  expect(stops).toHaveLength(3);
+});
+
+test('blocks personal identifiers from public community content before saving', async () => {
+  const response = await call('community/routes', 'POST', {
+    title: 'Ruta de alguien@example.test', summary: 'Un recorrido cultural por Cartago.',
+    theme: 'culture', durationDays: 1, stops: [{ placeSlug: 'teatro-nacional-san-jose' }],
+  });
+  expect(response.status).toBe(400);
+  expect(response.data.personalDataDetected).toContain('correo');
 });
 
 test('orchestrator intent router activates only needed specialists', () => {

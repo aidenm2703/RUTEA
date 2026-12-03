@@ -1,13 +1,15 @@
 const { Router } = require('express');
 const { rateLimit } = require('express-rate-limit');
 const { loadGeminiCredentials } = require('../services/geminiService');
+const { placesWithinRadius } = require('../services/proximityService');
 
 function createExploreRouter(database, services) {
   const router = Router();
-  const { events, biodiversity, geoExplore, routing, recope, weather, exchange } = services;
+  const { events, biodiversity, geoExplore, routing, recope, weather, exchange, earthquakes, snitLayers } = services;
 
-  router.get('/status', (_request, response) => {
+  router.get('/status', async (_request, response) => {
     const geminiCreds = loadGeminiCredentials();
+    const snitLayersConfigured = await snitLayers.list().then((layers) => layers.length > 0).catch(() => false);
     response.json({
       apis: {
         gemini: { configured: geminiCreds.length > 0, credentialsCount: geminiCreds.length },
@@ -27,6 +29,10 @@ function createExploreRouter(database, services) {
         mapTiler: { configured: Boolean(process.env.MAPTILER_API_KEY?.trim()) },
         googlePlaces: { configured: Boolean(process.env.GOOGLE_PLACES_API_KEY?.trim()) },
         googleRoutes: { configured: Boolean(process.env.GOOGLE_ROUTES_API_KEY?.trim()) },
+        osrm: { configured: true },
+        openElevation: { configured: true },
+        usgs: { configured: true },
+        snitGeoJsonLayers: { configured: snitLayersConfigured },
         ticketmaster: { configured: Boolean(process.env.TICKETMASTER_API_KEY?.trim()) },
         flickr: { configured: Boolean(process.env.FLICKR_API_KEY?.trim()) },
         brevoSmtp: { configured: Boolean(process.env.BREVO_SMTP_KEY?.trim() && process.env.BREVO_SMTP_USER?.trim() && process.env.MAIL_FROM?.trim()) },
@@ -80,6 +86,21 @@ function createExploreRouter(database, services) {
     return response.json(await geoExplore.discoverNearby({ lat, lon, query: q }));
   });
 
+  router.get('/proximity', rateLimit({ windowMs: 60000, limit: 30 }), async (request, response) => {
+    const lat = Number(request.query.lat);
+    const lon = Number(request.query.lon);
+    const radiusKm = Number(request.query.radiusKm ?? 25);
+    if (!Number.isFinite(lat) || lat < 7 || lat > 12 || !Number.isFinite(lon) || lon < -87 || lon > -82
+      || !Number.isFinite(radiusKm) || radiusKm <= 0 || radiusKm > 500) {
+      return response.status(400).json({ error: 'Indica coordenadas válidas de Costa Rica y un radio entre 0 y 500 km.' });
+    }
+    const { rows } = await database.query(`
+      select slug, name, province_slug, canton_code, category, latitude::float8, longitude::float8
+      from rutea.places where latitude is not null and longitude is not null
+    `);
+    return response.json({ places: placesWithinRadius({ lat, lon }, rows, radiusKm), radiusKm });
+  });
+
   router.get('/geocode', rateLimit({ windowMs: 60000, limit: 20 }), async (request, response) => {
     const q = typeof request.query.q === 'string' ? request.query.q.trim() : '';
     if (q.length < 2 || q.length > 100) return response.status(400).json({ error: 'Indica de 2 a 100 caracteres para geocodificar.' });
@@ -128,6 +149,14 @@ function createExploreRouter(database, services) {
 
   router.get('/safety', async (_request, response) => {
     return response.json(await routing.getSafetyInfo());
+  });
+
+  router.get('/earthquakes', async (_request, response) => response.json(await earthquakes.recent()));
+  router.get('/snit-layers', async (_request, response) => response.json({ layers: await snitLayers.list() }));
+  router.get('/snit-layers/:id', async (request, response) => {
+    const layer = await snitLayers.get(request.params.id);
+    if (!layer) return response.status(404).json({ error: 'Capa SNIT no configurada.' });
+    return response.json(layer);
   });
 
   router.get('/weather-destinations', async (_request, response) => {

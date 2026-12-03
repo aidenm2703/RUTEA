@@ -81,6 +81,7 @@ export default function Community({ token, role, provinces, places }) {
           caption: fd.get('caption'),
           imageUrl: fd.get('imageUrl'),
           visibility: fd.get('visibility'),
+          visitedOn: fd.get('visitedOn') || null,
         },
       })
       setStatus('Fotografía guardada respetando tu preferencia de privacidad.')
@@ -191,9 +192,11 @@ export default function Community({ token, role, provinces, places }) {
             </label>
             <label>URL de fotografía (HTTPS) <input name="imageUrl" type="url" required placeholder="https://..." /></label>
             <label>Descripción <input name="caption" required minLength={3} maxLength={240} /></label>
+            <label>Fecha de visita <input name="visitedOn" type="date" defaultValue={new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Costa_Rica' }).format(new Date())} /></label>
             <label>Visibilidad
               <select name="visibility" defaultValue="private">
                 <option value="private">Privada (solo yo)</option>
+                <option value="friends">Solo amistades</option>
                 <option value="public">Pública (requiere moderación)</option>
               </select>
             </label>

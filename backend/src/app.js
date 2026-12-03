@@ -13,6 +13,7 @@ const { createWeatherRouter } = require('./routes/weather.routes');
 const { createExploreRouter } = require('./routes/explore.routes');
 const { createTripsRouter } = require('./routes/trips.routes');
 const { createCommunityRouter } = require('./routes/community.routes');
+const { createSocialRouter } = require('./routes/social.routes');
 
 const { createExchangeRateService } = require('./services/exchangeRateService');
 const { createWeatherService } = require('./services/weatherService');
@@ -21,6 +22,10 @@ const { createEventsService } = require('./services/eventsService');
 const { createBiodiversityService } = require('./services/biodiversityService');
 const { createGeoExploreService } = require('./services/geoExploreService');
 const { createRoutingService } = require('./services/routingService');
+const { createElevationService } = require('./services/elevationService');
+const { createEarthquakeService } = require('./services/earthquakeService');
+const { createSnitLayersService } = require('./services/snitLayersService');
+const { createSemanticCatalogService } = require('./services/semanticCatalogService');
 
 function createApp(database, { jwtSecret, allowRegistration = false, gemini, googlePlacesKey } = {}) {
   const app = express();
@@ -31,8 +36,23 @@ function createApp(database, { jwtSecret, allowRegistration = false, gemini, goo
   const biodiversity = createBiodiversityService(database);
   const geoExplore = createGeoExploreService(database);
   const routing = createRoutingService(database);
+  const elevation = createElevationService(database);
+  const earthquakes = createEarthquakeService(database);
+  const snitLayers = createSnitLayersService(database);
+  const semanticCatalog = createSemanticCatalogService(database);
 
-  const sharedServices = { weather, exchange, recope, events, biodiversity, geoExplore, routing, googlePlacesKey };
+  if (process.env.NODE_ENV !== 'test' && process.env.RUTEA_INDEX_CATALOG_EMBEDDINGS !== 'false') {
+    void Promise.all([
+      database.query(`select 'place:' || p.slug as document_key, p.name, p.visit_notes, pr.name as province_name
+        from rutea.places p join rutea.provinces pr on pr.slug = p.province_slug limit 3000`),
+      database.query("select 'glossary:' || slug as document_key, expression, usage_notes from rutea.glossary limit 1000"),
+    ]).then(([places, glossary]) => semanticCatalog.indexDocuments([
+      ...places.rows.map((row) => ({ key: row.document_key, type: 'place', content: `${row.name}. ${row.province_name}. ${row.visit_notes}` })),
+      ...glossary.rows.map((row) => ({ key: row.document_key, type: 'glossary', content: `${row.expression}. ${row.usage_notes}` })),
+    ])).catch(() => console.warn('No se pudo precalcular el índice semántico local; Pregúntale usará búsqueda léxica.'));
+  }
+
+  const sharedServices = { weather, exchange, recope, events, biodiversity, geoExplore, routing, elevation, earthquakes, snitLayers, semanticCatalog, googlePlacesKey };
 
   app.disable('x-powered-by');
   app.use(express.json({ limit: '160kb' }));
@@ -43,6 +63,7 @@ function createApp(database, { jwtSecret, allowRegistration = false, gemini, goo
     if (Buffer.byteLength(jwtSecret) < 32) throw new Error('JWT_SECRET debe tener al menos 32 bytes');
     app.use('/api/auth', createAuthRouter(database, jwtSecret, allowRegistration));
     authenticate = createAuthentication(database, jwtSecret);
+    app.use('/api/me', createSocialRouter(database, authenticate, routing));
     app.use('/api/me', createPassportRouter(database, authenticate));
   }
 

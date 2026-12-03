@@ -12,7 +12,7 @@ function createAgentsRouter(database, gemini, exchange, forecastService, service
   const router = Router();
   const credentials = loadGeminiCredentials(gemini);
   const available = Boolean(credentials.length || (gemini?.key && gemini?.model));
-  const { recope, events, biodiversity, geoExplore, routing, googlePlacesKey } = services;
+  const { recope, events, biodiversity, geoExplore, routing, googlePlacesKey, elevation, earthquakes, semanticCatalog } = services;
 
   async function lookupGooglePlacesContext(textQuery) {
     const key = googlePlacesKey || process.env.GOOGLE_PLACES_API_KEY?.trim();
@@ -52,7 +52,7 @@ function createAgentsRouter(database, gemini, exchange, forecastService, service
     response.json({ allowed: agents.filter((agent) => canRun(agent, request.user.role)).map(({ id }) => id) });
   });
 
-  async function buildCatalogContext(prompt, provinceSlug, sources) {
+  async function buildCatalogContext(agentId, prompt, provinceSlug, sources) {
     const province = provinceSlug ? await findProvince(database, provinceSlug) : null;
     if (provinceSlug && !province) throw Object.assign(new Error('Provincia inválida'), { httpStatus: 400 });
     const regions = province ? [province] : await Promise.all((await listProvinces(database))
@@ -61,16 +61,29 @@ function createAgentsRouter(database, gemini, exchange, forecastService, service
     const terms = new Map();
     const words = prompt.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '').match(/[a-z]{4,}/g) ?? [];
     const placeMatches = [];
+    const termMatches = [];
     const regionSummary = regions.map((region) => {
       if (province) sources.push({ label: `Información de ${region.name}`, url: region.source_url });
-      region.glossary.forEach(({ slug, expression, usage_notes }) => terms.set(slug, { expression, usage_notes }));
+      region.glossary.forEach(({ slug, expression, usage_notes }) => {
+        const term = { slug, expression, usage_notes };
+        terms.set(slug, term);
+        termMatches.push({ key: `glossary:${slug}`, type: 'glossary', content: `${expression}. ${usage_notes}`, term });
+      });
       for (const place of region.places) {
         const searchable = `${place.name} ${region.name} ${place.visit_notes} ${place.subtype ?? ''}`.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '');
-        placeMatches.push({ place, region: region.name, score: words.filter((word) => searchable.includes(word)).length });
+        placeMatches.push({ key: `place:${place.slug}`, type: 'place', content: `${place.name}. ${region.name}. ${place.visit_notes}. ${place.subtype ?? ''}. ${place.category ?? ''}. ${place.accessibility_features?.join(' ') ?? ''}`, place, region: region.name, score: words.filter((word) => searchable.includes(word)).length });
       }
       return { name: region.name, curiosity: region.curiosity };
     });
-    const topPlaces = placeMatches.sort((left, right) => right.score - left.score).slice(0, 12);
+    let topPlaces;
+    let selectedTerms;
+    if (agentId === 'preguntale' && semanticCatalog) {
+      topPlaces = await semanticCatalog.rankDocuments(prompt, placeMatches, 5);
+      selectedTerms = (await semanticCatalog.rankDocuments(prompt, termMatches, 5)).map(({ term }) => term);
+    } else {
+      topPlaces = placeMatches.sort((left, right) => right.score - left.score).slice(0, 12);
+      selectedTerms = [...terms.values()].slice(0, 15);
+    }
     const firstWithCoords = topPlaces.find(({ place }) => place.latitude != null && place.longitude != null)?.place;
     const places = topPlaces.map(({ place: { slug, name, visit_notes, category, subtype, vegan_menu, canton_code, links, cuisine_codes,
       vegetarian_options, accessibility_features, services: placeServices, latitude, longitude, evidence_kind }, region }) => {
@@ -82,7 +95,7 @@ function createAgentsRouter(database, gemini, exchange, forecastService, service
     return {
       regions: regionSummary,
       places,
-      glossary: [...terms.values()].slice(0, 15),
+      glossary: selectedTerms,
       focusPoint: firstWithCoords ? { lat: Number(firstWithCoords.latitude), lon: Number(firstWithCoords.longitude) } : { lat: 9.9333, lon: -84.0833 },
     };
   }
@@ -94,7 +107,7 @@ function createAgentsRouter(database, gemini, exchange, forecastService, service
     let focusPoint = { lat: 9.9333, lon: -84.0833 };
 
     if (needsCatalog) {
-      const cat = await buildCatalogContext(prompt, provinceSlug, sources);
+      const cat = await buildCatalogContext(agentId, prompt, provinceSlug, sources);
       context.regions = cat.regions;
       context.places = cat.places;
       context.glossary = cat.glossary;
@@ -124,7 +137,22 @@ function createAgentsRouter(database, gemini, exchange, forecastService, service
           const air = await forecastService.airQualityForCanton(resolvedCanton, 2).catch(() => null);
           context.calidadAire = air ?? 'Desconocido';
         }
+        if (elevation) {
+          const highlandPlace = context.places?.find((place) => Number(place.canton_code) === resolvedCanton
+            && place.latitude != null && place.longitude != null);
+          if (highlandPlace) {
+            const altitude = await elevation.lookup([{ lat: Number(highlandPlace.latitude), lon: Number(highlandPlace.longitude) }]).catch(() => null);
+            context.altitudDestinoMsnm = altitude?.points?.[0]?.elevationMeters ?? null;
+            if (altitude?.points?.[0]) sources.push({ label: 'Open-Elevation', url: altitude.source });
+          }
+        }
       }
+    }
+
+    if (['planificador', 'itinerario'].includes(agentId) && earthquakes) {
+      const recent = await earthquakes.recent().catch(() => null);
+      context.sismosRecientesCostaRica = recent?.earthquakes?.slice(0, 10) ?? [];
+      if (recent?.earthquakes?.length) sources.push({ label: 'USGS Earthquake Hazards Program', url: recent.source });
     }
 
     if (['explorador', 'eventos', 'planificador'].includes(agentId)) {

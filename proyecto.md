@@ -30,8 +30,8 @@ El servidor de producción lee variables de entorno y abre un pool de PostgreSQL
 | `backend/src/app.js` | Configura servicios compartidos, middlewares y montaje de las rutas. |
 | `backend/src/config/` | Conexión a PostgreSQL y constantes de autenticación. |
 | `backend/src/routes/` | Declara los endpoints y el orden de sus middlewares. |
-| `backend/src/controllers/` | Coordina los casos de uso y construye las respuestas HTTP. Autenticación, catálogo, gobernanza, clima y tipo de cambio ya usan esta capa. |
-| `backend/src/models/` | Consultas parametrizadas para usuarios, catálogo y gobernanza. |
+| `backend/src/controllers/` | Coordina casos de uso y respuestas HTTP. Incluye controladores de autenticación, catálogo, gobernanza, clima, tipo de cambio y social/resumen anual. |
+| `backend/src/models/` | Consultas parametrizadas de usuarios, catálogo, gobernanza y relaciones sociales, amistades, privacidad y resumen anual. |
 | `backend/src/repositories/` | Consultas de catálogo y pasaporte que el backend ya usa como acceso a datos. |
 | `backend/src/middlewares/` | JWT, roles, API key interna, validación, captura de errores y handlers asíncronos. |
 | `backend/src/services/` | Reglas de negocio, agentes, correo, automatización y conectores de APIs externas. |
@@ -67,19 +67,19 @@ Las rutas se montan en `backend/src/app.js`:
 | --- | --- |
 | `/health` | Estado del proceso. |
 | `/api/auth` | Registro, login, verificación y recuperación de cuenta. |
-| `/api/me` | Perfil, preferencias, pasaporte, visitas y recomendaciones personales. |
+| `/api/me` | Perfil, preferencias, pasaporte, visitas, recomendaciones, amistades y resumen anual. |
 | `/api/catalog` | Provincias, cantones, glosario y fichas del catálogo. |
 | `/api/reviews` | Opiniones, favoritos, reportes y cola de moderación. |
 | `/api/community` | Rutas compartidas, fotos, correcciones, reclamos de negocio y moderación. |
 | `/api/trips` | Viajes, paradas, gastos, equipaje y estimaciones. |
 | `/api/agents` | Catálogo, permisos y ejecución de los ocho agentes y especialistas. |
-| `/api/explore` | Exploración geográfica, eventos, biodiversidad, lugares cercanos, clima y mapas. |
+| `/api/explore` | Exploración geográfica, eventos, biodiversidad, lugares cercanos, proximidad, sismos USGS, capas GeoJSON SNIT, clima y mapas. |
 | `/api/weather` | Pronóstico y calidad del aire por cantón. |
 | `/api/exchange-rate` | Tipo de cambio vigente o último dato almacenado. |
 | `/api/google-places` y `/api/places` | Búsqueda externa de lugares y fotos con atribución. |
 | `/api/governance` | Bitácoras de auditoría y baja de cuenta. |
 
-La mayoría de entradas se validan en las rutas o controladores; los módulos de autenticación, catálogo, gobernanza, clima y tipo de cambio ya conectan rutas con controladores y, donde corresponde, modelos. Algunas rutas extensas todavía contienen lógica de aplicación y consultas directamente; esa separación continúa pendiente.
+La separación está aplicada en módulos nuevos de social/resumen anual y en los dominios de autenticación, catálogo, gobernanza, clima y tipo de cambio. Algunas rutas históricas extensas (viajes, pasaporte, reseñas, comunidad, exploración y agentes) aún conservan parte de las consultas/reglas dentro de sus routers; la extracción completa de esas rutas es trabajo pendiente.
 
 ## Los ocho agentes requeridos
 
@@ -87,10 +87,10 @@ Los ocho agentes registrados en `backend/src/services/agents/` son distintos de 
 
 | Agente e ID | Qué hace | Contexto y conexiones activas | Quién puede usarlo |
 | --- | --- | --- | --- |
-| **Pregúntale a RUTEA** (`preguntale`) | Responde preguntas sobre Costa Rica y los lugares del catálogo, señala datos desconocidos y presenta fuentes. | Busca coincidencias en provincias, fichas y glosario; adjunta enlaces de procedencia. Es una recuperación de contexto del catálogo, no un índice vectorial de documentos. | Viajero y administrador. |
-| **Planificador de itinerarios** (`itinerario`) | Propone paradas según consulta, destino y preferencias indicadas. | Usa el catálogo y sus coordenadas; `routingService` calcula ruta cuando hay al menos dos puntos con coordenadas y obtiene avisos de Bomberos. | Viajero y administrador. |
+| **Pregúntale a RUTEA** (`preguntale`) | Responde preguntas sobre Costa Rica y los lugares del catálogo, señala datos desconocidos y presenta fuentes. | Embeddings locales `Xenova/all-MiniLM-L6-v2` en JSONB y similitud coseno recuperan hasta cinco lugares y cinco términos del glosario; usa puntuación léxica como respaldo. Adjunta fuentes. | Viajero y administrador. |
+| **Planificador de itinerarios** (`itinerario`) | Propone paradas según consulta, destino y preferencias indicadas. | Usa catálogo y coordenadas; routingService calcula con Google/ORS/OSRM según disponibilidad, consulta avisos de Bomberos y sismos recientes USGS. | Viajero y administrador. |
 | **Asistente de accesibilidad** (`accesibilidad`) | Explica características de acceso documentadas y separa evidencia de información desconocida. | Recibe fichas del catálogo, atributos de accesibilidad y procedencia disponible. No completa atributos ausentes por inferencia. | Viajero y administrador. |
-| **Maleta y clima** (`maleta`) | Sugiere equipaje para el destino y actividades descritas. | Consulta el pronóstico Open-Meteo por cantón y aplica reglas de equipaje del backend; adjunta clima/calidad del aire cuando hay datos. | Viajero y administrador. |
+| **Maleta y clima** (`maleta`) | Sugiere equipaje para el destino y actividades descritas. | Consulta Open-Meteo y elevación Open-Elevation por coordenadas; considera destinos altos en sugerencias de abrigo. | Viajero y administrador. |
 | **Presupuesto y gastos** (`presupuesto`) | Clasifica gastos y compara montos estimados con los reales indicados. | Recibe el tipo de cambio de Hacienda y precios de combustible RECOPE cuando están disponibles; la respuesta distingue estimación y precio verificado. | Viajero y administrador. |
 | **Moderador de reseñas** (`moderacion`) | Sugiere si hay spam, ofensas o publicidad encubierta; una persona conserva la decisión final. | El formulario de agentes lo permite ejecutar manualmente. Reseñas y rutas compartidas también invocan clasificación automática cuando Gemini está configurado; la cola de moderación la resuelven moderadores/administradores. Los textos se minimizan antes de enviarlos desde el endpoint de agentes. | Moderador y administrador. |
 | **Recuerdos y diario** (`recuerdos`) | Redacta una entrada breve sin inventar experiencias. | Añade al contexto las visitas recientes del pasaporte privado del titular y toma las notas de viaje de su consulta. | Viajero y administrador. |
@@ -120,7 +120,13 @@ Estos cuatro son capacidades extendidas, no sustituyen ni cambian la cuenta de o
 | Open-Meteo | Pronóstico y calidad del aire. |
 | Hacienda | Tipo de cambio de referencia USD/CRC. |
 | RECOPE | Precios de combustibles cuando el endpoint configurado responde. |
-| OpenRouteService / Google Routes | Rutas y estimaciones; se usa la conexión disponible/configurada. |
+| Google Routes / OpenRouteService / OSRM | Rutas y estimaciones en cadena; OSRM público es respaldo gratuito. Haversine brinda estimación geométrica si los proveedores fallan. |
+| Turf.js | Distancia geográfica, filtro de lugares por radio y optimización de paradas por vecino más cercano. |
+| Open-Elevation | Altitud aproximada del destino para contexto del agente de equipaje. |
+| USGS Earthquake Hazards Program | GeoJSON cacheado de sismos recientes dentro del área de Costa Rica; contexto informativo, no pronóstico. |
+| SNIT | Capas GeoJSON HTTPS configuradas por instalación y cacheadas en backend; no se incluye una capa por defecto. |
+| Wikipedia en español | Foto thumbnail de respaldo sin llave cuando Google Places no entrega foto; se cachea y se informa la fuente. |
+| Transformers.js | Modelo `Xenova/all-MiniLM-L6-v2` ejecutado localmente para embeddings del RAG del catálogo; el primer uso puede descargar el modelo. |
 | Bomberos de Costa Rica | Avisos públicos para el contexto de planificación. |
 | MCJ, OpenTripMap, Wikidata, Overpass, Flickr, iNaturalist, GBIF y eBird | Agenda, atractivos, patrimonio, accesibilidad comunitaria, fotos y biodiversidad para exploración. |
 | Brevo SMTP | Correo de verificación y recuperación si se configura. Variables: `BREVO_SMTP_USER`, `BREVO_SMTP_KEY`, `MAIL_FROM`. |
@@ -151,7 +157,8 @@ La demo aplica los scripts necesarios para su esquema local. En una instalación
 - SQL: parámetros `$1`, `$2`, etc. en las consultas a PostgreSQL.
 - Cuenta: registro exige aceptación de términos; correo verificable opcional por configuración; recuperación con desafío de un solo uso; baja verifica contraseña y registra la operación.
 - Auditoría: acceso de solo lectura para auditor/administrador a registros de agentes e integraciones.
-- Comunidad: fotos privadas por defecto; contenido público pasa por moderación antes de publicarse.
+- Comunidad: fotos privadas por defecto; la visibilidad puede ser privada, amistades o pública. Contenido público pasa por moderación antes de publicarse; las rutas filtran fotos privadas y de amigos por identidad/autorización.
+- Publicación: el escáner de reseñas y comunidad bloquea correos, teléfonos y cédulas costarricenses detectables antes de persistir contenido.
 - Proveedores IA: el formulario de privacidad/moderación minimiza patrones de correo, teléfono e identificación; el sistema no almacena el texto de entrada/salida de la ejecución en la bitácora de IA.
 - Llaves: se configuran en `backend/.env`, nunca en React. `.env.example` contiene nombres y valores de ejemplo, no credenciales productivas.
 
@@ -173,12 +180,32 @@ Las credenciales del webhook usan `INTERNAL_API_KEY` (mínimo 32 caracteres). Lo
 4. Ejecuta `npm test` en `backend`; frontend usa `npm run lint` y `npm run build`.
 5. Consulta [README.md](README.md), [backend/README.md](backend/README.md) y [n8n/README.md](n8n/README.md) para configuraciones de desarrollo e integraciones.
 
-## Estado y trabajo pendiente conocido
+## Funciones añadidas en la expansión actual
 
-- Las ocho definiciones están separadas por archivo y conectadas al registro, endpoint, control de acceso e interfaz. La clasificación de moderación también se utiliza automáticamente en reseñas/rutas cuando Gemini está disponible.
-- El planificador actual usa un proveedor de rutas y coordenadas existentes; el cálculo de cercanía/optimización por PostGIS que promete `contexto.md` no está implementado todavía.
-- `Pregúntale` recupera contexto de catálogo y glosario; aún no es RAG con un índice de documentos vectorial.
-- Privacidad se activa desde el formulario con rol auditor/administrador; no se ejecuta automáticamente sobre cada contenido público.
-- El análisis de datos sensibles redacta formatos comunes (correo/teléfono/identificación), pero no detecta todos los datos personales posibles.
-- Controladores/modelos están conectados para autenticación, catálogo, gobernanza, clima y tipo de cambio. Rutas grandes de viajes, pasaporte, reseñas, comunidad, exploración y agentes todavía requieren completar la separación de capas indicada por `contexto.md`.
-- La administración completa de usuarios/lugares/reglas, el flujo completo de cambios de negocios y evidencia de despliegue público/HTTPS/costos/respaldos siguen pendientes según los requisitos.
+- **Fotografías:** la API resuelve referencias de Google Places desde el servidor y devuelve `photoUri` y atribución; el frontend nunca recibe la llave. Si Google falla o no entrega foto, se intenta Wikipedia en español. Las integraciones existentes de Flickr/iNaturalist siguen disponibles para exploración.
+- **Geografía y viajes:** `proximityService` usa Turf para distancias, radio y vecino más cercano. `POST /api/trips/:id/optimize` reordena las paradas por día, guarda el orden y vuelve a calcular distancias/costo estimado de combustible. La interfaz Viajes incluye la acción de optimizar. Rutas en carretera usan Google Routes, ORS, OSRM y estimación geométrica como respaldo.
+- **Mapa y agentes:** `/api/explore/earthquakes` entrega sismos USGS recientes cacheados. `/api/explore/snit-layers` publica las capas configuradas con `SNIT_GEOJSON_LAYERS`; la vista Explorar puede superponerlas. `/api/explore/proximity` permite buscar lugares por radio. La elevación de Open-Elevation entra al contexto de `maleta`.
+- **RAG:** fichas, provincias y términos del glosario se vectorizan de forma asíncrona al iniciar el backend (salvo `NODE_ENV=test` o `RUTEA_INDEX_CATALOG_EMBEDDINGS=false`). Pregúntale recupera los cinco lugares y hasta cinco términos pertinentes antes de invocar Gemini. Vectores en JSONB evitan requerir extensión pgvector y el ranking léxico permite degradación si falla el modelo.
+- **Amistades y resumen anual:** `database/social-year-review.sql` agrega amistades, privacidad `private/friends/public`, fecha de visita, compartición anual y tabla de embeddings. `/api/me/friends` gestiona búsqueda/solicitudes/aceptación/listado; `/api/me/year-in-review?year=YYYY` calcula visitas, cantones/provincias, distancia estimada, sellos y fotos. El resumen oficial aparece desde el 1 de diciembre; `preview=true` permite mostrarlo antes. La vista Resumen anual incluye privacidad por foto y compartir con amigos.
+- **Privacidad automática:** `privacyScanner` protege envíos de reseñas y publicaciones/correcciones comunitarias al detectar correo, teléfono o formato de cédula de Costa Rica. Se rechaza la entrada con un mensaje que indica las categorías encontradas.
+- **Calendario:** Viajes presenta vista mensual/semanal de paradas; `Frontend/src/utils/costa-rica-holidays.js` calcula Semana Santa y efemérides nacionales, con estilos y sugerencias turísticas que permiten añadir un destino al día seleccionado.
+
+## Configuración y migración de la expansión
+
+1. Desde `backend`, usa `npm ci`; para frontend repite en `Frontend`.
+2. Copia `backend/.env.example` a `backend/.env`. Las llaves de Gemini/Google/otros son opcionales; `SNIT_GEOJSON_LAYERS` acepta hasta ocho capas públicas HTTPS como JSON de `{id,name,url}`. Déjalo en `[]` si no se configura SNIT.
+3. Ejecuta la demo local con `npm run demo` en `backend` y `npm run dev` en `Frontend`. La primera indexación semántica puede descargar el modelo Transformers; se puede desactivar con `RUTEA_INDEX_CATALOG_EMBEDDINGS=false`.
+4. En PostgreSQL, aplica primero las migraciones previas siguiendo `backend/README.md` y después `database/social-year-review.sql`; la demo PGlite lo aplica automáticamente.
+5. Verificación: `npm test` en backend; `npm run lint` y `npm run build` en Frontend.
+
+## Pendientes contrastados con `contexto.md`
+
+- **Planificación espacial de producción:** el requisito describe PostGIS para cercanía y rutas. Actualmente Turf calcula con coordenadas en aplicación y optimización heurística del vecino más cercano; no hay columna/índice PostGIS ni optimización global de itinerarios. Es un pendiente explícito.
+- **Roles y módulos aún incompletos:** la app no tiene panel completo de administración de usuarios/lugares/reglas de insignias; reclamos/cambios de negocio no implementan todavía ciclo completo de validación, historial y respuesta; estadísticas del negocio tampoco están completas.
+- **Modelo social/media:** fotos usan `place_slug` existente como vínculo al catálogo y una URL, no un `place_id` relacional dedicado. No se implementó `user_blocks`, avatar configurable, carga segura a Supabase Storage, validación de MIME/tamaño ni eliminación de EXIF descritas en el anteproyecto.
+- **Agentes:** los ocho IDs están registrados, autorizados y conectados a UI; sin `GEMINI_API_KEY` responden con el modo disponible de fallback/error según servicio. RAG abarca catálogo/glosario y no todos los documentos del proyecto.
+- **Auditoría y privacidad:** el escáner cubre patrones comunes solicitados, no toda PII; no equivale a la revisión global por un auditor. Revisar políticas RLS/roles de PostgreSQL al desplegar con un usuario de BD de privilegios mínimos.
+- **Producción y evidencia:** no se incluyen evidencia de hosting público, HTTPS, monitoreo, costos/respaldos, capturas finales ni importación y activación de n8n con secretos del entorno de entrega. No se afirma que la app esté desplegada.
+- **Arquitectura heredada:** varias rutas antiguas siguen agrupando validación, caso de uso y consulta. Nuevos módulos sociales sí usan routes → controller → model; la refactorización global por capas sigue pendiente.
+
+El estado de implementación se debe leer junto con [`contexto.md`](contexto.md) y la guía operativa de [`backend/README.md`](backend/README.md); los requisitos marcados como pendientes arriba requieren trabajo o evidencia antes de declarar completa la entrega del anteproyecto.

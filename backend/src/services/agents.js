@@ -12,7 +12,7 @@ const specialistAgents = [
     'Actúa como especialista de Eventos y Experiencias en Costa Rica. Usa la agenda verificada (MCJ, Ticketmaster si está disponible y agenda RUTEA) filtrada por provincia, categoría y fechas. No inventes fechas ni entradas gratuitas sin evidencia.'],
   ['planificador', 'Agente Planificador', 'Especialista', 'complex', 'planificador',
     'Diseña itinerarios por días, optimiza rutas, estima combustible RECOPE, tipo de cambio, clima y accesibilidad.',
-    'Actúa como especialista Planificador de rutas en Costa Rica. Organiza el viaje día por día integrando distancias y tiempos de ruta (OpenRouteService/Google Routes), pronóstico y calidad del aire (Open-Meteo), tipo de cambio (Hacienda), combustible (RECOPE) y avisos de seguridad (Bomberos). Diferencia siempre precios verificados de estimaciones.'],
+    'Actúa como especialista Planificador de rutas en Costa Rica. Organiza el viaje día por día integrando distancias y tiempos de ruta (Google Routes/OpenRouteService/OSRM), pronóstico y calidad del aire (Open-Meteo), tipo de cambio (Hacienda), combustible (RECOPE), avisos de seguridad (Bomberos) y sismos recientes de USGS. Los sismos no son pronósticos. Diferencia siempre precios verificados de estimaciones.'],
   ['orquestador', 'Orquestador RUTEA', 'Orquestador', 'complex', 'orquestador',
     'Analiza tu solicitud completa y coordina únicamente los especialistas y agentes necesarios.',
     'Sintetiza de forma clara y accionable las respuestas de los especialistas activados para la consulta, citando cada fuente y evitando redundancias.'],

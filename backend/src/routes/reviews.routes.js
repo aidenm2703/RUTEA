@@ -2,6 +2,7 @@
 const { rateLimit } = require('express-rate-limit');
 const { agents, generate } = require('../services/agents');
 const { minimizeSensitiveText } = require('../services/agents/privacy');
+const { privacyScanner } = require('../middlewares/privacyScanner');
 
 const moderationAgent = agents.find(({ id }) => id === 'moderacion');
 const staff = new Set(['admin', 'moderator']);
@@ -59,7 +60,7 @@ function createReviewsRouter(database, gemini) {
     return response.json(result);
   });
 
-  router.post('/places/:slug', validPlace, writing, async (request, response) => {
+  router.post('/places/:slug', validPlace, privacyScanner, writing, async (request, response) => {
     const { rating, comment } = request.body ?? {};
     if (!Number.isInteger(rating) || rating < 1 || rating > 5 || typeof comment !== 'string'
       || comment.trim().length < 3 || comment.length > 1500) {

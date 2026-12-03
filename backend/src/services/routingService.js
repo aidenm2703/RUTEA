@@ -83,6 +83,24 @@ async function fetchGoogleRoute(origin, destination) {
   };
 }
 
+async function fetchOsrmRoute(points, profile = 'driving-car') {
+  const coordinates = points.map(({ lat, lon }) => `${Number(lon)},${Number(lat)}`).join(';');
+  const url = `https://router.project-osrm.org/route/v1/driving/${coordinates}?overview=full&geometries=geojson&steps=false`;
+  const response = await fetch(url, { signal: AbortSignal.timeout(9000), headers: { Accept: 'application/json' } });
+  if (!response.ok) throw Object.assign(new Error('OSRM no disponible'), { upstreamStatus: response.status });
+  const payload = await response.json();
+  const route = payload.routes?.[0];
+  if (payload.code !== 'Ok' || !route) return null;
+  return {
+    provider: 'OSRM', profile,
+    distanceKm: Number((route.distance / 1000).toFixed(2)),
+    durationMinutes: Math.round(route.duration / 60),
+    geometry: route.geometry?.coordinates ?? [],
+    isEstimate: false,
+    sourceUrl: 'https://project-osrm.org/',
+  };
+}
+
 async function fetchBomberosNotices() {
   const response = await fetch(BOMBEROS_WP_URL, {
     signal: AbortSignal.timeout(8000),
@@ -110,7 +128,7 @@ function createRoutingService(database) {
 
     // Try Google Routes only for 2-point driving when configured & working, otherwise OpenRouteService, then Haversine fallback.
     try {
-      const cached = await cachedExternal(database, key, 'OpenRouteService', TTL_ROUTE_MS, async () => {
+      const cached = await cachedExternal(database, key, 'Routing providers', TTL_ROUTE_MS, async () => {
         if (points.length === 2 && profile === 'driving-car' && process.env.GOOGLE_ROUTES_API_KEY?.trim()) {
           try {
             const gRoute = await tracked(database, 'Google Routes', '/directions/v2:computeRoutes', () => fetchGoogleRoute(points[0], points[1]));
@@ -121,6 +139,10 @@ function createRoutingService(database) {
         }
         const ors = await tracked(database, 'OpenRouteService', `/v2/directions/${profile}`, () => fetchOrsRoute(coords, profile));
         if (ors) return ors;
+        const osrm = profile === 'driving-car'
+          ? await tracked(database, 'OSRM', '/route/v1/driving', () => fetchOsrmRoute(points, profile))
+          : null;
+        if (osrm) return osrm;
         throw new Error('Sin proveedor de rutas activo');
       });
       return cached.data;
@@ -174,6 +196,7 @@ module.exports = {
   haversineKm,
   fetchOrsRoute,
   fetchGoogleRoute,
+  fetchOsrmRoute,
   fetchBomberosNotices,
   createRoutingService,
 };
