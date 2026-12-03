@@ -1,5 +1,6 @@
-import { Accessibility, BookOpen, MapPin, ShieldCheck, Utensils } from 'lucide-react'
+import { Accessibility, BookOpen, MapPin, ShieldCheck, Stamp, Utensils } from 'lucide-react'
 import { accessibilityLabels, categories, cuisineLabel, menuLabels } from './utils/catalog-filters'
+import { isEmblematicPlace } from './utils/emblematic'
 import Action from './Action'
 import PlaceMedia from './PlaceMedia'
 
@@ -13,6 +14,7 @@ export default function PlaceCard({ place, token, canton, onVisit, onCompare, co
   const featureLabels = place.accessibility_features?.map((key) => accessibilityLabels[key]).filter(Boolean) ?? []
   const isFree = place.services?.includes('free')
   const isRural = place.services?.includes('rural_community')
+  const emblematic = isEmblematicPlace(place)
 
   return (
     <article className="p04-specimen-card">
@@ -37,6 +39,11 @@ export default function PlaceCard({ place, token, canton, onVisit, onCompare, co
         )}
 
         <div className="p04-chip-row">
+          {emblematic && (
+            <span className="p04-pill p04-pill--emblematic">
+              <Stamp size={11} aria-hidden="true" /> Sello emblemático
+            </span>
+          )}
           {isFree && <span className="p04-pill p04-pill--free">Entrada gratuita</span>}
           {featureLabels.length > 0 ? (
             <span className="p04-pill p04-pill--access" title={featureLabels.join(', ')}>

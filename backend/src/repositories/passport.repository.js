@@ -90,6 +90,7 @@ async function getPassport(database, userId) {
           p.name as place_name,
           p.category,
           p.subtype,
+          p.evidence_kind,
           p.province_slug,
           pr.name as province_name,
           p.cuisine_codes,
@@ -313,28 +314,104 @@ async function getPassport(database, userId) {
     lodging: 'Se hospedó y descansó en',
   };
 
-  const placeStamps = placeDetails.map((d) => ({
-    id: `lugar-${d.place_slug}`,
-    placeSlug: d.place_slug,
-    category: 'lugar',
-    shape: placeShapeByCategory[d.category] || 'circle',
-    tone: placeToneByCategory[d.category] || 'forest',
-    topLabel: (d.province_name || 'COSTA RICA').toUpperCase(),
-    title: d.place_name.toUpperCase().slice(0, 26),
-    actionText: `${placeActionByCategory[d.category] || 'Visitó'} ${d.place_name}`,
-    bottomLabel: d.stamped_on ? String(d.stamped_on).slice(0, 10) : 'VERIFICADO',
-    earned: true,
-    current: 1,
-    threshold: 1,
-    date: d.stamped_on ? String(d.stamped_on).slice(0, 10) : null,
-    howToEarn: `Sello obtenido por tu visita a ${d.place_name}.`,
-  }));
+  const EMBLEMATIC_SLUGS = new Set([
+    'teatro-nacional-san-jose',
+    'museo-nacional-san-jose',
+    'museo-de-arte-costarricense',
+    'museo-historico-cultural-juan-santamaria-alajuela',
+    'museo-de-cultura-popular-santa-lucia-de-barva',
+    'volcan-poas-poas',
+    'volcan-irazu-cartago',
+    'volcan-turrialba',
+    'rincon-de-la-vieja-sector-las-pailas',
+    'parque-nacional-cahuita-talamanca',
+    'parque-nacional-carara',
+    'manuel-antonio',
+    'tortuguero',
+    'monumento-guayabo',
+    'sitio-museo-finca-6-palmar-sur-de-osa',
+    'fortin-heredia',
+    'jardin-botanico-lankester',
+    'orosi-paraiso',
+    'centro-de-nicoya',
+    'puerto-limon',
+    'mercado-de-puntarenas-ciudad-de-puntarenas',
+    'el-avion-manuel-antonio',
+    'ruta-de-cafe-en-heredia',
+  ]);
+  const EMBLEMATIC_NAME_RE = /\b(parque nacional|monumento nacional|reserva biologica|volcan |teatro nacional|museo nacional|museo del jade|museo de arte costarricense|jardin botanico lankester|fortin de heredia|finca 6|catarata la fortuna|rio celeste|bosque nuboso monteverde|basilica de los angeles|isla tortuga|corcovado|arenal|poas|irazu|manuel antonio|tortuguero|cahuita|carara|guayabo|rincon de la vieja)\b/i;
+
+  const isEmblematic = (row) => {
+    if (EMBLEMATIC_SLUGS.has(row.place_slug)) return true;
+    if (row.evidence_kind === 'editorial' && ['nature', 'culture'].includes(row.category)) return true;
+    const norm = String(row.place_name || '').normalize('NFD').replace(/\p{Diacritic}/gu, '');
+    return EMBLEMATIC_NAME_RE.test(norm);
+  };
+
+  const visitedEmblematicMap = new Map();
+  for (const d of placeDetails) {
+    if (isEmblematic(d)) visitedEmblematicMap.set(d.place_slug, d);
+  }
+
+  // Iconic showcase landmarks (shown locked until visited, unlocked with date when visited!)
+  const ICONIC_SHOWCASE = [
+    { slug: 'volcan-poas-poas', name: 'Volcán Poás', province: 'Alajuela', category: 'nature', shape: 'circle', tone: 'forest' },
+    { slug: 'manuel-antonio', name: 'P.N. Manuel Antonio', province: 'Puntarenas', category: 'nature', shape: 'scalloped', tone: 'moss' },
+    { slug: 'teatro-nacional-san-jose', name: 'Teatro Nacional', province: 'San José', category: 'culture', shape: 'postage', tone: 'terracotta' },
+    { slug: 'monumento-guayabo', name: 'Monumento Guayabo', province: 'Cartago', category: 'culture', shape: 'triangle', tone: 'earth' },
+    { slug: 'tortuguero', name: 'P.N. Tortuguero', province: 'Limón', category: 'nature', shape: 'scalloped', tone: 'lagoon' },
+    { slug: 'rincon-de-la-vieja-sector-las-pailas', name: 'Rincón de la Vieja', province: 'Guanacaste', category: 'nature', shape: 'customs', tone: 'night' },
+    { slug: 'fortin-heredia', name: 'El Fortín de Heredia', province: 'Heredia', category: 'culture', shape: 'circle', tone: 'terracotta' },
+    { slug: 'jardin-botanico-lankester', name: 'Jardín Lankester', province: 'Cartago', category: 'nature', shape: 'scalloped', tone: 'forest' },
+  ];
+
+  const iconicSlugs = new Set(ICONIC_SHOWCASE.map((item) => item.slug));
+
+  const iconicStamps = ICONIC_SHOWCASE.map((item) => {
+    const visited = visitedEmblematicMap.get(item.slug);
+    return {
+      id: `emblematico-${item.slug}`,
+      placeSlug: item.slug,
+      category: 'lugar',
+      shape: item.shape,
+      tone: item.tone,
+      topLabel: `${item.province.toUpperCase()} · EMBLEMÁTICO`,
+      title: item.name.toUpperCase(),
+      actionText: visited ? `Visitó ${item.name}` : `Destino emblemático: ${item.name}`,
+      bottomLabel: visited?.stamped_on ? String(visited.stamped_on).slice(0, 10) : item.province.toUpperCase(),
+      earned: Boolean(visited),
+      current: visited ? 1 : 0,
+      threshold: 1,
+      date: visited?.stamped_on ? String(visited.stamped_on).slice(0, 10) : null,
+      howToEarn: `Visitá ${item.name} (${item.province}) y registrá tu visita en tu pasaporte.`,
+    };
+  });
+
+  // Plus any OTHER emblematic/popular Costa Rica landmark the user visited
+  const extraEmblematicStamps = [...visitedEmblematicMap.values()]
+    .filter((d) => !iconicSlugs.has(d.place_slug))
+    .map((d) => ({
+      id: `lugar-${d.place_slug}`,
+      placeSlug: d.place_slug,
+      category: 'lugar',
+      shape: placeShapeByCategory[d.category] || 'circle',
+      tone: placeToneByCategory[d.category] || 'forest',
+      topLabel: `${(d.province_name || 'COSTA RICA').toUpperCase()} · EMBLEMÁTICO`,
+      title: d.place_name.toUpperCase().slice(0, 26),
+      actionText: `${placeActionByCategory[d.category] || 'Visitó'} ${d.place_name}`,
+      bottomLabel: d.stamped_on ? String(d.stamped_on).slice(0, 10) : 'VERIFICADO',
+      earned: true,
+      current: 1,
+      threshold: 1,
+      date: d.stamped_on ? String(d.stamped_on).slice(0, 10) : null,
+      howToEarn: `Sello emblemático obtenido por tu visita a ${d.place_name}.`,
+    }));
 
   return {
     ...passport,
     challenges,
     travelStats,
-    earnedStamps: [...placeStamps, ...milestoneStamps],
+    earnedStamps: [...extraEmblematicStamps, ...iconicStamps, ...milestoneStamps],
   };
 }
 

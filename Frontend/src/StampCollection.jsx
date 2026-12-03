@@ -7,7 +7,7 @@ import { downloadStampPng } from './postcard'
 const CATEGORY_TABS = [
   { id: 'todos', label: 'Todos', icon: Stamp },
   { id: 'conseguidos', label: 'Conseguidos', icon: CheckCircle2 },
-  { id: 'lugar', label: 'Lugares visitados', icon: MapPin },
+  { id: 'lugar', label: 'Lugares emblemáticos', icon: MapPin },
   { id: 'gastronomia', label: 'Comida típica', icon: Utensils },
   { id: 'actividad', label: 'Actividades', icon: Compass },
   { id: 'viaje', label: 'Tiempos de viaje', icon: Navigation },

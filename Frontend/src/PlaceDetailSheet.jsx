@@ -21,6 +21,7 @@ import ExchangeRate from './ExchangeRate'
 import Action from './Action'
 import PlaceReviews from './PlaceReviews'
 import PlaceMedia from './PlaceMedia'
+import { isEmblematicPlace } from './utils/emblematic'
 
 function DetailMiniMap({ latitude, longitude, name }) {
   const [open, setOpen] = useState(false)
@@ -74,6 +75,7 @@ export default function PlaceDetailSheet({ place, token, canton, onClose, onVisi
   const isPaid = place.services?.includes('paid')
   const entranceText = isFree ? 'Entrada gratuita' : isPaid ? 'Entrada de pago' : 'Tarifa sin dato registrado'
   const folioCode = `CR-${String(place.slug || 'BITACORA').slice(0, 6).toUpperCase()}`
+  const emblematic = isEmblematicPlace(place)
 
   return (
     <div
@@ -345,22 +347,24 @@ export default function PlaceDetailSheet({ place, token, canton, onClose, onVisi
               </section>
 
               <section className="p04-card">
-                <PlaceReviews place={place} token={token} />
+                <PlaceReviews place={place} token={token} onVisit={() => { onClose(); onVisit() }} />
               </section>
 
-              <section className="p04-stamp-card">
-                <div className="p04-wax-seal" aria-hidden="true">
-                  <span>¡Pura<br />Vida!</span>
-                </div>
-                <div className="p04-stamp-copy">
-                  <h4>Sello coleccionable disponible</h4>
-                  <p>Al registrar tu visita en {place.name}, desbloqueás progreso en tu Pasaporte Digital de {place.province || 'Costa Rica'}.</p>
-                  <button type="button" onClick={() => { onClose(); onVisit() }}>
-                    <CheckCircle2 size={14} aria-hidden="true" style={{ verticalAlign: '-2px', marginRight: '5px' }} />
-                    Sellar en pasaporte
-                  </button>
-                </div>
-              </section>
+              {emblematic && (
+                <section className="p04-stamp-card">
+                  <div className="p04-wax-seal" aria-hidden="true">
+                    <span>¡Pura<br />Vida!</span>
+                  </div>
+                  <div className="p04-stamp-copy">
+                    <h4>Sello emblemático disponible</h4>
+                    <p>Este es un destino icónico de Costa Rica. Al registrar tu visita en {place.name}, desbloqueás su sello oficial en tu Pasaporte Digital.</p>
+                    <button type="button" onClick={() => { onClose(); onVisit() }}>
+                      <CheckCircle2 size={14} aria-hidden="true" style={{ verticalAlign: '-2px', marginRight: '5px' }} />
+                      Sellar en pasaporte
+                    </button>
+                  </div>
+                </section>
+              )}
             </aside>
           </div>
         </div>
