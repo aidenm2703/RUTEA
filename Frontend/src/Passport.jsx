@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Award, BookOpen, LockKeyhole, MapPin } from 'lucide-react'
 import { downloadPostcard } from './postcard'
+import PassportStamp from './PassportStamp'
 import ProvinceMap from './ProvinceMap'
 import { api } from './services/api'
 import { playSound, prepareSound } from './services/sounds'
@@ -156,8 +157,28 @@ function PersonalPassport({ token, updateSession, catalog, catalogStatus, places
     <div className="passport-forms">
       <section className="panel"><h2><Award size={22} /> Insignias</h2>
         {passport.badges.length ? <ul>{passport.badges.map((badge) => <li key={badge.slug}>{badge.name}</li>)}</ul> : <p>Aún no tienes insignias.</p>}
-        <h3>Sellos</h3>
-        {passport.stamps.length ? <ul>{passport.stamps.map((stamp) => <li key={stamp.place_slug}>{placeNames.get(stamp.place_slug) ?? stamp.place_slug} · {stamp.stamped_on}</li>)}</ul> : <p>Registra una visita a un lugar para obtener tu primer sello.</p>}
+        <h3>Sellos conseguidos</h3>
+        {(passport.earnedStamps?.filter((s) => s.earned).length ?? 0) > 0 ? (
+          <div className="passport-stamps-grid">
+            {passport.earnedStamps.filter((s) => s.earned).map((stamp, idx) => (
+              <div key={stamp.id} className="stamp-card is-earned" style={{ padding: '12px 10px' }}>
+                <div className="stamp-visual-wrap">
+                  <PassportStamp
+                    shape={stamp.shape}
+                    tone={stamp.tone}
+                    topLabel={stamp.topLabel}
+                    title={stamp.title}
+                    actionText={stamp.actionText}
+                    bottomLabel={stamp.bottomLabel}
+                    earned
+                    tilt={idx % 2 === 0 ? -2.5 : 2.2}
+                  />
+                </div>
+                <small style={{ fontWeight: 700, color: '#173F4A' }}>{stamp.actionText}</small>
+              </div>
+            ))}
+          </div>
+        ) : <p>Registra una visita a un lugar o planifica un viaje para obtener tu primer sello.</p>}
       </section>
       <section className="panel"><h2><MapPin size={22} /> Historial</h2>
         {passport.visits.length ? <ul className="history">{passport.visits.map((visit) => (

@@ -74,3 +74,34 @@ export async function downloadPostcard({ label, date, slug }) {
   download.click()
   setTimeout(() => URL.revokeObjectURL(output), 1000)
 }
+
+export function downloadStampPng(svgElement, filenameBase = 'sello-rutea') {
+  if (!svgElement) return
+  const serializer = new XMLSerializer()
+  const svgString = serializer.serializeToString(svgElement)
+  const blob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' })
+  const url = URL.createObjectURL(blob)
+  const img = new Image()
+  img.onload = () => {
+    const canvas = document.createElement('canvas')
+    canvas.width = 640
+    canvas.height = 640
+    const ctx = canvas.getContext('2d')
+    if (ctx) {
+      ctx.fillStyle = '#F5EBDD'
+      ctx.fillRect(0, 0, 640, 640)
+      ctx.drawImage(img, 40, 40, 560, 560)
+      canvas.toBlob((pngBlob) => {
+        if (!pngBlob) return
+        const pngUrl = URL.createObjectURL(pngBlob)
+        const a = document.createElement('a')
+        a.href = pngUrl
+        a.download = `${filenameBase.replace(/[^a-z0-9-]/gi, '-').toLowerCase()}.png`
+        a.click()
+        setTimeout(() => URL.revokeObjectURL(pngUrl), 1000)
+      }, 'image/png')
+    }
+    URL.revokeObjectURL(url)
+  }
+  img.src = url
+}

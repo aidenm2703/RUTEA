@@ -18,6 +18,7 @@ import {
 } from 'lucide-react'
 import Account from './Account'
 import LiveMapSection from './LiveMapSection'
+import PassportStamp from './PassportStamp'
 import { catalogPhoto, photos } from './media'
 import logo from './assets/rutea-logo.svg'
 
@@ -233,83 +234,101 @@ const frequentQueries = [
   { label: 'Olla de carne', preset: { search: 'olla de carne' } },
 ]
 
-const featuredPostcards = [
+const showcaseStamps = [
   {
-    id: 'arenal',
-    category: 'biodiversidad',
-    stamp: 'SELLO #CR-08 · VOLCÁN Y SELVA',
-    stampTone: 'lagoon',
-    coords: '10.4633° N, 84.7032° W',
-    region: 'Alajuela',
-    park: 'P.N. Volcán Arenal',
-    title: 'Volcán Arenal y Senderos de Heliconias',
-    description: 'Coloso cónico rodeado de bosque lluvioso, aguas termales naturales y miradores de coladas históricas.',
-    fee: 'Tarifa: Regulada',
-    access: 'Miradores accesibles',
-    updated: 'Catálogo verificado',
-    rating: '4.9',
-    photo: photos.volcano,
-    tilt: 'tilt-left',
+    id: 'volcan-arenal',
+    category: 'lugar',
+    shape: 'circle',
+    tone: 'forest',
+    topLabel: 'ALAJUELA · COSTA RICA',
+    title: 'VOLCÁN ARENAL',
+    actionText: 'Visitó Parque Nacional Volcán Arenal',
+    bottomLabel: 'LUGAR VISITADO',
+    howToEarn: 'Registrá tu visita a un parque o destino verificado en el catálogo.',
     preset: { search: 'Arenal' },
   },
   {
-    id: 'tortuguero',
-    category: 'cascadas',
-    stamp: 'SELLO #CR-22 · CANALES Y FAUNA',
-    stampTone: 'forest',
-    coords: '10.5432° N, 83.5024° W',
-    region: 'Limón',
-    park: 'P.N. Tortuguero',
-    title: 'Bosque junto al agua en Tortuguero',
-    description: 'Laberinto de canales navegables donde habitan perezosos, monos aulladores, aves tropicales y tortugas marinas.',
-    fee: 'Acceso fluvial',
-    access: 'Guías locales',
-    updated: 'Catálogo verificado',
-    rating: '4.8',
-    photo: photos.forest,
-    tilt: 'tilt-right',
-    preset: { province: 'limon' },
+    id: 'comida-tipica',
+    category: 'gastronomia',
+    shape: 'postage',
+    tone: 'terracotta',
+    topLabel: 'SABOR TICO · CR',
+    title: 'COMIDA TÍPICA',
+    actionText: 'Probó gallo pinto, casado o café local',
+    bottomLabel: 'GASTRONOMÍA',
+    howToEarn: 'Visitá una soda, cafetería o restaurante típico documentado.',
+    preset: { category: 'restaurant' },
   },
   {
-    id: 'manuel-antonio',
-    category: 'playas',
-    stamp: 'SELLO #CR-03 · RESERVA OFICIAL',
-    stampTone: 'earth',
-    coords: '9.3892° N, 84.1417° W',
-    region: 'Puntarenas',
-    park: 'Pacífico Central',
-    title: 'Playa Espadilla Sur y Punta Catedral',
-    description: 'Encuentro perfecto entre selva tropical costera, pasarelas adaptadas y playas cristalinas del Pacífico.',
-    fee: 'Tarifa: Regulada',
-    access: 'Pasarelas Ley 7600',
-    updated: 'Catálogo verificado',
-    rating: '4.9',
-    photo: photos.beach,
-    tilt: 'tilt-left-soft',
-    preset: { search: 'Manuel Antonio' },
+    id: 'sendero-tortuguero',
+    category: 'actividad',
+    shape: 'scalloped',
+    tone: 'moss',
+    topLabel: 'NATURALEZA VIVA',
+    title: 'SENDERO Y BOSQUE',
+    actionText: 'Completó 2 recorridos de naturaleza',
+    bottomLabel: 'ACTIVIDAD VERDE',
+    howToEarn: 'Explorá 2 parques nacionales, reservas o jardines botánicos.',
+    preset: { category: 'nature' },
+  },
+  {
+    id: 'tiempo-viaje',
+    category: 'viaje',
+    shape: 'customs',
+    tone: 'night',
+    topLabel: 'TIEMPO EN RUTA',
+    title: '3 DÍAS DE VIAJE',
+    actionText: 'Acumuló 3+ días de expedición',
+    bottomLabel: 'EXPEDICIÓN CR',
+    howToEarn: 'Planificá rutas y sumá días reales de viaje en Mis Viajes.',
+    preset: {},
+  },
+  {
+    id: 'memoria-cultural',
+    category: 'actividad',
+    shape: 'triangle',
+    tone: 'lagoon',
+    topLabel: 'PATRIMONIO CR',
+    title: 'MEMORIA VIVA',
+    actionText: 'Recorrió 2 museos o sitios históricos',
+    bottomLabel: 'CULTURA TICA',
+    howToEarn: 'Registrá visitas en museos, teatros o monumentos históricos.',
+    preset: { category: 'culture' },
+  },
+  {
+    id: 'ruta-accesible',
+    category: 'lugar',
+    shape: 'scalloped',
+    tone: 'earth',
+    topLabel: 'LEY 7600 · CR',
+    title: 'RUTA ACCESIBLE',
+    actionText: 'Visitó un destino accesible verificado',
+    bottomLabel: 'TURISMO INCLUSIVO',
+    howToEarn: 'Visitá lugares con pasarelas, rampas o servicios accesibles.',
+    preset: { accessibleOnly: true },
   },
 ]
 
-const postcardTabs = [
-  { id: 'todos', label: 'Todos' },
-  { id: 'biodiversidad', label: 'Biodiversidad' },
-  { id: 'cascadas', label: 'Canales y Ríos' },
-  { id: 'playas', label: 'Playas' },
+const stampShowcaseTabs = [
+  { id: 'todos', label: 'Todos los sellos' },
+  { id: 'lugar', label: 'Lugares' },
+  { id: 'gastronomia', label: 'Comida típica' },
+  { id: 'actividad', label: 'Actividades' },
+  { id: 'viaje', label: 'Tiempos de viaje' },
 ]
 
 export default function Landing({ onLogin, onExplore, section, places = [], token = '' }) {
   const [register, setRegister] = useState(false)
   const [quickSearch, setQuickSearch] = useState('')
   const [quickProvince, setQuickProvince] = useState('')
-  const [postcardFilter, setPostcardFilter] = useState('todos')
-  const [savedPostcards, setSavedPostcards] = useState(() => new Set())
+  const [stampFilter, setStampFilter] = useState('todos')
   const [dailyPick] = useState(() => getDailyRecommendation())
   const rootRef = useRef(null)
 
-  const visiblePostcards =
-    postcardFilter === 'todos'
-      ? featuredPostcards
-      : featuredPostcards.filter((card) => card.category === postcardFilter)
+  const visibleStamps =
+    stampFilter === 'todos'
+      ? showcaseStamps
+      : showcaseStamps.filter((stamp) => stamp.category === stampFilter)
 
   useEffect(() => {
     if (section) document.getElementById(section)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
@@ -368,15 +387,6 @@ export default function Landing({ onLogin, onExplore, section, places = [], toke
     launchDiscovery({
       ...(quickSearch.trim() ? { search: quickSearch.trim() } : {}),
       ...(quickProvince ? { province: quickProvince } : {}),
-    })
-  }
-
-  function toggleSavedPostcard(id) {
-    setSavedPostcards((prev) => {
-      const next = new Set(prev)
-      if (next.has(id)) next.delete(id)
-      else next.add(id)
-      return next
     })
   }
 
@@ -616,24 +626,27 @@ export default function Landing({ onLogin, onExplore, section, places = [], toke
       <LiveMapSection onExplore={launchDiscovery} places={places} token={token} />
 
       {/* =====================================================================
-          PÁGINA 4 (P01): POSTALES PARA GUARDAR + CARRUSEL DINÁMICO
+          PÁGINA 4 (P01): SELLOS DE TU BITÁCORA + CARRUSEL DINÁMICO
           ===================================================================== */}
       <section id="postales-rutea" className="notebook-page notebook-page-tinted reveal">
         <div className="page-section-head">
           <div>
-            <span className="craft-tag">Colección Documentada · Postales Físicas</span>
-            <h2>Postales para guardar</h2>
-            <p>Destinos documentados con información verificada por exploradores locales y SINAC.</p>
+            <span className="craft-tag">Pasaporte Digital · Sellos de Tinta Oficial</span>
+            <h2>Sellos para coleccionar</h2>
+            <p>
+              Ganá sellos reales en tu pasaporte al visitar lugares, probar comida típica, hacer actividades
+              culturales o naturales y acumular días de viaje por Costa Rica.
+            </p>
           </div>
-          <div className="postcard-filters" role="tablist" aria-label="Filtrar postales">
-            {postcardTabs.map((tab) => (
+          <div className="postcard-filters" role="tablist" aria-label="Filtrar sellos">
+            {stampShowcaseTabs.map((tab) => (
               <button
                 key={tab.id}
                 type="button"
                 role="tab"
-                aria-selected={postcardFilter === tab.id}
-                className={postcardFilter === tab.id ? 'is-active' : ''}
-                onClick={() => setPostcardFilter(tab.id)}
+                aria-selected={stampFilter === tab.id}
+                className={stampFilter === tab.id ? 'is-active' : ''}
+                onClick={() => setStampFilter(tab.id)}
               >
                 {tab.label}
               </button>
@@ -641,57 +654,36 @@ export default function Landing({ onLogin, onExplore, section, places = [], toke
           </div>
         </div>
 
-        <div className="collectible-grid">
-          {visiblePostcards.map((card) => {
-            const liked = savedPostcards.has(card.id)
-            return (
-              <article key={card.id} className={`collectible-card ${card.tilt}`}>
-                <div className={`airmail-ribbon ribbon-${card.stampTone}`} aria-hidden="true" />
-                <div className="collectible-media">
-                  <img src={card.photo.src} alt={card.title} loading="lazy" />
-                  <span className={`collectible-seal seal-${card.stampTone}`}>{card.stamp}</span>
+        <div className="stamps-album-grid">
+          {visibleStamps.map((stamp, idx) => (
+            <article key={stamp.id} className="stamp-card is-earned">
+              <div className="stamp-visual-wrap">
+                <PassportStamp
+                  shape={stamp.shape}
+                  tone={stamp.tone}
+                  topLabel={stamp.topLabel}
+                  title={stamp.title}
+                  actionText={stamp.actionText}
+                  bottomLabel={stamp.bottomLabel}
+                  earned
+                  tilt={idx % 2 === 0 ? -2.8 : 2.3}
+                />
+              </div>
+              <div className="stamp-card-info">
+                <h3>{stamp.actionText}</h3>
+                <p>{stamp.howToEarn}</p>
+                <div className="stamp-card-actions">
                   <button
                     type="button"
-                    className={`collectible-heart ${liked ? 'is-liked' : ''}`}
-                    aria-label={liked ? 'Quitar postal de guardadas' : 'Guardar postal'}
-                    aria-pressed={liked}
-                    onClick={() => toggleSavedPostcard(card.id)}
+                    className="stamp-action-btn stamp-action-btn--primary"
+                    onClick={() => launchDiscovery(stamp.preset)}
                   >
-                    <Heart size={16} fill={liked ? 'currentColor' : 'none'} />
-                  </button>
-                  <span className="collectible-coords glass-forest">{card.coords}</span>
-                </div>
-                <div className="collectible-body">
-                  <div className="collectible-region">
-                    <span>{card.region}</span>
-                    <strong>{card.park}</strong>
-                  </div>
-                  <h3>{card.title}</h3>
-                  <p>{card.description}</p>
-                  <div className="collectible-meta-box">
-                    <div>
-                      <span>{card.fee}</span>
-                      <strong className="meta-good">
-                        <span className="live-dot" aria-hidden="true" />
-                        {card.access}
-                      </strong>
-                    </div>
-                    <div className="meta-divider">
-                      <span>{card.updated}</span>
-                      <strong>★ {card.rating}</strong>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    className="collectible-cta"
-                    onClick={() => launchDiscovery(card.preset)}
-                  >
-                    Ver detalles de expedición
+                    Explorar para conseguirlo
                   </button>
                 </div>
-              </article>
-            )
-          })}
+              </div>
+            </article>
+          ))}
         </div>
 
         <div className="notebook-carousel-block">

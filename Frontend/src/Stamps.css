@@ -1,0 +1,291 @@
+/* ==========================================================================
+   RUTEA — Libreta de Sellos de Pasaporte (Vintage Rubber Ink + Eco Seals)
+   ========================================================================== */
+
+.stamps-header {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-bottom: 18px;
+  margin-bottom: 22px;
+  border-bottom: 1.5px dashed rgba(176, 137, 104, 0.45);
+}
+
+.stamps-header-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.stamps-header h1,
+.stamps-section-head h2 {
+  margin: 0 0 4px;
+  font-family: var(--font-display, 'Epilogue', sans-serif);
+  color: var(--rutea-night, #173F4A);
+}
+
+.stamps-header p {
+  margin: 0;
+  color: rgba(23, 63, 74, 0.78);
+  max-width: 60ch;
+}
+
+.stamps-stats-bar {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.stamps-stat-tile {
+  background: #FFF9F0;
+  border: 1.5px solid rgba(176, 137, 104, 0.38);
+  border-radius: 14px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.stamps-stat-tile span {
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--rutea-earth, #B08968);
+}
+
+.stamps-stat-tile strong {
+  font-family: var(--font-display, 'Epilogue', sans-serif);
+  font-size: 1.38rem;
+  font-weight: 800;
+  color: var(--rutea-forest, #386641);
+}
+
+.stamps-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.stamps-filter-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(176, 137, 104, 0.4);
+  background: #FFF9F0;
+  color: var(--rutea-night, #173F4A);
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.stamps-filter-pill:hover {
+  border-color: var(--rutea-forest, #386641);
+  background: rgba(220, 232, 180, 0.36);
+}
+
+.stamps-filter-pill[aria-pressed='true'] {
+  background: var(--rutea-forest, #386641);
+  border-color: var(--rutea-forest, #386641);
+  color: #FFF9F0;
+  box-shadow: 0 4px 12px rgba(56, 102, 65, 0.24);
+}
+
+/* Passport Stamp Grid */
+.stamps-album-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(248px, 1fr));
+  gap: 18px;
+}
+
+.stamp-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 18px 16px 16px;
+  border-radius: 18px;
+  background:
+    radial-gradient(circle at 20% 15%, rgba(255, 255, 255, 0.7), transparent 60%),
+    #FFF9F0;
+  border: 1.5px solid rgba(176, 137, 104, 0.42);
+  box-shadow: 0 8px 20px rgba(23, 63, 74, 0.06);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.stamp-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 14px 28px rgba(23, 63, 74, 0.12);
+  border-color: rgba(56, 102, 65, 0.5);
+}
+
+.stamp-card.is-locked {
+  background: rgba(245, 235, 221, 0.65);
+  border-style: dashed;
+}
+
+.stamp-status-chip {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.stamp-status-chip--earned {
+  background: rgba(220, 232, 180, 0.85);
+  color: var(--rutea-forest, #386641);
+  border: 1px solid rgba(56, 102, 65, 0.35);
+}
+
+.stamp-status-chip--locked {
+  background: rgba(232, 216, 190, 0.7);
+  color: rgba(23, 63, 74, 0.68);
+  border: 1px solid rgba(176, 137, 104, 0.4);
+}
+
+.stamp-visual-wrap {
+  width: 186px;
+  height: 186px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 6px auto 10px;
+}
+
+.rutea-stamp-svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(var(--stamp-tilt, 0deg));
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), filter 0.2s ease;
+  filter: drop-shadow(0 3px 6px rgba(23, 63, 74, 0.1));
+}
+
+.stamp-card:hover .rutea-stamp-svg {
+  transform: rotate(0deg) scale(1.04);
+}
+
+.rutea-stamp-svg.is-locked {
+  opacity: 0.44;
+  filter: grayscale(0.75);
+}
+
+.stamp-card-info {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: auto;
+}
+
+.stamp-card-cat {
+  font-size: 0.68rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: var(--rutea-earth, #B08968);
+}
+
+.stamp-card-info h3 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--rutea-night, #173F4A);
+}
+
+.stamp-card-info p {
+  margin: 0;
+  font-size: 0.81rem;
+  line-height: 1.42;
+  color: rgba(23, 63, 74, 0.78);
+}
+
+.stamp-progress-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.stamp-progress-wrap progress {
+  flex: 1;
+  height: 7px;
+  accent-color: var(--rutea-forest, #386641);
+}
+
+.stamp-progress-wrap small {
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: var(--rutea-forest, #386641);
+}
+
+.stamp-card-actions {
+  margin-top: 8px;
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+}
+
+.stamp-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(56, 102, 65, 0.32);
+  background: #F5EBDD;
+  color: var(--rutea-forest, #386641);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.stamp-action-btn:hover {
+  background: var(--rutea-forest, #386641);
+  color: #FFF9F0;
+}
+
+.stamp-action-btn--primary {
+  background: var(--rutea-forest, #386641);
+  color: #FFF9F0;
+  border-color: var(--rutea-forest, #386641);
+}
+
+.stamp-action-btn--primary:hover {
+  background: #2b5033;
+}
+
+/* Compact inline stamps shelf inside Mi Pasaporte */
+.passport-stamps-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+  gap: 14px;
+  margin-top: 12px;
+}
+
+.passport-stamps-grid .stamp-visual-wrap {
+  width: 146px;
+  height: 146px;
+}
+
+/* Responsive */
+@media (max-width: 780px) {
+  .stamps-stats-bar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
