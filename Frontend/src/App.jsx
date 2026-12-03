@@ -38,6 +38,21 @@ const emptyFilters = { province: '', canton: '', category: '', subtype: '', diet
 const pageSize = 24
 const emptyCatalog = { loading: true, provinces: [], cantons: [], glossary: [] }
 const categoryIcons = { '': Compass, nature: Trees, culture: Landmark, restaurant: Utensils, lodging: BedDouble }
+const validViews = new Set([
+  'inicio', 'explorar', 'biodiversidad', 'glosario', 'agentes', 'viajes',
+  'comunidad', 'pasaporte', 'postales', 'ayuda', 'moderacion', 'auditoria',
+])
+
+function readInitialView(hasEmailAction) {
+  if (!hasEmailAction) {
+    const hashParams = new URLSearchParams(window.location.hash.slice(1))
+    const hashView = hashParams.get('vista')
+    if (hashView && validViews.has(hashView)) return hashView
+  }
+  const saved = sessionStorage.getItem('rutea-view')
+  if (saved && validViews.has(saved)) return saved
+  return 'inicio'
+}
 
 export default function App() {
   const [emailAction] = useState(() => {
@@ -46,7 +61,9 @@ export default function App() {
     const code = hash.get('codigo')
     return ['verify', 'reset'].includes(purpose) && /^[A-Za-z0-9_-]{43}$/.test(code ?? '') ? { purpose, code } : null
   })
-  const [view, setView] = useState('inicio')
+  const [view, setView] = useState(() => readInitialView(Boolean(
+    ['verify', 'reset'].includes(new URLSearchParams(window.location.hash.slice(1)).get('accion')),
+  )))
   const [exhibition, setExhibition] = useState(false)
   const [agentLaunch, setAgentLaunch] = useState(null)
   const [comparison, setComparison] = useState([])
@@ -91,6 +108,9 @@ export default function App() {
   function updateSession(value) {
     if (value) sessionStorage.setItem('rutea-session', value)
     else sessionStorage.removeItem('rutea-session')
+    const nextView = value ? 'explorar' : 'inicio'
+    sessionStorage.setItem('rutea-view', nextView)
+    if (!window.location.hash.includes('accion=')) window.history.replaceState(null, '', `#vista=${nextView}`)
     setToken(value)
     setCatalog(emptyCatalog)
     setExtra({ role: '', places: [] })
@@ -100,7 +120,7 @@ export default function App() {
     setComparison([])
     setSelectedPlace(null)
     setLimit(pageSize)
-    setView(value ? 'explorar' : 'inicio')
+    setView(nextView)
     window.scrollTo({ top: 0 })
   }
 
@@ -110,8 +130,28 @@ export default function App() {
     return () => window.removeEventListener('rutea-session-expired', expired)
   }, [])
 
+  useEffect(() => {
+    if (emailAction || !token) return undefined
+    sessionStorage.setItem('rutea-view', view)
+    const desiredHash = `#vista=${view}`
+    if (window.location.hash !== desiredHash) {
+      window.history.replaceState(null, '', desiredHash)
+    }
+    const onHashChange = () => {
+      const hashView = new URLSearchParams(window.location.hash.slice(1)).get('vista')
+      if (hashView && validViews.has(hashView)) {
+        sessionStorage.setItem('rutea-view', hashView)
+        setView(hashView)
+      }
+    }
+    window.addEventListener('hashchange', onHashChange)
+    return () => window.removeEventListener('hashchange', onHashChange)
+  }, [view, token, emailAction])
+
   function navigate(next) {
     if (next !== 'agentes') setAgentLaunch(null)
+    sessionStorage.setItem('rutea-view', next)
+    if (!emailAction) window.history.pushState(null, '', `#vista=${next}`)
     setView(next)
     window.scrollTo({ top: 0 })
   }
