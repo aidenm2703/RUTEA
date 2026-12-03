@@ -18,6 +18,7 @@ const specialistAgents = [
     'Sintetiza de forma clara y accionable las respuestas de los especialistas activados para la consulta, citando cada fuente y evitando redundancias.'],
 ].map(([id, name, audience, complexity, specialist, description, instruction]) => ({
   id, name, audience, complexity, specialist, kind: 'specialist', description, instruction,
+  credentialSlot: specialist === 'orquestador' ? 'planificador' : specialist,
 }));
 
 const agents = [...legacyAgents, ...specialistAgents];
@@ -103,6 +104,7 @@ async function generateDetailed(gemini, agent, prompt, context, database, option
     context,
     complexity,
     specialistSlug: options.specialistSlug ?? agent.specialist ?? null,
+    credentialSlot: options.credentialSlot ?? agent.credentialSlot ?? agent.specialist ?? null,
   }, database);
 }
 

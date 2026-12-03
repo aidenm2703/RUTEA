@@ -7,4 +7,18 @@ module.exports = [
   require('./moderacion'),
   require('./recuerdos'),
   require('./privacidad'),
-].map((agent) => ({ ...agent, kind: 'registered' }));
+].map((agent) => ({
+  ...agent,
+  kind: 'registered',
+  // Keep the eight public agents evenly assigned across the three Gemini keys.
+  credentialSlot: ({
+    preguntale: 'explorador',
+    accesibilidad: 'explorador',
+    recuerdos: 'explorador',
+    moderacion: 'eventos',
+    privacidad: 'eventos',
+    itinerario: 'planificador',
+    maleta: 'planificador',
+    presupuesto: 'planificador',
+  })[agent.id],
+}));

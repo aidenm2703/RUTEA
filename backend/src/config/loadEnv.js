@@ -1,11 +1,89 @@
 const { resolve } = require('node:path');
+const { existsSync, readFileSync } = require('node:fs');
+const { spawnSync } = require('node:child_process');
 const dotenv = require('dotenv');
 
-function loadEnv() {
-  // Keep local secrets in either conventional backend/.env or backend/env/claves.env.
-  // Load the standard file first, then use the private file only to fill missing keys.
-  dotenv.config({ path: resolve(__dirname, '../../.env'), quiet: true });
-  dotenv.config({ path: resolve(__dirname, '../../env/claves.env'), quiet: true });
+const DPAPI_DECRYPT = [
+  "$ErrorActionPreference = 'Stop'",
+  'Add-Type -AssemblyName System.Security',
+  '$cipherText = [IO.File]::ReadAllText($env:RUTEA_DPAPI_FILE)',
+  '$cipher = [Convert]::FromBase64String($cipherText)',
+  '$plain = [Security.Cryptography.ProtectedData]::Unprotect($cipher, $null, [Security.Cryptography.DataProtectionScope]::CurrentUser)',
+  '[Console]::Out.Write([Convert]::ToBase64String($plain))',
+].join('; ');
+
+function decryptDpapi(filePath) {
+  if (process.platform !== 'win32') {
+    throw new Error('El archivo .env.dpapi solo se puede abrir en Windows con el usuario que lo cifró.');
+  }
+  const encodedCommand = Buffer.from(DPAPI_DECRYPT, 'utf16le').toString('base64');
+  const result = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-EncodedCommand', encodedCommand], {
+    encoding: 'utf8',
+    windowsHide: true,
+    maxBuffer: 2_000_000,
+    env: { ...process.env, RUTEA_DPAPI_FILE: filePath },
+  });
+  if (result.error || result.status !== 0 || !result.stdout?.trim()) {
+    throw new Error('No se pudo descifrar backend/env/.env.dpapi con el usuario actual de Windows.');
+  }
+  return Buffer.from(result.stdout.trim(), 'base64').toString('utf8');
 }
 
-module.exports = { loadEnv };
+function readEnvText(filePath, encrypted = false) {
+  if (!existsSync(filePath)) return null;
+  return encrypted ? decryptDpapi(filePath) : readFileSync(filePath, 'utf8');
+}
+
+function loadEnv() {
+  const backendDir = resolve(__dirname, '../..');
+  const sources = [
+    { path: resolve(backendDir, '.env'), encrypted: false },
+    { path: resolve(backendDir, 'env/.env.dpapi'), encrypted: true },
+    { path: resolve(backendDir, 'env/.env'), encrypted: false },
+    { path: resolve(backendDir, 'env/claves.env'), encrypted: false },
+  ];
+  const geminiKeys = [];
+
+  for (const source of sources) {
+    let text;
+    try {
+      text = readEnvText(source.path, source.encrypted);
+    } catch (error) {
+      if (source.encrypted) throw error;
+      continue;
+    }
+    if (text == null) continue;
+
+    const parsed = dotenv.parse(text);
+    for (const [key, value] of Object.entries(parsed)) {
+      if (key !== 'GEMINI_API_KEY' && process.env[key] === undefined) process.env[key] = value;
+    }
+    // dotenv keeps only the last duplicate key, so collect Gemini key entries
+    // separately while keeping their values strictly in memory.
+    let pendingKey = null;
+    for (const line of text.split(/\r?\n/)) {
+      const trimmed = line.trim();
+      if (!trimmed || trimmed.startsWith('#')) continue;
+      const separator = trimmed.indexOf('=');
+      if (separator < 0) continue;
+      const name = trimmed.slice(0, separator).trim();
+      const singleLine = dotenv.parse(line);
+      if (name === 'GEMINI_API_KEY') {
+        if (pendingKey) geminiKeys.push(pendingKey);
+        pendingKey = singleLine.GEMINI_API_KEY ?? trimmed.slice(separator + 1).trim();
+      } else if (name === 'GEMINI_MODEL' && pendingKey) {
+        geminiKeys.push(pendingKey);
+        pendingKey = null;
+      }
+    }
+    if (pendingKey) geminiKeys.push(pendingKey);
+    if (process.env.GEMINI_API_KEY === undefined && geminiKeys.length) process.env.GEMINI_API_KEY = geminiKeys[0];
+
+    const slots = ['GEMINI_API_KEY_EXPLORER', 'GEMINI_API_KEY_EVENTS', 'GEMINI_API_KEY_PLANNER'];
+    for (let index = 0; index < Math.min(geminiKeys.length, slots.length); index += 1) {
+      if (process.env[slots[index]] === undefined) process.env[slots[index]] = geminiKeys[index];
+    }
+  }
+}
+
+module.exports = { loadEnv, decryptDpapi };
