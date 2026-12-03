@@ -18,10 +18,10 @@ import { findDish } from './media'
 import Audit from './Audit'
 import AccountRemoval from './AccountRemoval'
 import Moderation from './Moderation'
-import { RecommendationReason } from './PlaceReviews'
 import PlaceCard from './PlaceCard'
 import PlaceDetailSheet from './PlaceDetailSheet'
 import StampCollection from './StampCollection'
+import AboutRutea from './AboutRutea'
 import Landing, { Carousel } from './Landing'
 import logo from './assets/rutea-logo.svg'
 import { accessibilityLabels, categories, cuisineLabel, filterPlaces, googlePriceLabels, serviceLabels } from './utils/catalog-filters'
@@ -30,6 +30,7 @@ import './Landing.css'
 import './TravelJournal.css'
 import './Explore.css'
 import './Stamps.css'
+import './AboutRutea.css'
 
 const emptyFilters = { province: '', canton: '', category: '', subtype: '', diet: '', cuisine: '', search: '',
   accessibility: [], services: [], hasHours: false, evidence: '', entrance: '', withPhotos: false,
@@ -228,33 +229,33 @@ export default function App() {
         </div>
       </header>
       <div className="journal-desk">
-        <main className={`journal-notebook ${['inicio', 'ayuda'].includes(view) ? 'journal-app-pages--landing' : 'journal-app-pages'}`}>
+        <main className={`journal-notebook ${view === 'ayuda' ? 'journal-app-pages--landing' : 'journal-app-pages'}`}>
           <div className="journal-corner-ribbon" aria-hidden="true"><span>CR &apos;26</span></div>
-        {['inicio', 'ayuda'].includes(view) && <Landing onExplore={(preset) => {
+        {view === 'inicio' && <AboutRutea
+          token={token}
+          placesCount={places.length}
+          provincesCount={catalog.provinces.length || 7}
+          cantonsCount={catalog.cantons.length || 84}
+          recommendedPlaces={extra.places}
+          onStartExhibition={() => setExhibition(true)}
+          onNavigate={(nextView, preset) => {
+            if (preset && Object.keys(preset).length > 0) changeFilters({ ...emptyFilters, ...preset })
+            navigate(nextView)
+          }}
+        />}
+        {view === 'ayuda' && <Landing onExplore={(preset) => {
           if (preset && Object.keys(preset).length > 0) changeFilters({ ...emptyFilters, ...preset })
           navigate('explorar')
         }}
           places={places}
           token={token}
-          section={({ inicio: 'portada-rutea', ayuda: 'ayuda-rutea' })[view]} />}
+          section="ayuda-rutea" />}
         {view === 'postales' && <StampCollection token={token} onNavigate={(nextView, preset) => {
           if (preset && Object.keys(preset).length > 0) changeFilters({ ...emptyFilters, ...preset })
           navigate(nextView)
         }} />}
         {view === 'auditoria' && <Audit token={token} />}
         {view === 'moderacion' && <Moderation token={token} />}
-        {view === 'inicio' && <section className="panel exhibit-invitation">
-          <div><h2>Recorre RUTEA en la exposición</h2><p>Encuentra un destino, consulta un agente y descubre cómo cambia tu pasaporte con cada visita.</p></div>
-          <button onClick={() => setExhibition(true)}>Iniciar recorrido guiado</button>
-        </section>}
-        {view === 'inicio' && <section className="panel" aria-label="Recomendado por RUTEA">
-          <h2>Recomendado por RUTEA</h2>
-          {extra.places.length === 0 && <p>Aún no hay lugares con suficientes visitas, favoritos y opiniones verificadas.</p>}
-          {extra.places.map((place) => <article key={place.slug}>
-            <h3>{place.name}</h3><RecommendationReason place={place} />
-            <button className="secondary" onClick={() => { changeFilters({ ...emptyFilters, search: place.name }); navigate('explorar') }}>Buscar ficha</button>
-          </article>)}
-        </section>}
         {view === 'explorar' && <>
           <header className="p03-masthead">
             <div className="p03-crumb-row">
