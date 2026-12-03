@@ -87,6 +87,18 @@ function createExploreRouter(database, services) {
     return response.json(res.data ?? { configured: false, features: [] });
   });
 
+  router.get('/place-photo', rateLimit({ windowMs: 60000, limit: 120 }), async (request, response) => {
+    const slug = typeof request.query.slug === 'string' ? request.query.slug.trim().slice(0, 120) : '';
+    const name = typeof request.query.name === 'string' ? request.query.name.trim().slice(0, 120) : '';
+    const province = typeof request.query.province === 'string' ? request.query.province.trim().slice(0, 60) : '';
+    const canton = typeof request.query.canton === 'string' ? request.query.canton.trim().slice(0, 60) : '';
+    const category = typeof request.query.category === 'string' ? request.query.category.trim().slice(0, 40) : '';
+    if (!slug && !name) return response.status(400).json({ error: 'Indica un lugar para buscar fotografía.' });
+    const data = await geoExplore.resolvePlacePhoto({ slug, name, province, canton, category });
+    response.set('Cache-Control', 'private, max-age=3600');
+    return response.json(data);
+  });
+
   // Server-side raster map tile proxy so MAPTILER_API_KEY stays strictly on backend.
   router.get('/tiles/:z/:x/:y', async (request, response) => {
     const z = Number(request.params.z);

@@ -1,11 +1,9 @@
 import { Accessibility, BookOpen, MapPin, ShieldCheck, Utensils } from 'lucide-react'
 import { accessibilityLabels, categories, cuisineLabel, menuLabels } from './utils/catalog-filters'
 import Action from './Action'
-import PlacePhotos from './PlacePhotos'
-import { catalogPhoto } from './media'
+import PlaceMedia from './PlaceMedia'
 
 export default function PlaceCard({ place, token, canton, onVisit, onCompare, compared, onOpenDetail }) {
-  const photo = catalogPhoto(place.slug)
   const hasCoordinates = place.latitude != null && place.longitude != null
     && Number.isFinite(Number(place.latitude)) && Number.isFinite(Number(place.longitude))
   const destination = hasCoordinates
@@ -18,25 +16,12 @@ export default function PlaceCard({ place, token, canton, onVisit, onCompare, co
 
   return (
     <article className="p04-specimen-card">
-      <div className={`p04-card-media ${!photo && !place.google_place_id ? 'p04-card-media--placeholder' : ''}`}>
+      <div className="p04-card-media">
         <span className={`p04-source-stamp ${imported ? 'p04-source-stamp--osm' : ''}`}>
           <ShieldCheck size={12} aria-hidden="true" />
           {imported ? 'OpenStreetMap' : 'Catálogo RUTEA'}
         </span>
-        {photo ? (
-          <figure className="place-photo catalog-photo">
-            <img src={photo.src} alt={photo.title} loading="lazy" />
-            <figcaption>
-              <a href={photo.source} target="_blank" rel="noopener noreferrer">{photo.author}</a>
-              {' · '}
-              <a href={photo.license} target="_blank" rel="noopener noreferrer">Licencia</a>
-            </figcaption>
-          </figure>
-        ) : place.google_place_id ? (
-          <PlacePhotos key={place.slug} id={place.google_place_id} name={place.name} token={token} />
-        ) : (
-          <span className="p04-placeholder-label">{place.province || 'Costa Rica'} · Ficha documental</span>
-        )}
+        <PlaceMedia place={place} canton={canton} token={token} variant="card" />
       </div>
 
       <div className="p04-card-body">

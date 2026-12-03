@@ -20,7 +20,7 @@ import WeatherCard from './WeatherCard'
 import ExchangeRate from './ExchangeRate'
 import Action from './Action'
 import PlaceReviews from './PlaceReviews'
-import PlacePhotos from './PlacePhotos'
+import PlaceMedia from './PlaceMedia'
 import { catalogPhoto } from './media'
 
 function DetailMiniMap({ latitude, longitude, name }) {
@@ -105,11 +105,7 @@ export default function PlaceDetailSheet({ place, token, canton, onClose, onVisi
           {/* Hero Polaroid Frame */}
           <div className="p04-hero-frame">
             <div className="p04-hero-media">
-              {photo ? (
-                <img src={photo.src} alt={photo.title} />
-              ) : (
-                <PlacePhotos key={place.slug} id={place.google_place_id} name={place.name} token={token} />
-              )}
+              <PlaceMedia place={place} canton={canton} token={token} variant="hero" />
               <div className="p04-hero-overlay">
                 <div className="p04-hero-top-stamps">
                   <span className="p04-verified-badge">
