@@ -1270,7 +1270,9 @@ main .glossary-entry.panel {
 .site-footer {
   width: 100%;
   border-top: 1.5px solid rgba(148, 107, 73, 0.34);
-  background: linear-gradient(180deg, #E4F2F8 0%, #DCEFE4 100%);
+  background: linear-gradient(180deg, rgba(232, 245, 248, 0.84) 0%, rgba(220, 239, 228, 0.9) 100%);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   color: var(--rutea-night);
   margin-top: 12px;
   padding: clamp(28px, 4vw, 48px) 0 24px;

@@ -17,6 +17,15 @@ export const photos = {
     source: 'https://www.flickr.com/photos/davidstanleytravel/54848201475/', license: 'https://creativecommons.org/licenses/by/4.0/' },
 }
 
+export const backgroundMedia = {
+  skyClouds: {
+    src: '/media/cielo-nubes.webm',
+    title: 'Cielo y nubes en movimiento',
+    source: 'https://commons.wikimedia.org/wiki/File:Clouds_(time_lapse).webm',
+    license: 'https://creativecommons.org/licenses/by/3.0/',
+  },
+}
+
 const catalogPhotos = {
   'sitio-museo-finca-6-palmar-sur-de-osa': {
     src: '/media/finca-6.jpg',

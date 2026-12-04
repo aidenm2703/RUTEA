@@ -1,0 +1,71 @@
+/* ============================================================================
+   RUTEA · Fondo Animado de Cielo con Nubes (Modo Claro y Nocturno)
+   ============================================================================ */
+.rutea-sky-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  background: linear-gradient(155deg, #D9EFE2 0%, #CBE5F2 52%, #DCF0E4 100%);
+}
+
+.rutea-sky-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  filter: saturate(0.95) brightness(1.06) contrast(0.96);
+  transform: scale(1.02);
+  transition: filter 320ms ease, opacity 320ms ease;
+}
+
+.rutea-sky-veil {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    160deg,
+    rgba(220, 242, 232, 0.34) 0%,
+    rgba(204, 232, 246, 0.24) 50%,
+    rgba(224, 243, 232, 0.36) 100%
+  );
+  transition: background 320ms ease;
+}
+
+/* Mantiene el contenido siempre por encima del cielo animado */
+.landing-hero,
+.journal-desk,
+.site-footer,
+.auth-page-shell,
+.help-page-shell {
+  position: relative;
+  z-index: 1;
+}
+
+.journal-desk--overlap {
+  z-index: 6;
+}
+
+/* Adaptación al Modo Oscuro nocturno */
+html[data-theme='dark'] .rutea-sky-backdrop {
+  background: linear-gradient(180deg, #13343E 0%, #173F4A 52%, #0E2931 100%);
+}
+
+html[data-theme='dark'] .rutea-sky-video {
+  filter: brightness(0.42) saturate(0.75) contrast(1.06);
+}
+
+html[data-theme='dark'] .rutea-sky-veil {
+  background: linear-gradient(
+    180deg,
+    rgba(15, 42, 50, 0.68) 0%,
+    rgba(23, 63, 74, 0.6) 55%,
+    rgba(13, 38, 45, 0.76) 100%
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rutea-sky-video {
+    opacity: 0.35;
+  }
+}
