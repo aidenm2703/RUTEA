@@ -28,6 +28,7 @@ import HelpLegalPage from './HelpLegalPage'
 import SmartNavbar from './SmartNavbar'
 import { accessibilityLabels, categories, cuisineLabel, filterPlaces, googlePriceLabels, serviceLabels } from './utils/catalog-filters'
 import { triggerDropletBurst } from './utils/burst'
+import { runViewTransition } from './utils/view-transition'
 import './App.css'
 import './Landing.css'
 import './TravelJournal.css'
@@ -201,17 +202,19 @@ export default function App() {
     const nextView = value ? 'explorar' : 'inicio'
     sessionStorage.setItem('rutea-view', nextView)
     if (!window.location.hash.includes('accion=')) window.history.replaceState(null, '', `#vista=${nextView}`)
-    setToken(value)
-    setCatalog(emptyCatalog)
-    setExtra({ role: '', places: [] })
-    setDestination('')
-    setFilters(emptyFilters)
-    setExhibition(false)
-    setComparison([])
-    setSelectedPlace(null)
-    setLimit(pageSize)
-    setAuthView('landing')
-    setView(nextView)
+    runViewTransition(() => {
+      setToken(value)
+      setCatalog(emptyCatalog)
+      setExtra({ role: '', places: [] })
+      setDestination('')
+      setFilters(emptyFilters)
+      setExhibition(false)
+      setComparison([])
+      setSelectedPlace(null)
+      setLimit(pageSize)
+      setAuthView('landing')
+      setView(nextView)
+    })
     window.scrollTo({ top: 0 })
   }
 
@@ -241,20 +244,20 @@ export default function App() {
 
   function openAuthPage(isRegister = false) {
     const next = isRegister ? 'register' : 'login'
-    setAuthView(next)
+    runViewTransition(() => setAuthView(next))
     if (!emailAction) window.history.pushState(null, '', isRegister ? '#registro' : '#acceso')
     window.scrollTo({ top: 0 })
   }
 
   function openHelpLegalPage(section = 'faq') {
     const next = section === 'legal' ? 'legal' : 'faq'
-    setAuthView(next)
+    runViewTransition(() => setAuthView(next))
     if (!emailAction) window.history.pushState(null, '', next === 'legal' ? '#privacidad-legal' : '#preguntas-frecuentes')
     window.scrollTo({ top: 0 })
   }
 
   function closeAuthPage() {
-    setAuthView('landing')
+    runViewTransition(() => setAuthView('landing'))
     if (!emailAction) window.history.pushState(null, '', '#portada-rutea')
     window.scrollTo({ top: 0 })
   }
@@ -278,7 +281,7 @@ export default function App() {
     setMapFocus(focusMap)
     sessionStorage.setItem('rutea-view', next)
     if (!emailAction) window.history.pushState(null, '', `#vista=${next}`)
-    setView(next)
+    runViewTransition(() => setView(next))
     if (!focusMap) window.scrollTo({ top: 0 })
   }
 

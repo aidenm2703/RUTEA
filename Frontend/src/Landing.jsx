@@ -177,6 +177,7 @@ const moodCards = [
     metric: '28 senderos silenciosos',
     icon: Trees,
     variant: 'moss',
+    photo: photos.forest,
     preset: { category: 'nature' },
   },
   {
@@ -186,6 +187,7 @@ const moodCards = [
     metric: '42 expediciones activas',
     icon: Mountain,
     variant: 'terracotta',
+    photo: photos.volcano,
     preset: { category: 'nature', search: 'volcán' },
   },
   {
@@ -195,6 +197,7 @@ const moodCards = [
     metric: '19 refugios íntimos',
     icon: Heart,
     variant: 'coral',
+    photo: photos.beach,
     preset: { category: 'lodging' },
   },
   {
@@ -205,6 +208,7 @@ const moodCards = [
     icon: Accessibility,
     variant: 'lagoon',
     badge: 'Ley 7600',
+    photo: photos.sloth,
     preset: { accessibility: ['wheelchair'] },
   },
   {
@@ -214,6 +218,7 @@ const moodCards = [
     metric: '22 paradas acogedoras',
     icon: CloudRain,
     variant: 'sky',
+    photo: photos.jade,
     preset: { category: 'culture' },
   },
   {
@@ -223,15 +228,16 @@ const moodCards = [
     metric: '35 viajes cortos',
     icon: Navigation,
     variant: 'gold',
+    photo: photos.national,
     preset: { province: 'san-jose' },
   },
 ]
 
 const frequentQueries = [
-  { label: 'Volcán Arenal', preset: { search: 'Arenal' } },
-  { label: 'Manuel Antonio', preset: { search: 'Manuel Antonio' } },
-  { label: 'Museo del Jade', preset: { search: 'Jade' } },
-  { label: 'Olla de carne', preset: { search: 'olla de carne' } },
+  { label: 'Volcán Arenal', preset: { search: 'Arenal' }, photo: photos.volcano.src, sub: 'La Fortuna, Alajuela' },
+  { label: 'Manuel Antonio', preset: { search: 'Manuel Antonio' }, photo: photos.beach.src, sub: 'Pacífico Central' },
+  { label: 'Museo del Jade', preset: { search: 'Jade' }, photo: photos.jade.src, sub: 'San José Centro' },
+  { label: 'Olla de carne', preset: { search: 'olla de carne' }, photo: '/media/olla-de-carne.jpg', sub: 'Gastronomía tica' },
 ]
 
 const showcaseStamps = [
@@ -467,6 +473,9 @@ export default function Landing({ onLogin, onOpenAuth, onOpenHelpLegal, onExplor
                     key={item.label}
                     type="button"
                     className="hero-chip"
+                    data-pointer-photo={item.photo}
+                    data-pointer-title={item.label}
+                    data-pointer-sub={item.sub}
                     onClick={() => launchDiscovery(item.preset)}
                   >
                     {item.label}
@@ -568,6 +577,9 @@ export default function Landing({ onLogin, onOpenAuth, onOpenHelpLegal, onExplor
                 key={mood.id}
                 type="button"
                 className={`specimen-card specimen-${mood.variant} reveal reveal-delay-${(index % 4) + 1}`}
+                data-pointer-photo={mood.photo?.src}
+                data-pointer-title={mood.title}
+                data-pointer-sub={mood.metric}
                 onClick={() => launchDiscovery(mood.preset)}
               >
                 {mood.badge && (
@@ -595,7 +607,14 @@ export default function Landing({ onLogin, onOpenAuth, onOpenHelpLegal, onExplor
           })}
 
           {/* Tarjeta 7 ancha: RADAR SECRETO · Sorpréndeme */}
-          <button type="button" className="specimen-surprise reveal reveal-delay-3" onClick={handleSurprise}>
+          <button
+            type="button"
+            className="specimen-surprise reveal reveal-delay-3"
+            data-pointer-photo={photos.ginger.src}
+            data-pointer-title="Sorpréndeme"
+            data-pointer-sub="Ruta secreta en Costa Rica"
+            onClick={handleSurprise}
+          >
             <div className="surprise-top">
               <div>
                 <div className="surprise-badges">

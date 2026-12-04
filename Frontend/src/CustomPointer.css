@@ -1,0 +1,221 @@
+/* ============================================================================
+   RUTEA · Cursor Personalizado de Brújula e Imágenes Seguidoras del Puntero
+   ============================================================================ */
+@media (pointer: fine) {
+  html.rutea-custom-cursor body,
+  html.rutea-custom-cursor button,
+  html.rutea-custom-cursor a,
+  html.rutea-custom-cursor summary,
+  html.rutea-custom-cursor [role='tab'],
+  html.rutea-custom-cursor [role='button'] {
+    cursor: none;
+  }
+
+  html.rutea-custom-cursor input,
+  html.rutea-custom-cursor textarea,
+  html.rutea-custom-cursor select,
+  html.rutea-custom-cursor [contenteditable='true'],
+  html.rutea-custom-cursor .leaflet-container,
+  html.rutea-custom-cursor .leaflet-container * {
+    cursor: auto !important;
+  }
+}
+
+.rutea-pointer-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9999;
+}
+
+.rutea-cursor-ring {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(47, 110, 73, 0.72);
+  background: rgba(255, 253, 249, 0.14);
+  box-shadow: 0 2px 10px rgba(23, 63, 74, 0.14);
+  transition:
+    width 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    height 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 180ms ease,
+    background-color 180ms ease,
+    opacity 160ms ease;
+}
+
+.rutea-cursor-tick {
+  position: absolute;
+  background: rgba(148, 107, 73, 0.78);
+  border-radius: 999px;
+  transition: opacity 160ms ease, transform 180ms ease;
+}
+
+.rutea-cursor-tick.tick-n { width: 1.5px; height: 4px; top: -3px; left: 50%; transform: translateX(-50%); }
+.rutea-cursor-tick.tick-s { width: 1.5px; height: 4px; bottom: -3px; left: 50%; transform: translateX(-50%); }
+.rutea-cursor-tick.tick-e { width: 4px; height: 1.5px; right: -3px; top: 50%; transform: translateY(-50%); }
+.rutea-cursor-tick.tick-w { width: 4px; height: 1.5px; left: -3px; top: 50%; transform: translateY(-50%); }
+
+.rutea-cursor-ring.is-interactive {
+  width: 42px;
+  height: 42px;
+  border-color: #2A7992;
+  background: rgba(140, 196, 125, 0.16);
+}
+
+.rutea-cursor-ring.has-photo {
+  width: 36px;
+  height: 36px;
+  border-color: #946B49;
+  background: rgba(255, 253, 249, 0.25);
+}
+
+.rutea-cursor-ring.is-pressed {
+  width: 24px;
+  height: 24px;
+}
+
+.rutea-cursor-dot {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: #2F6E49;
+  box-shadow: 0 0 0 2px rgba(255, 253, 249, 0.85);
+  transition:
+    width 140ms ease,
+    height 140ms ease,
+    background-color 140ms ease,
+    opacity 140ms ease;
+}
+
+.rutea-cursor-dot.is-interactive {
+  width: 9px;
+  height: 9px;
+  background: #2A7992;
+}
+
+.rutea-cursor-dot.is-pressed {
+  width: 11px;
+  height: 11px;
+  background: #B8603C;
+}
+
+.rutea-cursor-ring.is-hidden,
+.rutea-cursor-dot.is-hidden {
+  opacity: 0;
+}
+
+/* Postal fotográfica flotante que sigue suavemente al puntero */
+.rutea-pointer-polaroid {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 164px;
+  margin: 0;
+  padding: 7px 7px 9px;
+  border-radius: 10px;
+  background: #FFFDF8;
+  border: 1.5px solid rgba(148, 107, 73, 0.45);
+  box-shadow: 0 18px 38px rgba(18, 48, 56, 0.26);
+  pointer-events: none;
+  animation: ruteaPointerPop 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.rutea-pointer-tape {
+  position: absolute;
+  top: -7px;
+  left: 50%;
+  width: 44px;
+  height: 14px;
+  transform: translateX(-50%) rotate(-3deg);
+  border-radius: 2px;
+  background: rgba(213, 200, 184, 0.88);
+  border: 1px solid rgba(148, 107, 73, 0.25);
+}
+
+.rutea-pointer-polaroid img {
+  width: 100%;
+  height: 96px;
+  object-fit: cover;
+  border-radius: 6px;
+  display: block;
+}
+
+.rutea-pointer-polaroid figcaption {
+  padding-top: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  color: #173F4A;
+}
+
+.rutea-pointer-polaroid strong {
+  font-family: var(--font-display, 'Epilogue', sans-serif);
+  font-size: 0.72rem;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.rutea-pointer-polaroid small {
+  font-family: var(--font-handwriting, 'Caveat', cursive);
+  font-size: 0.92rem;
+  color: #2F6E49;
+  line-height: 1.05;
+}
+
+/* Seguimiento de inclinación sutil en postales interactivas sin interferir con ruteaFloat */
+.collectible-card:hover,
+.taped-postcard:hover {
+  transform: perspective(1000px) rotateX(var(--pointer-rx, 0deg)) rotateY(var(--pointer-ry, 0deg)) translateY(-5px);
+}
+
+/* Modo oscuro */
+html[data-theme='dark'] .rutea-cursor-ring {
+  border-color: rgba(167, 201, 87, 0.85);
+  background: rgba(23, 63, 74, 0.22);
+}
+
+html[data-theme='dark'] .rutea-cursor-ring.is-interactive {
+  border-color: #7FD0E2;
+  background: rgba(127, 208, 226, 0.18);
+}
+
+html[data-theme='dark'] .rutea-cursor-dot {
+  background: #A7C957;
+  box-shadow: 0 0 0 2px rgba(14, 41, 49, 0.9);
+}
+
+html[data-theme='dark'] .rutea-pointer-polaroid {
+  background: #1A3E48;
+  border-color: rgba(176, 137, 104, 0.55);
+}
+
+html[data-theme='dark'] .rutea-pointer-polaroid figcaption {
+  color: #F5EFE4;
+}
+
+html[data-theme='dark'] .rutea-pointer-polaroid small {
+  color: #A7C957;
+}
+
+@keyframes ruteaPointerPop {
+  from {
+    opacity: 0;
+    scale: 0.9;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+@media (pointer: coarse), (prefers-reduced-motion: reduce) {
+  .rutea-pointer-layer {
+    display: none !important;
+  }
+}

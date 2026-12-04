@@ -14,6 +14,7 @@ import {
   ZoomOut,
 } from 'lucide-react'
 import Action from './Action'
+import CollabMapOverlay from './CollabMapOverlay'
 import WeatherCard from './WeatherCard'
 import { api } from './services/api'
 import { catalogPhoto, photos } from './media'
@@ -275,6 +276,7 @@ export default function LiveMapSection({ onExplore, places = [], token = '' }) {
   const [mapQuery, setMapQuery] = useState('')
   const [remotePhoto, setRemotePhoto] = useState({ placeId: '', url: '' })
 
+  const mapViewportRef = useRef(null)
   const mapContainerRef = useRef(null)
   const mapInstanceRef = useRef(null)
   const markersLayerRef = useRef(null)
@@ -569,12 +571,17 @@ export default function LiveMapSection({ onExplore, places = [], token = '' }) {
 
         {/* Layout principal: Mapa Leaflet interactivo + Panel lateral */}
         <div className="live-map-grid">
-          <div className="live-map-viewport">
+          <div ref={mapViewportRef} className="live-map-viewport">
             <div
               ref={mapContainerRef}
               className="live-leaflet-canvas"
               role="application"
               aria-label={`Mapa interactivo de Costa Rica centrado en ${selectedPoint.name}`}
+            />
+            <CollabMapOverlay
+              viewportRef={mapViewportRef}
+              routeLabel={activeRoute.label}
+              selectedName={selectedPoint.name}
             />
 
             {/* Barra de controles de zoom y escalas rápidas */}
@@ -644,6 +651,9 @@ export default function LiveMapSection({ onExplore, places = [], token = '' }) {
                       role="option"
                       aria-selected={isSelected}
                       className={`live-point-btn ${isSelected ? 'is-selected' : ''}`}
+                      data-pointer-photo={point.photo?.src ?? photos.forest.src}
+                      data-pointer-title={point.name}
+                      data-pointer-sub={point.region}
                       onClick={() => flyToPoint(point, 14)}
                     >
                       <img
