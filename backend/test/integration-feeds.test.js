@@ -1,4 +1,4 @@
-const { fetchEbird } = require('../src/services/biodiversityService');
+const { fetchEbird, createBiodiversityService } = require('../src/services/biodiversityService');
 const { fetchConfiguredEvents } = require('../src/services/eventsService');
 
 afterEach(() => jest.restoreAllMocks());
@@ -19,6 +19,37 @@ test('eBird usa la URL y la cabecera X-eBirdApiToken configuradas', async () => 
     expect(request).toHaveBeenCalledWith(expect.stringContaining('https://birds.example.test/v2/data/obs/geo/recent'),
       expect.objectContaining({ headers: { 'X-eBirdApiToken': 'test-ebird-token' } }));
     expect(result).toMatchObject({ configured: true, birds: [{ commonName: 'Yigüirro', source: 'eBird' }] });
+  } finally {
+    if (previous.EBIRD_API_URL === undefined) delete process.env.EBIRD_API_URL;
+    else process.env.EBIRD_API_URL = previous.EBIRD_API_URL;
+    if (previous.EBIRD_API_KEY === undefined) delete process.env.EBIRD_API_KEY;
+    else process.env.EBIRD_API_KEY = previous.EBIRD_API_KEY;
+  }
+});
+
+test('eBird no reutiliza una caché persistente creada cuando faltaba la clave', async () => {
+  const previous = { EBIRD_API_URL: process.env.EBIRD_API_URL, EBIRD_API_KEY: process.env.EBIRD_API_KEY };
+  process.env.EBIRD_API_URL = 'https://birds.example.test/v2';
+  process.env.EBIRD_API_KEY = 'test-ebird-token';
+  const query = jest.fn(async (sql, params = []) => {
+    if (sql.includes('select payload, fetched_at from rutea.external_cache')) {
+      if (params[0] === 'ebird:cr:cr') {
+        return { rows: [{ payload: { configured: false, birds: [] }, fetched_at: new Date().toISOString() }] };
+      }
+      return { rows: [] };
+    }
+    return { rows: [], rowCount: 1 };
+  });
+  jest.spyOn(global, 'fetch').mockImplementation(async (url) => {
+    if (String(url).includes('birds.example.test')) return Response.json([]);
+    if (String(url).includes('inaturalist')) return Response.json({ results: [] });
+    return Response.json({ count: 0, results: [] });
+  });
+
+  try {
+    const result = await createBiodiversityService({ query }).explore();
+    expect(result.ebird.configured).toBe(true);
+    expect(query).toHaveBeenCalledWith(expect.stringContaining('select payload'), ['ebird:cr:cr:configured']);
   } finally {
     if (previous.EBIRD_API_URL === undefined) delete process.env.EBIRD_API_URL;
     else process.env.EBIRD_API_URL = previous.EBIRD_API_URL;

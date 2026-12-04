@@ -34,6 +34,7 @@ El estado se calculó leyendo el `.env` cifrado sin mostrar secretos. `configura
 - La clave de Google Routes aparecía como una línea sin `NOMBRE=`; ningún cargador podía asociarla a `GOOGLE_ROUTES_API_KEY`. Se corrigió en el archivo local cifrado y el valor sigue excluido de Git.
 - `/api/explore/status` marcaba varias URLs como configuradas con valores fijos. Ahora calcula `configured` y `missing` desde los nombres exactos del entorno, incluyendo URL y clave cuando ambas se requieren.
 - `biodiversityService.js` sí usa eBird y el encabezado requerido. `eventsService.js` consulta las tres URLs configuradas sin exigir API key. Sus estados `active`, `cached` o `error` reflejan la respuesta del proveedor, mientras que `/api/explore/status` refleja solo configuración.
+- La caché externa podía conservar `configured: false` de eBird después de agregar una clave. Ahora el identificador de caché separa solicitudes con y sin clave para no servir ese estado anterior.
 - Gemini descartaba `GEMINI_MODEL` cuando era `gemini-3.8-flash` y prefería versiones anteriores. Ahora respeta el modelo configurado y usa alternativas actuales si falla. Cada agente mantiene su espacio Gemini asignado.
 
 ## Endpoints existentes

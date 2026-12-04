@@ -103,6 +103,9 @@ async function fetchEbird({ lat, lon, radiusKm = 25 }) {
 function createBiodiversityService(database) {
   async function explore({ lat = null, lon = null, iconicTaxon = '', query = '' } = {}) {
     const cacheTag = `${lat ?? 'cr'}:${lon ?? 'cr'}:${iconicTaxon || 'all'}:${query.toLowerCase().slice(0, 40)}`;
+    const ebirdConfigured = Boolean(process.env.EBIRD_API_KEY?.trim());
+    // Separate old "not configured" payloads from requests made after a key is added.
+    const ebirdCacheKey = `ebird:${lat ?? 'cr'}:${lon ?? 'cr'}:${ebirdConfigured ? 'configured' : 'unconfigured'}`;
     const [inat, gbif, ebird] = await Promise.all([
       cachedExternal(database, `inat:${cacheTag}`, 'iNaturalist', TTL_MS, () =>
         tracked(database, 'iNaturalist', '/v1/observations', () => fetchInaturalist({ lat, lon, iconicTaxon, query })))
@@ -110,9 +113,9 @@ function createBiodiversityService(database) {
       cachedExternal(database, `gbif:${cacheTag}`, 'GBIF', TTL_MS, () =>
         tracked(database, 'GBIF', '/v1/occurrence/search', () => fetchGbif({ lat, lon, query })))
         .catch(() => ({ data: { totalInArea: 0, records: [] }, stale: true })),
-      cachedExternal(database, `ebird:${lat ?? 'cr'}:${lon ?? 'cr'}`, 'eBird', TTL_MS, () =>
+      cachedExternal(database, ebirdCacheKey, 'eBird', TTL_MS, () =>
         tracked(database, 'eBird', '/v2/data/obs/recent', () => fetchEbird({ lat, lon })))
-        .catch(() => ({ data: { configured: Boolean(process.env.EBIRD_API_KEY), birds: [] }, stale: true })),
+        .catch(() => ({ data: { configured: ebirdConfigured, birds: [] }, stale: true })),
     ]);
 
     return {
