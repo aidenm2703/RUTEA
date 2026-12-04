@@ -23,6 +23,7 @@ import PlaceDetailSheet from './PlaceDetailSheet'
 import StampCollection from './StampCollection'
 import AboutRutea from './AboutRutea'
 import Landing, { Carousel } from './Landing'
+import AuthPage from './AuthPage'
 import SmartNavbar from './SmartNavbar'
 import { accessibilityLabels, categories, cuisineLabel, filterPlaces, googlePriceLabels, serviceLabels } from './utils/catalog-filters'
 import { triggerDropletBurst } from './utils/burst'
@@ -35,6 +36,7 @@ import './AboutRutea.css'
 import './PassportAgents.css'
 import './WorkspacePages.css'
 import './Motion.css'
+import './AuthPage.css'
 
 const emptyFilters = { province: '', canton: '', category: '', subtype: '', diet: '', cuisine: '', search: '',
   accessibility: [], services: [], hasHours: false, evidence: '', entrance: '', withPhotos: false,
@@ -83,6 +85,12 @@ export default function App() {
   const [selectedPlace, setSelectedPlace] = useState(null)
   const [weatherDestinations, setWeatherDestinations] = useState(null)
   const [mapFocus, setMapFocus] = useState(false)
+  const [authView, setAuthView] = useState(() => {
+    const h = window.location.hash
+    if (h === '#registro') return 'register'
+    if (h === '#acceso') return 'login'
+    return 'landing'
+  })
   const [soundEnabled, setSoundEnabled] = useState(() => localStorage.getItem('rutea-sounds') !== 'off')
   const notebookRef = useRef(null)
   const filterDrawer = useRef(null)
@@ -196,6 +204,7 @@ export default function App() {
     setComparison([])
     setSelectedPlace(null)
     setLimit(pageSize)
+    setAuthView('landing')
     setView(nextView)
     window.scrollTo({ top: 0 })
   }
@@ -223,6 +232,31 @@ export default function App() {
     window.addEventListener('hashchange', onHashChange)
     return () => window.removeEventListener('hashchange', onHashChange)
   }, [view, token, emailAction])
+
+  function openAuthPage(isRegister = false) {
+    const next = isRegister ? 'register' : 'login'
+    setAuthView(next)
+    if (!emailAction) window.history.pushState(null, '', isRegister ? '#registro' : '#acceso')
+    window.scrollTo({ top: 0 })
+  }
+
+  function closeAuthPage() {
+    setAuthView('landing')
+    if (!emailAction) window.history.pushState(null, '', '#portada-rutea')
+    window.scrollTo({ top: 0 })
+  }
+
+  useEffect(() => {
+    if (token || emailAction) return undefined
+    const syncAuthHash = () => {
+      const h = window.location.hash
+      if (h === '#registro') setAuthView('register')
+      else if (h === '#acceso') setAuthView('login')
+      else setAuthView('landing')
+    }
+    window.addEventListener('hashchange', syncAuthHash)
+    return () => window.removeEventListener('hashchange', syncAuthHash)
+  }, [token, emailAction])
 
   function navigate(next, { focusMap = false } = {}) {
     if (next !== 'agentes') setAgentLaunch(null)
@@ -294,7 +328,19 @@ export default function App() {
   ) : null
 
   if (emailAction) return <ConfirmEmail {...emailAction} />
-  if (!token) return <Landing onLogin={updateSession} />
+  if (!token) {
+    if (authView !== 'landing') {
+      return (
+        <AuthPage
+          onLogin={updateSession}
+          register={authView === 'register'}
+          setRegister={(isReg) => openAuthPage(isReg)}
+          onBack={closeAuthPage}
+        />
+      )
+    }
+    return <Landing onLogin={updateSession} onOpenAuth={openAuthPage} />
+  }
 
   const secondaryNavItems = [
     { id: 'inicio', label: 'Qué es RUTEA' },

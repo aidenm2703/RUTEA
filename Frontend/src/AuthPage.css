@@ -1,0 +1,210 @@
+/* ==========================================================================
+   RUTEA · Página dedicada de Inicio de Sesión y Registro
+   Identidad: Hoja de Libreta de Viajes abierta · Costa Rica
+   ========================================================================== */
+
+.auth-page-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.auth-page-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  height: 66px;
+  background: rgba(252, 253, 254, 0.88);
+  backdrop-filter: blur(15px) saturate(140%);
+  -webkit-backdrop-filter: blur(15px) saturate(140%);
+  border-bottom: 1px solid rgba(111, 147, 162, 0.28);
+  box-shadow: 0 10px 26px -10px rgba(23, 63, 74, 0.14);
+}
+
+.auth-page-topbar-inner {
+  width: min(1320px, 94%);
+  height: 100%;
+  margin-inline: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.auth-page-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  border: 0;
+  padding: 4px 8px 4px 2px;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--rutea-night, #173F4A);
+  cursor: pointer;
+}
+
+.auth-page-brand:hover:not(:disabled) {
+  background: rgba(239, 246, 249, 0.85);
+}
+
+.auth-page-brand img {
+  width: 36px;
+  height: 36px;
+  object-fit: contain;
+}
+
+.auth-page-brand-text {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  line-height: 1.05;
+}
+
+.auth-page-brand-text strong {
+  font-family: var(--font-display, 'Epilogue', sans-serif);
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--rutea-night, #173F4A);
+}
+
+.auth-page-brand-text small {
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--rutea-lagoon, #24728A);
+}
+
+.auth-page-top-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.auth-page-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  border: 1.5px solid rgba(111, 147, 162, 0.45);
+  background: #FCFDFE;
+  color: var(--rutea-night, #173F4A);
+  font-family: var(--font-display, 'Epilogue', sans-serif);
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.auth-page-back:hover:not(:disabled) {
+  background: #EFF6F9;
+  border-color: var(--rutea-forest, #2D6F61);
+  color: var(--rutea-forest, #2D6F61);
+}
+
+.auth-page-sheet {
+  padding: clamp(22px, 3.2vw, 38px) clamp(20px, 3.8vw, 48px) clamp(28px, 4vw, 44px) clamp(38px, 4.4vw, 60px);
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.auth-page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 18px;
+  border-bottom: 1.5px dashed rgba(111, 147, 162, 0.45);
+}
+
+.auth-page-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: #E2F3FA;
+  border: 1px solid #9DD0E2;
+  color: #155E70;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+
+.auth-page-header h1 {
+  margin: 0;
+  font-family: var(--font-display, 'Epilogue', sans-serif);
+  font-size: clamp(1.6rem, 3vw, 2.3rem);
+  font-weight: 800;
+  color: var(--rutea-night, #173F4A);
+  letter-spacing: -0.02em;
+}
+
+.auth-page-header p {
+  margin: 6px 0 0;
+  color: var(--rutea-ink-muted, #46616A);
+  max-width: 60ch;
+}
+
+.auth-page-handwriting {
+  font-family: var(--font-handwriting, 'Caveat', cursive);
+  font-size: 1.4rem;
+  color: var(--rutea-terracotta, #C26643);
+}
+
+.auth-page-footer-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #E8F5FA 0%, #EFF6F9 100%);
+  border: 1px solid rgba(157, 208, 226, 0.65);
+  font-size: 0.84rem;
+  color: var(--rutea-night, #173F4A);
+}
+
+.auth-page-footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.auth-page-footer-links a {
+  font-weight: 700;
+  color: var(--rutea-lagoon, #24728A);
+}
+
+/* Tarjeta invitadora en la portada pública hacia la página dedicada */
+.auth-gate-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) auto;
+  align-items: center;
+  gap: 20px;
+  padding: clamp(20px, 3vw, 28px);
+  border-radius: 18px;
+  background: linear-gradient(135deg, #FCFDFE 0%, #E7F4F9 58%, #EFF6F9 100%);
+  border: 1.5px solid rgba(144, 207, 228, 0.72);
+  box-shadow: 0 12px 26px rgba(36, 114, 138, 0.08);
+}
+
+.auth-gate-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+@media (max-width: 780px) {
+  .auth-gate-card {
+    grid-template-columns: 1fr;
+  }
+
+  .auth-page-sheet {
+    padding: 18px 14px 28px 24px;
+  }
+}

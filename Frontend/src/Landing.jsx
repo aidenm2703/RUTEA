@@ -16,7 +16,6 @@ import {
   Sun,
   Trees,
 } from 'lucide-react'
-import Account from './Account'
 import LiveMapSection from './LiveMapSection'
 import PassportStamp from './PassportStamp'
 import { triggerDropletBurst } from './utils/burst'
@@ -318,8 +317,7 @@ const stampShowcaseTabs = [
   { id: 'viaje', label: 'Tiempos de viaje' },
 ]
 
-export default function Landing({ onLogin, onExplore, section, places = [], token = '' }) {
-  const [register, setRegister] = useState(false)
+export default function Landing({ onLogin, onOpenAuth, onExplore, section, places = [], token = '' }) {
   const [quickSearch, setQuickSearch] = useState('')
   const [quickProvince, setQuickProvince] = useState('')
   const [stampFilter, setStampFilter] = useState('todos')
@@ -359,7 +357,10 @@ export default function Landing({ onLogin, onExplore, section, places = [], toke
   }, [])
 
   function openAccount(create) {
-    setRegister(create)
+    if (onOpenAuth) {
+      onOpenAuth(Boolean(create))
+      return
+    }
     document.getElementById('acceso')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
 
@@ -694,19 +695,37 @@ export default function Landing({ onLogin, onExplore, section, places = [], toke
       </section>
 
       {/* =====================================================================
-          PÁGINA 5 (P02): ENTRADA DE EXPLORADOR — LIBRETA ABIERTA DE ACCESO
+          PÁGINA 5 (P02): ACCESO A LA HOJA DEDICADA DE REGISTRO E INICIO DE SESIÓN
           ===================================================================== */}
       {onLogin && (
         <section id="acceso" className="notebook-page reveal">
           <div className="page-section-head">
             <div>
               <span className="craft-tag">Punto de Control · Aduana de Montaña</span>
-              <h2>Crea tu libreta RUTEA</h2>
-              <p>Inicia sesión para desbloquear el catálogo completo, los 8 agentes y tu pasaporte digital.</p>
+              <h2>Crea o abre tu libreta RUTEA</h2>
+              <p>Inicia sesión o regístrate en la hoja dedicada de pasaporte para desbloquear el catálogo, los agentes y tus viajes.</p>
             </div>
             <span className="handwriting-note">¡Pura Vida, explorador! Registra tu huella.</span>
           </div>
-          <Account register={register} setRegister={setRegister} onLogin={onLogin} />
+
+          <div className="auth-gate-card">
+            <div>
+              <h3 style={{ margin: '0 0 6px', fontFamily: 'var(--font-display)', color: 'var(--rutea-night)' }}>
+                Tu bitácora personal te espera en una hoja aparte
+              </h3>
+              <p style={{ margin: 0, fontSize: '0.92rem', color: 'var(--rutea-ink-muted)' }}>
+                Accede con tu cuenta existente, crea una nueva cuenta o recupera tu acceso de forma segura bajo la Ley N.º 8968.
+              </p>
+            </div>
+            <div className="auth-gate-actions">
+              <button type="button" className="tn-btn tn-btn-primary" onClick={() => openAccount(false)}>
+                Iniciar sesión
+              </button>
+              <button type="button" className="tn-btn tn-btn-secondary" onClick={() => openAccount(true)}>
+                Crear cuenta nueva
+              </button>
+            </div>
+          </div>
         </section>
       )}
 
