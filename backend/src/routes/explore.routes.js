@@ -2,6 +2,7 @@ const { Router } = require('express');
 const { rateLimit } = require('express-rate-limit');
 const { loadGeminiCredentials } = require('../services/geminiService');
 const { placesWithinRadius } = require('../services/proximityService');
+const { integrationStatus } = require('../config/integrationStatus');
 
 function createExploreRouter(database, services) {
   const router = Router();
@@ -12,33 +13,33 @@ function createExploreRouter(database, services) {
     const snitLayersConfigured = await snitLayers.list().then((layers) => layers.length > 0).catch(() => false);
     response.json({
       apis: {
-        gemini: { configured: geminiCreds.length > 0, credentialsCount: geminiCreds.length },
-        hacienda: { configured: true },
-        openMeteo: { configured: true },
-        openMeteoAirQuality: { configured: true },
-        recope: { configured: true },
-        mcj: { configured: true },
-        bomberos: { configured: true },
-        inaturalist: { configured: true },
-        gbif: { configured: true },
-        wikidata: { configured: true },
-        overpass: { configured: true },
-        ebird: { configured: Boolean(process.env.EBIRD_API_KEY?.trim()) },
-        openRouteService: { configured: Boolean(process.env.OPENROUTESERVICE_API_KEY?.trim()) },
-        openTripMap: { configured: Boolean(process.env.OPENTRIPMAP_API_KEY?.trim()) },
-        mapTiler: { configured: Boolean(process.env.MAPTILER_API_KEY?.trim()) },
-        googlePlaces: { configured: Boolean(process.env.GOOGLE_PLACES_API_KEY?.trim()) },
-        googleRoutes: { configured: Boolean(process.env.GOOGLE_ROUTES_API_KEY?.trim()) },
+        gemini: { configured: geminiCreds.length > 0, credentialsCount: geminiCreds.length, missing: geminiCreds.length ? [] : ['GEMINI_API_KEY'] },
+        hacienda: integrationStatus('hacienda'),
+        openMeteo: integrationStatus('openMeteo'),
+        openMeteoAirQuality: integrationStatus('openMeteoAirQuality'),
+        recope: integrationStatus('recope'),
+        mcj: integrationStatus('mcj'),
+        bomberos: integrationStatus('bomberos'),
+        inaturalist: integrationStatus('inaturalist'),
+        gbif: integrationStatus('gbif'),
+        wikidata: integrationStatus('wikidata'),
+        overpass: integrationStatus('overpass'),
+        ebird: integrationStatus('ebird'),
+        openRouteService: integrationStatus('openRouteService'),
+        openTripMap: integrationStatus('openTripMap'),
+        mapTiler: integrationStatus('mapTiler'),
+        googlePlaces: integrationStatus('googlePlaces'),
+        googleRoutes: integrationStatus('googleRoutes'),
         osrm: { configured: true },
         openElevation: { configured: true },
         usgs: { configured: true },
         snitGeoJsonLayers: { configured: snitLayersConfigured },
-        ticketmaster: { configured: Boolean(process.env.TICKETMASTER_API_KEY?.trim()) },
-        chepetownEvents: { configured: Boolean(process.env.CHEPETOWN_EVENTS_API?.trim()) },
-        chepetownTribe: { configured: Boolean(process.env.CHEPETOWN_TRIBE_API?.trim()) },
-        culturaCrEvents: { configured: Boolean(process.env.CULTURACR_EVENTS_API?.trim()) },
-        flickr: { configured: Boolean(process.env.FLICKR_API_KEY?.trim()) },
-        brevoSmtp: { configured: Boolean(process.env.BREVO_SMTP_KEY?.trim() && process.env.BREVO_SMTP_USER?.trim() && process.env.MAIL_FROM?.trim()) },
+        ticketmaster: integrationStatus('ticketmaster'),
+        chepetownEvents: integrationStatus('chepetownEvents'),
+        chepetownTribe: integrationStatus('chepetownTribe'),
+        culturaCrEvents: integrationStatus('culturaCrEvents'),
+        flickr: integrationStatus('flickr'),
+        brevoSmtp: integrationStatus('brevoSmtp'),
       },
     });
   });

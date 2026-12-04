@@ -3,6 +3,10 @@ const { existsSync, readFileSync } = require('node:fs');
 const { spawnSync } = require('node:child_process');
 const dotenv = require('dotenv');
 
+function hasEnvValue(name) {
+  return typeof process.env[name] === 'string' && process.env[name].trim() !== '';
+}
+
 const DPAPI_DECRYPT = [
   "$ErrorActionPreference = 'Stop'",
   'Add-Type -AssemblyName System.Security',
@@ -56,7 +60,7 @@ function loadEnv() {
 
     const parsed = dotenv.parse(text);
     for (const [key, value] of Object.entries(parsed)) {
-      if (key !== 'GEMINI_API_KEY' && process.env[key] === undefined) process.env[key] = value;
+      if (key !== 'GEMINI_API_KEY' && !hasEnvValue(key)) process.env[key] = value;
     }
     // dotenv keeps only the last duplicate key, so collect Gemini key entries
     // separately while keeping their values strictly in memory.
@@ -77,11 +81,11 @@ function loadEnv() {
       }
     }
     if (pendingKey) geminiKeys.push(pendingKey);
-    if (process.env.GEMINI_API_KEY === undefined && geminiKeys.length) process.env.GEMINI_API_KEY = geminiKeys[0];
+    if (!hasEnvValue('GEMINI_API_KEY') && geminiKeys.length) process.env.GEMINI_API_KEY = geminiKeys[0];
 
     const slots = ['GEMINI_API_KEY_EXPLORER', 'GEMINI_API_KEY_EVENTS', 'GEMINI_API_KEY_PLANNER'];
     for (let index = 0; index < Math.min(geminiKeys.length, slots.length); index += 1) {
-      if (process.env[slots[index]] === undefined) process.env[slots[index]] = geminiKeys[index];
+      if (!hasEnvValue(slots[index])) process.env[slots[index]] = geminiKeys[index];
     }
   }
 }

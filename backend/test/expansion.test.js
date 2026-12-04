@@ -168,12 +168,15 @@ test('orchestrator intent router activates only needed specialists', () => {
   expect(routeIntent('Planifica una ruta por San José y dime qué eventos gratuitos hay')).toEqual(['planificador', 'eventos']);
 });
 
-test('selects Gemini models by complexity tier and normalizes deprecated ORS URL', () => {
-  expect(pickModelsForComplexity('simple')[0]).toBe('gemini-flash-lite-latest');
-  expect(pickModelsForComplexity('standard')[0]).toBe('gemini-2.5-flash');
-  expect(pickModelsForComplexity('complex')[0]).toBe('gemini-2.5-flash');
+test('selects Gemini models by complexity tier and honors the configured ORS URL', () => {
+  expect(pickModelsForComplexity('simple')[0]).toBe('gemini-3.5-flash-lite');
+  expect(pickModelsForComplexity('standard')[0]).toBe('gemini-3.6-flash');
+  expect(pickModelsForComplexity('complex')[0]).toBe('gemini-3.6-flash');
+  const previousOrsUrl = process.env.OPENROUTESERVICE_API_URL;
   process.env.OPENROUTESERVICE_API_URL = 'https://api.openrouteservice.org';
-  expect(resolveOrsBase()).toBe('https://api.heigit.org/openrouteservice');
+  expect(resolveOrsBase()).toBe('https://api.openrouteservice.org');
+  if (previousOrsUrl === undefined) delete process.env.OPENROUTESERVICE_API_URL;
+  else process.env.OPENROUTESERVICE_API_URL = previousOrsUrl;
 });
 
 test('parses MCJ Schema.org events HTML and validates Open-Meteo Air Quality', async () => {
