@@ -1,4 +1,4 @@
-﻿/* ============================================================================
+/* ============================================================================
    RUTEA Â· P01 (Libreta de BitÃ¡coras) + P02 (Libreta de Acceso de Dos Hojas)
    Fiel a los mockups oficiales + Glassmorphism orgÃ¡nico + Animaciones fluidas
    ============================================================================ */
@@ -336,22 +336,29 @@
 }
 
 .landing-hero--public {
-  padding-bottom: 92px;
-  border-bottom: 3px solid rgba(255, 255, 255, 0.72);
+  padding-bottom: 118px;
+  background: transparent;
+  border-bottom: 0;
 }
 
-.landing-hero--public::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 72px;
-  z-index: 0;
-  pointer-events: none;
-  background: linear-gradient(to bottom,
-      rgba(16, 46, 52, 0) 0%,
-      rgba(16, 46, 52, 0.28) 100%);
+.landing-hero--public .landing-cover,
+.landing-hero--public::before {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    #000 0%,
+    #000 66%,
+    rgba(0, 0, 0, 0.78) 78%,
+    rgba(0, 0, 0, 0.36) 90%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    #000 0%,
+    #000 66%,
+    rgba(0, 0, 0, 0.78) 78%,
+    rgba(0, 0, 0, 0.36) 90%,
+    transparent 100%
+  );
 }
 
 .landing-hero--public .landing-hero-inner,
@@ -615,8 +622,12 @@
 .landing-hero>.photo-credit {
   position: absolute;
   right: 4%;
-  bottom: 94px;
-  color: rgba(252, 253, 254, 0.8);
+  bottom: 118px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(18, 58, 70, 0.56);
+  backdrop-filter: blur(6px);
+  color: rgba(252, 253, 254, 0.9);
 }
 
 .landing-hero--cover>.photo-credit {
@@ -767,7 +778,7 @@
 .journal-desk--overlap {
   position: relative;
   z-index: 6;
-  margin-top: -64px;
+  margin-top: -88px;
   padding-top: 0;
 }
 
