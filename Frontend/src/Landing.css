@@ -336,29 +336,31 @@
 }
 
 .landing-hero--public {
-  padding-bottom: 118px;
+  padding-bottom: 156px;
   background: transparent;
   border-bottom: 0;
 }
 
 .landing-hero--public .landing-cover,
 .landing-hero--public::before {
-  -webkit-mask-image: linear-gradient(
-    to bottom,
-    #000 0%,
-    #000 66%,
-    rgba(0, 0, 0, 0.78) 78%,
-    rgba(0, 0, 0, 0.36) 90%,
-    transparent 100%
-  );
-  mask-image: linear-gradient(
-    to bottom,
-    #000 0%,
-    #000 66%,
-    rgba(0, 0, 0, 0.78) 78%,
-    rgba(0, 0, 0, 0.36) 90%,
-    transparent 100%
-  );
+  -webkit-mask-image: linear-gradient(to bottom,
+      #000 0%,
+      #000 44%,
+      rgba(0, 0, 0, 0.88) 54%,
+      rgba(0, 0, 0, 0.66) 64%,
+      rgba(0, 0, 0, 0.4) 73%,
+      rgba(0, 0, 0, 0.16) 81%,
+      rgba(0, 0, 0, 0.04) 86%,
+      transparent 89%);
+  mask-image: linear-gradient(to bottom,
+      #000 0%,
+      #000 44%,
+      rgba(0, 0, 0, 0.88) 54%,
+      rgba(0, 0, 0, 0.66) 64%,
+      rgba(0, 0, 0, 0.4) 73%,
+      rgba(0, 0, 0, 0.16) 81%,
+      rgba(0, 0, 0, 0.04) 86%,
+      transparent 89%);
 }
 
 .landing-hero--public .landing-hero-inner,
@@ -622,7 +624,7 @@
 .landing-hero>.photo-credit {
   position: absolute;
   right: 4%;
-  bottom: 118px;
+  bottom: 148px;
   padding: 3px 10px;
   border-radius: 999px;
   background: rgba(18, 58, 70, 0.56);
@@ -774,11 +776,11 @@
   border-top: 1px dashed rgba(111, 147, 162, 0.55);
 }
 
-/* TransiciÃ³n fluida: la libreta fÃ­sica emerge desde la bruma del hero sin lÃ­nea de corte */
+/* Transición fluida: la libreta física emerge desde la bruma del hero sin línea de corte */
 .journal-desk--overlap {
   position: relative;
   z-index: 6;
-  margin-top: -88px;
+  margin-top: -124px;
   padding-top: 0;
 }
 
