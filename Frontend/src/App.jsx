@@ -32,6 +32,7 @@ import './TravelJournal.css'
 import './Explore.css'
 import './Stamps.css'
 import './AboutRutea.css'
+import './PassportAgents.css'
 
 const emptyFilters = { province: '', canton: '', category: '', subtype: '', diet: '', cuisine: '', search: '',
   accessibility: [], services: [], hasHours: false, evidence: '', entrance: '', withPhotos: false,
@@ -762,9 +763,9 @@ export default function App() {
         {view === 'comunidad' && (catalogStatus ?? <Community token={token} role={extra.role} provinces={catalog.provinces} places={places} />)}
         {view === 'agentes' && <Agents launch={agentLaunch} token={token} provinces={catalog.provinces} cantons={catalog.cantons} openPassport={() => navigate('pasaporte')} />}
         {view === 'glosario' && (catalogStatus ?? <Glossary terms={catalog.glossary} provinces={catalog.provinces} />)}
-        {view === 'pasaporte' && <AccountRemoval token={token} onRemoved={() => updateSession('')} />}
         {view === 'pasaporte' && <Passport token={token} updateSession={updateSession} catalog={catalog}
           catalogStatus={catalogStatus} places={places} destination={destination} clearDestination={() => setDestination('')} />}
+        {view === 'pasaporte' && <AccountRemoval token={token} onRemoved={() => updateSession('')} />}
         </main>
       </div>
       <footer className="site-footer">
