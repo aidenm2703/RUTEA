@@ -5,12 +5,15 @@ export default function GoogleSignIn({ onLogin }) {
   const button = useRef(null)
   const acceptTermsRef = useRef(false)
   const onLoginRef = useRef(onLogin)
-  acceptTermsRef.current = acceptTerms
-  onLoginRef.current = onLogin
   const [config, setConfig] = useState(null)
   const [acceptTerms, setAcceptTerms] = useState(false)
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    acceptTermsRef.current = acceptTerms
+    onLoginRef.current = onLogin
+  }, [acceptTerms, onLogin])
 
   useEffect(() => {
     let cancelled = false
