@@ -1,4 +1,4 @@
-﻿/* ==========================================================================
+/* ==========================================================================
    RUTEA Â· Smart Navbar ("Hide on Scroll / Reveal on Scroll Up")
    BitÃ¡cora de ExpediciÃ³n Costarricense Â· Marfil, Bosque, Laguna y Ruta
    ========================================================================== */
@@ -138,6 +138,26 @@
   align-items: center;
   gap: 4px;
   min-width: 0;
+}
+
+.rutea-smart-nav.is-dense .rutea-nav-inner {
+  width: min(1560px, 98%);
+  gap: 10px;
+}
+
+.rutea-smart-nav.is-dense .rutea-nav-links {
+  gap: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.rutea-smart-nav.is-dense .rutea-nav-links::-webkit-scrollbar {
+  display: none;
+}
+
+.rutea-smart-nav.is-dense .rutea-nav-link {
+  padding: 7px 8px;
+  font-size: 0.77rem;
 }
 
 .rutea-nav-link {

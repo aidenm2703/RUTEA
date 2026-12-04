@@ -3,13 +3,14 @@ import { ChevronDown, Menu, Volume2, VolumeX, X } from 'lucide-react'
 import logo from './assets/rutea-logo.svg'
 import './SmartNavbar.css'
 
-const PRIMARY_ITEMS = [
+const DEFAULT_ITEMS = [
   { id: 'explorar', label: 'Explorar' },
   { id: 'mapa', label: 'Mapa vivo' },
   { id: 'pasaporte', label: 'Pasaporte' },
 ]
 
 export default function SmartNavbar({
+  items = DEFAULT_ITEMS,
   activeKey = '',
   onBrandClick,
   onSelectPrimary,
@@ -124,7 +125,7 @@ export default function SmartNavbar({
 
       <header
         ref={headerRef}
-        className={`rutea-smart-nav ${scrolled ? 'is-scrolled' : ''} ${hidden && !mobileOpen && !moreOpen ? 'is-hidden' : ''}`}
+        className={`rutea-smart-nav ${items.length > 5 ? 'is-dense' : ''} ${scrolled ? 'is-scrolled' : ''} ${hidden && !mobileOpen && !moreOpen ? 'is-hidden' : ''}`}
       >
         <div className="rutea-nav-inner">
           {/* Isotipo oficial intacto + nombre RUTEA (siempre visible) */}
@@ -145,9 +146,9 @@ export default function SmartNavbar({
             </span>
           </button>
 
-          {/* Opciones principales requeridas */}
+          {/* Opciones principales */}
           <nav className="rutea-nav-links" aria-label="Navegación principal">
-            {PRIMARY_ITEMS.map((item) => (
+            {items.map((item) => (
               <button
                 key={item.id}
                 type="button"
@@ -241,7 +242,7 @@ export default function SmartNavbar({
       >
         <span className="rutea-mobile-section-label">Navegación principal</span>
         <div className="rutea-mobile-grid">
-          {PRIMARY_ITEMS.map((item) => (
+          {items.map((item) => (
             <button
               key={item.id}
               type="button"

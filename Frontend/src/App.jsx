@@ -39,10 +39,12 @@ import './WorkspacePages.css'
 import './Motion.css'
 import './AuthPage.css'
 
-const emptyFilters = { province: '', canton: '', category: '', subtype: '', diet: '', cuisine: '', search: '',
+const emptyFilters = {
+  province: '', canton: '', category: '', subtype: '', diet: '', cuisine: '', search: '',
   accessibility: [], services: [], hasHours: false, evidence: '', entrance: '', withPhotos: false,
   openNow: false, minRating: '', priceLevel: '', order: '', petFriendly: false, hasMenu: false, plants: false, events: false,
-  accessibleOnly: false, ruralOnly: false }
+  accessibleOnly: false, ruralOnly: false
+}
 const pageSize = 24
 const emptyCatalog = { loading: true, provinces: [], cantons: [], glossary: [] }
 const categoryIcons = { '': Compass, nature: Trees, culture: Landmark, restaurant: Utensils, lodging: BedDouble }
@@ -185,10 +187,10 @@ export default function App() {
     loadCatalog()
     api('me/profile', options).then((profile) => {
       if (!controller.signal.aborted) setExtra((previous) => ({ ...previous, role: profile.role }))
-    }).catch(() => {})
+    }).catch(() => { })
     api('reviews/recommendations', options).then(({ places }) => {
       if (!controller.signal.aborted) setExtra((previous) => ({ ...previous, places }))
-    }).catch(() => {})
+    }).catch(() => { })
     return () => controller.abort()
   }, [token, retry])
 
@@ -301,8 +303,10 @@ export default function App() {
   const googleQuery = [
     search.trim(), plants ? 'jardines botánicos' : subtype || (!search.trim() && categories[category]),
     cuisine && `comida ${cuisineLabel(cuisine)}`,
-    diet && ({ vegetarian: 'opciones vegetarianas', fully_vegan: '100 % vegano',
-      vegan_options: 'opciones veganas', any_vegan: 'comida vegana', mixed: 'comida con carne y opciones vegetarianas' })[diet],
+    diet && ({
+      vegetarian: 'opciones vegetarianas', fully_vegan: '100 % vegano',
+      vegan_options: 'opciones veganas', any_vegan: 'comida vegana', mixed: 'comida con carne y opciones vegetarianas'
+    })[diet],
     cantonNames.get(Number(canton)), currentProvince?.name,
   ].filter(Boolean).join(', ').slice(0, 180) || 'lugares de interés'
   const googleSearchActive = search.trim().length >= 3 || Boolean(category || subtype || cuisine || diet || canton || province ||
@@ -314,8 +318,10 @@ export default function App() {
   }
 
   function selectCategory(next) {
-    changeFilters({ category: next, subtype: '', services: [], events: false, ...(!['nature', ''].includes(next) && { plants: false }),
-      ...(next && next !== 'restaurant' ? { diet: '', cuisine: '' } : {}) })
+    changeFilters({
+      category: next, subtype: '', services: [], events: false, ...(!['nature', ''].includes(next) && { plants: false }),
+      ...(next && next !== 'restaurant' ? { diet: '', cuisine: '' } : {})
+    })
   }
   const catalogStatus = catalog.loading ? (
     <div className="rutea-loader-shell" role="status" aria-live="polite">
@@ -364,13 +370,18 @@ export default function App() {
     return <Landing onLogin={updateSession} onOpenAuth={openAuthPage} onOpenHelpLegal={openHelpLegalPage} />
   }
 
-  const secondaryNavItems = [
+  const appNavItems = [
     { id: 'inicio', label: 'Qué es RUTEA' },
-    { id: 'viajes', label: 'Mis viajes' },
-    { id: 'agentes', label: 'Agentes RUTEA' },
+    { id: 'explorar', label: 'Adónde ir' },
+    { id: 'mapa', label: 'Mapa vivo' },
+    { id: 'explorar', label: 'Adónde ir' },
+    { id: 'mapa', label: 'Mapa vivo' },
     { id: 'biodiversidad', label: 'Biodiversidad' },
     { id: 'glosario', label: 'Glosario' },
+    { id: 'agentes', label: 'Agentes RUTEA' },
+    { id: 'viajes', label: 'Mis viajes' },
     { id: 'comunidad', label: 'Comunidad' },
+    { id: 'pasaporte', label: 'Mi pasaporte' },
     { id: 'postales', label: 'Sellos' },
     { id: 'ayuda', label: 'Ayuda' },
     ...(['admin', 'moderator'].includes(extra.role) ? [{ id: 'moderacion', label: 'Moderación' }] : []),
@@ -380,6 +391,7 @@ export default function App() {
   return (
     <>
       <SmartNavbar
+        items={appNavItems}
         activeKey={view === 'explorar' && mapFocus ? 'mapa' : view}
         onBrandClick={() => navigate('inicio')}
         onSelectPrimary={(key) => {
@@ -394,8 +406,7 @@ export default function App() {
           }
         }}
         onPlanTrip={() => navigate('viajes')}
-        secondaryItems={secondaryNavItems}
-        onSelectSecondary={(key) => navigate(key)}
+        secondaryItems={[]}
         soundEnabled={soundEnabled}
         onToggleSound={() => {
           localStorage.setItem('rutea-sounds', soundEnabled ? 'off' : 'on')
@@ -406,539 +417,539 @@ export default function App() {
       <div className="journal-desk">
         <main ref={notebookRef} className={`journal-notebook ${view === 'ayuda' ? 'journal-app-pages--landing' : 'journal-app-pages'}`}>
           <div className="journal-corner-ribbon" aria-hidden="true"><span>CR &apos;26</span></div>
-        {view === 'inicio' && <AboutRutea
-          token={token}
-          placesCount={places.length}
-          provincesCount={catalog.provinces.length || 7}
-          cantonsCount={catalog.cantons.length || 84}
-          recommendedPlaces={extra.places}
-          onStartExhibition={() => setExhibition(true)}
-          onNavigate={(nextView, preset) => {
+          {view === 'inicio' && <AboutRutea
+            token={token}
+            placesCount={places.length}
+            provincesCount={catalog.provinces.length || 7}
+            cantonsCount={catalog.cantons.length || 84}
+            recommendedPlaces={extra.places}
+            onStartExhibition={() => setExhibition(true)}
+            onNavigate={(nextView, preset) => {
+              if (preset && Object.keys(preset).length > 0) changeFilters({ ...emptyFilters, ...preset })
+              navigate(nextView)
+            }}
+          />}
+          {view === 'ayuda' && <Landing onExplore={(preset) => {
+            if (preset && Object.keys(preset).length > 0) changeFilters({ ...emptyFilters, ...preset })
+            navigate('explorar')
+          }}
+            places={places}
+            token={token}
+            section="ayuda-rutea" />}
+          {view === 'postales' && <StampCollection token={token} onNavigate={(nextView, preset) => {
             if (preset && Object.keys(preset).length > 0) changeFilters({ ...emptyFilters, ...preset })
             navigate(nextView)
-          }}
-        />}
-        {view === 'ayuda' && <Landing onExplore={(preset) => {
-          if (preset && Object.keys(preset).length > 0) changeFilters({ ...emptyFilters, ...preset })
-          navigate('explorar')
-        }}
-          places={places}
-          token={token}
-          section="ayuda-rutea" />}
-        {view === 'postales' && <StampCollection token={token} onNavigate={(nextView, preset) => {
-          if (preset && Object.keys(preset).length > 0) changeFilters({ ...emptyFilters, ...preset })
-          navigate(nextView)
-        }} />}
-        {view === 'auditoria' && <Audit token={token} />}
-        {view === 'moderacion' && <Moderation token={token} />}
-        {view === 'explorar' && <>
-          <header className="p03-masthead">
-            <div className="p03-crumb-row">
-              <span className="p03-breadcrumb">Bitácora Viva › <strong>Mapa Vivo y Cartografía Territorial</strong></span>
-              <span className="p03-sync-pill" role="status">
-                <span className="p03-sync-dot" aria-hidden="true" />
-                {visiblePlaces.length} {visiblePlaces.length === 1 ? 'lugar sincronizado' : 'lugares sincronizados'}
-              </span>
-            </div>
-
-            <div className="p03-title-row">
-              <div className="p03-title-copy">
-                <h1>Adónde ir</h1>
-                <p>Explorá Costa Rica sobre el mapa vivo, filtrá por provincia, ecosistema o accesibilidad Ley 7600 y abrí cualquier ficha verificada.</p>
+          }} />}
+          {view === 'auditoria' && <Audit token={token} />}
+          {view === 'moderacion' && <Moderation token={token} />}
+          {view === 'explorar' && <>
+            <header className="p03-masthead">
+              <div className="p03-crumb-row">
+                <span className="p03-breadcrumb">Bitácora Viva › <strong>Mapa Vivo y Cartografía Territorial</strong></span>
+                <span className="p03-sync-pill" role="status">
+                  <span className="p03-sync-dot" aria-hidden="true" />
+                  {visiblePlaces.length} {visiblePlaces.length === 1 ? 'lugar sincronizado' : 'lugares sincronizados'}
+                </span>
               </div>
-              <p className="p03-handwritten-tag">Bitácora territorial · 7 provincias</p>
-            </div>
 
-            <div className="p03-search-dock">
-              <label className="p03-search-input-wrap">
-                <Search size={19} aria-hidden="true" />
-                <input
-                  aria-label="Buscar lugares"
-                  maxLength={180}
-                  placeholder="Buscá un parque, playa, platillo o cantón (ej. comida coreana en Heredia)…"
-                  value={search}
-                  onChange={(event) => changeFilters({ search: event.target.value })}
-                />
-                {search && (
-                  <button type="button" className="p03-search-clear" aria-label="Borrar búsqueda" onClick={() => changeFilters({ search: '' })}>
-                    <X size={15} />
-                  </button>
-                )}
-              </label>
-
-              <div className="p03-dock-actions">
-                {!events && (
-                  <>
-                    <button type="button" className="p03-btn-pill" aria-pressed={showMap} onClick={() => setShowMap((v) => !v)}>
-                      <MapIcon size={16} aria-hidden="true" /> {showMap ? 'Ocultar mapa' : 'Ver mapa'}
-                    </button>
-                    <button
-                      type="button"
-                      className="p03-btn-pill"
-                      aria-pressed={Boolean(weatherDestinations)}
-                      onClick={() => {
-                        if (weatherDestinations) { setWeatherDestinations(null); return }
-                        api('explore/weather-destinations', { token }).then((d) => setWeatherDestinations(d.destinations)).catch(() => setWeatherDestinations([]))
-                      }}
-                    >
-                      <Sun size={16} aria-hidden="true" /> Según clima
-                    </button>
-                    <button className="p03-btn-terracotta" type="button" onClick={() => filterDrawer.current?.showModal()}>
-                      <SlidersHorizontal size={16} aria-hidden="true" /> Más filtros
-                      {advancedCount > 0 && <span className="p03-badge-count">{advancedCount}</span>}
-                    </button>
-                  </>
-                )}
-              </div>
-            </div>
-
-            <div className="p03-category-strip" role="group" aria-label="Tipo de lugar">
-              {[['', 'Todos'], ...Object.entries(categories)].map(([key, name]) => {
-                const Icon = categoryIcons[key]
-                return (
-                  <button key={key} type="button" className="p03-cat-btn" aria-pressed={!events && category === key} onClick={() => selectCategory(key)}>
-                    <Icon size={15} aria-hidden="true" /> {name}
-                  </button>
-                )
-              })}
-              <button
-                type="button"
-                className="p03-cat-btn p03-cat-btn--events"
-                aria-pressed={events}
-                onClick={() => changeFilters({ ...emptyFilters, province, canton, events: !events })}
-              >
-                <CalendarDays size={15} aria-hidden="true" /> Eventos próximos
-              </button>
-            </div>
-          </header>
-
-          {catalogStatus ?? <>
-            {/* Advanced filter drawer modal (preserved 100%) */}
-            <dialog className="filter-drawer" ref={filterDrawer} aria-labelledby="filter-drawer-title">
-              <div className="filter-drawer-header">
-                <h2 id="filter-drawer-title">Filtros avanzados de búsqueda</h2>
-                <button type="button" className="search-clear" aria-label="Cerrar filtros" onClick={() => filterDrawer.current?.close()}><X size={22} /></button>
-              </div>
-              <div className="filter-drawer-body">
-                <div className="filter-quick">
-                  <label className="province-field">Estrellas
-                    <select value={minRating} onChange={(event) => changeFilters({ minRating: event.target.value })}>
-                      <option value="">Cualquier calificación</option>
-                      {[3, 3.5, 4, 4.5, 5].map((value) => <option key={value} value={value}>{value.toLocaleString('es-CR')} de 5 o más</option>)}
-                    </select>
-                  </label>
-                  <label className="province-field">Nivel de precios
-                    <select value={priceLevel} onChange={(event) => changeFilters({ priceLevel: event.target.value })}>
-                      <option value="">Cualquier precio</option>
-                      {Object.entries(googlePriceLabels).map(([key, name]) => <option key={key} value={key}>{name}</option>)}
-                    </select>
-                  </label>
-                  <label className="province-field">Entrada
-                    <select value={entrance} onChange={(event) => changeFilters({ entrance: event.target.value })}>
-                      <option value="">Cualquier entrada</option>
-                      <option value="free">Entrada gratuita</option>
-                      <option value="paid">Entrada de pago</option>
-                    </select>
-                  </label>
+              <div className="p03-title-row">
+                <div className="p03-title-copy">
+                  <h1>Adónde ir</h1>
+                  <p>Explorá Costa Rica sobre el mapa vivo, filtrá por provincia, ecosistema o accesibilidad Ley 7600 y abrí cualquier ficha verificada.</p>
                 </div>
-                <div className="filter-bar filter-advanced-inputs">
-                  <label className="province-field">Subtipo
-                    <select value={subtype} onChange={(event) => changeFilters({ subtype: event.target.value })}>
-                      <option value="">Todos los subtipos</option>
-                      {subtypes.map((item) => <option key={item} value={item}>{item}</option>)}
-                    </select>
-                  </label>
-                  {(!category || category === 'restaurant') && <>
-                    <label className="province-field">Menú
-                      <select value={diet} onChange={(event) => changeFilters({ diet: event.target.value })}>
-                        <option value="">Cualquier menú</option>
-                        <option value="fully_vegan">Solo 100 % vegano</option>
-                        <option value="vegan_options">Con opciones veganas</option>
-                        <option value="any_vegan">Cualquier opción vegana</option>
-                        <option value="vegetarian">Con opciones vegetarianas</option>
-                        <option value="mixed">Con carne y opciones veganas o vegetarianas</option>
-                      </select>
-                    </label>
-                    <label className="province-field">Cocina
-                      <select value={cuisine} onChange={(event) => changeFilters({ cuisine: event.target.value })}>
-                        <option value="">Todas las cocinas</option>
-                        {cuisines.map((code) => <option key={code} value={code}>{cuisineLabel(code)}</option>)}
-                      </select>
-                    </label>
-                  </>}
-                </div>
-                <fieldset className="access-filters"><legend>Accesibilidad (Ley 7600)</legend>
-                  {Object.entries(accessibilityLabels).map(([key, label]) => <label key={key}>
-                    <input type="checkbox" checked={accessibility.includes(key)} onChange={(event) => changeFilters({
-                      accessibility: event.target.checked ? [...accessibility, key] : accessibility.filter((feature) => feature !== key),
-                    })} /> {label}
-                  </label>)}
-                </fieldset>
-                {(validServices.size > 0 || places.some((place) => place.hours)) && <fieldset className="access-filters"><legend>Servicios y horarios</legend>
-                  {Object.entries(serviceLabels).filter(([value]) => validServices.has(value) && value !== 'free' && value !== 'paid').map(([value, label]) => <label key={value}>
-                    <input type="checkbox" checked={services.includes(value)} onChange={(event) => changeFilters({
-                      services: event.target.checked ? [...services, value] : services.filter((service) => value !== service),
-                    })} /> {label}
-                  </label>)}
-                  <label><input type="checkbox" checked={hasHours} onChange={(event) => changeFilters({ hasHours: event.target.checked })} /> Con horario registrado</label>
-                  <label><input type="checkbox" checked={hasMenu} onChange={(event) => changeFilters({ hasMenu: event.target.checked })} /> Con menú disponible</label>
-                  <label className="source-filter">Fuente
-                    <select value={evidence} onChange={(event) => changeFilters({ evidence: event.target.value })}>
-                      <option value="">Todas las fuentes</option>
-                      <option value="editorial">Catálogo editorial</option>
-                      <option value="openstreetmap">OpenStreetMap</option>
-                    </select>
-                  </label>
-                </fieldset>}
+                <p className="p03-handwritten-tag">Bitácora territorial · 7 provincias</p>
               </div>
-              <div className="filter-drawer-actions">
-                <button className="filter-reset" onClick={() => changeFilters(emptyFilters)}>Limpiar filtros</button>
-                <button onClick={() => filterDrawer.current?.close()}>Ver resultados</button>
-              </div>
-            </dialog>
 
-            {currentProvince && <aside className="field-note" style={{ marginBottom: '18px' }}><strong>Dato de {currentProvince.name}</strong>
-              <p>{currentProvince.curiosity}</p><a href={currentProvince.source_url} target="_blank" rel="noreferrer">Consultar fuente <ArrowUpRight size={14} /></a>
-            </aside>}
-
-            {events ? <Events token={token} province={province} canton={canton} search={search} /> : <>
-              {/* P03 2-Column Split Workspace: Map Left + "Afina tu ruta" Filter Ledger Right */}
-              <div id="mapa-vivo-panel" className={`p03-workspace ${showMap ? '' : 'p03-workspace--map-hidden'}`}>
-                {showMap && (
-                  <InteractiveMap
-                    token={token}
-                    places={visiblePlaces}
-                    onSelectPlace={(place) => changeFilters({ ...emptyFilters, search: place.name })}
-                    onOpenDetail={(place) => setSelectedPlace(place)}
+              <div className="p03-search-dock">
+                <label className="p03-search-input-wrap">
+                  <Search size={19} aria-hidden="true" />
+                  <input
+                    aria-label="Buscar lugares"
+                    maxLength={180}
+                    placeholder="Buscá un parque, playa, platillo o cantón (ej. comida coreana en Heredia)…"
+                    value={search}
+                    onChange={(event) => changeFilters({ search: event.target.value })}
                   />
-                )}
+                  {search && (
+                    <button type="button" className="p03-search-clear" aria-label="Borrar búsqueda" onClick={() => changeFilters({ search: '' })}>
+                      <X size={15} />
+                    </button>
+                  )}
+                </label>
 
-                <aside className="p03-filter-ledger" aria-label="Afina tu ruta">
-                  <div className="p03-ledger-head">
-                    <div>
-                      <p className="p03-ledger-eyebrow">Cartografía personalizada</p>
-                      <h2>Afina tu ruta</h2>
-                    </div>
-                    <span className="p03-count-pill">{visiblePlaces.length} listos</span>
+                <div className="p03-dock-actions">
+                  {!events && (
+                    <>
+                      <button type="button" className="p03-btn-pill" aria-pressed={showMap} onClick={() => setShowMap((v) => !v)}>
+                        <MapIcon size={16} aria-hidden="true" /> {showMap ? 'Ocultar mapa' : 'Ver mapa'}
+                      </button>
+                      <button
+                        type="button"
+                        className="p03-btn-pill"
+                        aria-pressed={Boolean(weatherDestinations)}
+                        onClick={() => {
+                          if (weatherDestinations) { setWeatherDestinations(null); return }
+                          api('explore/weather-destinations', { token }).then((d) => setWeatherDestinations(d.destinations)).catch(() => setWeatherDestinations([]))
+                        }}
+                      >
+                        <Sun size={16} aria-hidden="true" /> Según clima
+                      </button>
+                      <button className="p03-btn-terracotta" type="button" onClick={() => filterDrawer.current?.showModal()}>
+                        <SlidersHorizontal size={16} aria-hidden="true" /> Más filtros
+                        {advancedCount > 0 && <span className="p03-badge-count">{advancedCount}</span>}
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
+
+              <div className="p03-category-strip" role="group" aria-label="Tipo de lugar">
+                {[['', 'Todos'], ...Object.entries(categories)].map(([key, name]) => {
+                  const Icon = categoryIcons[key]
+                  return (
+                    <button key={key} type="button" className="p03-cat-btn" aria-pressed={!events && category === key} onClick={() => selectCategory(key)}>
+                      <Icon size={15} aria-hidden="true" /> {name}
+                    </button>
+                  )
+                })}
+                <button
+                  type="button"
+                  className="p03-cat-btn p03-cat-btn--events"
+                  aria-pressed={events}
+                  onClick={() => changeFilters({ ...emptyFilters, province, canton, events: !events })}
+                >
+                  <CalendarDays size={15} aria-hidden="true" /> Eventos próximos
+                </button>
+              </div>
+            </header>
+
+            {catalogStatus ?? <>
+              {/* Advanced filter drawer modal (preserved 100%) */}
+              <dialog className="filter-drawer" ref={filterDrawer} aria-labelledby="filter-drawer-title">
+                <div className="filter-drawer-header">
+                  <h2 id="filter-drawer-title">Filtros avanzados de búsqueda</h2>
+                  <button type="button" className="search-clear" aria-label="Cerrar filtros" onClick={() => filterDrawer.current?.close()}><X size={22} /></button>
+                </div>
+                <div className="filter-drawer-body">
+                  <div className="filter-quick">
+                    <label className="province-field">Estrellas
+                      <select value={minRating} onChange={(event) => changeFilters({ minRating: event.target.value })}>
+                        <option value="">Cualquier calificación</option>
+                        {[3, 3.5, 4, 4.5, 5].map((value) => <option key={value} value={value}>{value.toLocaleString('es-CR')} de 5 o más</option>)}
+                      </select>
+                    </label>
+                    <label className="province-field">Nivel de precios
+                      <select value={priceLevel} onChange={(event) => changeFilters({ priceLevel: event.target.value })}>
+                        <option value="">Cualquier precio</option>
+                        {Object.entries(googlePriceLabels).map(([key, name]) => <option key={key} value={key}>{name}</option>)}
+                      </select>
+                    </label>
+                    <label className="province-field">Entrada
+                      <select value={entrance} onChange={(event) => changeFilters({ entrance: event.target.value })}>
+                        <option value="">Cualquier entrada</option>
+                        <option value="free">Entrada gratuita</option>
+                        <option value="paid">Entrada de pago</option>
+                      </select>
+                    </label>
                   </div>
+                  <div className="filter-bar filter-advanced-inputs">
+                    <label className="province-field">Subtipo
+                      <select value={subtype} onChange={(event) => changeFilters({ subtype: event.target.value })}>
+                        <option value="">Todos los subtipos</option>
+                        {subtypes.map((item) => <option key={item} value={item}>{item}</option>)}
+                      </select>
+                    </label>
+                    {(!category || category === 'restaurant') && <>
+                      <label className="province-field">Menú
+                        <select value={diet} onChange={(event) => changeFilters({ diet: event.target.value })}>
+                          <option value="">Cualquier menú</option>
+                          <option value="fully_vegan">Solo 100 % vegano</option>
+                          <option value="vegan_options">Con opciones veganas</option>
+                          <option value="any_vegan">Cualquier opción vegana</option>
+                          <option value="vegetarian">Con opciones vegetarianas</option>
+                          <option value="mixed">Con carne y opciones veganas o vegetarianas</option>
+                        </select>
+                      </label>
+                      <label className="province-field">Cocina
+                        <select value={cuisine} onChange={(event) => changeFilters({ cuisine: event.target.value })}>
+                          <option value="">Todas las cocinas</option>
+                          {cuisines.map((code) => <option key={code} value={code}>{cuisineLabel(code)}</option>)}
+                        </select>
+                      </label>
+                    </>}
+                  </div>
+                  <fieldset className="access-filters"><legend>Accesibilidad (Ley 7600)</legend>
+                    {Object.entries(accessibilityLabels).map(([key, label]) => <label key={key}>
+                      <input type="checkbox" checked={accessibility.includes(key)} onChange={(event) => changeFilters({
+                        accessibility: event.target.checked ? [...accessibility, key] : accessibility.filter((feature) => feature !== key),
+                      })} /> {label}
+                    </label>)}
+                  </fieldset>
+                  {(validServices.size > 0 || places.some((place) => place.hours)) && <fieldset className="access-filters"><legend>Servicios y horarios</legend>
+                    {Object.entries(serviceLabels).filter(([value]) => validServices.has(value) && value !== 'free' && value !== 'paid').map(([value, label]) => <label key={value}>
+                      <input type="checkbox" checked={services.includes(value)} onChange={(event) => changeFilters({
+                        services: event.target.checked ? [...services, value] : services.filter((service) => value !== service),
+                      })} /> {label}
+                    </label>)}
+                    <label><input type="checkbox" checked={hasHours} onChange={(event) => changeFilters({ hasHours: event.target.checked })} /> Con horario registrado</label>
+                    <label><input type="checkbox" checked={hasMenu} onChange={(event) => changeFilters({ hasMenu: event.target.checked })} /> Con menú disponible</label>
+                    <label className="source-filter">Fuente
+                      <select value={evidence} onChange={(event) => changeFilters({ evidence: event.target.value })}>
+                        <option value="">Todas las fuentes</option>
+                        <option value="editorial">Catálogo editorial</option>
+                        <option value="openstreetmap">OpenStreetMap</option>
+                      </select>
+                    </label>
+                  </fieldset>}
+                </div>
+                <div className="filter-drawer-actions">
+                  <button className="filter-reset" onClick={() => changeFilters(emptyFilters)}>Limpiar filtros</button>
+                  <button onClick={() => filterDrawer.current?.close()}>Ver resultados</button>
+                </div>
+              </dialog>
 
-                  {filtered && (
-                    <div className="p03-active-chips">
-                      <span className="p03-active-chips-label">Filtros activos</span>
-                      <div className="p03-chip-list">
-                        {currentProvince && (
-                          <button type="button" className="p03-active-chip" onClick={() => changeFilters({ province: '', canton: '' })}>
-                            {currentProvince.name} <X size={12} />
-                          </button>
-                        )}
-                        {canton && (
-                          <button type="button" className="p03-active-chip" onClick={() => changeFilters({ canton: '' })}>
-                            {cantonNames.get(Number(canton))} <X size={12} />
-                          </button>
-                        )}
-                        {category && (
-                          <button type="button" className="p03-active-chip" onClick={() => selectCategory('')}>
-                            {categories[category]} <X size={12} />
-                          </button>
-                        )}
-                        {entrance === 'free' && (
-                          <button type="button" className="p03-active-chip" onClick={() => changeFilters({ entrance: '' })}>
-                            Gratuito <X size={12} />
-                          </button>
-                        )}
-                        {entrance === 'paid' && (
-                          <button type="button" className="p03-active-chip" onClick={() => changeFilters({ entrance: '' })}>
-                            De pago <X size={12} />
-                          </button>
-                        )}
-                        {accessibleOnly && (
-                          <button type="button" className="p03-active-chip" onClick={() => changeFilters({ accessibleOnly: false })}>
-                            Ley 7600 <X size={12} />
-                          </button>
-                        )}
-                        {accessibility.map((key) => (
-                          <button
-                            key={key}
-                            type="button"
-                            className="p03-active-chip"
-                            onClick={() => changeFilters({ accessibility: accessibility.filter((f) => f !== key) })}
-                          >
-                            {accessibilityLabels[key]} <X size={12} />
-                          </button>
-                        ))}
-                        {plants && (
-                          <button type="button" className="p03-active-chip" onClick={() => changeFilters({ plants: false })}>
-                            Con plantas <X size={12} />
-                          </button>
-                        )}
-                        {ruralOnly && (
-                          <button type="button" className="p03-active-chip" onClick={() => changeFilters({ ruralOnly: false })}>
-                            Rural comunitario <X size={12} />
-                          </button>
-                        )}
-                        {petFriendly && (
-                          <button type="button" className="p03-active-chip" onClick={() => changeFilters({ petFriendly: false })}>
-                            Pet friendly <X size={12} />
-                          </button>
-                        )}
-                        {withPhotos && (
-                          <button type="button" className="p03-active-chip" onClick={() => changeFilters({ withPhotos: false })}>
-                            Con fotos <X size={12} />
-                          </button>
-                        )}
-                        {openNow && (
-                          <button type="button" className="p03-active-chip" onClick={() => changeFilters({ openNow: false })}>
-                            Abierto ahora <X size={12} />
-                          </button>
-                        )}
-                      </div>
-                    </div>
+              {currentProvince && <aside className="field-note" style={{ marginBottom: '18px' }}><strong>Dato de {currentProvince.name}</strong>
+                <p>{currentProvince.curiosity}</p><a href={currentProvince.source_url} target="_blank" rel="noreferrer">Consultar fuente <ArrowUpRight size={14} /></a>
+              </aside>}
+
+              {events ? <Events token={token} province={province} canton={canton} search={search} /> : <>
+                {/* P03 2-Column Split Workspace: Map Left + "Afina tu ruta" Filter Ledger Right */}
+                <div id="mapa-vivo-panel" className={`p03-workspace ${showMap ? '' : 'p03-workspace--map-hidden'}`}>
+                  {showMap && (
+                    <InteractiveMap
+                      token={token}
+                      places={visiblePlaces}
+                      onSelectPlace={(place) => changeFilters({ ...emptyFilters, search: place.name })}
+                      onOpenDetail={(place) => setSelectedPlace(place)}
+                    />
                   )}
 
-                  {/* 1. Provincia y Cantón */}
-                  <div className="p03-ledger-group">
-                    <h3 className="p03-ledger-group-title"><MapPin size={14} aria-hidden="true" /> 1. Provincia de Costa Rica</h3>
-                    <div className="p03-province-grid">
-                      <button
-                        type="button"
-                        className="p03-prov-pill"
-                        aria-pressed={province === ''}
-                        onClick={() => changeFilters({ province: '', canton: '' })}
-                      >
-                        Todas
-                      </button>
-                      {catalog.provinces.map((item) => (
+                  <aside className="p03-filter-ledger" aria-label="Afina tu ruta">
+                    <div className="p03-ledger-head">
+                      <div>
+                        <p className="p03-ledger-eyebrow">Cartografía personalizada</p>
+                        <h2>Afina tu ruta</h2>
+                      </div>
+                      <span className="p03-count-pill">{visiblePlaces.length} listos</span>
+                    </div>
+
+                    {filtered && (
+                      <div className="p03-active-chips">
+                        <span className="p03-active-chips-label">Filtros activos</span>
+                        <div className="p03-chip-list">
+                          {currentProvince && (
+                            <button type="button" className="p03-active-chip" onClick={() => changeFilters({ province: '', canton: '' })}>
+                              {currentProvince.name} <X size={12} />
+                            </button>
+                          )}
+                          {canton && (
+                            <button type="button" className="p03-active-chip" onClick={() => changeFilters({ canton: '' })}>
+                              {cantonNames.get(Number(canton))} <X size={12} />
+                            </button>
+                          )}
+                          {category && (
+                            <button type="button" className="p03-active-chip" onClick={() => selectCategory('')}>
+                              {categories[category]} <X size={12} />
+                            </button>
+                          )}
+                          {entrance === 'free' && (
+                            <button type="button" className="p03-active-chip" onClick={() => changeFilters({ entrance: '' })}>
+                              Gratuito <X size={12} />
+                            </button>
+                          )}
+                          {entrance === 'paid' && (
+                            <button type="button" className="p03-active-chip" onClick={() => changeFilters({ entrance: '' })}>
+                              De pago <X size={12} />
+                            </button>
+                          )}
+                          {accessibleOnly && (
+                            <button type="button" className="p03-active-chip" onClick={() => changeFilters({ accessibleOnly: false })}>
+                              Ley 7600 <X size={12} />
+                            </button>
+                          )}
+                          {accessibility.map((key) => (
+                            <button
+                              key={key}
+                              type="button"
+                              className="p03-active-chip"
+                              onClick={() => changeFilters({ accessibility: accessibility.filter((f) => f !== key) })}
+                            >
+                              {accessibilityLabels[key]} <X size={12} />
+                            </button>
+                          ))}
+                          {plants && (
+                            <button type="button" className="p03-active-chip" onClick={() => changeFilters({ plants: false })}>
+                              Con plantas <X size={12} />
+                            </button>
+                          )}
+                          {ruralOnly && (
+                            <button type="button" className="p03-active-chip" onClick={() => changeFilters({ ruralOnly: false })}>
+                              Rural comunitario <X size={12} />
+                            </button>
+                          )}
+                          {petFriendly && (
+                            <button type="button" className="p03-active-chip" onClick={() => changeFilters({ petFriendly: false })}>
+                              Pet friendly <X size={12} />
+                            </button>
+                          )}
+                          {withPhotos && (
+                            <button type="button" className="p03-active-chip" onClick={() => changeFilters({ withPhotos: false })}>
+                              Con fotos <X size={12} />
+                            </button>
+                          )}
+                          {openNow && (
+                            <button type="button" className="p03-active-chip" onClick={() => changeFilters({ openNow: false })}>
+                              Abierto ahora <X size={12} />
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* 1. Provincia y Cantón */}
+                    <div className="p03-ledger-group">
+                      <h3 className="p03-ledger-group-title"><MapPin size={14} aria-hidden="true" /> 1. Provincia de Costa Rica</h3>
+                      <div className="p03-province-grid">
                         <button
-                          key={item.slug}
                           type="button"
                           className="p03-prov-pill"
-                          aria-pressed={province === item.slug}
-                          onClick={() => changeFilters({ province: item.slug, canton: '' })}
+                          aria-pressed={province === ''}
+                          onClick={() => changeFilters({ province: '', canton: '' })}
                         >
-                          {item.name}
+                          Todas
                         </button>
-                      ))}
-                    </div>
-                    <label className="p03-canton-select">
-                      <span>Cantón</span>
-                      <select value={canton} disabled={!province} onChange={(event) => changeFilters({ canton: event.target.value })}>
-                        <option value="">Todos los cantones</option>
-                        {catalog.cantons.filter((item) => item.province_slug === province).map((item) => (
-                          <option key={item.code} value={item.code}>{item.name}</option>
+                        {catalog.provinces.map((item) => (
+                          <button
+                            key={item.slug}
+                            type="button"
+                            className="p03-prov-pill"
+                            aria-pressed={province === item.slug}
+                            onClick={() => changeFilters({ province: item.slug, canton: '' })}
+                          >
+                            {item.name}
+                          </button>
                         ))}
-                      </select>
-                    </label>
-                  </div>
-
-                  {/* 2. Accesibilidad Universal Ley 7600 */}
-                  <div className="p03-ley7600-box">
-                    <div className="p03-ley7600-head">
-                      <strong><Accessibility size={16} aria-hidden="true" /> Accesibilidad Universal</strong>
-                      <span className="p03-ley7600-tag">Ley 7600</span>
-                    </div>
-                    <p className="p03-ley7600-ethics">
-                      <strong>Compromiso ético RUTEA:</strong> cuando no existe información verificada sobre rampas, baños o parqueos, la mostramos honestamente como «Desconocido».
-                    </p>
-                    <div className="p03-check-list">
-                      <label className="p03-check-row">
-                        <input
-                          type="checkbox"
-                          checked={accessibleOnly}
-                          onChange={(event) => changeFilters({ accessibleOnly: event.target.checked })}
-                        />
-                        Solo lugares con accesibilidad documentada
+                      </div>
+                      <label className="p03-canton-select">
+                        <span>Cantón</span>
+                        <select value={canton} disabled={!province} onChange={(event) => changeFilters({ canton: event.target.value })}>
+                          <option value="">Todos los cantones</option>
+                          {catalog.cantons.filter((item) => item.province_slug === province).map((item) => (
+                            <option key={item.code} value={item.code}>{item.name}</option>
+                          ))}
+                        </select>
                       </label>
-                      {Object.entries(accessibilityLabels).slice(0, 4).map(([key, label]) => (
-                        <label key={key} className="p03-check-row">
+                    </div>
+
+                    {/* 2. Accesibilidad Universal Ley 7600 */}
+                    <div className="p03-ley7600-box">
+                      <div className="p03-ley7600-head">
+                        <strong><Accessibility size={16} aria-hidden="true" /> Accesibilidad Universal</strong>
+                        <span className="p03-ley7600-tag">Ley 7600</span>
+                      </div>
+                      <p className="p03-ley7600-ethics">
+                        <strong>Compromiso ético RUTEA:</strong> cuando no existe información verificada sobre rampas, baños o parqueos, la mostramos honestamente como «Desconocido».
+                      </p>
+                      <div className="p03-check-list">
+                        <label className="p03-check-row">
                           <input
                             type="checkbox"
-                            checked={accessibility.includes(key)}
-                            onChange={(event) => changeFilters({
-                              accessibility: event.target.checked ? [...accessibility, key] : accessibility.filter((f) => f !== key),
-                            })}
+                            checked={accessibleOnly}
+                            onChange={(event) => changeFilters({ accessibleOnly: event.target.checked })}
                           />
-                          {label}
+                          Solo lugares con accesibilidad documentada
                         </label>
-                      ))}
+                        {Object.entries(accessibilityLabels).slice(0, 4).map(([key, label]) => (
+                          <label key={key} className="p03-check-row">
+                            <input
+                              type="checkbox"
+                              checked={accessibility.includes(key)}
+                              onChange={(event) => changeFilters({
+                                accessibility: event.target.checked ? [...accessibility, key] : accessibility.filter((f) => f !== key),
+                              })}
+                            />
+                            {label}
+                          </label>
+                        ))}
+                      </div>
                     </div>
-                  </div>
 
-                  {/* 3. Entrada y presupuesto */}
-                  <div className="p03-ledger-group">
-                    <h3 className="p03-ledger-group-title">3. Entrada y presupuesto</h3>
-                    <div className="p03-entrance-pills">
-                      {[['', 'Todas'], ['free', 'Gratuita'], ['paid', 'De pago']].map(([val, lbl]) => (
+                    {/* 3. Entrada y presupuesto */}
+                    <div className="p03-ledger-group">
+                      <h3 className="p03-ledger-group-title">3. Entrada y presupuesto</h3>
+                      <div className="p03-entrance-pills">
+                        {[['', 'Todas'], ['free', 'Gratuita'], ['paid', 'De pago']].map(([val, lbl]) => (
+                          <button
+                            key={val || 'all'}
+                            type="button"
+                            className="p03-prov-pill"
+                            aria-pressed={entrance === val}
+                            onClick={() => changeFilters({ entrance: val })}
+                          >
+                            {lbl}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* 4. Atributos de campo y orden */}
+                    <div className="p03-ledger-group">
+                      <h3 className="p03-ledger-group-title">4. Atributos de campo</h3>
+                      <div className="p03-toggle-grid">
                         <button
-                          key={val || 'all'}
                           type="button"
-                          className="p03-prov-pill"
-                          aria-pressed={entrance === val}
-                          onClick={() => changeFilters({ entrance: val })}
+                          className="p03-toggle-chip"
+                          aria-pressed={plants}
+                          onClick={(event) => {
+                            if (!plants) triggerDropletBurst(event, 'nature', { count: 8, radius: 34 })
+                            changeFilters({
+                              plants: !plants,
+                              ...(!plants && { category: 'nature', subtype: '', services: [], diet: '', cuisine: '' }),
+                            })
+                          }}
                         >
-                          {lbl}
+                          <Leaf size={13} aria-hidden="true" /> Con plantas
                         </button>
-                      ))}
-                    </div>
-                  </div>
+                        <button
+                          type="button"
+                          className="p03-toggle-chip"
+                          aria-pressed={ruralOnly}
+                          onClick={(event) => {
+                            if (!ruralOnly) triggerDropletBurst(event, 'stamp', { count: 8, radius: 34 })
+                            changeFilters({ ruralOnly: !ruralOnly })
+                          }}
+                        >
+                          Rural comunitario
+                        </button>
+                        <button
+                          type="button"
+                          className="p03-toggle-chip"
+                          aria-pressed={petFriendly}
+                          onClick={(event) => {
+                            if (!petFriendly) triggerDropletBurst(event, 'favorite', { count: 8, radius: 34 })
+                            changeFilters({ petFriendly: !petFriendly })
+                          }}
+                        >
+                          <PawPrint size={13} aria-hidden="true" /> Pet friendly
+                        </button>
+                        <button
+                          type="button"
+                          className="p03-toggle-chip"
+                          aria-pressed={withPhotos}
+                          onClick={(event) => {
+                            if (!withPhotos) triggerDropletBurst(event, 'compare', { count: 8, radius: 34 })
+                            changeFilters({ withPhotos: !withPhotos })
+                          }}
+                        >
+                          <Camera size={13} aria-hidden="true" /> Con fotos
+                        </button>
+                        <button
+                          type="button"
+                          className="p03-toggle-chip"
+                          aria-pressed={openNow}
+                          onClick={(event) => {
+                            if (!openNow) triggerDropletBurst(event, 'star', { count: 8, radius: 34 })
+                            changeFilters({ openNow: !openNow })
+                          }}
+                        >
+                          <Clock3 size={13} aria-hidden="true" /> Abierto ahora
+                        </button>
+                      </div>
 
-                  {/* 4. Atributos de campo y orden */}
-                  <div className="p03-ledger-group">
-                    <h3 className="p03-ledger-group-title">4. Atributos de campo</h3>
-                    <div className="p03-toggle-grid">
-                      <button
-                        type="button"
-                        className="p03-toggle-chip"
-                        aria-pressed={plants}
-                        onClick={(event) => {
-                          if (!plants) triggerDropletBurst(event, 'nature', { count: 8, radius: 34 })
-                          changeFilters({
-                            plants: !plants,
-                            ...(!plants && { category: 'nature', subtype: '', services: [], diet: '', cuisine: '' }),
-                          })
-                        }}
-                      >
-                        <Leaf size={13} aria-hidden="true" /> Con plantas
-                      </button>
-                      <button
-                        type="button"
-                        className="p03-toggle-chip"
-                        aria-pressed={ruralOnly}
-                        onClick={(event) => {
-                          if (!ruralOnly) triggerDropletBurst(event, 'stamp', { count: 8, radius: 34 })
-                          changeFilters({ ruralOnly: !ruralOnly })
-                        }}
-                      >
-                        Rural comunitario
-                      </button>
-                      <button
-                        type="button"
-                        className="p03-toggle-chip"
-                        aria-pressed={petFriendly}
-                        onClick={(event) => {
-                          if (!petFriendly) triggerDropletBurst(event, 'favorite', { count: 8, radius: 34 })
-                          changeFilters({ petFriendly: !petFriendly })
-                        }}
-                      >
-                        <PawPrint size={13} aria-hidden="true" /> Pet friendly
-                      </button>
-                      <button
-                        type="button"
-                        className="p03-toggle-chip"
-                        aria-pressed={withPhotos}
-                        onClick={(event) => {
-                          if (!withPhotos) triggerDropletBurst(event, 'compare', { count: 8, radius: 34 })
-                          changeFilters({ withPhotos: !withPhotos })
-                        }}
-                      >
-                        <Camera size={13} aria-hidden="true" /> Con fotos
-                      </button>
-                      <button
-                        type="button"
-                        className="p03-toggle-chip"
-                        aria-pressed={openNow}
-                        onClick={(event) => {
-                          if (!openNow) triggerDropletBurst(event, 'star', { count: 8, radius: 34 })
-                          changeFilters({ openNow: !openNow })
-                        }}
-                      >
-                        <Clock3 size={13} aria-hidden="true" /> Abierto ahora
-                      </button>
+                      <label className="p03-sort-select">
+                        <span>Ordenar resultados</span>
+                        <select value={order} onChange={(event) => changeFilters({ order: event.target.value })}>
+                          <option value="">Por relevancia</option>
+                          <option value="recommended">Más recomendados</option>
+                          <option value="rating">Mayor calificación</option>
+                          <option value="reviews">Más valoraciones</option>
+                        </select>
+                      </label>
                     </div>
 
-                    <label className="p03-sort-select">
-                      <span>Ordenar resultados</span>
-                      <select value={order} onChange={(event) => changeFilters({ order: event.target.value })}>
-                        <option value="">Por relevancia</option>
-                        <option value="recommended">Más recomendados</option>
-                        <option value="rating">Mayor calificación</option>
-                        <option value="reviews">Más valoraciones</option>
-                      </select>
-                    </label>
-                  </div>
-
-                  <div className="p03-ledger-footer">
-                    <button type="button" className="p03-ledger-cta" onClick={() => filterDrawer.current?.showModal()}>
-                      <SlidersHorizontal size={15} aria-hidden="true" /> Menú, cocina, estrellas y servicios
-                    </button>
-                    {filtered && (
-                      <button type="button" className="p03-ledger-reset" onClick={() => changeFilters(emptyFilters)}>
-                        Limpiar todos los filtros
+                    <div className="p03-ledger-footer">
+                      <button type="button" className="p03-ledger-cta" onClick={() => filterDrawer.current?.showModal()}>
+                        <SlidersHorizontal size={15} aria-hidden="true" /> Menú, cocina, estrellas y servicios
                       </button>
-                    )}
-                  </div>
-                </aside>
-              </div>
-
-              {weatherDestinations && <section className="panel" aria-label="Destinos según el clima actual" style={{ marginBottom: '18px' }}>
-                <h2>Destinos según el clima actual</h2>
-                <div className="card-grid place-results-grid">
-                  {weatherDestinations.map((d) => <article key={d.canton} className="panel">
-                    <h3>{d.label}</h3>
-                    {d.forecast ? <p>{d.forecast.minCelsius}–{d.forecast.maxCelsius} °C · Lluvia {d.forecast.rainProbability}%</p> : <p>Pronóstico no disponible</p>}
-                    <p className="place-access">{d.suggestion}</p>
-                    <button type="button" className="secondary" onClick={() => changeFilters({ ...emptyFilters, canton: String(d.canton), province: catalog.cantons.find((c) => c.code === d.canton)?.province_slug || '' })}>Ver lugares en este cantón</button>
-                  </article>)}
+                      {filtered && (
+                        <button type="button" className="p03-ledger-reset" onClick={() => changeFilters(emptyFilters)}>
+                          Limpiar todos los filtros
+                        </button>
+                      )}
+                    </div>
+                  </aside>
                 </div>
-              </section>}
 
-              {!filtered && <section className="discovery-carousel"><h2>Hermosuras que guarda Costa Rica</h2><Carousel /></section>}
-              <PlaceComparison places={comparison.map((slug) => places.find((place) => place.slug === slug)).filter(Boolean)}
-                onRemove={(slug) => setComparison((selected) => selected.filter((item) => item !== slug))} />
-              <DishResults dish={dish} places={dishPlaces} />
-              {googleSearchActive && !plants && entrance !== 'free' && <GooglePlaces key={JSON.stringify([googleQuery, minRating, priceLevel, openNow])}
-                token={token} query={googleQuery} minRating={minRating} priceLevel={priceLevel}
-                withPhotos={withPhotos} openNow={openNow} order={order} onRemovePhotoFilter={() => changeFilters({ withPhotos: false })}
-                hasLocalFilters={Boolean(accessibility.length || services.length || hasHours || evidence || entrance || petFriendly || hasMenu || diet === 'mixed')} />}
-              {(plants || entrance === 'free') && <p className="place-access">Mostramos fichas del catálogo con información documentada para este filtro.</p>}
-              {Boolean(minRating || priceLevel || openNow || order) && <p className="place-access">Las estrellas, los precios, la apertura en tiempo real y el orden por valoraciones se aplican a los resultados en vivo.</p>}
-              <div className="section-title"><h2>Catálogo RUTEA</h2><span role="status">{visiblePlaces.length} {visiblePlaces.length === 1 ? 'lugar' : 'lugares'}</span></div>
-              {visiblePlaces.length === 0 && (withPhotos
-                ? <div className="photo-filter-empty"><p>No hay fichas con foto verificada para estos filtros.</p>
-                  <button className="secondary" onClick={() => changeFilters({ withPhotos: false })}>Quitar «Con fotos»</button></div>
-                : <p>El catálogo aún no tiene lugares que cumplan todos estos filtros.</p>)}
-              <div className="card-grid place-results-grid">{visiblePlaces.slice(0, limit).map((place) => (
-                <PlaceCard
-                  key={place.slug}
-                  place={place}
-                  token={token}
-                  canton={cantonNames.get(place.canton_code)}
-                  compared={comparison.includes(place.slug)}
-                  onCompare={() => setComparison((selected) =>
-                    selected.includes(place.slug) ? selected.filter((slug) => slug !== place.slug) : [...selected.slice(-1), place.slug])}
-                  onOpenDetail={(item) => setSelectedPlace(item)}
-                  onVisit={() => { setDestination(place.slug); navigate('pasaporte') }}
-                />
-              ))}</div>
-              {visiblePlaces.length > limit && <button className="secondary load-more" onClick={() => setLimit((count) => count + pageSize)}>Cargar más lugares</button>}
-              <p className="osm-attribution">Datos cartográficos © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">colaboradores de OpenStreetMap</a>.</p>
+                {weatherDestinations && <section className="panel" aria-label="Destinos según el clima actual" style={{ marginBottom: '18px' }}>
+                  <h2>Destinos según el clima actual</h2>
+                  <div className="card-grid place-results-grid">
+                    {weatherDestinations.map((d) => <article key={d.canton} className="panel">
+                      <h3>{d.label}</h3>
+                      {d.forecast ? <p>{d.forecast.minCelsius}–{d.forecast.maxCelsius} °C · Lluvia {d.forecast.rainProbability}%</p> : <p>Pronóstico no disponible</p>}
+                      <p className="place-access">{d.suggestion}</p>
+                      <button type="button" className="secondary" onClick={() => changeFilters({ ...emptyFilters, canton: String(d.canton), province: catalog.cantons.find((c) => c.code === d.canton)?.province_slug || '' })}>Ver lugares en este cantón</button>
+                    </article>)}
+                  </div>
+                </section>}
+
+                {!filtered && <section className="discovery-carousel"><h2>Hermosuras que guarda Costa Rica</h2><Carousel /></section>}
+                <PlaceComparison places={comparison.map((slug) => places.find((place) => place.slug === slug)).filter(Boolean)}
+                  onRemove={(slug) => setComparison((selected) => selected.filter((item) => item !== slug))} />
+                <DishResults dish={dish} places={dishPlaces} />
+                {googleSearchActive && !plants && entrance !== 'free' && <GooglePlaces key={JSON.stringify([googleQuery, minRating, priceLevel, openNow])}
+                  token={token} query={googleQuery} minRating={minRating} priceLevel={priceLevel}
+                  withPhotos={withPhotos} openNow={openNow} order={order} onRemovePhotoFilter={() => changeFilters({ withPhotos: false })}
+                  hasLocalFilters={Boolean(accessibility.length || services.length || hasHours || evidence || entrance || petFriendly || hasMenu || diet === 'mixed')} />}
+                {(plants || entrance === 'free') && <p className="place-access">Mostramos fichas del catálogo con información documentada para este filtro.</p>}
+                {Boolean(minRating || priceLevel || openNow || order) && <p className="place-access">Las estrellas, los precios, la apertura en tiempo real y el orden por valoraciones se aplican a los resultados en vivo.</p>}
+                <div className="section-title"><h2>Catálogo RUTEA</h2><span role="status">{visiblePlaces.length} {visiblePlaces.length === 1 ? 'lugar' : 'lugares'}</span></div>
+                {visiblePlaces.length === 0 && (withPhotos
+                  ? <div className="photo-filter-empty"><p>No hay fichas con foto verificada para estos filtros.</p>
+                    <button className="secondary" onClick={() => changeFilters({ withPhotos: false })}>Quitar «Con fotos»</button></div>
+                  : <p>El catálogo aún no tiene lugares que cumplan todos estos filtros.</p>)}
+                <div className="card-grid place-results-grid">{visiblePlaces.slice(0, limit).map((place) => (
+                  <PlaceCard
+                    key={place.slug}
+                    place={place}
+                    token={token}
+                    canton={cantonNames.get(place.canton_code)}
+                    compared={comparison.includes(place.slug)}
+                    onCompare={() => setComparison((selected) =>
+                      selected.includes(place.slug) ? selected.filter((slug) => slug !== place.slug) : [...selected.slice(-1), place.slug])}
+                    onOpenDetail={(item) => setSelectedPlace(item)}
+                    onVisit={() => { setDestination(place.slug); navigate('pasaporte') }}
+                  />
+                ))}</div>
+                {visiblePlaces.length > limit && <button className="secondary load-more" onClick={() => setLimit((count) => count + pageSize)}>Cargar más lugares</button>}
+                <p className="osm-attribution">Datos cartográficos © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">colaboradores de OpenStreetMap</a>.</p>
+              </>}
             </>}
           </>}
-        </>}
-        {selectedPlace && (
-          <PlaceDetailSheet
-            place={selectedPlace}
-            token={token}
-            canton={cantonNames.get(selectedPlace.canton_code)}
-            compared={comparison.includes(selectedPlace.slug)}
-            onClose={() => setSelectedPlace(null)}
-            onCompare={() => setComparison((selected) =>
-              selected.includes(selectedPlace.slug) ? selected.filter((slug) => slug !== selectedPlace.slug) : [...selected.slice(-1), selectedPlace.slug])}
-            onAgent={(id, prompt) => {
-              setAgentLaunch({ id, prompt, province: selectedPlace.province_slug, canton: selectedPlace.canton_code })
-              navigate('agentes')
-            }}
-            onVisit={() => { setDestination(selectedPlace.slug); navigate('pasaporte') }}
-          />
-        )}
-        {view === 'viajes' && (catalogStatus ?? <Trips token={token} provinces={catalog.provinces} cantons={catalog.cantons} places={places}
-          onVisitCatalog={(name) => { changeFilters({ ...emptyFilters, search: name }); navigate('explorar') }} />)}
-        {view === 'biodiversidad' && (catalogStatus ?? <Biodiversity token={token} places={places} />)}
-        {view === 'comunidad' && (catalogStatus ?? <Community token={token} role={extra.role} provinces={catalog.provinces} places={places} />)}
-        {view === 'agentes' && <Agents launch={agentLaunch} token={token} provinces={catalog.provinces} cantons={catalog.cantons} openPassport={() => navigate('pasaporte')} />}
-        {view === 'glosario' && (catalogStatus ?? <Glossary terms={catalog.glossary} provinces={catalog.provinces} />)}
-        {view === 'pasaporte' && <Passport token={token} updateSession={updateSession} catalog={catalog}
-          catalogStatus={catalogStatus} places={places} destination={destination} clearDestination={() => setDestination('')} />}
-        {view === 'pasaporte' && <AccountRemoval token={token} onRemoved={() => updateSession('')} />}
+          {selectedPlace && (
+            <PlaceDetailSheet
+              place={selectedPlace}
+              token={token}
+              canton={cantonNames.get(selectedPlace.canton_code)}
+              compared={comparison.includes(selectedPlace.slug)}
+              onClose={() => setSelectedPlace(null)}
+              onCompare={() => setComparison((selected) =>
+                selected.includes(selectedPlace.slug) ? selected.filter((slug) => slug !== selectedPlace.slug) : [...selected.slice(-1), selectedPlace.slug])}
+              onAgent={(id, prompt) => {
+                setAgentLaunch({ id, prompt, province: selectedPlace.province_slug, canton: selectedPlace.canton_code })
+                navigate('agentes')
+              }}
+              onVisit={() => { setDestination(selectedPlace.slug); navigate('pasaporte') }}
+            />
+          )}
+          {view === 'viajes' && (catalogStatus ?? <Trips token={token} provinces={catalog.provinces} cantons={catalog.cantons} places={places}
+            onVisitCatalog={(name) => { changeFilters({ ...emptyFilters, search: name }); navigate('explorar') }} />)}
+          {view === 'biodiversidad' && (catalogStatus ?? <Biodiversity token={token} places={places} />)}
+          {view === 'comunidad' && (catalogStatus ?? <Community token={token} role={extra.role} provinces={catalog.provinces} places={places} />)}
+          {view === 'agentes' && <Agents launch={agentLaunch} token={token} provinces={catalog.provinces} cantons={catalog.cantons} openPassport={() => navigate('pasaporte')} />}
+          {view === 'glosario' && (catalogStatus ?? <Glossary terms={catalog.glossary} provinces={catalog.provinces} />)}
+          {view === 'pasaporte' && <Passport token={token} updateSession={updateSession} catalog={catalog}
+            catalogStatus={catalogStatus} places={places} destination={destination} clearDestination={() => setDestination('')} />}
+          {view === 'pasaporte' && <AccountRemoval token={token} onRemoved={() => updateSession('')} />}
         </main>
       </div>
       <footer className="site-footer">
