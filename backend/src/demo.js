@@ -40,6 +40,7 @@ const migrations = [
   ['resenas.sql', "to_regclass('rutea.reviews') is not null"],
   ['catalogo-actualizacion.sql', "to_regclass('rutea.visits_user_date_idx') is not null"],
   ['expansion-v2.sql', "to_regclass('rutea.trips') is not null"],
+  ['sellos-pasaporte.sql', "to_regclass('rutea.user_activity_logs') is not null"],
 ];
 
 async function openDatabase() {
