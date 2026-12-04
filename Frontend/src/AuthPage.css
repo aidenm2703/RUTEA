@@ -214,7 +214,12 @@
   gap: 10px;
   min-height: 0;
   overflow-y: auto;
-  background: linear-gradient(180deg, #FCFDFE 0%, #F4F9F6 100%);
+  background-color: #FFFDF9;
+  background-image:
+    var(--rutea-paper-grain),
+    radial-gradient(rgba(148, 107, 73, 0.11) 1px, transparent 1px),
+    linear-gradient(180deg, #FFFDF9 0%, #F7F4EC 100%);
+  background-size: 180px 180px, 22px 22px, 100% 100%;
   border-right-color: rgba(148, 107, 73, 0.32);
 }
 
@@ -324,7 +329,11 @@
   padding: 16px 22px;
   gap: 10px;
   justify-content: space-between;
-  background: linear-gradient(155deg, #ECF6F0 0%, #E7F3F8 100%);
+  background-color: #EEF6F1;
+  background-image:
+    var(--rutea-paper-grain),
+    linear-gradient(155deg, #EDF6F0 0%, #E7F3F7 100%);
+  background-size: 180px 180px, 100% 100%;
 }
 
 .auth-page-sheet .auth-circular-seal {
