@@ -42,6 +42,13 @@
 .admin-export-card p { flex: 1; color: #607879; font-size: .88rem; }
 .admin-export-card button { display: inline-flex; align-items: center; gap: 7px; padding: 9px 12px; border: 0; border-radius: 9px; background: #315f3a; color: white; font: inherit; font-weight: 700; cursor: pointer; }
 .admin-export-card button:disabled { opacity: .6; cursor: wait; }
+.admin-community-group { display: grid; gap: 10px; }
+.admin-community-group > h3 { display: flex; align-items: center; gap: 9px; margin: 0; color: #17424a; }
+.admin-community-group > h3 span { display: inline-grid; min-width: 25px; height: 25px; place-items: center; border-radius: 50%; background: #dce9d8; color: #315f3a; font-size: .8rem; }
+.admin-community-group .admin-record h4 { margin: 4px 0; color: #17424a; }
+.admin-community-group .admin-record > div:first-of-type { min-width: 0; flex: 1; }
+.admin-community-group a { display: inline-block; margin: 4px 12px 0 0; color: #28738a; }
+.admin-community-photo { width: 92px; height: 78px; flex: 0 0 auto; object-fit: cover; border-radius: 10px; background: #e6dece; }
 .admin-quick-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .admin-quick-grid button { display: grid; justify-items: start; gap: 8px; min-height: 120px; padding: 18px; border: 1px solid #dfc9ac; border-radius: 16px; background: #fffaf2; color: #21464d; text-align: left; font: inherit; font-weight: 800; cursor: pointer; }
 .admin-quick-grid button:hover { border-color: #668a61; transform: translateY(-1px); }

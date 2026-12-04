@@ -153,6 +153,39 @@ async function listIntegrationLogs(database) {
   const { rows } = await database.query('select id, api, endpoint, status, ms, fecha from rutea.integration_logs order by fecha desc limit 100');
   return rows;
 }
+async function listCommunityQueue(database) {
+  const [routes, photos, corrections, claims] = await Promise.all([
+    database.query(`select r.id,r.title,r.summary,r.theme,r.province_slug,r.duration_days,r.created_at,u.display_name as author_name
+      from rutea.shared_routes r join rutea.users u on u.id=r.user_id where r.status='pendiente' order by r.created_at desc limit 100`),
+    database.query(`select ph.id,ph.place_slug,p.name as place_name,ph.caption,ph.image_url,ph.created_at,u.display_name as author_name
+      from rutea.community_photos ph join rutea.places p on p.slug=ph.place_slug join rutea.users u on u.id=ph.user_id
+      where ph.status='pendiente' and ph.visibility='public' order by ph.created_at desc limit 100`),
+    database.query(`select c.id,c.place_slug,p.name as place_name,c.field_area,c.details,c.source_url,c.created_at,u.display_name as author_name
+      from rutea.place_corrections c join rutea.places p on p.slug=c.place_slug join rutea.users u on u.id=c.user_id
+      where c.status='pendiente' order by c.created_at desc limit 100`),
+    database.query(`select b.id,b.place_slug,p.name as place_name,b.contact_note,right(b.business_legal_id,4) as legal_id_last4,
+      b.proposed_hours,b.proposed_website,b.created_at,u.display_name as requester_name
+      from rutea.business_claims b join rutea.places p on p.slug=b.place_slug join rutea.users u on u.id=b.user_id
+      where b.status='pendiente' order by b.created_at desc limit 100`),
+  ]);
+  return { routes: routes.rows, photos: photos.rows, corrections: corrections.rows, claims: claims.rows };
+}
+async function moderateCommunityItem(database, kind, id, status, reviewerId) {
+  const tables = {
+    route: { table: 'rutea.shared_routes', statuses: ['aprobada','oculta'] },
+    photo: { table: 'rutea.community_photos', statuses: ['aprobada','oculta'] },
+    correction: { table: 'rutea.place_corrections', statuses: ['aprobada','rechazada'] },
+    claim: { table: 'rutea.business_claims', statuses: ['aprobada','rechazada'] },
+  };
+  const target = tables[kind];
+  if (!target || !target.statuses.includes(status)) return null;
+  const sql = kind === 'claim'
+    ? `update ${target.table} set status=$1,reviewed_by=$2,reviewed_at=now() where id=$3 and status='pendiente' returning id,status`
+    : `update ${target.table} set status=$1 where id=$2 and status='pendiente' returning id,status`;
+  const params = kind === 'claim' ? [status,reviewerId,id] : [status,id];
+  const { rows } = await database.query(sql, params);
+  return rows[0] ?? null;
+}
 async function listReviews(database, status = '') {
   const { rows } = await database.query(`select r.id, r.user_id, u.display_name, u.email, r.place_slug, p.name as place_name,
     r.rating, r.comment, r.status, r.moderation_note, r.created_at,
@@ -184,4 +217,5 @@ async function listAdminActions(database) {
 
 module.exports = { roles, collections, listUsers, updateUser, deleteUser, listCollection, createCollectionItem,
   updateCollectionItem, deleteCollectionItem, overview, listIntegrationLogs, listReviews, moderateReview,
-  deleteReview, logAdminAction, listAdminActions, analytics, catalogQuality, listTrips, updateTrip, deleteTrip, exportCollection };
+  deleteReview, logAdminAction, listAdminActions, analytics, catalogQuality, listTrips, updateTrip, deleteTrip,
+  exportCollection, listCommunityQueue, moderateCommunityItem };

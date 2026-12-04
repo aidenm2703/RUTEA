@@ -17,6 +17,15 @@ function createAdminController(database) {
     overview: async (_req, res) => res.json(await model.overview(database)),
     analytics: async (_req, res) => res.json(await model.analytics(database)),
     quality: async (_req, res) => res.json(await model.catalogQuality(database)),
+    communityQueue: async (_req, res) => res.json(await model.listCommunityQueue(database)),
+    moderateCommunity: async (req, res) => {
+      const statuses = { route: ['aprobada','oculta'], photo: ['aprobada','oculta'], correction: ['aprobada','rechazada'], claim: ['aprobada','rechazada'] };
+      if (!uuid(req.params.id) || !statuses[req.params.kind]?.includes(req.body?.status)) return res.status(400).json({ error: 'Tipo de contenido o decisión inválidos.' });
+      const item = await model.moderateCommunityItem(database, req.params.kind, req.params.id, req.body.status, req.user.id);
+      if (!item) return res.status(404).json({ error: 'El contenido ya fue revisado o no existe.' });
+      await audit(req, 'moderar', `comunidad_${req.params.kind}`, item.id, { status: item.status });
+      return res.json(item);
+    },
     trips: async (req, res) => res.json(await model.listTrips(database, req.query.q)),
     updateTrip: async (req, res) => {
       const { title, startDate, endDate } = req.body ?? {};

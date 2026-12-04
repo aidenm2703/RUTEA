@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Activity, BookOpen, CalendarDays, Check, ChevronDown, ClipboardCheck, ClipboardList, Database, Download, FileText, MapPin, Pencil, Plus, RefreshCw, Route, Search, ShieldCheck, Trash2, Users, X } from 'lucide-react'
+import { Activity, BookOpen, CalendarDays, Camera, Check, ChevronDown, ClipboardCheck, ClipboardList, Database, Download, FileText, MapPin, Pencil, Plus, RefreshCw, Route, Search, ShieldCheck, Trash2, Users, X } from 'lucide-react'
 import { api } from './services/api'
 import './AdminPanel.css'
 
@@ -17,6 +17,7 @@ const sections = [
   { id: 'trips', label: 'Viajes', icon: Route },
   { id: 'quality', label: 'Calidad del catálogo', icon: ClipboardCheck },
   { id: 'exports', label: 'Exportar datos', icon: Download },
+  { id: 'community', label: 'Comunidad', icon: Camera },
 ]
 
 const labels = { users: 'Usuarios', places: 'Lugares', glossary: 'Glosario', badges: 'Insignias', stamps: 'Sellos coleccionables', events: 'Eventos culturales' }
@@ -61,6 +62,7 @@ export default function AdminPanel({ token, onNavigate }) {
   const [overview, setOverview] = useState(null)
   const [analytics, setAnalytics] = useState(null)
   const [quality, setQuality] = useState(null)
+  const [communityQueue, setCommunityQueue] = useState(null)
   const [items, setItems] = useState([])
   const [integrations, setIntegrations] = useState(null)
   const [query, setQuery] = useState('')
@@ -83,6 +85,8 @@ export default function AdminPanel({ token, onNavigate }) {
         setItems(await api(`admin/trips${suffix}`, { token }))
       } else if (section === 'exports') {
         setItems([])
+      } else if (section === 'community') {
+        setCommunityQueue(await api('admin/community', { token })); setItems([])
       } else if (section === 'integrations') {
         const [status, logs] = await Promise.all([api('explore/status', { token }), api('admin/integrations', { token })])
         setIntegrations({ status, logs }); setItems(logs)
@@ -155,6 +159,10 @@ export default function AdminPanel({ token, onNavigate }) {
     void mutate(`admin/trips/${trip.id}`, 'DELETE', undefined, 'Viaje eliminado.')
   }
 
+  function moderateCommunity(kind, item, status) {
+    void mutate(`admin/community/${kind}/${item.id}`, 'PATCH', { status }, `Contenido actualizado: ${status}.`)
+  }
+
   const counts = useMemo(() => overview ? [
     ['Usuarios', overview.users, Users], ['Lugares', overview.places, MapPin], ['Términos', overview.glossary, BookOpen],
     ['Eventos', overview.events, CalendarDays], ['Insignias y sellos', overview.badges + overview.stamps, ShieldCheck], ['Viajes', overview.trips, CalendarDays], ['Reportes de reseñas', overview.reports, FileText],
@@ -217,6 +225,15 @@ export default function AdminPanel({ token, onNavigate }) {
           <div className="admin-export-grid">{exportCollections.map(([id, title, description]) => <article className="admin-export-card" key={id}><Database size={22} /><h3>{title}</h3><p>{description}</p><button type="button" disabled={busy} onClick={() => void exportCsv(id)}><Download size={15} />Descargar CSV</button></article>)}</div>
         </>}
 
+        {section === 'community' && <>
+          <SectionTitle title="Moderación de la comunidad" subtitle="Revisa rutas, fotos públicas, correcciones factuales y reclamos de negocios. Los documentos se auditan; la identificación comercial aparece parcialmente oculta." />
+          <CommunityQueue title="Rutas compartidas" kind="route" items={communityQueue?.routes} onModerate={moderateCommunity} />
+          <CommunityQueue title="Fotos públicas" kind="photo" items={communityQueue?.photos} onModerate={moderateCommunity} />
+          <CommunityQueue title="Correcciones de fichas" kind="correction" items={communityQueue?.corrections} onModerate={moderateCommunity} />
+          <CommunityQueue title="Reclamos de negocios" kind="claim" items={communityQueue?.claims} onModerate={moderateCommunity} />
+          {communityQueue && !Object.values(communityQueue).some((rows) => rows.length) && <Empty text="La cola de moderación está al día." />}
+        </>}
+
         {section === 'users' && <>
           <SectionTitle title="Cuentas de usuario" subtitle="Busca cuentas, asigna roles o elimina una cuenta. La contraseña y los tokens nunca se muestran." />
           <SearchBox query={query} setQuery={setQuery} placeholder="Buscar por nombre o correo" />
@@ -266,6 +283,21 @@ function SectionTitle({ title, subtitle, action }) { return <div className="admi
 function AnalyticsBars({ title, subtitle, items }) {
   const max = Math.max(1, ...items.map((item) => Number(item.value) || 0))
   return <section className="admin-chart"><header><h3>{title}</h3><p>{subtitle}</p></header>{items.length ? <ol>{items.map((item, index) => <li key={`${item.label}-${index}`}><div className="admin-chart-label"><span title={item.label}>{item.label}</span><strong>{item.value}{item.note ? <small> · {item.note}</small> : null}</strong></div><div className="admin-chart-track"><span style={{ width: `${Math.max(3, (Number(item.value) / max) * 100)}%` }} /></div></li>)}</ol> : <p className="admin-chart-empty">Aún no hay datos registrados.</p>}</section>
+}
+function CommunityQueue({ title, kind, items = [], onModerate }) {
+  const decisions = kind === 'route' || kind === 'photo' ? [['aprobada','Aprobar'],['oculta','Ocultar']] : [['aprobada','Aprobar'],['rechazada','Rechazar']]
+  if (!items.length) return null
+  const description = (item) => ({
+    route: `${item.theme} · ${item.duration_days} días · ${item.summary}`,
+    photo: `${item.caption} · ${item.place_name}`,
+    correction: `${item.field_area} · ${item.details}`,
+    claim: `${item.place_name} · ${item.contact_note} · identificación termina en ${item.legal_id_last4}`,
+  })[kind](item)
+  return <section className="admin-community-group"><h3>{title}<span>{items.length}</span></h3><div className="admin-record-grid">{items.map((item) => <article className="admin-record" key={item.id}>
+    {kind === 'photo' && <img className="admin-community-photo" src={item.image_url} alt={`Foto propuesta para ${item.place_name}`} loading="lazy" />}
+    <div><p className="admin-record-kicker">{item.place_name || item.province_slug || kind} · {item.author_name || item.requester_name || 'Comunidad'}</p><h4>{item.title || item.place_name || 'Aporte comunitario'}</h4><p>{description(item)}</p>{item.source_url && <a href={item.source_url} target="_blank" rel="noreferrer">Consultar fuente aportada</a>}{item.proposed_website && <a href={item.proposed_website} target="_blank" rel="noreferrer">Sitio del negocio</a>}</div>
+    <div className="admin-record-actions">{decisions.map(([status,label]) => <button type="button" className={status === 'oculta' || status === 'rechazada' ? 'secondary' : ''} key={status} onClick={() => onModerate(kind,item,status)}>{label}</button>)}</div>
+  </article>)}</div></section>
 }
 function SearchBox({ query, setQuery, placeholder }) { return <label className="admin-search"><Search size={16} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={placeholder} /><span>Hasta 300 registros</span></label> }
 function Empty({ text }) { return <div className="admin-empty"><Database size={22} /><p>{text}</p></div> }

@@ -17,6 +17,8 @@ function createAdminRouter(database) {
   router.get('/overview', asyncHandler(controller.overview));
   router.get('/analytics', asyncHandler(controller.analytics));
   router.get('/quality', asyncHandler(controller.quality));
+  router.get('/community', asyncHandler(controller.communityQueue));
+  router.patch('/community/:kind/:id', writeLimit, asyncHandler(controller.moderateCommunity));
   router.get('/trips', asyncHandler(controller.trips));
   router.patch('/trips/:id', writeLimit, asyncHandler(controller.updateTrip));
   router.delete('/trips/:id', writeLimit, asyncHandler(controller.deleteTrip));
