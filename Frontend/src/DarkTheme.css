@@ -549,9 +549,7 @@ html[data-theme='dark'] .detail-sheet {
    ---------------------------------------------------------------------------- */
 html[data-theme='dark'] .site-footer {
   border-top-color: rgba(176, 137, 104, 0.34);
-  background: linear-gradient(180deg, rgba(14, 41, 49, 0.84) 0%, rgba(11, 34, 41, 0.9) 100%);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  background: linear-gradient(180deg, rgba(14, 41, 49, 0.94) 0%, #0B2229 100%);
   color: rgba(245, 235, 221, 0.88);
 }
 
