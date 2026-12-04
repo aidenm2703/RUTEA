@@ -22,46 +22,44 @@ export default function AuthPage({ onLogin, register, setRegister, onBack }) {
           </button>
 
           <div className="auth-page-top-actions">
+            <nav className="auth-page-top-links" aria-label="Documentos legales">
+              <a href="/privacidad.html">Privacidad Ley 8968</a>
+              <a href="/terminos.html">Términos</a>
+            </nav>
             <button type="button" className="auth-page-back" onClick={onBack}>
-              <ArrowLeft size={16} aria-hidden="true" />
+              <ArrowLeft size={15} aria-hidden="true" />
               Volver a la portada
             </button>
           </div>
         </div>
       </header>
 
-      <div className="journal-desk">
+      <div className="auth-page-desk">
         <main className="journal-notebook auth-page-sheet" aria-label="Hoja de acceso y registro RUTEA">
           <div className="journal-corner-ribbon" aria-hidden="true"><span>CR &apos;26</span></div>
 
           <header className="auth-page-header">
-            <div>
+            <div className="auth-page-title-group">
               <span className="auth-page-kicker">
-                <Compass size={13} aria-hidden="true" /> Control de Viajero · Pasaporte Digital
+                <Compass size={12} aria-hidden="true" /> Pasaporte Digital
               </span>
               <h1>{register ? 'Abre tu nueva libreta RUTEA' : 'Inicia sesión en tu bitácora'}</h1>
-              <p>
-                {register
-                  ? 'Crea tu cuenta gratuita para guardar destinos, organizar presupuestos de viaje y coleccionar sellos por las 7 provincias.'
-                  : 'Accede con tu correo y contraseña para retomar tus rutas, viajes planeados, sellos y asistentes.'}
-              </p>
             </div>
             <span className="auth-page-handwriting">
               {register ? '¡Tu primer sello te espera!' : '¡Qué alegría tenerte de vuelta!'}
             </span>
           </header>
 
-          <Account onLogin={onLogin} register={register} setRegister={setRegister} />
+          <div className="auth-page-binder-wrap">
+            <Account onLogin={onLogin} register={register} setRegister={setRegister} />
+          </div>
 
           <footer className="auth-page-footer-strip">
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}>
-              <ShieldCheck size={16} color="#2D6F61" aria-hidden="true" />
-              Tus datos están protegidos bajo la Ley N.º 8968. Tu sesión se guarda únicamente en esta pestaña.
+              <ShieldCheck size={15} color="#2D6F61" aria-hidden="true" />
+              Tus datos están protegidos bajo la Ley N.º 8968 · Sesión segura limitada a esta pestaña.
             </span>
-            <nav className="auth-page-footer-links" aria-label="Documentos legales">
-              <a href="/privacidad.html">Política de privacidad</a>
-              <a href="/terminos.html">Términos de uso</a>
-            </nav>
+            <span className="folio-code">CR · 7 PROVINCIAS</span>
           </footer>
         </main>
       </div>
