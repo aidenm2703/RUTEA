@@ -16,6 +16,8 @@ function createAuthRouter(database, secret, allowRegistration) {
   router.post(['/email/request', '/forgot', '/verify/resend'], asyncHandler(controller.requestChallenge));
   router.post(['/email/confirm', '/verify', '/reset'], asyncHandler(controller.confirmChallenge));
   router.post('/login', asyncHandler(controller.login));
+  router.get('/google/config', asyncHandler(controller.googleConfig));
+  router.post('/google', asyncHandler(controller.googleLogin));
   return router;
 }
 

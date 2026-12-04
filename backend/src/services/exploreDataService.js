@@ -14,7 +14,8 @@ function createExploreDataService(database) {
   async function holidays(year, from, to) {
     const y = Number(year);
     const cached = await cachedExternal(database, `nager:CR:${y}`, 'Nager.Date', 30 * TTL_DAY, () => tracked(database, 'Nager.Date', `/api/v3/PublicHolidays/${y}/CR`, async () => {
-      const rows = await getJson(`https://date.nager.at/api/v3/PublicHolidays/${y}/CR`);
+      const base = (process.env.NAGER_DATE_API_URL || 'https://date.nager.at/api/v3').replace(/\/$/, '');
+      const rows = await getJson(`${base}/PublicHolidays/${y}/CR`);
       return { status: 'active', holidays: rows.map((h) => ({ date: h.date, name: h.localName || h.name, type: h.types || [] })) };
     }));
     const filtered = (cached.data.holidays || []).filter((holiday) => (!from || holiday.date >= from) && (!to || holiday.date <= to));
@@ -24,11 +25,22 @@ function createExploreDataService(database) {
   async function naturalEvents(days = 30) {
     const count = Math.min(365, Math.max(1, Number(days) || 30));
     const cached = await cachedExternal(database, `eonet:CR:${count}`, 'NASA EONET', 30 * 60 * 1000, () => tracked(database, 'NASA EONET', '/api/v3/events', async () => {
-      const data = await getJson(`https://eonet.gsfc.nasa.gov/api/v3/events?status=open&days=${count}`);
+      const base = (process.env.NASA_EONET_API_URL || 'https://eonet.gsfc.nasa.gov/api/v3').replace(/\/$/, '');
+      const data = await getJson(`${base}/events?status=open&days=${count}`);
       const events = (data.events || []).map((event) => {
         const geometry = event.geometry?.at(-1);
         const coordinates = geometry?.coordinates;
-        const point = Array.isArray(coordinates) && typeof coordinates[0] === 'number' ? { lat: coordinates[1], lng: coordinates[0] } : null;
+        const pairs = [];
+        const collectPairs = (value) => {
+          if (!Array.isArray(value)) return;
+          if (value.length >= 2 && value.every((number) => typeof number === 'number')) pairs.push(value);
+          else value.forEach(collectPairs);
+        };
+        collectPairs(coordinates);
+        const regionPairs = pairs.filter(([lng, lat]) => lat >= CR.south && lat <= CR.north && lng >= CR.west && lng <= CR.east);
+        const point = regionPairs.length
+          ? { lat: regionPairs.reduce((sum, pair) => sum + pair[1], 0) / regionPairs.length, lng: regionPairs.reduce((sum, pair) => sum + pair[0], 0) / regionPairs.length }
+          : null;
         if (point && (point.lat < CR.south || point.lat > CR.north || point.lng < CR.west || point.lng > CR.east)) return null;
         if (!point) return null;
         return { id: event.id, title: event.title, category: event.categories?.[0]?.title || 'Natural event', date: geometry.date, coordinates: point, source: 'NASA EONET', url: event.sources?.[0]?.url || event.link };
@@ -43,14 +55,14 @@ function createExploreDataService(database) {
     const cacheKey = `destination-guide:${q.toLowerCase()}`;
     const cached = await cachedExternal(database, cacheKey, 'Wikimedia', 7 * TTL_DAY, async () => {
       const candidates = [
-        { lang: 'es', project: 'wikivoyage', source: 'Wikivoyage', url: `https://es.wikivoyage.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrlimit=1&prop=extracts&exintro=1&explaintext=1&format=json` },
-        { lang: 'es', project: 'wikipedia', source: 'Wikipedia', url: `https://es.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrlimit=1&prop=extracts&exintro=1&explaintext=1&format=json` },
+        { base: process.env.WIKIVOYAGE_API_URL || 'https://es.wikivoyage.org/api/rest_v1', source: 'Wikivoyage', host: 'https://es.wikivoyage.org/wiki/' },
+        { base: process.env.WIKIPEDIA_API_URL || 'https://es.wikipedia.org/api/rest_v1', source: 'Wikipedia', host: 'https://es.wikipedia.org/wiki/' },
       ];
       for (const source of candidates) {
         try {
-          const payload = await tracked(database, source.source, source.url.split('.org')[1], () => getJson(source.url, { 'User-Agent': process.env.WIKIMEDIA_USER_AGENT?.trim() || 'RUTEA/1.0 (destination guide)' }));
-          const page = Object.values(payload.query?.pages || {})[0];
-          if (page?.extract) return { status: 'active', title: page.title, extract: page.extract.slice(0, 5000), source: source.source, attribution: 'CC BY-SA', url: `https://${source.lang}.${source.project}.org/wiki/${encodeURIComponent(page.title.replaceAll(' ', '_'))}` };
+          const endpoint = `${source.base.replace(/\/$/, '')}/page/summary/${encodeURIComponent(q.replaceAll(' ', '_'))}`;
+          const payload = await tracked(database, source.source, '/api/rest_v1/page/summary', () => getJson(endpoint, { 'User-Agent': process.env.WIKIMEDIA_USER_AGENT?.trim() || 'RUTEA/1.0 (contacto RUTEA)' }));
+          if (payload?.extract) return { status: 'active', title: payload.title || q, extract: payload.extract.slice(0, 5000), source: source.source, attribution: 'CC BY-SA', url: payload.content_urls?.desktop?.page || `${source.host}${encodeURIComponent((payload.title || q).replaceAll(' ', '_'))}` };
         } catch { /* Try the next Wikimedia project. */ }
       }
       return { status: 'empty', title: '', extract: '', source: null, url: null };

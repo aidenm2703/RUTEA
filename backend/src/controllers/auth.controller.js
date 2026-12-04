@@ -4,6 +4,8 @@ const model = require('../models/auth.model');
 const { termsVersion, emailConfigured, sendChallenge, consumeChallenge, validChallenge } = require('../services/auth-email');
 const { notifyWorkflow } = require('../services/automation');
 const { issuer, dummyHash } = require('../config/auth');
+const { verifyGoogleCredential } = require('../services/googleIdentityService');
+const { tracked } = require('../services/integrationLogs');
 
 function credentials(body) {
   const email = typeof body?.email === 'string' ? body.email.trim().toLowerCase() : '';
@@ -62,6 +64,39 @@ function createAuthController(database, secret, requireEmail) {
       const accessToken = jwt.sign({ role: user.role, version: user.credential_version }, secret,
         { issuer, subject: user.id, algorithm: 'HS256', expiresIn: '30m' });
       return response.json({ accessToken });
+    },
+    googleConfig: async (_request, response) => response.json({
+      enabled: process.env.GOOGLE_OAUTH_ENABLED === 'true' && Boolean(process.env.GOOGLE_CLIENT_ID?.trim()),
+      clientId: process.env.GOOGLE_OAUTH_ENABLED === 'true' ? process.env.GOOGLE_CLIENT_ID?.trim() || null : null,
+    }),
+    googleLogin: async (request, response) => {
+      if (process.env.GOOGLE_OAUTH_ENABLED !== 'true' || !process.env.GOOGLE_CLIENT_ID?.trim()) return response.status(503).json({ error: 'El inicio con Google no está configurado.' });
+      const { credential, acceptTerms } = request.body || {};
+      if (typeof credential !== 'string' || credential.length < 100 || credential.length > 10000) return response.status(400).json({ error: 'Credencial de Google inválida.' });
+      let profile;
+      try {
+        profile = await tracked(database, 'Google Identity', '/oauth2/v3/certs', () => verifyGoogleCredential(credential, process.env.GOOGLE_CLIENT_ID.trim()));
+      } catch {
+        return response.status(401).json({ error: 'No se pudo verificar la cuenta de Google.' });
+      }
+      let user = await model.findGoogleUser(database, profile.sub, profile.email);
+      if (user?.google_sub && user.google_sub !== profile.sub) return response.status(409).json({ error: 'Ese correo ya está vinculado con otra cuenta de Google.' });
+      if (user && !user.google_sub) user = await model.linkGoogleUser(database, { id: user.id, sub: profile.sub });
+      if (!user) {
+        if (acceptTerms !== true) return response.status(428).json({ error: 'Acepta los términos y la política de privacidad para crear tu cuenta.', requiresTerms: true });
+        user = await model.createGoogleUser(database, { ...profile, termsVersion });
+        if (!user) {
+          const existing = await model.findGoogleUser(database, profile.sub, profile.email);
+          if (existing?.google_sub === profile.sub) user = existing;
+          else return response.status(409).json({ error: 'Ya existe una cuenta con ese correo y no se pudo vincular.' });
+        }
+      } else if (!user.terms_accepted_at) {
+        if (acceptTerms !== true) return response.status(428).json({ error: 'Acepta los términos para continuar.', requiresTerms: true });
+        await database.query('update rutea.users set terms_version = $2, terms_accepted_at = now() where id = $1', [user.id, termsVersion]);
+      }
+      const accessToken = jwt.sign({ role: user.role, version: user.credential_version }, secret,
+        { issuer, subject: user.id, algorithm: 'HS256', expiresIn: '30m' });
+      return response.json({ accessToken, isNewAccount: !user.google_sub });
     },
   };
 }

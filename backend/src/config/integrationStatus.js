@@ -21,14 +21,14 @@ const REQUIRED_ENV = {
   culturaCrEvents: ['CULTURACR_EVENTS_API'],
   flickr: ['FLICKR_API_URL', 'FLICKR_API_KEY'],
   brevoSmtp: ['BREVO_SMTP_USER', 'BREVO_SMTP_KEY', 'MAIL_FROM'],
-  nagerDate: [],
-  nasaEonet: [],
-  wikimedia: ['WIKIMEDIA_USER_AGENT'],
+  nagerDate: ['NAGER_DATE_API_URL'],
+  nasaEonet: ['NASA_EONET_API_URL'],
+  wikimedia: ['WIKIMEDIA_USER_AGENT', 'WIKIVOYAGE_API_URL', 'WIKIPEDIA_API_URL'],
   iucn: ['IUCN_API_TOKEN'],
   protectedPlanet: ['PROTECTED_PLANET_API_KEY'],
   xenoCanto: ['XENO_CANTO_API_KEY'],
-  unsplash: ['UNSPLASH_ACCESS_KEY'],
-  pexels: ['PEXELS_API_KEY'],
+  unsplash: ['UNSPLASH_ACCESS_KEY', 'UNSPLASH_API_URL'],
+  pexels: ['PEXELS_API_KEY', 'PEXELS_API_URL'],
   googleOAuth: ['GOOGLE_OAUTH_ENABLED', 'GOOGLE_CLIENT_ID'],
   webPush: ['VAPID_PUBLIC_KEY', 'VAPID_PRIVATE_KEY', 'VAPID_SUBJECT'],
 };
@@ -36,6 +36,7 @@ const REQUIRED_ENV = {
 function integrationStatus(name) {
   const required = REQUIRED_ENV[name] ?? [];
   const missing = required.filter((key) => !process.env[key]?.trim());
+  if (name === 'googleOAuth' && process.env.GOOGLE_OAUTH_ENABLED !== 'true' && !missing.includes('GOOGLE_OAUTH_ENABLED')) missing.push('GOOGLE_OAUTH_ENABLED=true');
   return { configured: missing.length === 0, missing };
 }
 

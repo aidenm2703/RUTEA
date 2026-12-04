@@ -6,7 +6,7 @@ const { integrationStatus } = require('../config/integrationStatus');
 
 function createExploreRouter(database, services) {
   const router = Router();
-  const { events, biodiversity, geoExplore, routing, recope, weather, exchange, earthquakes, snitLayers, exploreData } = services;
+  const { events, biodiversity, geoExplore, routing, recope, weather, exchange, earthquakes, snitLayers, exploreData, push } = services;
   const integrationStatusFor = (name) => ({ ...integrationStatus(name), status: integrationStatus(name).configured ? 'configured' : 'not_configured' });
 
   router.get('/status', async (_request, response) => {
@@ -45,7 +45,8 @@ function createExploreRouter(database, services) {
         wikimedia: integrationStatusFor('wikimedia'), iucn: integrationStatusFor('iucn'),
         protectedPlanet: integrationStatusFor('protectedPlanet'), xenoCanto: integrationStatusFor('xenoCanto'),
         unsplash: integrationStatusFor('unsplash'), pexels: integrationStatusFor('pexels'),
-        googleOAuth: integrationStatusFor('googleOAuth'), webPush: integrationStatusFor('webPush'),
+        googleOAuth: { ...integrationStatusFor('googleOAuth'), active: false },
+        webPush: { ...integrationStatusFor('webPush'), active: Boolean(push?.configured), remindersActive: false },
       },
     });
   });

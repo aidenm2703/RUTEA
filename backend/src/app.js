@@ -27,6 +27,8 @@ const { createEarthquakeService } = require('./services/earthquakeService');
 const { createSnitLayersService } = require('./services/snitLayersService');
 const { createSemanticCatalogService } = require('./services/semanticCatalogService');
 const { createExploreDataService } = require('./services/exploreDataService');
+const { createPushService } = require('./services/pushService');
+const { createPushRouter } = require('./routes/push.routes');
 
 function createApp(database, { jwtSecret, allowRegistration = false, gemini, googlePlacesKey } = {}) {
   const app = express();
@@ -42,6 +44,7 @@ function createApp(database, { jwtSecret, allowRegistration = false, gemini, goo
   const snitLayers = createSnitLayersService(database);
   const semanticCatalog = createSemanticCatalogService(database);
   const exploreData = createExploreDataService(database);
+  const push = createPushService(database);
 
   if (process.env.NODE_ENV !== 'test' && process.env.RUTEA_INDEX_CATALOG_EMBEDDINGS !== 'false') {
     void Promise.all([
@@ -54,7 +57,7 @@ function createApp(database, { jwtSecret, allowRegistration = false, gemini, goo
     ])).catch(() => console.warn('No se pudo precalcular el índice semántico local; Pregúntale usará búsqueda léxica.'));
   }
 
-  const sharedServices = { weather, exchange, recope, events, biodiversity, geoExplore, routing, elevation, earthquakes, snitLayers, semanticCatalog, exploreData, googlePlacesKey };
+  const sharedServices = { weather, exchange, recope, events, biodiversity, geoExplore, routing, elevation, earthquakes, snitLayers, semanticCatalog, exploreData, push, googlePlacesKey };
 
   app.disable('x-powered-by');
   app.use(express.json({ limit: '160kb' }));
@@ -68,6 +71,8 @@ function createApp(database, { jwtSecret, allowRegistration = false, gemini, goo
     app.use('/api/me', createSocialRouter(database, authenticate, routing));
     app.use('/api/me', createPassportRouter(database, authenticate));
   }
+
+  app.use('/api/push', createPushRouter(push, authenticate));
 
   app.use('/api', createExchangeRouter(exchange, authenticate));
   app.use('/api/governance', authenticate, createGovernanceRouter(database));

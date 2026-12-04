@@ -6,6 +6,7 @@ import WeatherCard from './WeatherCard'
 import InteractiveMap from './InteractiveMap'
 import TripCalendar from './TripCalendar'
 import { holidaysForYear } from './utils/costa-rica-holidays'
+import PushNotifications from './PushNotifications'
 
 const todayCR = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Costa_Rica' }).format(new Date())
 
@@ -343,6 +344,8 @@ export default function Trips({ token, provinces, cantons, places, onVisitCatalo
           )}
         </section>
       </div>
+
+      <PushNotifications token={token} />
 
       {Boolean(trips.length) && (
         <section className="panel" style={{ marginTop: '16px' }}>
