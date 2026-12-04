@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Activity, BookOpen, CalendarDays, Check, ChevronDown, ClipboardList, Database, FileText, MapPin, Pencil, Plus, RefreshCw, Search, ShieldCheck, Trash2, Users, X } from 'lucide-react'
+import { Activity, BookOpen, CalendarDays, Check, ChevronDown, ClipboardCheck, ClipboardList, Database, Download, FileText, MapPin, Pencil, Plus, RefreshCw, Route, Search, ShieldCheck, Trash2, Users, X } from 'lucide-react'
 import { api } from './services/api'
 import './AdminPanel.css'
 
@@ -14,6 +14,9 @@ const sections = [
   { id: 'reviews', label: 'Reseñas', icon: FileText },
   { id: 'integrations', label: 'Integraciones', icon: Database },
   { id: 'actions', label: 'Bitácora admin', icon: ClipboardList },
+  { id: 'trips', label: 'Viajes', icon: Route },
+  { id: 'quality', label: 'Calidad del catálogo', icon: ClipboardCheck },
+  { id: 'exports', label: 'Exportar datos', icon: Download },
 ]
 
 const labels = { users: 'Usuarios', places: 'Lugares', glossary: 'Glosario', badges: 'Insignias', stamps: 'Sellos coleccionables', events: 'Eventos culturales' }
@@ -48,11 +51,16 @@ const integrationLabels = {
   unsplash: 'Fotos · Unsplash', pexels: 'Fotos · Pexels', webPush: 'Notificaciones · VAPID', googleOAuth: 'Acceso · Google',
   iucn: 'Conservación · IUCN', protectedPlanet: 'Áreas protegidas · Protected Planet', xenoCanto: 'Cantos · Xeno-canto',
 }
+const exportCollections = [
+  ['places', 'Lugares', 'Fichas, ubicación y fuentes'], ['events', 'Eventos', 'Agenda cultural y fechas'],
+  ['glossary', 'Glosario', 'Términos y definiciones'], ['badges', 'Insignias', 'Metas y condiciones'], ['stamps', 'Sellos', 'Colecciones y rarezas'],
+]
 
 export default function AdminPanel({ token, onNavigate }) {
   const [section, setSection] = useState('overview')
   const [overview, setOverview] = useState(null)
   const [analytics, setAnalytics] = useState(null)
+  const [quality, setQuality] = useState(null)
   const [items, setItems] = useState([])
   const [integrations, setIntegrations] = useState(null)
   const [query, setQuery] = useState('')
@@ -60,6 +68,7 @@ export default function AdminPanel({ token, onNavigate }) {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [editing, setEditing] = useState(null)
+  const [tripEditing, setTripEditing] = useState(null)
 
   const load = useCallback(async () => {
     setBusy(true); setError('')
@@ -67,8 +76,14 @@ export default function AdminPanel({ token, onNavigate }) {
       if (section === 'overview') {
         const [summary, metrics] = await Promise.all([api('admin/overview', { token }), api('admin/analytics', { token })])
         setOverview(summary); setAnalytics(metrics)
-      }
-      else if (section === 'integrations') {
+      } else if (section === 'quality') {
+        setQuality(await api('admin/quality', { token })); setItems([])
+      } else if (section === 'trips') {
+        const suffix = query.trim() ? `?q=${encodeURIComponent(query.trim())}` : ''
+        setItems(await api(`admin/trips${suffix}`, { token }))
+      } else if (section === 'exports') {
+        setItems([])
+      } else if (section === 'integrations') {
         const [status, logs] = await Promise.all([api('explore/status', { token }), api('admin/integrations', { token })])
         setIntegrations({ status, logs }); setItems(logs)
       } else {
@@ -116,6 +131,30 @@ export default function AdminPanel({ token, onNavigate }) {
     void mutate(`admin/reviews/${review.id}`, 'PATCH', { status, moderationNote: review.moderation_note || '' }, `Reseña marcada como ${status}.`)
   }
 
+  async function exportCsv(collection) {
+    setBusy(true); setError('')
+    try {
+      const response = await fetch(`/api/admin/export/${collection}.csv`, { headers: { Authorization: `Bearer ${token}` } })
+      if (!response.ok) throw new Error((await response.json().catch(() => null))?.error || 'No se pudo descargar el CSV.')
+      const url = URL.createObjectURL(await response.blob())
+      const link = document.createElement('a'); link.href = url; link.download = `rutea-${collection}.csv`; link.click(); URL.revokeObjectURL(url)
+      setNotice(`Archivo de ${labels[collection]} descargado.`)
+    } catch (failure) { setError(failure.message) }
+    finally { setBusy(false) }
+  }
+
+  async function saveTrip(event) {
+    event.preventDefault()
+    const data = Object.fromEntries(new FormData(event.currentTarget))
+    await mutate(`admin/trips/${tripEditing.id}`, 'PATCH', data, 'Viaje actualizado.')
+    setTripEditing(null)
+  }
+
+  function deleteTrip(trip) {
+    if (!window.confirm(`¿Eliminar el viaje «${trip.title}» y sus paradas, gastos y equipaje? Esta acción no se puede deshacer.`)) return
+    void mutate(`admin/trips/${trip.id}`, 'DELETE', undefined, 'Viaje eliminado.')
+  }
+
   const counts = useMemo(() => overview ? [
     ['Usuarios', overview.users, Users], ['Lugares', overview.places, MapPin], ['Términos', overview.glossary, BookOpen],
     ['Eventos', overview.events, CalendarDays], ['Insignias y sellos', overview.badges + overview.stamps, ShieldCheck], ['Viajes', overview.trips, CalendarDays], ['Reportes de reseñas', overview.reports, FileText],
@@ -152,6 +191,30 @@ export default function AdminPanel({ token, onNavigate }) {
           <div className="admin-quick-grid"><button onClick={() => setSection('users')}><Users />Administrar cuentas<span>Roles, datos visibles y bajas</span></button><button onClick={() => setSection('places')}><MapPin />Editar catálogo<span>Altas, cambios y bajas de lugares</span></button><button onClick={() => setSection('reviews')}><FileText />Revisar contenido<span>Resolver reportes de reseñas</span></button></div>
           <div className="admin-section-title"><div><span>Actividad del equipo</span><h2>Atajos de administración</h2></div></div>
           <div className="admin-action-row"><button className="secondary" onClick={() => onNavigate('moderacion')}>Abrir moderación</button><button className="secondary" onClick={() => onNavigate('auditoria')}>Abrir bitácora de agentes</button><button className="secondary" onClick={() => setSection('integrations')}>Ver estado y llamadas de APIs</button></div>
+        </>}
+
+        {section === 'quality' && <>
+          <SectionTitle title="Calidad del catálogo" subtitle="Detecta fichas sin coordenadas, pendientes de revisión o sin fuente verificable." />
+          <div className="admin-stat-grid admin-quality-stats">{[
+            ['Fichas totales', quality?.summary?.total, Database], ['Sin coordenadas', quality?.summary?.missing_coordinates, MapPin],
+            ['Sin revisión reciente', quality?.summary?.pending_review, ClipboardCheck], ['Sin fuente', quality?.summary?.missing_sources, FileText],
+          ].map(([label, value, Icon]) => <article className="admin-stat-card" key={label}><span><Icon size={18} />{label}</span><strong>{value ?? '—'}</strong></article>)}</div>
+          <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Lugar</th><th>Provincia</th><th>Coordenadas</th><th>Revisión</th><th>Fuente</th><th>Acción</th></tr></thead><tbody>
+            {(quality?.places ?? []).map((place) => <tr key={place.slug}><td>{place.name}</td><td>{place.province_slug}</td><td>{place.latitude != null && place.longitude != null ? 'Completo' : 'Faltan'}</td><td>{place.reviewed_on || 'Pendiente'}</td><td>{place.missing_source ? 'Falta' : 'Registrada'}</td><td><button type="button" className="secondary" onClick={() => { setSection('places'); setQuery(place.slug) }}><Pencil size={14} />Abrir ficha</button></td></tr>)}
+          </tbody></table></div>{!quality?.places?.length && !busy && <Empty text="No se detectan fichas pendientes." />}
+        </>}
+
+        {section === 'trips' && <>
+          <SectionTitle title="Viajes de la comunidad" subtitle="Revisa título, propietario, fechas y paradas. Puedes corregir fechas/título o eliminar viajes; los cambios quedan auditados." />
+          <SearchBox query={query} setQuery={setQuery} placeholder="Buscar por viaje o correo del propietario" />
+          <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Viaje</th><th>Propietario</th><th>Fechas</th><th>Paradas</th><th>Acciones</th></tr></thead><tbody>
+            {items.map((trip) => <tr key={trip.id}><td>{tripEditing?.id === trip.id ? <form id={`trip-${trip.id}`} onSubmit={saveTrip} className="admin-trip-edit"><input name="title" defaultValue={trip.title} minLength={2} maxLength={120} required aria-label="Título del viaje" /><input name="startDate" type="date" defaultValue={String(trip.start_date).slice(0,10)} required aria-label="Fecha inicial" /><input name="endDate" type="date" defaultValue={String(trip.end_date).slice(0,10)} required aria-label="Fecha final" /></form> : trip.title}</td><td>{trip.display_name}<small className="admin-trip-owner">{trip.email}</small></td><td>{String(trip.start_date).slice(0,10)} — {String(trip.end_date).slice(0,10)}</td><td>{trip.stops}</td><td><div className="admin-table-actions">{tripEditing?.id === trip.id ? <><button type="submit" form={`trip-${trip.id}`} disabled={busy}><Check size={14} />Guardar</button><button type="button" className="secondary" onClick={() => setTripEditing(null)}>Cancelar</button></> : <button type="button" className="secondary" onClick={() => setTripEditing(trip)}><Pencil size={14} />Editar</button>}<button type="button" className="admin-delete" onClick={() => deleteTrip(trip)}><Trash2 size={14} />Eliminar</button></div></td></tr>)}
+          </tbody></table></div>{!items.length && !busy && <Empty text="No hay viajes para mostrar." />}
+        </>}
+
+        {section === 'exports' && <>
+          <SectionTitle title="Exportar datos del catálogo" subtitle="Descarga registros administrativos en CSV compatible con Excel. Los archivos no contienen credenciales." />
+          <div className="admin-export-grid">{exportCollections.map(([id, title, description]) => <article className="admin-export-card" key={id}><Database size={22} /><h3>{title}</h3><p>{description}</p><button type="button" disabled={busy} onClick={() => void exportCsv(id)}><Download size={15} />Descargar CSV</button></article>)}</div>
         </>}
 
         {section === 'users' && <>

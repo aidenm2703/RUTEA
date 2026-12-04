@@ -3,12 +3,51 @@ const model = require('../models/admin.model');
 const uuid = (value) => /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(value);
 const slug = (value) => typeof value === 'string' && /^[a-z0-9](?:[a-z0-9-]{0,98}[a-z0-9])?$/.test(value);
 const text = (value, min, max) => typeof value === 'string' && value.trim().length >= min && value.length <= max;
+const exportColumns = {
+  places: ['slug','name','province_slug','canton_code','category','subtype','address','latitude','longitude','reviewed_on','evidence_kind'],
+  glossary: ['slug','expression','language','province_slug','usage_notes','source_url','reviewed_on'],
+  badges: ['slug','name','metric','threshold'],
+  stamps: ['slug','title','description','collection','rarity','condition_type','condition_key','threshold','is_secret'],
+  events: ['slug','title','category','province_slug','venue','address','start_date','end_date','is_free','source_name','source_url'],
+};
 
 function createAdminController(database) {
   const audit = (req, action, entity, entityId, metadata) => model.logAdminAction(database, req.user.id, action, entity, entityId, metadata);
   return {
     overview: async (_req, res) => res.json(await model.overview(database)),
     analytics: async (_req, res) => res.json(await model.analytics(database)),
+    quality: async (_req, res) => res.json(await model.catalogQuality(database)),
+    trips: async (req, res) => res.json(await model.listTrips(database, req.query.q)),
+    updateTrip: async (req, res) => {
+      const { title, startDate, endDate } = req.body ?? {};
+      if (!uuid(req.params.id) || !text(title, 2, 120) || !/^\d{4}-\d{2}-\d{2}$/.test(startDate ?? '') || !/^\d{4}-\d{2}-\d{2}$/.test(endDate ?? '') || endDate < startDate) {
+        return res.status(400).json({ error: 'Revisa el título y las fechas del viaje.' });
+      }
+      const trip = await model.updateTrip(database, req.params.id, { title: title.trim(), startDate, endDate });
+      if (!trip) return res.status(404).json({ error: 'No se encontró el viaje.' });
+      await audit(req, 'actualizar', 'viaje', trip.id, { title: trip.title });
+      return res.json(trip);
+    },
+    deleteTrip: async (req, res) => {
+      if (!uuid(req.params.id)) return res.status(400).json({ error: 'Identificador de viaje inválido.' });
+      const trip = await model.deleteTrip(database, req.params.id);
+      if (!trip) return res.status(404).json({ error: 'No se encontró el viaje.' });
+      await audit(req, 'eliminar', 'viaje', trip.id, { title: trip.title });
+      return res.json({ deleted: true });
+    },
+    exportCollection: async (req, res) => {
+      const rows = await model.exportCollection(database, req.params.collection);
+      const columns = exportColumns[req.params.collection];
+      const cell = (value) => {
+        let textValue = value == null ? '' : Array.isArray(value) ? value.join('|') : String(value);
+        if (typeof value === 'string' && /^[=+\-@\t\r]/.test(textValue)) textValue = `'${textValue}`;
+        return `"${textValue.replaceAll('"', '""')}"`;
+      };
+      const csv = `\uFEFF${[columns.map(cell).join(','), ...rows.map((row) => columns.map((column) => cell(row[column])).join(','))].join('\r\n')}`;
+      res.set('Content-Type', 'text/csv; charset=utf-8');
+      res.set('Content-Disposition', `attachment; filename="rutea-${req.params.collection}.csv"`);
+      return res.send(csv);
+    },
     users: async (req, res) => res.json(await model.listUsers(database, req.query.q)),
     updateUser: async (req, res) => {
       const { role, displayName } = req.body ?? {};

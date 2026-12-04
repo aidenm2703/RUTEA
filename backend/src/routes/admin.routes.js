@@ -16,6 +16,11 @@ function createAdminRouter(database) {
   router.use((_req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
   router.get('/overview', asyncHandler(controller.overview));
   router.get('/analytics', asyncHandler(controller.analytics));
+  router.get('/quality', asyncHandler(controller.quality));
+  router.get('/trips', asyncHandler(controller.trips));
+  router.patch('/trips/:id', writeLimit, asyncHandler(controller.updateTrip));
+  router.delete('/trips/:id', writeLimit, asyncHandler(controller.deleteTrip));
+  router.get('/export/:collection.csv', onlyAdminCollections, asyncHandler(controller.exportCollection));
   router.get('/users', asyncHandler(controller.users));
   router.patch('/users/:id', writeLimit, asyncHandler(controller.updateUser));
   router.delete('/users/:id', writeLimit, asyncHandler(controller.deleteUser));

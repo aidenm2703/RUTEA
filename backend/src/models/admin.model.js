@@ -103,6 +103,52 @@ async function analytics(database) {
   ]);
   return { searches: searches.rows, popularPlaces: popularPlaces.rows, visitsByMonth: visitsByMonth.rows, usersByRole: usersByRole.rows };
 }
+async function catalogQuality(database) {
+  const [summary, places] = await Promise.all([
+    database.query(`select count(*)::int as total,
+      count(*) filter (where p.latitude is null or p.longitude is null)::int as missing_coordinates,
+      count(*) filter (where p.reviewed_on is null or p.reviewed_on < current_date - interval '365 days')::int as pending_review,
+      count(*) filter (where not exists (select 1 from rutea.place_links l where l.place_slug=p.slug and l.kind in ('official_site','source')))::int as missing_sources
+      from rutea.places p`),
+    database.query(`select p.slug,p.name,p.province_slug,p.latitude,p.longitude,p.reviewed_on,
+      not exists(select 1 from rutea.place_links l where l.place_slug=p.slug and l.kind in ('official_site','source')) as missing_source
+      from rutea.places p where p.latitude is null or p.longitude is null or p.reviewed_on is null or p.reviewed_on < current_date - interval '365 days'
+      or not exists(select 1 from rutea.place_links l where l.place_slug=p.slug and l.kind in ('official_site','source'))
+      order by p.reviewed_on nulls first,p.name limit 200`),
+  ]);
+  return { summary: summary.rows[0], places: places.rows };
+}
+async function listTrips(database, search = '') {
+  const q = cleanSearch(search);
+  const { rows } = await database.query(`select t.id,t.title,t.start_date,t.end_date,t.created_at,
+    u.display_name,u.email,count(distinct s.id)::int as stops
+    from rutea.trips t join rutea.users u on u.id=t.user_id
+    left join rutea.trip_stops s on s.trip_id=t.id
+    where $1='' or t.title ilike '%' || $1 || '%' or u.email ilike '%' || $1 || '%'
+    group by t.id,u.display_name,u.email order by t.created_at desc limit 200`, [q]);
+  return rows;
+}
+async function updateTrip(database, id, { title, startDate, endDate }) {
+  const { rows } = await database.query(`update rutea.trips set title=$2,start_date=$3,end_date=$4
+    where id=$1 returning id,title,start_date,end_date`, [id,title,startDate,endDate]);
+  return rows[0] ?? null;
+}
+async function deleteTrip(database, id) {
+  const { rows } = await database.query('delete from rutea.trips where id=$1 returning id,title', [id]);
+  return rows[0] ?? null;
+}
+async function exportCollection(database, name) {
+  const queries = {
+    places: 'select slug,name,province_slug,canton_code,category,subtype,address,latitude,longitude,reviewed_on,evidence_kind from rutea.places order by province_slug,name',
+    glossary: 'select slug,expression,language,province_slug,usage_notes,source_url,reviewed_on from rutea.glossary order by expression',
+    badges: 'select slug,name,metric,threshold from rutea.badges order by name',
+    stamps: 'select slug,title,description,collection,rarity,condition_type,condition_key,threshold,is_secret from rutea.stamp_definitions order by collection,title',
+    events: 'select slug,title,category,province_slug,venue,address,start_date,end_date,is_free,source_name,source_url from rutea.events order by start_date,title',
+  };
+  if (!queries[name]) throw new Error('Exportación no permitida');
+  const { rows } = await database.query(queries[name]);
+  return rows;
+}
 async function listIntegrationLogs(database) {
   const { rows } = await database.query('select id, api, endpoint, status, ms, fecha from rutea.integration_logs order by fecha desc limit 100');
   return rows;
@@ -138,4 +184,4 @@ async function listAdminActions(database) {
 
 module.exports = { roles, collections, listUsers, updateUser, deleteUser, listCollection, createCollectionItem,
   updateCollectionItem, deleteCollectionItem, overview, listIntegrationLogs, listReviews, moderateReview,
-  deleteReview, logAdminAction, listAdminActions, analytics };
+  deleteReview, logAdminAction, listAdminActions, analytics, catalogQuality, listTrips, updateTrip, deleteTrip, exportCollection };
