@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { HelpCircle, Menu, Volume2, VolumeX, X } from 'lucide-react'
+import { HelpCircle, Menu, Moon, Sun, Volume2, VolumeX, X } from 'lucide-react'
 import logo from './assets/rutea-logo.svg'
+import { useTheme } from './utils/theme'
 import './SmartNavbar.css'
 
 const DEFAULT_ITEMS = [
@@ -27,6 +28,7 @@ export default function SmartNavbar({
   const [scrolled, setScrolled] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
   const [moreOpen, setMoreOpen] = useState(false)
+  const { isDark, toggleTheme } = useTheme()
 
   const headerRef = useRef(null)
   const moreWrapRef = useRef(null)
@@ -213,6 +215,18 @@ export default function SmartNavbar({
               </button>
             )}
 
+            <button
+              type="button"
+              className="rutea-nav-icon-btn"
+              style={{ borderRadius: '999px' }}
+              aria-label={isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
+              title={isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
+              aria-pressed={isDark}
+              onClick={toggleTheme}
+            >
+              {isDark ? <Sun size={17} aria-hidden="true" /> : <Moon size={17} aria-hidden="true" />}
+            </button>
+
             {onLogout && (
               <button type="button" className="rutea-nav-logout" onClick={onLogout}>
                 Salir
@@ -291,34 +305,42 @@ export default function SmartNavbar({
           </>
         )}
 
-        {(onToggleSound || onLogout) && (
-          <div className="rutea-mobile-foot">
-            {typeof soundEnabled === 'boolean' && onToggleSound && (
-              <button
-                type="button"
-                className="rutea-nav-more-btn"
-                tabIndex={mobileOpen ? 0 : -1}
-                onClick={onToggleSound}
-              >
-                {soundEnabled ? <Volume2 size={15} /> : <VolumeX size={15} />}
-                {soundEnabled ? 'Sonidos activados' : 'Sonidos silenciados'}
-              </button>
-            )}
-            {onLogout && (
-              <button
-                type="button"
-                className="rutea-nav-logout"
-                tabIndex={mobileOpen ? 0 : -1}
-                onClick={() => {
-                  setMobileOpen(false)
-                  onLogout()
-                }}
-              >
-                Cerrar sesión
-              </button>
-            )}
-          </div>
-        )}
+        <div className="rutea-mobile-foot">
+          <button
+            type="button"
+            className="rutea-nav-more-btn"
+            tabIndex={mobileOpen ? 0 : -1}
+            aria-pressed={isDark}
+            onClick={toggleTheme}
+          >
+            {isDark ? <Sun size={15} /> : <Moon size={15} />}
+            {isDark ? 'Modo claro' : 'Modo oscuro'}
+          </button>
+          {typeof soundEnabled === 'boolean' && onToggleSound && (
+            <button
+              type="button"
+              className="rutea-nav-more-btn"
+              tabIndex={mobileOpen ? 0 : -1}
+              onClick={onToggleSound}
+            >
+              {soundEnabled ? <Volume2 size={15} /> : <VolumeX size={15} />}
+              {soundEnabled ? 'Sonidos activados' : 'Sonidos silenciados'}
+            </button>
+          )}
+          {onLogout && (
+            <button
+              type="button"
+              className="rutea-nav-logout"
+              tabIndex={mobileOpen ? 0 : -1}
+              onClick={() => {
+                setMobileOpen(false)
+                onLogout()
+              }}
+            >
+              Cerrar sesión
+            </button>
+          )}
+        </div>
       </div>
     </>
   )

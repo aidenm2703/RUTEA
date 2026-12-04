@@ -38,6 +38,7 @@ import './PassportAgents.css'
 import './WorkspacePages.css'
 import './Motion.css'
 import './AuthPage.css'
+import './DarkTheme.css'
 
 const emptyFilters = {
   province: '', canton: '', category: '', subtype: '', diet: '', cuisine: '', search: '',
