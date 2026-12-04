@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import boundaries from './data/costa-rica-provinces.json'
+import { triggerDropletBurst } from './utils/burst'
 
 const width = 720
 const height = 405
@@ -224,7 +225,10 @@ export default function ProvinceMap({ provinces, visits, formatVisit }) {
 
   function selectAt(event) {
     const match = findProvinceAt(event)
-    if (match) setSelected(match.id)
+    if (match) {
+      triggerDropletBurst(event, 'compare', { count: 10, radius: 40 })
+      setSelected(match.id)
+    }
   }
 
   function hoverAt(event) {
@@ -289,7 +293,10 @@ export default function ProvinceMap({ provinces, visits, formatVisit }) {
                   className="secondary province-index-row"
                   data-visited={isVisited}
                   aria-pressed={isSelected}
-                  onClick={() => setSelected(provSlug)}
+                  onClick={(event) => {
+                    triggerDropletBurst(event, 'compare', { count: 9, radius: 38 })
+                    setSelected(provSlug)
+                  }}
                   style={{
                     '--prov-color': theme.color,
                     '--prov-tint': theme.tint,

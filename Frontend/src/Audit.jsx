@@ -134,7 +134,7 @@ export default function Audit({ token }) {
 
         <div className="tn-masthead-actions">
           <button type="button" className="tn-btn tn-btn-secondary" onClick={loadInitial} disabled={loading}>
-            <RefreshCw size={15} /> {loading ? 'Consultando…' : 'Refrescar panel'}
+            <RefreshCw size={15} className={loading ? 'rutea-spin-fast' : ''} /> {loading ? 'Consultando…' : 'Refrescar panel'}
           </button>
         </div>
       </header>

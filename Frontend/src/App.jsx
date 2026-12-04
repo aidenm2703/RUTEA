@@ -34,6 +34,7 @@ import './Stamps.css'
 import './AboutRutea.css'
 import './PassportAgents.css'
 import './WorkspacePages.css'
+import './Motion.css'
 
 const emptyFilters = { province: '', canton: '', category: '', subtype: '', diet: '', cuisine: '', search: '',
   accessibility: [], services: [], hasHours: false, evidence: '', entrance: '', withPhotos: false,
@@ -82,7 +83,77 @@ export default function App() {
   const [selectedPlace, setSelectedPlace] = useState(null)
   const [weatherDestinations, setWeatherDestinations] = useState(null)
   const [soundEnabled, setSoundEnabled] = useState(() => localStorage.getItem('rutea-sounds') !== 'off')
+  const notebookRef = useRef(null)
   const filterDrawer = useRef(null)
+
+  useEffect(() => {
+    const root = notebookRef.current
+    if (!root) return undefined
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    const selector = [
+      '.about-section',
+      '.tn-masthead',
+      '.tn-card',
+      '.p03-filter-panel',
+      '.place-card',
+      '.p05-doc-card',
+      '.p05-spread-grid',
+      '.p05-ledger-card',
+      '.p06-agent-card',
+      '.p07-hero',
+      '.p07-stop',
+      '.glo-card',
+      '.evt-card',
+      '.mod-item-card',
+      '.aud-api-tile',
+      '.province-map',
+      '.p08-grid > *',
+    ].join(', ')
+
+    let observer = null
+    const registerNodes = () => {
+      const nodes = root.querySelectorAll(selector)
+      nodes.forEach((node, idx) => {
+        if (node.dataset.ruteaBound) return
+        node.dataset.ruteaBound = '1'
+        if (reduced || typeof IntersectionObserver === 'undefined') {
+          node.classList.add('rutea-reveal', 'is-inview')
+          return
+        }
+        node.classList.add('rutea-reveal')
+        node.dataset.delay = String((idx % 4) + 1)
+        const rect = node.getBoundingClientRect()
+        if (rect.top < window.innerHeight * 0.96) {
+          requestAnimationFrame(() => node.classList.add('is-inview'))
+        } else {
+          observer?.observe(node)
+        }
+      })
+    }
+
+    if (!reduced && typeof IntersectionObserver !== 'undefined') {
+      observer = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('is-inview')
+              observer.unobserve(entry.target)
+            }
+          })
+        },
+        { threshold: 0.06, rootMargin: '0px 0px -24px 0px' },
+      )
+    }
+
+    registerNodes()
+    const mutation = new MutationObserver(() => registerNodes())
+    mutation.observe(root, { childList: true, subtree: true })
+
+    return () => {
+      mutation.disconnect()
+      observer?.disconnect()
+    }
+  }, [view, token, catalog.loading])
 
   useEffect(() => {
     if (!token) return
@@ -198,7 +269,22 @@ export default function App() {
     changeFilters({ category: next, subtype: '', services: [], events: false, ...(!['nature', ''].includes(next) && { plants: false }),
       ...(next && next !== 'restaurant' ? { diet: '', cuisine: '' } : {}) })
   }
-  const catalogStatus = catalog.loading ? <p role="status">Cargando el catálogo…</p> : catalog.error ? (
+  const catalogStatus = catalog.loading ? (
+    <div className="rutea-loader-shell" role="status" aria-live="polite">
+      <div className="rutea-loader-head">
+        <span className="rutea-loader-spinner" aria-hidden="true"><Compass size={19} /></span>
+        <div>
+          <strong>Preparando tu cuaderno de Costa Rica…</strong>
+          <div style={{ fontSize: '0.84rem', opacity: 0.78 }}>Sincronizando las 7 provincias, 84 cantones y lugares documentados</div>
+        </div>
+      </div>
+      <div className="rutea-loader-grid" aria-hidden="true">
+        <div className="rutea-shimmer-card" />
+        <div className="rutea-shimmer-card" />
+        <div className="rutea-shimmer-card" />
+      </div>
+    </div>
+  ) : catalog.error ? (
     <div className="panel" role="alert"><p>{catalog.error}</p><button onClick={() => {
       setCatalog((previous) => ({ ...previous, loading: true, error: '' }))
       setRetry((previous) => previous + 1)
@@ -232,7 +318,7 @@ export default function App() {
         </div>
       </header>
       <div className="journal-desk">
-        <main className={`journal-notebook ${view === 'ayuda' ? 'journal-app-pages--landing' : 'journal-app-pages'}`}>
+        <main ref={notebookRef} className={`journal-notebook ${view === 'ayuda' ? 'journal-app-pages--landing' : 'journal-app-pages'}`}>
           <div className="journal-corner-ribbon" aria-hidden="true"><span>CR &apos;26</span></div>
         {view === 'inicio' && <AboutRutea
           token={token}
