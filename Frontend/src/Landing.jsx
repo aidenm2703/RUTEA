@@ -21,7 +21,7 @@ import LiveMapSection from './LiveMapSection'
 import PassportStamp from './PassportStamp'
 import { triggerDropletBurst } from './utils/burst'
 import { catalogPhoto, photos } from './media'
-import logo from './assets/rutea-logo.svg'
+import SmartNavbar from './SmartNavbar'
 
 const dailyRecommendations = [
   {
@@ -773,32 +773,29 @@ export default function Landing({ onLogin, onExplore, section, places = [], toke
     )
   }
 
-  /* Vista pública (sin sesión): Header Deep Forest + Hero inmersivo + Libreta física + Footer */
+  /* Vista pública (sin sesión): Smart Navbar + Hero inmersivo + Libreta física + Footer */
   return (
     <div className="landing" ref={rootRef}>
-      <header className="landing-header">
-        <div className="shell landing-nav">
-          <a className="landing-brand" href="#portada-rutea">
-            <img src={logo} alt="" />
-            <span className="brand-meta">
-              <span className="brand-title-row">RUTEA</span>
-              <small className="brand-subtitle">Cuaderno de Exploración · C.R.</small>
-            </span>
-          </a>
-          <nav className="landing-links" aria-label="Información de RUTEA">
-            <a className="is-current" href="#portada-rutea">
-              <span className="live-dot" aria-hidden="true" /> Bitácora
-            </a>
-            <a href="#sensaciones-rutea">Sensaciones</a>
-            <a href="#que-es-rutea">Mapa Vivo</a>
-            <a href="#postales-rutea">Sellos</a>
-            <a href="#ayuda-rutea">Ayuda</a>
-          </nav>
-          <button className="landing-cta-header" onClick={() => openAccount(false)}>
-            Iniciar sesión
-          </button>
-        </div>
-      </header>
+      <SmartNavbar
+        activeKey="explorar"
+        onBrandClick={() => document.getElementById('portada-rutea')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+        onSelectPrimary={(key) => {
+          if (key === 'explorar') document.getElementById('sensaciones-rutea')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+          else if (key === 'mapa') document.getElementById('que-es-rutea')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+          else if (key === 'pasaporte') document.getElementById('postales-rutea')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+          else openAccount(false)
+        }}
+        onPlanTrip={() => openAccount(false)}
+        secondaryItems={[
+          { id: 'ayuda-rutea', label: 'Preguntas frecuentes' },
+          { id: 'legal-rutea', label: 'Privacidad Ley 8968' },
+          { id: 'acceso', label: 'Iniciar sesión' },
+        ]}
+        onSelectSecondary={(id) => {
+          if (id === 'acceso') openAccount(false)
+          else document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        }}
+      />
 
       {heroSection}
 

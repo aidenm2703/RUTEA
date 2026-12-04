@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Accessibility, ArrowUpRight, BedDouble, CalendarDays, Camera, Clock3, Compass, Landmark, Leaf, Map as MapIcon, MapPin, PawPrint, Search, SlidersHorizontal, Sun, Trees, Utensils, Volume2, VolumeX, X } from 'lucide-react'
+import { Accessibility, ArrowUpRight, BedDouble, CalendarDays, Camera, Clock3, Compass, Landmark, Leaf, Map as MapIcon, MapPin, PawPrint, Search, SlidersHorizontal, Sun, Trees, Utensils, X } from 'lucide-react'
 import { api } from './services/api'
 import { ConfirmEmail } from './Account'
 import Passport from './Passport'
@@ -23,7 +23,7 @@ import PlaceDetailSheet from './PlaceDetailSheet'
 import StampCollection from './StampCollection'
 import AboutRutea from './AboutRutea'
 import Landing, { Carousel } from './Landing'
-import logo from './assets/rutea-logo.svg'
+import SmartNavbar from './SmartNavbar'
 import { accessibilityLabels, categories, cuisineLabel, filterPlaces, googlePriceLabels, serviceLabels } from './utils/catalog-filters'
 import { triggerDropletBurst } from './utils/burst'
 import './App.css'
@@ -82,6 +82,7 @@ export default function App() {
   const [showMap, setShowMap] = useState(true)
   const [selectedPlace, setSelectedPlace] = useState(null)
   const [weatherDestinations, setWeatherDestinations] = useState(null)
+  const [mapFocus, setMapFocus] = useState(false)
   const [soundEnabled, setSoundEnabled] = useState(() => localStorage.getItem('rutea-sounds') !== 'off')
   const notebookRef = useRef(null)
   const filterDrawer = useRef(null)
@@ -223,12 +224,13 @@ export default function App() {
     return () => window.removeEventListener('hashchange', onHashChange)
   }, [view, token, emailAction])
 
-  function navigate(next) {
+  function navigate(next, { focusMap = false } = {}) {
     if (next !== 'agentes') setAgentLaunch(null)
+    setMapFocus(focusMap)
     sessionStorage.setItem('rutea-view', next)
     if (!emailAction) window.history.pushState(null, '', `#vista=${next}`)
     setView(next)
-    window.scrollTo({ top: 0 })
+    if (!focusMap) window.scrollTo({ top: 0 })
   }
 
   const places = catalog.provinces.flatMap((item) => item.places.map((place) => ({ ...place, province: item.name })))
@@ -294,29 +296,43 @@ export default function App() {
   if (emailAction) return <ConfirmEmail {...emailAction} />
   if (!token) return <Landing onLogin={updateSession} />
 
+  const secondaryNavItems = [
+    { id: 'inicio', label: 'Qué es RUTEA' },
+    { id: 'biodiversidad', label: 'Biodiversidad' },
+    { id: 'glosario', label: 'Glosario' },
+    { id: 'comunidad', label: 'Comunidad' },
+    { id: 'postales', label: 'Sellos' },
+    { id: 'ayuda', label: 'Ayuda' },
+    ...(['admin', 'moderator'].includes(extra.role) ? [{ id: 'moderacion', label: 'Moderación' }] : []),
+    ...(['admin', 'auditor'].includes(extra.role) ? [{ id: 'auditoria', label: 'Auditoría' }] : []),
+  ]
+
   return (
     <>
-      <header className="site-header">
-        <div className="shell masthead">
-          <button className="brand" onClick={() => navigate('inicio')}>
-            <img src={logo} alt="" />
-            <span className="brand-meta">
-              <span className="brand-title-row">RUTEA</span>
-              <small className="brand-subtitle">Cuaderno de Exploración · C.R.</small>
-            </span>
-          </button>
-          <nav aria-label="Principal">
-            {[['inicio', 'Qué es RUTEA'], ['explorar', 'Adónde ir'], ['biodiversidad', 'Biodiversidad'], ['glosario', 'Glosario'], ['agentes', 'Agentes'], ['viajes', 'Mis viajes'], ['comunidad', 'Comunidad'], ['pasaporte', 'Mi pasaporte'], ['postales', 'Sellos'], ['ayuda', 'Ayuda'], ...(['admin', 'moderator'].includes(extra.role) ? [['moderacion', 'Moderación']] : []), ...(['admin', 'auditor'].includes(extra.role) ? [['auditoria', 'Auditoría']] : [])].map(([key, label]) => (
-              <button key={key} aria-current={view === key ? 'page' : undefined} onClick={() => navigate(key)}>{label}</button>
-            ))}
-          </nav>
-          <button className="quiet" aria-label={soundEnabled ? 'Silenciar sonidos' : 'Activar sonidos'} onClick={() => {
-            localStorage.setItem('rutea-sounds', soundEnabled ? 'off' : 'on')
-            setSoundEnabled(!soundEnabled)
-          }}>{soundEnabled ? <Volume2 size={18} /> : <VolumeX size={18} />}</button>
-          <button className="quiet" onClick={() => updateSession('')}>Cerrar sesión</button>
-        </div>
-      </header>
+      <SmartNavbar
+        activeKey={view === 'explorar' && mapFocus ? 'mapa' : view}
+        onBrandClick={() => navigate('inicio')}
+        onSelectPrimary={(key) => {
+          if (key === 'mapa') {
+            setShowMap(true)
+            navigate('explorar', { focusMap: true })
+            window.setTimeout(() => {
+              document.getElementById('mapa-vivo-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+            }, 90)
+          } else {
+            navigate(key)
+          }
+        }}
+        onPlanTrip={() => navigate('viajes')}
+        secondaryItems={secondaryNavItems}
+        onSelectSecondary={(key) => navigate(key)}
+        soundEnabled={soundEnabled}
+        onToggleSound={() => {
+          localStorage.setItem('rutea-sounds', soundEnabled ? 'off' : 'on')
+          setSoundEnabled(!soundEnabled)
+        }}
+        onLogout={() => updateSession('')}
+      />
       <div className="journal-desk">
         <main ref={notebookRef} className={`journal-notebook ${view === 'ayuda' ? 'journal-app-pages--landing' : 'journal-app-pages'}`}>
           <div className="journal-corner-ribbon" aria-hidden="true"><span>CR &apos;26</span></div>
@@ -517,7 +533,7 @@ export default function App() {
 
             {events ? <Events token={token} province={province} canton={canton} search={search} /> : <>
               {/* P03 2-Column Split Workspace: Map Left + "Afina tu ruta" Filter Ledger Right */}
-              <div className={`p03-workspace ${showMap ? '' : 'p03-workspace--map-hidden'}`}>
+              <div id="mapa-vivo-panel" className={`p03-workspace ${showMap ? '' : 'p03-workspace--map-hidden'}`}>
                 {showMap && (
                   <InteractiveMap
                     token={token}

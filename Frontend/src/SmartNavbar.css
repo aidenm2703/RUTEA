@@ -1,0 +1,518 @@
+/* ==========================================================================
+   RUTEA · Smart Navbar ("Hide on Scroll / Reveal on Scroll Up")
+   Bitácora de Expedición Costarricense · Marfil, Bosque, Laguna y Ruta
+   ========================================================================== */
+
+.rutea-navbar-spacer {
+  height: 68px;
+  width: 100%;
+  flex-shrink: 0;
+}
+
+.rutea-smart-nav {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 950;
+  width: 100%;
+  height: 68px;
+  background: rgba(255, 249, 240, 0.94);
+  border-bottom: 1px solid rgba(176, 137, 104, 0.24);
+  color: #173F4A;
+  transform: translateY(0);
+  transition:
+    transform 300ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 260ms ease;
+  will-change: transform;
+}
+
+.rutea-smart-nav.is-scrolled {
+  background: rgba(255, 249, 240, 0.82);
+  backdrop-filter: blur(15px) saturate(145%);
+  -webkit-backdrop-filter: blur(15px) saturate(145%);
+  border-bottom-color: rgba(176, 137, 104, 0.34);
+  box-shadow:
+    0 12px 28px -10px rgba(23, 63, 74, 0.16),
+    0 2px 6px rgba(23, 63, 74, 0.05);
+}
+
+/* Hilo de ruta sutil en el borde inferior */
+.rutea-smart-nav::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(26, 156, 232, 0.26) 24%,
+    rgba(167, 201, 87, 0.34) 55%,
+    rgba(47, 111, 126, 0.25) 82%,
+    transparent 100%
+  );
+  opacity: 0;
+  transition: opacity 260ms ease;
+}
+
+.rutea-smart-nav.is-scrolled::after {
+  opacity: 1;
+}
+
+.rutea-smart-nav.is-hidden {
+  transform: translateY(-100%);
+  pointer-events: none;
+}
+
+.rutea-nav-inner {
+  width: min(1360px, 95%);
+  height: 100%;
+  margin-inline: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: clamp(10px, 1.5vw, 22px);
+}
+
+/* Marca + Isotipo oficial intacto */
+.rutea-nav-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 8px 5px 2px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #173F4A;
+  text-decoration: none;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.rutea-nav-brand:hover:not(:disabled) {
+  background: rgba(245, 235, 221, 0.72);
+  color: #173F4A;
+}
+
+.rutea-nav-brand img {
+  width: 36px;
+  height: 36px;
+  object-fit: contain;
+  display: block;
+  flex-shrink: 0;
+}
+
+.rutea-nav-brand-text {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  line-height: 1.05;
+}
+
+.rutea-nav-brand-name {
+  font-family: var(--font-display, 'Epilogue', sans-serif);
+  font-weight: 800;
+  font-size: 1.02rem;
+  letter-spacing: 0.06em;
+  color: #173F4A;
+}
+
+.rutea-nav-brand-sub {
+  font-family: var(--font-body, 'Inter', sans-serif);
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: #2F6F7E;
+  letter-spacing: 0.03em;
+}
+
+/* Enlaces principales escritorio */
+.rutea-nav-links {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.rutea-nav-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: #173F4A;
+  font-family: var(--font-display, 'Epilogue', sans-serif);
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  text-decoration: none;
+  transition:
+    background-color 180ms ease,
+    color 180ms ease,
+    border-color 180ms ease,
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.rutea-nav-link:hover:not(:disabled) {
+  background: rgba(245, 235, 221, 0.85);
+  border-color: rgba(176, 137, 104, 0.34);
+  color: #386641;
+}
+
+.rutea-nav-link[aria-current='page'] {
+  background: rgba(245, 235, 221, 0.92);
+  border-color: rgba(56, 102, 65, 0.25);
+  color: #386641;
+  font-weight: 700;
+}
+
+/* Indicador no dependiente solo del color: punto de ruta + barra inferior */
+.rutea-nav-link[aria-current='page']::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: #1A9CE8;
+  box-shadow: 0 0 0 2px rgba(26, 156, 232, 0.2);
+  flex-shrink: 0;
+}
+
+.rutea-nav-link[aria-current='page']::after {
+  content: '';
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 3px;
+  height: 2px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #1A9CE8, #386641);
+}
+
+/* Acciones derecha: Bitácora menú, Planificar viaje CTA, Sonido/Salir */
+.rutea-nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.rutea-nav-more-wrap {
+  position: relative;
+}
+
+.rutea-nav-more-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 11px;
+  border-radius: 9px;
+  border: 1px solid rgba(176, 137, 104, 0.42);
+  background: rgba(245, 235, 221, 0.72);
+  color: #173F4A;
+  font-family: var(--font-display, 'Epilogue', sans-serif);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease;
+}
+
+.rutea-nav-more-btn:hover:not(:disabled),
+.rutea-nav-more-btn.is-active {
+  background: #F5EBDD;
+  border-color: #2F6F7E;
+  color: #173F4A;
+}
+
+.rutea-nav-dropdown {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  min-width: 224px;
+  padding: 8px;
+  border-radius: 14px;
+  background: rgba(255, 249, 240, 0.98);
+  backdrop-filter: blur(16px);
+  border: 1.5px solid rgba(176, 137, 104, 0.45);
+  box-shadow: 0 18px 36px -8px rgba(23, 63, 74, 0.22);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  z-index: 980;
+}
+
+.rutea-nav-dropdown-label {
+  padding: 4px 10px 3px;
+  font-size: 0.67rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #2F6F7E;
+}
+
+.rutea-nav-dropdown-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: #173F4A;
+  font-family: var(--font-body, 'Inter', sans-serif);
+  font-size: 0.84rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.rutea-nav-dropdown-item:hover:not(:disabled) {
+  background: #F5EBDD;
+  color: #386641;
+}
+
+.rutea-nav-dropdown-item[aria-current='page'] {
+  background: rgba(167, 201, 87, 0.25);
+  color: #386641;
+  font-weight: 700;
+}
+
+.rutea-nav-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 15px;
+  border-radius: 10px;
+  border: 1px solid rgba(56, 102, 65, 0.9);
+  background: #386641;
+  color: #FFF9F0;
+  font-family: var(--font-display, 'Epilogue', sans-serif);
+  font-size: 0.83rem;
+  font-weight: 700;
+  letter-spacing: 0.015em;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 6px 14px -4px rgba(56, 102, 65, 0.35);
+  transition:
+    background-color 180ms ease,
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 180ms ease;
+}
+
+.rutea-nav-cta:hover:not(:disabled) {
+  background: #2C5334;
+  color: #FFF9F0;
+  transform: translateY(-1px);
+  box-shadow: 0 10px 20px -6px rgba(56, 102, 65, 0.42);
+}
+
+.rutea-nav-cta-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: #A7C957;
+  box-shadow: 0 0 0 2px rgba(167, 201, 87, 0.32);
+}
+
+.rutea-nav-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 9px;
+  border: 1px solid rgba(176, 137, 104, 0.4);
+  background: #FFF9F0;
+  color: #173F4A;
+  cursor: pointer;
+  transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease;
+}
+
+.rutea-nav-icon-btn:hover:not(:disabled) {
+  background: #F5EBDD;
+  border-color: #2F6F7E;
+  color: #173F4A;
+}
+
+.rutea-nav-logout {
+  padding: 7px 11px;
+  border-radius: 9px;
+  border: 1px solid rgba(184, 92, 56, 0.36);
+  background: rgba(184, 92, 56, 0.08);
+  color: #8F3D1C;
+  font-family: var(--font-body, 'Inter', sans-serif);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.rutea-nav-logout:hover:not(:disabled) {
+  background: #B85C38;
+  border-color: #B85C38;
+  color: #FFF9F0;
+}
+
+/* Botón hamburguesa móvil */
+.rutea-nav-burger {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 10px;
+  border: 1.5px solid rgba(176, 137, 104, 0.5);
+  background: #FFF9F0;
+  color: #173F4A;
+  cursor: pointer;
+}
+
+.rutea-nav-burger:hover:not(:disabled) {
+  background: #F5EBDD;
+  border-color: #386641;
+  color: #386641;
+}
+
+/* Focus visible accesible para teclado en todo el navbar */
+.rutea-smart-nav button:focus-visible,
+.rutea-smart-nav a:focus-visible,
+.rutea-mobile-drawer button:focus-visible {
+  outline: 2.5px solid #B85C38;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px rgba(255, 249, 240, 0.9);
+}
+
+/* Menú móvil desplegable */
+.rutea-mobile-drawer {
+  position: fixed;
+  top: 68px;
+  left: 0;
+  right: 0;
+  z-index: 940;
+  max-height: calc(100vh - 68px);
+  overflow-y: auto;
+  padding: 14px 16px 22px;
+  background: rgba(255, 249, 240, 0.97);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 2px solid rgba(176, 137, 104, 0.45);
+  box-shadow: 0 20px 44px rgba(23, 63, 74, 0.22);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transform: translateY(-10px);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 220ms ease;
+}
+
+.rutea-mobile-drawer.is-open {
+  transform: translateY(0);
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.rutea-mobile-section-label {
+  padding: 6px 4px 2px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #2F6F7E;
+}
+
+.rutea-mobile-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 5px;
+}
+
+.rutea-mobile-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(176, 137, 104, 0.28);
+  background: #FFFDF9;
+  color: #173F4A;
+  font-family: var(--font-display, 'Epilogue', sans-serif);
+  font-size: 0.92rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.rutea-mobile-link:hover:not(:disabled) {
+  background: #F5EBDD;
+  color: #386641;
+}
+
+.rutea-mobile-link[aria-current='page'] {
+  background: #EDF5E4;
+  border-color: #386641;
+  color: #386641;
+  font-weight: 700;
+}
+
+.rutea-mobile-secondary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.rutea-mobile-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 8px;
+  margin-top: 4px;
+  border-top: 1px dashed rgba(176, 137, 104, 0.45);
+}
+
+/* Responsivo: ocultar enlaces desktop y mostrar hamburguesa en <= 980px */
+@media (max-width: 980px) {
+  .rutea-nav-links,
+  .rutea-nav-more-wrap,
+  .rutea-nav-actions .rutea-nav-cta,
+  .rutea-nav-actions .rutea-nav-icon-btn,
+  .rutea-nav-actions .rutea-nav-logout {
+    display: none;
+  }
+
+  .rutea-nav-burger {
+    display: inline-flex;
+  }
+}
+
+@media (min-width: 981px) {
+  .rutea-mobile-drawer {
+    display: none;
+  }
+}
+
+/* Movimiento reducido: cambios instantáneos */
+@media (prefers-reduced-motion: reduce) {
+  .rutea-smart-nav,
+  .rutea-smart-nav::after,
+  .rutea-nav-brand,
+  .rutea-nav-link,
+  .rutea-nav-cta,
+  .rutea-mobile-drawer {
+    transition: none !important;
+  }
+}
