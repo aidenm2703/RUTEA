@@ -1,15 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
-import { ChevronDown, Menu, ShieldCheck, Volume2, VolumeX, X } from 'lucide-react'
+import { HelpCircle, Menu, Moon, ShieldCheck, Sun, Volume2, VolumeX, X } from 'lucide-react'
 import logo from './assets/rutea-logo.svg'
+import { useTheme } from './utils/theme'
 import './SmartNavbar.css'
 
-const PRIMARY_ITEMS = [
+const DEFAULT_ITEMS = [
   { id: 'explorar', label: 'Explorar' },
   { id: 'mapa', label: 'Mapa vivo' },
   { id: 'pasaporte', label: 'Pasaporte' },
 ]
 
 export default function SmartNavbar({
+  items = DEFAULT_ITEMS,
   activeKey = '',
   onBrandClick,
   onSelectPrimary,
@@ -28,6 +30,7 @@ export default function SmartNavbar({
   const [scrolled, setScrolled] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
   const [moreOpen, setMoreOpen] = useState(false)
+  const { isDark, toggleTheme } = useTheme()
 
   const headerRef = useRef(null)
   const moreWrapRef = useRef(null)
@@ -126,7 +129,7 @@ export default function SmartNavbar({
 
       <header
         ref={headerRef}
-        className={`rutea-smart-nav ${scrolled ? 'is-scrolled' : ''} ${hidden && !mobileOpen && !moreOpen ? 'is-hidden' : ''}`}
+        className={`rutea-smart-nav ${items.length > 5 ? 'is-dense' : ''} ${scrolled ? 'is-scrolled' : ''} ${hidden && !mobileOpen && !moreOpen ? 'is-hidden' : ''}`}
       >
         <div className="rutea-nav-inner">
           {/* Isotipo oficial intacto + nombre RUTEA (siempre visible) */}
@@ -147,9 +150,9 @@ export default function SmartNavbar({
             </span>
           </button>
 
-          {/* Opciones principales requeridas */}
+          {/* Opciones principales */}
           <nav className="rutea-nav-links" aria-label="Navegación principal">
-            {PRIMARY_ITEMS.map((item) => (
+            {items.map((item) => (
               <button
                 key={item.id}
                 type="button"
@@ -162,23 +165,30 @@ export default function SmartNavbar({
             ))}
           </nav>
 
-          {/* Acciones derecha + Menú Bitácora + Botón hamburguesa móvil */}
+          {/* Acciones derecha + CTA + Botón de Ayuda (?) + Botón hamburguesa móvil */}
           <div className="rutea-nav-actions">
-            {adminMode && <button type="button" className="rutea-nav-admin" aria-current={activeKey === 'admin' ? 'page' : undefined} onClick={() => { setMobileOpen(false); setMoreOpen(false); onOpenAdmin?.() }}><ShieldCheck size={16} />AdministraciÃ³n</button>}
+            {adminMode && <button type="button" className="rutea-nav-admin" aria-current={activeKey === 'admin' ? 'page' : undefined} onClick={() => { setMobileOpen(false); setMoreOpen(false); onOpenAdmin?.() }}><ShieldCheck size={16} />Administración</button>}
+            <button type="button" className="rutea-nav-cta" onClick={handlePlan}>
+              <span className="rutea-nav-cta-dot" aria-hidden="true" />
+              {ctaLabel}
+            </button>
+
             {secondaryItems.length > 0 && (
               <div className="rutea-nav-more-wrap" ref={moreWrapRef}>
                 <button
                   type="button"
-                  className={`rutea-nav-more-btn ${isSecondaryActive || moreOpen ? 'is-active' : ''}`}
+                  className={`rutea-nav-help-btn ${isSecondaryActive || moreOpen ? 'is-active' : ''}`}
                   aria-expanded={moreOpen}
                   aria-haspopup="menu"
+                  aria-label="Ayuda, preguntas frecuentes y privacidad"
+                  title="Ayuda y privacidad"
                   onClick={() => setMoreOpen((v) => !v)}
                 >
-                  Bitácora <ChevronDown size={14} aria-hidden="true" />
+                  <HelpCircle size={20} strokeWidth={2.2} aria-hidden="true" />
                 </button>
                 {moreOpen && (
-                  <div className="rutea-nav-dropdown" role="menu" aria-label="Secciones de la bitácora">
-                    <span className="rutea-nav-dropdown-label">Páginas y guías</span>
+                  <div className="rutea-nav-dropdown" role="menu" aria-label="Ayuda y privacidad">
+                    <span className="rutea-nav-dropdown-label">Ayuda y privacidad</span>
                     {secondaryItems.map((sec) => (
                       <button
                         key={sec.id}
@@ -197,11 +207,6 @@ export default function SmartNavbar({
               </div>
             )}
 
-            <button type="button" className="rutea-nav-cta" onClick={handlePlan}>
-              <span className="rutea-nav-cta-dot" aria-hidden="true" />
-              {ctaLabel}
-            </button>
-
             {typeof soundEnabled === 'boolean' && onToggleSound && (
               <button
                 type="button"
@@ -212,6 +217,18 @@ export default function SmartNavbar({
                 {soundEnabled ? <Volume2 size={17} aria-hidden="true" /> : <VolumeX size={17} aria-hidden="true" />}
               </button>
             )}
+
+            <button
+              type="button"
+              className="rutea-nav-icon-btn"
+              style={{ borderRadius: '999px' }}
+              aria-label={isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
+              title={isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
+              aria-pressed={isDark}
+              onClick={toggleTheme}
+            >
+              {isDark ? <Sun size={17} aria-hidden="true" /> : <Moon size={17} aria-hidden="true" />}
+            </button>
 
             {onLogout && (
               <button type="button" className="rutea-nav-logout" onClick={onLogout}>
@@ -244,7 +261,7 @@ export default function SmartNavbar({
       >
         <span className="rutea-mobile-section-label">Navegación principal</span>
         <div className="rutea-mobile-grid">
-          {PRIMARY_ITEMS.map((item) => (
+          {items.map((item) => (
             <button
               key={item.id}
               type="button"
@@ -259,7 +276,7 @@ export default function SmartNavbar({
           ))}
         </div>
 
-        {adminMode && <button type="button" className="rutea-nav-admin rutea-mobile-admin" tabIndex={mobileOpen ? 0 : -1} onClick={() => { setMobileOpen(false); onOpenAdmin?.() }}><ShieldCheck size={16} />Panel de administraciÃ³n</button>}
+        {adminMode && <button type="button" className="rutea-nav-admin rutea-mobile-admin" tabIndex={mobileOpen ? 0 : -1} onClick={() => { setMobileOpen(false); onOpenAdmin?.() }}><ShieldCheck size={16} />Panel de administración</button>}
 
         <button
           type="button"
@@ -274,7 +291,7 @@ export default function SmartNavbar({
 
         {secondaryItems.length > 0 && (
           <>
-            <span className="rutea-mobile-section-label">Secciones de bitácora</span>
+            <span className="rutea-mobile-section-label">Ayuda y privacidad</span>
             <div className="rutea-mobile-secondary">
               {secondaryItems.map((sec) => (
                 <button
@@ -293,34 +310,42 @@ export default function SmartNavbar({
           </>
         )}
 
-        {(onToggleSound || onLogout) && (
-          <div className="rutea-mobile-foot">
-            {typeof soundEnabled === 'boolean' && onToggleSound && (
-              <button
-                type="button"
-                className="rutea-nav-more-btn"
-                tabIndex={mobileOpen ? 0 : -1}
-                onClick={onToggleSound}
-              >
-                {soundEnabled ? <Volume2 size={15} /> : <VolumeX size={15} />}
-                {soundEnabled ? 'Sonidos activados' : 'Sonidos silenciados'}
-              </button>
-            )}
-            {onLogout && (
-              <button
-                type="button"
-                className="rutea-nav-logout"
-                tabIndex={mobileOpen ? 0 : -1}
-                onClick={() => {
-                  setMobileOpen(false)
-                  onLogout()
-                }}
-              >
-                Cerrar sesión
-              </button>
-            )}
-          </div>
-        )}
+        <div className="rutea-mobile-foot">
+          <button
+            type="button"
+            className="rutea-nav-more-btn"
+            tabIndex={mobileOpen ? 0 : -1}
+            aria-pressed={isDark}
+            onClick={toggleTheme}
+          >
+            {isDark ? <Sun size={15} /> : <Moon size={15} />}
+            {isDark ? 'Modo claro' : 'Modo oscuro'}
+          </button>
+          {typeof soundEnabled === 'boolean' && onToggleSound && (
+            <button
+              type="button"
+              className="rutea-nav-more-btn"
+              tabIndex={mobileOpen ? 0 : -1}
+              onClick={onToggleSound}
+            >
+              {soundEnabled ? <Volume2 size={15} /> : <VolumeX size={15} />}
+              {soundEnabled ? 'Sonidos activados' : 'Sonidos silenciados'}
+            </button>
+          )}
+          {onLogout && (
+            <button
+              type="button"
+              className="rutea-nav-logout"
+              tabIndex={mobileOpen ? 0 : -1}
+              onClick={() => {
+                setMobileOpen(false)
+                onLogout()
+              }}
+            >
+              Cerrar sesión
+            </button>
+          )}
+        </div>
       </div>
     </>
   )

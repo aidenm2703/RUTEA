@@ -1,4 +1,4 @@
-﻿/* ============================================================================
+/* ============================================================================
    RUTEA Â· P01 (Libreta de BitÃ¡coras) + P02 (Libreta de Acceso de Dos Hojas)
    Fiel a los mockups oficiales + Glassmorphism orgÃ¡nico + Animaciones fluidas
    ============================================================================ */
@@ -336,22 +336,31 @@
 }
 
 .landing-hero--public {
-  padding-bottom: 92px;
-  border-bottom: 3px solid rgba(255, 255, 255, 0.72);
+  padding-bottom: 156px;
+  background: transparent;
+  border-bottom: 0;
 }
 
-.landing-hero--public::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 72px;
-  z-index: 0;
-  pointer-events: none;
-  background: linear-gradient(to bottom,
-      rgba(16, 46, 52, 0) 0%,
-      rgba(16, 46, 52, 0.28) 100%);
+.landing-hero--public .landing-cover,
+.landing-hero--public::before {
+  -webkit-mask-image: linear-gradient(to bottom,
+      #000 0%,
+      #000 44%,
+      rgba(0, 0, 0, 0.88) 54%,
+      rgba(0, 0, 0, 0.66) 64%,
+      rgba(0, 0, 0, 0.4) 73%,
+      rgba(0, 0, 0, 0.16) 81%,
+      rgba(0, 0, 0, 0.04) 86%,
+      transparent 89%);
+  mask-image: linear-gradient(to bottom,
+      #000 0%,
+      #000 44%,
+      rgba(0, 0, 0, 0.88) 54%,
+      rgba(0, 0, 0, 0.66) 64%,
+      rgba(0, 0, 0, 0.4) 73%,
+      rgba(0, 0, 0, 0.16) 81%,
+      rgba(0, 0, 0, 0.04) 86%,
+      transparent 89%);
 }
 
 .landing-hero--public .landing-hero-inner,
@@ -461,11 +470,36 @@
   margin-bottom: 14px;
 }
 
+@keyframes ruteaAccentShimmer {
+  0% {
+    background-position: 0% 50%;
+  }
+  100% {
+    background-position: 100% 50%;
+  }
+}
+
 .hero-accent-word {
-  color: var(--rutea-sage);
+  color: #9EEBFA;
+  background-image: linear-gradient(
+    112deg,
+    #88E8FF 0%,
+    #5BD8F5 26%,
+    #7BE8B4 54%,
+    #A7F29E 78%,
+    #70DDF7 100%
+  );
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  filter: drop-shadow(0 3px 6px rgba(8, 26, 32, 0.58));
+  animation: ruteaAccentShimmer 5.5s ease-in-out infinite alternate;
   text-decoration: underline;
   text-decoration-style: wavy;
-  text-decoration-color: rgba(126, 196, 166, 0.8);
+  text-decoration-color: rgba(142, 238, 198, 0.92);
   text-underline-offset: 6px;
   text-decoration-thickness: 2.5px;
 }
@@ -615,8 +649,12 @@
 .landing-hero>.photo-credit {
   position: absolute;
   right: 4%;
-  bottom: 94px;
-  color: rgba(252, 253, 254, 0.8);
+  bottom: 148px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(18, 58, 70, 0.56);
+  backdrop-filter: blur(6px);
+  color: rgba(252, 253, 254, 0.9);
 }
 
 .landing-hero--cover>.photo-credit {
@@ -763,11 +801,11 @@
   border-top: 1px dashed rgba(111, 147, 162, 0.55);
 }
 
-/* TransiciÃ³n fluida: la libreta fÃ­sica emerge desde la bruma del hero sin lÃ­nea de corte */
+/* Transición fluida: la libreta física emerge desde la bruma del hero sin línea de corte */
 .journal-desk--overlap {
   position: relative;
   z-index: 6;
-  margin-top: -64px;
+  margin-top: -124px;
   padding-top: 0;
 }
 
@@ -1342,18 +1380,18 @@
   text-align: left;
   padding: 20px 22px;
   border-radius: 14px;
-  background: linear-gradient(135deg, #E1F3F9 0%, #CAEAF4 58%, #DCF1EA 100%);
-  border: 2px solid rgba(92, 169, 194, 0.7);
+  background: linear-gradient(135deg, #E2F4E9 0%, #D3ECF5 56%, #E8F2E4 100%);
+  border: 2px solid rgba(91, 150, 103, 0.56);
   color: var(--rutea-night);
-  box-shadow: 0 10px 24px rgba(47, 111, 126, 0.14);
+  box-shadow: 0 10px 24px rgba(47, 110, 73, 0.12);
   transition: transform 0.26s var(--ease-fluid), box-shadow 0.26s var(--ease-fluid), border-color 0.2s ease;
 }
 
 .specimen-surprise:hover:not(:disabled) {
-  background: linear-gradient(135deg, #D5EEF7 0%, #BEE4F2 58%, #D3ECE4 100%);
-  border-color: #2F7B8F;
+  background: linear-gradient(135deg, #D5EFE0 0%, #C5E5F2 56%, #DCECD7 100%);
+  border-color: #2F6E49;
   transform: translateY(-5px);
-  box-shadow: 0 16px 32px rgba(47, 111, 126, 0.2);
+  box-shadow: 0 16px 32px rgba(47, 110, 73, 0.18);
 }
 
 .surprise-top {
@@ -1374,9 +1412,9 @@
   width: 38px;
   height: 38px;
   border-radius: 9px;
-  background: rgba(255, 255, 255, 0.78);
-  border: 1px solid rgba(47, 111, 126, 0.35);
-  color: #1F6E82;
+  background: rgba(255, 255, 255, 0.82);
+  border: 1px solid rgba(148, 107, 73, 0.36);
+  color: #2F6E49;
   display: grid;
   place-items: center;
 }
@@ -1384,7 +1422,7 @@
 .radar-pill {
   padding: 3px 9px;
   border-radius: 4px;
-  background: #2B7B8F;
+  background: #2F6E49;
   color: #FCFDFE;
   font-family: var(--font-display);
   font-size: 0.65rem;
@@ -2579,7 +2617,8 @@
 }
 
 .auth-panel-stage {
-  animation: ruteaFadeUp 0.3s var(--ease-fluid) both;
+  transform-origin: left center;
+  animation: ruteaBinderLeafTurn 0.44s var(--ease-fluid) both;
 }
 
 .auth-heading {

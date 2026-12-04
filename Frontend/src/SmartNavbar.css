@@ -1,4 +1,4 @@
-﻿/* ==========================================================================
+/* ==========================================================================
    RUTEA Â· Smart Navbar ("Hide on Scroll / Reveal on Scroll Up")
    BitÃ¡cora de ExpediciÃ³n Costarricense Â· Marfil, Bosque, Laguna y Ruta
    ========================================================================== */
@@ -18,7 +18,7 @@
   width: 100%;
   height: 68px;
   background: rgba(252, 253, 254, 0.94);
-  border-bottom: 1px solid rgba(111, 147, 162, 0.24);
+  border-bottom: 1px solid rgba(148, 107, 73, 0.28);
   color: #173F4A;
   transform: translateY(0);
   transition:
@@ -33,7 +33,7 @@
   background: rgba(252, 253, 254, 0.82);
   backdrop-filter: blur(15px) saturate(145%);
   -webkit-backdrop-filter: blur(15px) saturate(145%);
-  border-bottom-color: rgba(111, 147, 162, 0.34);
+  border-bottom-color: rgba(148, 107, 73, 0.36);
   box-shadow:
     0 12px 28px -10px rgba(23, 63, 74, 0.16),
     0 2px 6px rgba(23, 63, 74, 0.05);
@@ -51,9 +51,9 @@
   background: linear-gradient(
     90deg,
     transparent 0%,
-    rgba(26, 156, 232, 0.26) 24%,
-    rgba(126, 196, 166, 0.34) 55%,
-    rgba(47, 111, 126, 0.25) 82%,
+    rgba(26, 156, 232, 0.28) 24%,
+    rgba(91, 150, 103, 0.38) 55%,
+    rgba(148, 107, 73, 0.32) 82%,
     transparent 100%
   );
   opacity: 0;
@@ -158,6 +158,31 @@
   min-width: 0;
 }
 
+.rutea-smart-nav.is-dense .rutea-nav-inner {
+  width: min(1560px, 98%);
+  gap: 8px;
+}
+
+.rutea-smart-nav.is-dense .rutea-nav-links {
+  gap: 1px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.rutea-smart-nav.is-dense .rutea-nav-links::-webkit-scrollbar {
+  display: none;
+}
+
+.rutea-smart-nav.is-dense .rutea-nav-link {
+  padding: 6px 6px;
+  font-size: 0.74rem;
+}
+
+.rutea-smart-nav.is-dense .rutea-nav-cta {
+  padding: 7px 11px;
+  font-size: 0.78rem;
+}
+
 .rutea-nav-link {
   position: relative;
   display: inline-flex;
@@ -182,15 +207,15 @@
 }
 
 .rutea-nav-link:hover:not(:disabled) {
-  background: rgba(239, 246, 249, 0.85);
-  border-color: rgba(111, 147, 162, 0.34);
-  color: #2D6F61;
+  background: rgba(236, 247, 240, 0.85);
+  border-color: rgba(148, 107, 73, 0.32);
+  color: #2F6E49;
 }
 
 .rutea-nav-link[aria-current='page'] {
   background: transparent;
   border-color: transparent;
-  color: #2D6F61;
+  color: #2F6E49;
   font-weight: 700;
 }
 
@@ -203,7 +228,7 @@
   bottom: 4px;
   height: 2px;
   border-radius: 999px;
-  background: linear-gradient(90deg, #1A9CE8, #2D6F61);
+  background: linear-gradient(90deg, #1A9CE8, #2F6E49);
 }
 
 /* Acciones derecha: BitÃ¡cora menÃº, Planificar viaje CTA, Sonido/Salir */
@@ -224,8 +249,8 @@
   gap: 5px;
   padding: 7px 11px;
   border-radius: 9px;
-  border: 1px solid rgba(111, 147, 162, 0.42);
-  background: rgba(239, 246, 249, 0.72);
+  border: 1px solid rgba(148, 107, 73, 0.38);
+  background: rgba(244, 249, 247, 0.85);
   color: #173F4A;
   font-family: var(--font-display, 'Epilogue', sans-serif);
   font-size: 0.8rem;
@@ -236,9 +261,36 @@
 
 .rutea-nav-more-btn:hover:not(:disabled),
 .rutea-nav-more-btn.is-active {
-  background: #EFF6F9;
-  border-color: #24728A;
+  background: #EAF5EE;
+  border-color: #2F6E49;
   color: #173F4A;
+}
+
+.rutea-nav-help-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1.5px solid rgba(148, 107, 73, 0.42);
+  background: rgba(252, 253, 254, 0.92);
+  color: #173F4A;
+  cursor: pointer;
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease,
+    color 180ms ease,
+    transform 180ms ease;
+}
+
+.rutea-nav-help-btn:hover:not(:disabled),
+.rutea-nav-help-btn.is-active {
+  background: #EAF5EE;
+  border-color: #2F6E49;
+  color: #2F6E49;
+  transform: translateY(-1px);
 }
 
 .rutea-nav-dropdown {
@@ -250,7 +302,7 @@
   border-radius: 14px;
   background: rgba(252, 253, 254, 0.98);
   backdrop-filter: blur(16px);
-  border: 1.5px solid rgba(111, 147, 162, 0.45);
+  border: 1.5px solid rgba(148, 107, 73, 0.42);
   box-shadow: 0 18px 36px -8px rgba(23, 63, 74, 0.22);
   display: flex;
   flex-direction: column;
@@ -264,7 +316,7 @@
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #24728A;
+  color: #946B49;
 }
 
 .rutea-nav-dropdown-item {
@@ -286,13 +338,13 @@
 }
 
 .rutea-nav-dropdown-item:hover:not(:disabled) {
-  background: #EFF6F9;
-  color: #2D6F61;
+  background: #EAF5EE;
+  color: #2F6E49;
 }
 
 .rutea-nav-dropdown-item[aria-current='page'] {
-  background: rgba(126, 196, 166, 0.25);
-  color: #2D6F61;
+  background: rgba(140, 196, 125, 0.28);
+  color: #2F6E49;
   font-weight: 700;
 }
 
@@ -302,8 +354,8 @@
   gap: 7px;
   padding: 9px 15px;
   border-radius: 10px;
-  border: 1px solid rgba(45, 111, 97, 0.9);
-  background: #2D6F61;
+  border: 1px solid rgba(47, 110, 73, 0.92);
+  background: #2F6E49;
   color: #FCFDFE;
   font-family: var(--font-display, 'Epilogue', sans-serif);
   font-size: 0.83rem;
@@ -311,7 +363,7 @@
   letter-spacing: 0.015em;
   white-space: nowrap;
   cursor: pointer;
-  box-shadow: 0 6px 14px -4px rgba(45, 111, 97, 0.35);
+  box-shadow: 0 6px 14px -4px rgba(47, 110, 73, 0.35);
   transition:
     background-color 180ms ease,
     transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
@@ -319,18 +371,18 @@
 }
 
 .rutea-nav-cta:hover:not(:disabled) {
-  background: #2C5334;
+  background: #215236;
   color: #FCFDFE;
   transform: translateY(-1px);
-  box-shadow: 0 10px 20px -6px rgba(45, 111, 97, 0.42);
+  box-shadow: 0 10px 20px -6px rgba(47, 110, 73, 0.42);
 }
 
 .rutea-nav-cta-dot {
   width: 7px;
   height: 7px;
   border-radius: 999px;
-  background: #7EC4A6;
-  box-shadow: 0 0 0 2px rgba(126, 196, 166, 0.32);
+  background: #8CC47D;
+  box-shadow: 0 0 0 2px rgba(140, 196, 125, 0.34);
 }
 
 .rutea-nav-icon-btn {
@@ -341,7 +393,7 @@
   height: 36px;
   padding: 0;
   border-radius: 9px;
-  border: 1px solid rgba(111, 147, 162, 0.4);
+  border: 1px solid rgba(148, 107, 73, 0.36);
   background: #FCFDFE;
   color: #173F4A;
   cursor: pointer;

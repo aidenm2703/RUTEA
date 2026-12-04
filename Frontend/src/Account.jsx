@@ -245,34 +245,36 @@ export default function Account({ onLogin, register, setRegister }) {
                 <p>Guarda favoritos, registra sellos por provincia y planea recorridos por todo el país.</p>
               </div>
               <form className="auth-form" onSubmit={submitAuth}>
-                <label className="auth-field">
-                  <span>Nombre de explorador</span>
-                  <div className="input-with-icon">
-                    <User size={17} aria-hidden="true" />
-                    <input
-                      name="displayName"
-                      autoComplete="name"
-                      placeholder="Ej. Bianca Mora"
-                      required
-                      maxLength={80}
-                    />
-                  </div>
-                </label>
+                <div className="auth-form-row">
+                  <label className="auth-field">
+                    <span>Nombre de explorador</span>
+                    <div className="input-with-icon">
+                      <User size={17} aria-hidden="true" />
+                      <input
+                        name="displayName"
+                        autoComplete="name"
+                        placeholder="Ej. Bianca Mora"
+                        required
+                        maxLength={80}
+                      />
+                    </div>
+                  </label>
 
-                <label className="auth-field">
-                  <span>Correo electrónico</span>
-                  <div className="input-with-icon">
-                    <Mail size={17} aria-hidden="true" />
-                    <input
-                      name="email"
-                      type="email"
-                      autoComplete="email"
-                      placeholder="tu.nombre@correo.cr"
-                      required
-                      maxLength={254}
-                    />
-                  </div>
-                </label>
+                  <label className="auth-field">
+                    <span>Correo electrónico</span>
+                    <div className="input-with-icon">
+                      <Mail size={17} aria-hidden="true" />
+                      <input
+                        name="email"
+                        type="email"
+                        autoComplete="email"
+                        placeholder="tu.nombre@correo.cr"
+                        required
+                        maxLength={254}
+                      />
+                    </div>
+                  </label>
+                </div>
 
                 <label className="auth-field">
                   <span>Contraseña segura</span>

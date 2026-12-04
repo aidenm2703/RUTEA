@@ -1,4 +1,4 @@
-﻿/* ==========================================================================
+/* ==========================================================================
    RUTEA Â· Paso 5 â€” Hojas de ExpediciÃ³n, Comunidad, Gobernanza y Campo
    P07 (Viajes), Comunidad + P11 (Negocios), Biodiversidad, Glosario, Eventos,
    P09 (ModeraciÃ³n), P10 (AuditorÃ­a y APIs), Modo ExposiciÃ³n
@@ -22,9 +22,9 @@
   gap: 16px;
   padding: 20px 24px;
   border-radius: 22px;
-  background: linear-gradient(135deg, #FFFFFF 0%, #ECF7FB 52%, #EFF6F9 100%);
-  border: 1.5px solid rgba(157, 208, 226, 0.65);
-  box-shadow: 0 10px 26px rgba(47, 111, 126, 0.08);
+  background: linear-gradient(135deg, #FFFFFF 0%, #ECF7F0 52%, #EAF5FA 100%);
+  border: 1.5px solid rgba(148, 107, 73, 0.36);
+  box-shadow: 0 10px 26px rgba(47, 110, 73, 0.08);
   position: relative;
   overflow: hidden;
 }

@@ -1,0 +1,149 @@
+/* ============================================================================
+   RUTEA · Animaciones Colaborativas en Tiempo Real (BroadcastChannel + Mapa)
+   ============================================================================ */
+.rutea-collab-hud {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 430;
+}
+
+.rutea-collab-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px 5px 7px;
+  border-radius: 999px;
+  background: rgba(252, 253, 254, 0.92);
+  backdrop-filter: blur(10px);
+  border: 1.5px solid rgba(148, 107, 73, 0.42);
+  color: #173F4A;
+  font-family: var(--font-display, 'Epilogue', sans-serif);
+  font-size: 0.72rem;
+  font-weight: 700;
+  box-shadow: 0 8px 20px rgba(23, 63, 74, 0.16);
+  transition: transform 180ms ease, border-color 180ms ease, background-color 180ms ease;
+}
+
+.rutea-collab-pill:hover:not(:disabled) {
+  background: #FFFDF8;
+  border-color: #2F6E49;
+  transform: translateY(-1px);
+}
+
+.rutea-collab-avatars {
+  display: inline-flex;
+  align-items: center;
+}
+
+.rutea-collab-avatars span {
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  color: #FFFDF9;
+  font-size: 0.62rem;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid #FFFDF9;
+  margin-left: -6px;
+}
+
+.rutea-collab-avatars span:first-child {
+  margin-left: 0;
+}
+
+.rutea-collab-live-icon {
+  color: #2F6E49;
+  animation: ruteaCollabPulse 1.8s ease-in-out infinite;
+}
+
+.rutea-collab-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 410;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.rutea-collab-cursor {
+  position: absolute;
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 3px;
+  transition: left 2.4s cubic-bezier(0.22, 1, 0.36, 1), top 2.4s cubic-bezier(0.22, 1, 0.36, 1);
+  filter: drop-shadow(0 4px 8px rgba(16, 40, 48, 0.28));
+}
+
+.rutea-collab-cursor.is-realtime-peer {
+  transition: left 90ms linear, top 90ms linear;
+}
+
+.rutea-collab-tag {
+  margin-top: 10px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--peer-color, #2F6E49);
+  color: #FFFDF9;
+  font-family: var(--font-display, 'Epilogue', sans-serif);
+  font-size: 0.64rem;
+  font-weight: 700;
+  white-space: nowrap;
+  border: 1px solid rgba(255, 255, 255, 0.65);
+}
+
+.rutea-collab-ping {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  border: 2px solid var(--ping-color, #2F6E49);
+  transform: translate(-50%, -50%);
+  animation: ruteaCollabPing 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes ruteaCollabPing {
+  0% {
+    opacity: 0.9;
+    transform: translate(-50%, -50%) scale(0.5);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(3.4);
+  }
+}
+
+@keyframes ruteaCollabPulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.5; transform: scale(1.15); }
+}
+
+html[data-theme='dark'] .rutea-collab-pill {
+  background: rgba(16, 44, 52, 0.92);
+  border-color: rgba(176, 137, 104, 0.45);
+  color: #F5EFE4;
+}
+
+html[data-theme='dark'] .rutea-collab-live-icon {
+  color: #A7C957;
+}
+
+@media (max-width: 640px) {
+  .rutea-collab-hud {
+    top: 8px;
+    right: 8px;
+  }
+
+  .rutea-collab-tag {
+    font-size: 0.6rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rutea-collab-cursor,
+  .rutea-collab-ping,
+  .rutea-collab-live-icon {
+    animation: none !important;
+    transition: none !important;
+  }
+}

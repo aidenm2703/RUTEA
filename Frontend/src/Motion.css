@@ -1,4 +1,4 @@
-﻿/* ==========================================================================
+/* ==========================================================================
    RUTEA Â· Sistema OrgÃ¡nico de Movimiento (Scroll, Microinteracciones, Carga,
    Fondos Animados, Texto e Ãconos) â€” Respetuoso con prefers-reduced-motion
    ========================================================================== */
@@ -297,6 +297,145 @@ body::after {
   animation: ruteaSlowSpin 0.9s linear infinite;
 }
 
+/* --------------------------------------------------------------------------
+   7. TRANSICIÓN DE PÁGINA DE LIBRETA (Paso de hoja táctil desde la costura)
+   -------------------------------------------------------------------------- */
+.journal-desk,
+.auth-page-desk {
+  perspective: 2200px;
+}
+
+@keyframes ruteaPageTurn {
+  0% {
+    opacity: 0;
+    transform: perspective(1800px) rotateY(-10deg) translate3d(18px, 6px, 0) scale(0.992);
+  }
+  52% {
+    opacity: 0.96;
+    transform: perspective(1800px) rotateY(1.8deg) translate3d(-2px, 0, 0) scale(1);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes ruteaPageLightSweep {
+  0% {
+    opacity: 0.72;
+    transform: translateX(-28%) skewX(-6deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(118%) skewX(-6deg);
+  }
+}
+
+@keyframes ruteaBinderLeafTurn {
+  0% {
+    opacity: 0;
+    transform: perspective(1400px) rotateY(-8deg) translate3d(12px, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.rutea-page-turn {
+  position: relative;
+  transform-origin: left center;
+  animation: ruteaPageTurn 0.56s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.rutea-page-turn::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 34%;
+  pointer-events: none;
+  z-index: 4;
+  background: linear-gradient(
+    90deg,
+    rgba(148, 107, 73, 0.16) 0%,
+    rgba(255, 253, 249, 0.42) 48%,
+    rgba(255, 253, 249, 0) 100%
+  );
+  animation: ruteaPageLightSweep 0.62s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.rutea-page-turn--sheet {
+  transform-origin: left center;
+  animation: ruteaPageTurn 0.52s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.rutea-page-turn--tab {
+  transform-origin: left center;
+  animation: ruteaBinderLeafTurn 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Transición nativa entre páginas/vistas (Portada <-> Acceso <-> Ayuda <-> App) */
+@keyframes ruteaViewSlideOut {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(-18px, 0, 0) scale(0.99);
+  }
+}
+
+@keyframes ruteaViewSlideIn {
+  from {
+    opacity: 0;
+    transform: translate3d(22px, 0, 0) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+::view-transition-old(root) {
+  animation: ruteaViewSlideOut 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+::view-transition-new(root) {
+  animation: ruteaViewSlideIn 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes ruteaRouteBarSweep {
+  0% {
+    opacity: 1;
+    transform: scaleX(0.08);
+  }
+  65% {
+    opacity: 1;
+    transform: scaleX(0.88);
+  }
+  100% {
+    opacity: 0;
+    transform: scaleX(1);
+  }
+}
+
+html.is-rutea-routing::after {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  z-index: 9998;
+  pointer-events: none;
+  transform-origin: left center;
+  background: linear-gradient(90deg, #2F6E49 0%, #5BD8F5 50%, #946B49 100%);
+  animation: ruteaRouteBarSweep 540ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
 .rutea-loader-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -343,7 +482,19 @@ body::after {
   .live-dot,
   .rutea-loader-spinner svg,
   .place-photo-skeleton,
-  .rutea-shimmer-card {
+  .rutea-shimmer-card,
+  .rutea-page-turn,
+  .rutea-page-turn::after,
+  .rutea-page-turn--sheet,
+  .rutea-page-turn--tab,
+  .auth-panel-stage,
+  .hero-accent-word,
+  html.is-rutea-routing::after {
+    animation: none !important;
+  }
+
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
     animation: none !important;
   }
 

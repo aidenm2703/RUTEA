@@ -1,0 +1,347 @@
+/* ============================================================================
+   RUTEA · Modo Oscuro ("Diseño Original · Expedición Nocturna")
+   Restaura la paleta anterior: entorno nocturno (#173F4A, #204E2B, #0E2931),
+   tarjeta destacada oscura (#173F4A -> #0D2830), y libreta física en papel
+   pergamino cálido (#F5EBDD, #FFF9F0, #E8D8BE, #B08968) con máximo contraste.
+   ============================================================================ */
+
+html[data-theme='dark'] {
+  color-scheme: dark;
+
+  /* Paleta oficial original de biomas de Costa Rica */
+  --rutea-forest: #386641;
+  --rutea-forest-dark: #204E2B;
+  --rutea-moss: #6A994E;
+  --rutea-fresh: #A7C957;
+  --rutea-sage: #DCE8B4;
+  --rutea-lagoon: #2F6F7E;
+  --rutea-lagoon-dark: #004C59;
+  --rutea-mist: #8FB8BD;
+  --rutea-sky-wash: #F5EBDD;
+  --rutea-sky: #E8D8BE;
+  --rutea-sky-bright: #B08968;
+  --rutea-earth: #B08968;
+  --rutea-terracotta: #B85C38;
+  --rutea-night: #173F4A;
+  --rutea-ink-muted: #414941;
+
+  /* Superficies cálidas de papel y cuaderno */
+  --rutea-paper: #F5EBDD;
+  --rutea-ivory: #FFF9F0;
+  --rutea-sand: #E8D8BE;
+  --rutea-paper-deep: #EFE3CE;
+
+  --shadow-paper: 0 2px 8px -1px rgba(23, 63, 74, 0.1), 0 1px 3px 0 rgba(23, 63, 74, 0.05);
+  --shadow-lifted: 0 14px 30px -6px rgba(23, 63, 74, 0.2), 0 4px 10px -2px rgba(23, 63, 74, 0.08);
+}
+
+/* Fondo exterior profundo (#173F4A) para resaltar la libreta */
+html[data-theme='dark'] body {
+  color: #173F4A;
+  background-color: #173F4A;
+  background-image:
+    radial-gradient(circle at 82% 68%, rgba(47, 111, 126, 0.22), transparent 48%),
+    radial-gradient(circle at 16% 85%, rgba(56, 102, 65, 0.22), transparent 45%),
+    linear-gradient(180deg, #12323B 0%, #173F4A 54%, #0E2931 100%);
+}
+
+html[data-theme='dark'] body::before {
+  background: radial-gradient(circle, rgba(56, 102, 65, 0.28) 0%, rgba(23, 63, 74, 0.14) 65%, transparent 80%);
+}
+
+html[data-theme='dark'] body::after {
+  background: radial-gradient(circle, rgba(47, 111, 126, 0.3) 0%, rgba(14, 41, 49, 0.16) 60%, transparent 78%);
+}
+
+/* ----------------------------------------------------------------------------
+   1. BARRA DE NAVEGACIÓN SUPERIOR NOCTURNA Y MENÚS
+   ---------------------------------------------------------------------------- */
+html[data-theme='dark'] .rutea-smart-nav,
+html[data-theme='dark'] .auth-page-topbar {
+  background: rgba(14, 39, 46, 0.94);
+  border-bottom-color: rgba(176, 137, 104, 0.34);
+  color: #FFF9F0;
+}
+
+html[data-theme='dark'] .rutea-smart-nav.is-scrolled {
+  background: rgba(14, 39, 46, 0.86);
+  border-bottom-color: rgba(176, 137, 104, 0.44);
+  box-shadow: 0 14px 32px -10px rgba(4, 14, 18, 0.56);
+}
+
+html[data-theme='dark'] .rutea-nav-brand-name,
+html[data-theme='dark'] .auth-page-brand-text strong,
+html[data-theme='dark'] .rutea-nav-link {
+  color: #FFF9F0;
+}
+
+html[data-theme='dark'] .rutea-nav-brand-sub,
+html[data-theme='dark'] .auth-page-brand-text small,
+html[data-theme='dark'] .auth-page-top-links a {
+  color: #A7C957;
+}
+
+html[data-theme='dark'] .rutea-nav-brand:hover:not(:disabled),
+html[data-theme='dark'] .auth-page-brand:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+html[data-theme='dark'] .rutea-nav-link:hover:not(:disabled) {
+  background: rgba(167, 201, 87, 0.14);
+  border-color: rgba(176, 137, 104, 0.36);
+  color: #A7C957;
+}
+
+html[data-theme='dark'] .rutea-nav-link[aria-current='page'] {
+  color: #A7C957;
+}
+
+html[data-theme='dark'] .rutea-nav-link[aria-current='page']::after {
+  background: linear-gradient(90deg, #A7C957, #B08968);
+}
+
+html[data-theme='dark'] .rutea-nav-help-btn,
+html[data-theme='dark'] .rutea-nav-icon-btn,
+html[data-theme='dark'] .rutea-nav-more-btn,
+html[data-theme='dark'] .rutea-nav-burger,
+html[data-theme='dark'] .auth-page-back {
+  background: rgba(23, 63, 74, 0.9);
+  border-color: rgba(176, 137, 104, 0.44);
+  color: #FFF9F0;
+}
+
+html[data-theme='dark'] .rutea-nav-help-btn:hover:not(:disabled),
+html[data-theme='dark'] .rutea-nav-help-btn.is-active,
+html[data-theme='dark'] .rutea-nav-icon-btn:hover:not(:disabled),
+html[data-theme='dark'] .rutea-nav-more-btn:hover:not(:disabled),
+html[data-theme='dark'] .rutea-nav-burger:hover:not(:disabled),
+html[data-theme='dark'] .auth-page-back:hover:not(:disabled) {
+  background: #204E2B;
+  border-color: #A7C957;
+  color: #FFF9F0;
+}
+
+html[data-theme='dark'] .rutea-nav-dropdown,
+html[data-theme='dark'] .rutea-mobile-drawer {
+  background: rgba(16, 44, 52, 0.98);
+  border-color: rgba(176, 137, 104, 0.44);
+  box-shadow: 0 22px 44px rgba(4, 14, 18, 0.58);
+}
+
+html[data-theme='dark'] .rutea-nav-dropdown-label,
+html[data-theme='dark'] .rutea-mobile-section-label {
+  color: #A7C957;
+}
+
+html[data-theme='dark'] .rutea-nav-dropdown-item,
+html[data-theme='dark'] .rutea-mobile-link {
+  background: rgba(23, 59, 69, 0.72);
+  border-color: rgba(176, 137, 104, 0.28);
+  color: #FFF9F0;
+}
+
+html[data-theme='dark'] .rutea-nav-dropdown-item {
+  background: transparent;
+}
+
+html[data-theme='dark'] .rutea-nav-dropdown-item:hover:not(:disabled),
+html[data-theme='dark'] .rutea-mobile-link:hover:not(:disabled) {
+  background: rgba(167, 201, 87, 0.16);
+  color: #A7C957;
+}
+
+html[data-theme='dark'] .rutea-nav-dropdown-item[aria-current='page'],
+html[data-theme='dark'] .rutea-mobile-link[aria-current='page'] {
+  background: rgba(56, 102, 65, 0.36);
+  border-color: #A7C957;
+  color: #DCE8B4;
+}
+
+html[data-theme='dark'] .rutea-nav-logout {
+  background: rgba(184, 92, 56, 0.24);
+  border-color: rgba(216, 132, 98, 0.52);
+  color: #FAD8CB;
+}
+
+/* ----------------------------------------------------------------------------
+   2. PORTADA SELVA PROFUNDA Y LIBRETA EN PERGAMINO CÁLIDO ORIGINAL (#F5EBDD)
+   ---------------------------------------------------------------------------- */
+html[data-theme='dark'] .landing-hero::before {
+  background:
+    radial-gradient(circle at 80% 25%, rgba(167, 201, 87, 0.18), transparent 45%),
+    linear-gradient(100deg, rgba(16, 46, 52, 0.93) 0%, rgba(32, 78, 43, 0.74) 52%, rgba(23, 63, 74, 0.54) 100%);
+}
+
+/* Hoja de libreta en tono papel pergamino/kraft cálido sobre fondo oscuro */
+html[data-theme='dark'] .journal-notebook {
+  background-color: #F5EBDD;
+  background-image:
+    linear-gradient(90deg, rgba(176, 137, 104, 0.2) 0, rgba(176, 137, 104, 0.06) 18px, rgba(245, 235, 221, 0) 42px),
+    var(--rutea-paper-grain),
+    radial-gradient(rgba(23, 63, 74, 0.075) 1.1px, transparent 1.1px),
+    repeating-linear-gradient(180deg, transparent 0 27px, rgba(176, 137, 104, 0.055) 27px 28px),
+    linear-gradient(180deg, #FBF4E8 0%, #EFE3CE 100%);
+  color: #173F4A;
+  border: 3px solid #E8D8BE;
+  box-shadow:
+    5px 5px 0 #E8D8BE,
+    6px 6px 0 rgba(176, 137, 104, 0.52),
+    10px 10px 0 #DFCDAE,
+    11px 11px 0 rgba(4, 16, 20, 0.45),
+    0 28px 64px -16px rgba(4, 16, 20, 0.68),
+    inset 0 1px 0 rgba(255, 255, 255, 0.72);
+}
+
+html[data-theme='dark'] .journal-notebook::before {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    rgba(176, 137, 104, 0.78) 0,
+    rgba(176, 137, 104, 0.78) 6px,
+    transparent 6px,
+    transparent 15px
+  );
+}
+
+html[data-theme='dark'] .notebook-page-tinted {
+  background: rgba(239, 227, 206, 0.64);
+}
+
+html[data-theme='dark'] .notebook-page {
+  border-bottom-color: rgba(176, 137, 104, 0.48);
+}
+
+/* Tarjeta destacada "Sorpréndeme" oscura original */
+html[data-theme='dark'] .specimen-surprise {
+  background: linear-gradient(135deg, #173F4A 0%, #0D2830 100%);
+  border: 2px solid rgba(167, 201, 87, 0.65);
+  color: #FFF9F0;
+  box-shadow: 0 12px 28px rgba(23, 63, 74, 0.24);
+}
+
+html[data-theme='dark'] .specimen-surprise:hover:not(:disabled) {
+  background: linear-gradient(135deg, #1B4A57 0%, #10323C 100%);
+  border-color: #A7C957;
+  box-shadow: 0 18px 36px rgba(23, 63, 74, 0.34);
+}
+
+html[data-theme='dark'] .specimen-surprise h3 {
+  color: #FFF9F0;
+}
+
+html[data-theme='dark'] .specimen-surprise p {
+  color: #DCE8B4;
+}
+
+html[data-theme='dark'] .surprise-icon {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(167, 201, 87, 0.4);
+  color: #A7C957;
+}
+
+html[data-theme='dark'] .radar-pill {
+  background: #386641;
+  color: #FFF9F0;
+}
+
+html[data-theme='dark'] .surprise-seal {
+  background: rgba(13, 40, 48, 0.6);
+  border-color: rgba(167, 201, 87, 0.65);
+  color: #A7C957;
+}
+
+html[data-theme='dark'] .surprise-foot {
+  border-top-color: rgba(220, 232, 180, 0.25);
+  color: #A7C957;
+}
+
+/* Armonización de tarjetas e interiores que tenían celestes claros hacia cálido kraft/arena */
+html[data-theme='dark'] .tn-masthead,
+html[data-theme='dark'] .about-hero-card,
+html[data-theme='dark'] .p06-masthead,
+html[data-theme='dark'] .auth-gate-card,
+html[data-theme='dark'] .auth-page-footer-strip,
+html[data-theme='dark'] .auth-page-sheet .auth-field-page,
+html[data-theme='dark'] .auth-page-sheet .auth-ledger,
+html[data-theme='dark'] .p04-card-media,
+html[data-theme='dark'] .p04-card-media--placeholder {
+  background: linear-gradient(135deg, #FFF9F0 0%, #F5EBDD 55%, #EFE3CE 100%);
+  border-color: rgba(176, 137, 104, 0.55);
+}
+
+html[data-theme='dark'] .auth-page-kicker,
+html[data-theme='dark'] .p05-doc-badge {
+  background: #E8D8BE;
+  border-color: rgba(176, 137, 104, 0.55);
+  color: #204E2B;
+}
+
+html[data-theme='dark'] .auth-page-sheet .auth-tabs {
+  background: #E8D8BE;
+  border-color: rgba(176, 137, 104, 0.5);
+}
+
+/* Tarjetas de sensaciones en papel cálido con contraste impecable */
+html[data-theme='dark'] .specimen-card {
+  background: rgba(255, 249, 240, 0.94);
+  border-color: rgba(176, 137, 104, 0.45);
+  color: #173F4A;
+}
+
+html[data-theme='dark'] .specimen-card:hover:not(:disabled) {
+  background: #FFFDF8;
+  border-color: #386641;
+}
+
+/* Escala cartográfica y botones del mapa con contraste nítido */
+html[data-theme='dark'] .live-map-scale {
+  background: rgba(255, 249, 240, 0.95);
+  border-color: rgba(176, 137, 104, 0.5);
+  color: #173F4A;
+}
+
+html[data-theme='dark'] .rutea-pointer-polaroid {
+  background: #FFF9F0;
+  border-color: rgba(176, 137, 104, 0.58);
+}
+
+html[data-theme='dark'] .rutea-pointer-polaroid figcaption {
+  color: #173F4A;
+}
+
+html[data-theme='dark'] .rutea-pointer-polaroid small {
+  color: #386641;
+}
+
+/* ----------------------------------------------------------------------------
+   3. PIE DE PÁGINA NOCTURNO ORIGINAL (Expedición CR)
+   ---------------------------------------------------------------------------- */
+html[data-theme='dark'] .site-footer {
+  border-top-color: rgba(176, 137, 104, 0.34);
+  background: linear-gradient(180deg, rgba(14, 41, 49, 0.94) 0%, #0B2229 100%);
+  color: rgba(245, 235, 221, 0.88);
+}
+
+html[data-theme='dark'] .footer-grid {
+  border-bottom-color: rgba(176, 137, 104, 0.28);
+}
+
+html[data-theme='dark'] .footer-col h3 {
+  color: #A7C957;
+}
+
+html[data-theme='dark'] .footer-col p,
+html[data-theme='dark'] .footer-bottom,
+html[data-theme='dark'] .footer-brand-row strong,
+html[data-theme='dark'] .footer-links a {
+  color: rgba(245, 235, 221, 0.88);
+}
+
+html[data-theme='dark'] .footer-links a:hover {
+  color: #A7C957;
+}
+
+html[data-theme='dark'] .footer-status-box {
+  background: rgba(19, 53, 63, 0.9);
+  border-color: rgba(176, 137, 104, 0.36);
+  color: #FFF9F0;
+}
