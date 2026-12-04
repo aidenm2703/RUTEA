@@ -1,4 +1,4 @@
-﻿/* ==========================================================================
+/* ==========================================================================
    RUTEA â€” P05 (Pasaporte Digital) & P06 (Agentes RUTEA)
    Identidad: Libreta de BitÃ¡coras / ExpediciÃ³n Naturalista Â· Costa Rica
    ========================================================================== */
@@ -657,9 +657,9 @@
 
 .p06-masthead {
   background:
-    radial-gradient(circle at 90% 18%, rgba(149, 209, 228, 0.34), transparent 46%),
-    linear-gradient(135deg, #FFFFFF 0%, #EEF8FB 52%, #FCFDFE 100%);
-  border: 1.5px solid rgba(157, 208, 226, 0.65);
+    radial-gradient(circle at 90% 18%, rgba(91, 150, 103, 0.2), transparent 46%),
+    linear-gradient(135deg, #FFFFFF 0%, #ECF7F0 52%, #EAF5FA 100%);
+  border: 1.5px solid rgba(148, 107, 73, 0.38);
   border-radius: 20px;
   padding: 20px 24px;
   display: flex;

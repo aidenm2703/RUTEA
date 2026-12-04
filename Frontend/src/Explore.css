@@ -1,4 +1,4 @@
-﻿/* ==========================================================================
+/* ==========================================================================
    RUTEA â€” P03 (Mapa Vivo y Filtros) & P04 (Ficha de Lugar)
    Identidad: Cuaderno de BitÃ¡coras / ExpediciÃ³n Naturalista Â· Costa Rica
    ========================================================================== */
@@ -1051,8 +1051,8 @@
 .p04-card-media {
   position: relative;
   background:
-    radial-gradient(circle at 84% 20%, rgba(149, 209, 228, 0.42), transparent 55%),
-    linear-gradient(135deg, #E4F3F9 0%, #D5ECEF 58%, #E7EFE0 100%);
+    radial-gradient(circle at 84% 20%, rgba(91, 150, 103, 0.22), transparent 55%),
+    linear-gradient(135deg, #E6F4EC 0%, #DEF0F7 58%, #F4EFE6 100%);
   height: 186px;
   overflow: hidden;
 }
@@ -1262,16 +1262,16 @@
   align-items: flex-end;
   justify-content: space-between;
   background:
-    radial-gradient(circle at 84% 18%, rgba(149, 209, 228, 0.45), transparent 58%),
-    linear-gradient(135deg, #E5F4FA 0%, #D4ECF2 56%, #E5EFE0 100%);
-  border-bottom: 1px solid rgba(154, 206, 222, 0.55);
+    radial-gradient(circle at 84% 18%, rgba(91, 150, 103, 0.22), transparent 58%),
+    linear-gradient(135deg, #E6F4EC 0%, #DEF0F7 56%, #F4EFE6 100%);
+  border-bottom: 1px solid rgba(148, 107, 73, 0.28);
   color: #173F4A;
 }
 
 .p04-placeholder-label {
   font-family: 'Caveat', cursive;
   font-size: 1.2rem;
-  color: #1F687B;
+  color: var(--rutea-forest);
 }
 
 .p04-source-stamp {
