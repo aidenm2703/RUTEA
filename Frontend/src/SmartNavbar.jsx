@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ChevronDown, Menu, Volume2, VolumeX, X } from 'lucide-react'
+import { HelpCircle, Menu, Volume2, VolumeX, X } from 'lucide-react'
 import logo from './assets/rutea-logo.svg'
 import './SmartNavbar.css'
 
@@ -161,22 +161,24 @@ export default function SmartNavbar({
             ))}
           </nav>
 
-          {/* Acciones derecha + Menú Bitácora + Botón hamburguesa móvil */}
+          {/* Acciones derecha + Botón de Ayuda (?) + Botón hamburguesa móvil */}
           <div className="rutea-nav-actions">
             {secondaryItems.length > 0 && (
               <div className="rutea-nav-more-wrap" ref={moreWrapRef}>
                 <button
                   type="button"
-                  className={`rutea-nav-more-btn ${isSecondaryActive || moreOpen ? 'is-active' : ''}`}
+                  className={`rutea-nav-help-btn ${isSecondaryActive || moreOpen ? 'is-active' : ''}`}
                   aria-expanded={moreOpen}
                   aria-haspopup="menu"
+                  aria-label="Ayuda, preguntas frecuentes y privacidad"
+                  title="Ayuda y privacidad"
                   onClick={() => setMoreOpen((v) => !v)}
                 >
-                  Bitácora <ChevronDown size={14} aria-hidden="true" />
+                  <HelpCircle size={20} strokeWidth={2.2} aria-hidden="true" />
                 </button>
                 {moreOpen && (
-                  <div className="rutea-nav-dropdown" role="menu" aria-label="Secciones de la bitácora">
-                    <span className="rutea-nav-dropdown-label">Páginas y guías</span>
+                  <div className="rutea-nav-dropdown" role="menu" aria-label="Ayuda y privacidad">
+                    <span className="rutea-nav-dropdown-label">Ayuda y privacidad</span>
                     {secondaryItems.map((sec) => (
                       <button
                         key={sec.id}
@@ -270,7 +272,7 @@ export default function SmartNavbar({
 
         {secondaryItems.length > 0 && (
           <>
-            <span className="rutea-mobile-section-label">Secciones de bitácora</span>
+            <span className="rutea-mobile-section-label">Ayuda y privacidad</span>
             <div className="rutea-mobile-secondary">
               {secondaryItems.map((sec) => (
                 <button

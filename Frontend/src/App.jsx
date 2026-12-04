@@ -374,8 +374,6 @@ export default function App() {
     { id: 'inicio', label: 'Qué es RUTEA' },
     { id: 'explorar', label: 'Adónde ir' },
     { id: 'mapa', label: 'Mapa vivo' },
-    { id: 'explorar', label: 'Adónde ir' },
-    { id: 'mapa', label: 'Mapa vivo' },
     { id: 'biodiversidad', label: 'Biodiversidad' },
     { id: 'glosario', label: 'Glosario' },
     { id: 'agentes', label: 'Agentes RUTEA' },

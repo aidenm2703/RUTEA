@@ -243,6 +243,33 @@
   color: #173F4A;
 }
 
+.rutea-nav-help-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1.5px solid rgba(148, 107, 73, 0.42);
+  background: rgba(252, 253, 254, 0.92);
+  color: #173F4A;
+  cursor: pointer;
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease,
+    color 180ms ease,
+    transform 180ms ease;
+}
+
+.rutea-nav-help-btn:hover:not(:disabled),
+.rutea-nav-help-btn.is-active {
+  background: #EAF5EE;
+  border-color: #2F6E49;
+  color: #2F6E49;
+  transform: translateY(-1px);
+}
+
 .rutea-nav-dropdown {
   position: absolute;
   top: calc(100% + 8px);
