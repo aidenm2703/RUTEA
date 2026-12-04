@@ -2,6 +2,7 @@ const express = require('express');
 const { errorHandler } = require('./middlewares/errorHandler');
 const { createCatalogRouter } = require('./routes/catalog.routes');
 const { createAuthRouter, createAuthentication } = require('./routes/auth.routes');
+const { createAdminRouter } = require('./routes/admin.routes');
 const { createPassportRouter } = require('./routes/passport.routes');
 const { createAgentsRouter } = require('./routes/agents.routes');
 const { createGooglePlacesRouter } = require('./routes/google-places.routes');
@@ -76,6 +77,7 @@ function createApp(database, { jwtSecret, allowRegistration = false, gemini, goo
 
   app.use('/api', createExchangeRouter(exchange, authenticate));
   app.use('/api/governance', authenticate, createGovernanceRouter(database));
+  app.use('/api/admin', authenticate, createAdminRouter(database));
   app.use('/api/reviews', authenticate, createReviewsRouter(database, gemini));
   app.use('/api/places', authenticate, createPlacePhotosRouter(googlePlacesKey, database));
   app.use('/api/catalog', authenticate, createCatalogRouter(database));

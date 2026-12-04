@@ -45,6 +45,7 @@ const migrations = [
   ['google-oauth.sql', "exists (select 1 from information_schema.columns where table_schema = 'rutea' and table_name = 'users' and column_name = 'google_sub')"],
   ['push-subscriptions.sql', "to_regclass('rutea.push_subscriptions') is not null"],
   ['sellos-pasaporte.sql', "to_regclass('rutea.user_activity_logs') is not null"],
+  ['admin-action-logs.sql', "to_regclass('rutea.admin_action_logs') is not null"],
 ];
 
 async function openDatabase() {

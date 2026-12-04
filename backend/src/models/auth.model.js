@@ -55,7 +55,9 @@ async function promoteAllowlistedAdmin(database, email) {
     returning ${profileColumns}
   `, [email]);
   if (rows[0]) return rows[0];
-  return findByEmail(database, email);
+  const existing = await database.query(`select ${profileColumns}, email, email_verified_at, credential_version
+    from rutea.users where lower(email) = lower($1)`, [email]);
+  return existing.rows[0] ?? null;
 }
 
 async function findSessionUser(database, id, version) {

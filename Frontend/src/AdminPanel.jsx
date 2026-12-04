@@ -1,38 +1,215 @@
-import { useEffect, useState } from 'react'
-import { Activity, BookOpen, ShieldCheck, Users } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Activity, BookOpen, CalendarDays, Check, ChevronDown, ClipboardList, Database, FileText, MapPin, Pencil, Plus, RefreshCw, Search, ShieldCheck, Trash2, Users, X } from 'lucide-react'
 import { api } from './services/api'
+import './AdminPanel.css'
 
-const labels = {
-  nagerDate: 'Feriados Nager.Date', nasaEonet: 'Eventos NASA EONET', wikimedia: 'Wikivoyage / Wikipedia',
-  unsplash: 'Fotos Unsplash', pexels: 'Fotos Pexels', webPush: 'Notificaciones VAPID', googleOAuth: 'Acceso Google',
-  iucn: 'IUCN Red List', protectedPlanet: 'Protected Planet', xenoCanto: 'Xeno-canto',
+const sections = [
+  { id: 'overview', label: 'Resumen', icon: Activity },
+  { id: 'users', label: 'Usuarios', icon: Users },
+  { id: 'places', label: 'Lugares', icon: MapPin },
+  { id: 'glossary', label: 'Glosario', icon: BookOpen },
+  { id: 'badges', label: 'Insignias', icon: ShieldCheck },
+  { id: 'stamps', label: 'Sellos', icon: ShieldCheck },
+  { id: 'events', label: 'Eventos', icon: CalendarDays },
+  { id: 'reviews', label: 'Reseñas', icon: FileText },
+  { id: 'integrations', label: 'Integraciones', icon: Database },
+  { id: 'actions', label: 'Bitácora admin', icon: ClipboardList },
+]
+
+const labels = { users: 'Usuarios', places: 'Lugares', glossary: 'Glosario', badges: 'Insignias', stamps: 'Sellos coleccionables', events: 'Eventos culturales' }
+const fields = {
+  places: [
+    ['slug', 'Identificador', 'text', true], ['name', 'Nombre', 'text', true], ['province_slug', 'Provincia (slug)', 'text', true],
+    ['canton_code', 'Código de cantón', 'number'], ['category', 'Categoría', 'select:nature,culture,restaurant,lodging'],
+    ['subtype', 'Tipo de lugar', 'text'], ['address', 'Dirección', 'text'], ['visit_notes', 'Descripción y notas', 'textarea', true],
+    ['latitude', 'Latitud', 'number'], ['longitude', 'Longitud', 'number'], ['hours', 'Horario', 'text'],
+    ['services', 'Servicios (separados por coma)', 'text'], ['evidence_kind', 'Tipo de registro', 'select:editorial,openstreetmap'],
+    ['reviewed_on', 'Revisado el', 'date'],
+  ],
+  glossary: [['slug', 'Identificador', 'text', true], ['expression', 'Término', 'text', true], ['language', 'Idioma', 'text', true],
+    ['province_slug', 'Provincia (slug, opcional)', 'text'], ['usage_notes', 'Definición y uso', 'textarea', true],
+    ['source_url', 'URL de fuente', 'url', true], ['reviewed_on', 'Revisado el', 'date']],
+  badges: [['slug', 'Identificador', 'text', true], ['name', 'Nombre', 'text', true], ['metric', 'Métrica', 'select:places,cantons,provinces', true], ['threshold', 'Meta', 'number', true]],
+  stamps: [['slug', 'Identificador', 'text', true], ['title', 'Título del sello', 'text', true], ['description', 'Descripción', 'textarea', true],
+    ['collection', 'Colección', 'select:emblematicos,exploracion,naturaleza,clima,movimiento,fauna,compania,gastronomia,cultura,transporte,especiales,secretos,sostenibilidad', true],
+    ['rarity', 'Rareza', 'select:common,uncommon,rare,legendary', true], ['shape', 'Forma', 'select:circle,scalloped,postage,customs,triangle'],
+    ['tone', 'Tono', 'select:forest,moss,lagoon,terracotta,earth,night'], ['condition_type', 'Tipo de condición', 'text', true],
+    ['condition_key', 'Clave de condición', 'text'], ['threshold', 'Umbral', 'number', true], ['is_secret', 'Sello secreto', 'checkbox']],
+  events: [['slug', 'Identificador', 'text', true], ['title', 'Nombre del evento', 'text', true], ['category', 'Categoría', 'select:concert,festival,fair,exhibition,culture,family,nature,community', true],
+    ['province_slug', 'Provincia (slug)', 'text'], ['canton_code', 'Código de cantón', 'number'], ['venue', 'Lugar', 'text', true],
+    ['address', 'Dirección', 'text'], ['start_date', 'Fecha de inicio', 'date', true], ['end_date', 'Fecha de cierre', 'date', true],
+    ['is_free', 'Entrada gratuita', 'checkbox'], ['price_notes', 'Precio / notas', 'text'], ['family_friendly', 'Apto para familias', 'checkbox'],
+    ['description', 'Descripción', 'textarea', true], ['source_name', 'Fuente', 'text', true], ['source_url', 'URL de fuente', 'url', true],
+    ['reviewed_on', 'Revisado el', 'date']],
+}
+
+const integrationLabels = {
+  nagerDate: 'Feriados · Nager.Date', nasaEonet: 'Eventos naturales · NASA EONET', wikimedia: 'Guías · Wikivoyage / Wikipedia',
+  unsplash: 'Fotos · Unsplash', pexels: 'Fotos · Pexels', webPush: 'Notificaciones · VAPID', googleOAuth: 'Acceso · Google',
+  iucn: 'Conservación · IUCN', protectedPlanet: 'Áreas protegidas · Protected Planet', xenoCanto: 'Cantos · Xeno-canto',
 }
 
 export default function AdminPanel({ token, onNavigate }) {
-  const [status, setStatus] = useState(null)
+  const [section, setSection] = useState('overview')
+  const [overview, setOverview] = useState(null)
+  const [items, setItems] = useState([])
+  const [integrations, setIntegrations] = useState(null)
+  const [query, setQuery] = useState('')
+  const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
-  useEffect(() => {
-    const controller = new AbortController()
-    api('explore/status', { token, signal: controller.signal })
-      .then(setStatus).catch((failure) => { if (!controller.signal.aborted) setError(failure.message) })
-    return () => controller.abort()
-  }, [token])
+  const [busy, setBusy] = useState(false)
+  const [editing, setEditing] = useState(null)
 
-  const apis = status?.apis || {}
-  return <section className="admin-dashboard" aria-labelledby="admin-title">
-    <header className="page-heading"><p className="eyebrow"><ShieldCheck size={16} aria-hidden="true" /> Acceso restringido por rol administrador</p><h1 id="admin-title">Panel administrativo</h1><p>Centro de control de RUTEA. Las acciones del servidor vuelven a validar el rol admin.</p></header>
-    {error && <p role="alert">{error}</p>}
-    <div className="card-grid place-results-grid">
-      <article className="panel"><h2><Users aria-hidden="true" /> Usuarios</h2><p>La administración de usuarios requiere endpoints de gestión dedicados; el rol no se cambia desde el navegador.</p></article>
-      <article className="panel"><h2><BookOpen aria-hidden="true" /> Catálogo y contenidos</h2><p>El catálogo se consulta desde RUTEA. Las pantallas CRUD de lugares, glosario e insignias están pendientes.</p></article>
-      <article className="panel"><h2><Activity aria-hidden="true" /> Moderación y bitácoras</h2><div className="place-actions"><button type="button" className="secondary" onClick={() => onNavigate('moderacion')}>Abrir moderación</button><button type="button" className="secondary" onClick={() => onNavigate('auditoria')}>Abrir auditoría</button></div></article>
+  const load = useCallback(async () => {
+    setBusy(true); setError('')
+    try {
+      if (section === 'overview') setOverview(await api('admin/overview', { token }))
+      else if (section === 'integrations') {
+        const [status, logs] = await Promise.all([api('explore/status', { token }), api('admin/integrations', { token })])
+        setIntegrations({ status, logs }); setItems(logs)
+      } else {
+        const path = section === 'users' ? 'admin/users' : section === 'reviews' ? 'admin/reviews' : section === 'actions' ? 'admin/actions' : `admin/${section}`
+        const suffix = query.trim() && ['users', 'places', 'glossary', 'badges', 'stamps', 'events'].includes(section) ? `?q=${encodeURIComponent(query.trim())}` : ''
+        setItems(await api(`${path}${suffix}`, { token }))
+      }
+    } catch (failure) { setError(failure.message) }
+    finally { setBusy(false) }
+  }, [section, token, query])
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => { void load() }, 0)
+    return () => window.clearTimeout(timer)
+  }, [load])
+
+  async function mutate(path, method, body, success) {
+    setBusy(true); setError(''); setNotice('')
+    try { await api(path, { token, method, body }); setNotice(success); setEditing(null); await load() }
+    catch (failure) { setError(failure.message) }
+    finally { setBusy(false) }
+  }
+
+  function submitForm(event) {
+    event.preventDefault()
+    const data = Object.fromEntries(new FormData(event.currentTarget))
+    for (const [key, , type] of fields[section] ?? []) {
+      if (type === 'checkbox') data[key] = event.currentTarget.elements[key].checked
+      else if (type === 'number' && data[key] !== '') data[key] = Number(data[key])
+      else if (type === 'date' && !data[key]) delete data[key]
+    }
+    const method = editing?.slug ? 'PATCH' : 'POST'
+    const path = editing?.slug ? `admin/${section}/${encodeURIComponent(editing.slug)}` : `admin/${section}`
+    void mutate(path, method, data, `${labels[section]} ${method === 'POST' ? 'creado' : 'actualizado'}.`)
+  }
+
+  function remove(item, entity = section) {
+    const label = item.name || item.title || item.expression || item.display_name || item.email || item.place_name || item.id
+    if (!window.confirm(`¿Eliminar «${label}»? Esta acción no se puede deshacer.`)) return
+    const path = entity === 'users' ? `admin/users/${item.id}` : entity === 'reviews' ? `admin/reviews/${item.id}` : `admin/${entity}/${encodeURIComponent(item.slug)}`
+    void mutate(path, 'DELETE', undefined, 'Registro eliminado.')
+  }
+
+  function moderate(review, status) {
+    void mutate(`admin/reviews/${review.id}`, 'PATCH', { status, moderationNote: review.moderation_note || '' }, `Reseña marcada como ${status}.`)
+  }
+
+  const counts = useMemo(() => overview ? [
+    ['Usuarios', overview.users, Users], ['Lugares', overview.places, MapPin], ['Términos', overview.glossary, BookOpen],
+    ['Eventos', overview.events, CalendarDays], ['Insignias y sellos', overview.badges + overview.stamps, ShieldCheck], ['Viajes', overview.trips, CalendarDays], ['Reportes de reseñas', overview.reports, FileText],
+  ] : [], [overview])
+
+  return <section className="admin-console" aria-labelledby="admin-title">
+    <header className="admin-console-head">
+      <div><p className="eyebrow"><ShieldCheck size={16} /> Consola privada · rol administrador</p><h1 id="admin-title">Administración de RUTEA</h1><p>Gestiona el contenido y las cuentas. Cada cambio queda registrado en la bitácora administrativa.</p></div>
+      <button type="button" className="secondary" onClick={() => load()} disabled={busy}><RefreshCw size={16} /> Actualizar</button>
+    </header>
+
+    <div className="admin-console-layout">
+      <nav className="admin-sidebar" aria-label="Secciones de administración">
+        {sections.map(({ id, label, icon: Icon }) => <button type="button" key={id} className={section === id ? 'is-active' : ''} aria-current={section === id ? 'page' : undefined} onClick={() => { setSection(id); setQuery(''); setEditing(null); setNotice('') }}><Icon size={17} />{label}<ChevronDown size={13} className="admin-sidebar-arrow" /></button>)}
+        <hr />
+        <button type="button" onClick={() => onNavigate('moderacion')}><FileText size={17} />Cola de moderación</button>
+        <button type="button" onClick={() => onNavigate('auditoria')}><Activity size={17} />Auditoría de agentes</button>
+      </nav>
+
+      <div className="admin-main">
+        {error && <p className="admin-alert" role="alert">{error}</p>}
+        {notice && <p className="admin-success" role="status"><Check size={16} />{notice}</p>}
+        {busy && <p className="admin-loading" role="status">Guardando o cargando información…</p>}
+
+        {section === 'overview' && <>
+          <div className="admin-section-title"><div><span>Panel general</span><h2>Resumen del sistema</h2></div></div>
+          <div className="admin-stat-grid">{counts.map(([label, value, Icon]) => <article className="admin-stat-card" key={label}><span><Icon size={18} />{label}</span><strong>{value ?? '—'}</strong></article>)}</div>
+          <div className="admin-quick-grid"><button onClick={() => setSection('users')}><Users />Administrar cuentas<span>Roles, datos visibles y bajas</span></button><button onClick={() => setSection('places')}><MapPin />Editar catálogo<span>Altas, cambios y bajas de lugares</span></button><button onClick={() => setSection('reviews')}><FileText />Revisar contenido<span>Resolver reportes de reseñas</span></button></div>
+          <div className="admin-section-title"><div><span>Actividad del equipo</span><h2>Atajos de administración</h2></div></div>
+          <div className="admin-action-row"><button className="secondary" onClick={() => onNavigate('moderacion')}>Abrir moderación</button><button className="secondary" onClick={() => onNavigate('auditoria')}>Abrir bitácora de agentes</button><button className="secondary" onClick={() => setSection('integrations')}>Ver estado y llamadas de APIs</button></div>
+        </>}
+
+        {section === 'users' && <>
+          <SectionTitle title="Cuentas de usuario" subtitle="Busca cuentas, asigna roles o elimina una cuenta. La contraseña y los tokens nunca se muestran." />
+          <SearchBox query={query} setQuery={setQuery} placeholder="Buscar por nombre o correo" />
+          <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Persona</th><th>Correo</th><th>Verificación</th><th>Rol</th><th>Acciones</th></tr></thead><tbody>
+            {items.map((user) => <UserRow key={user.id} user={user} busy={busy} onSave={(role, displayName) => void mutate(`admin/users/${user.id}`, 'PATCH', { role, displayName }, 'Cuenta actualizada.')} onDelete={() => remove(user, 'users')} />)}
+          </tbody></table></div>
+          {!items.length && !busy && <Empty text="No hay cuentas para esta búsqueda." />}
+        </>}
+
+        {fields[section] && <>
+          <SectionTitle title={`Administrar ${labels[section].toLowerCase()}`} subtitle={collectionSubtitle(section)} action={<button type="button" onClick={() => setEditing({})}><Plus size={16} />Nuevo registro</button>} />
+          <SearchBox query={query} setQuery={setQuery} placeholder={`Buscar en ${labels[section].toLowerCase()}`} />
+          {editing && <Editor section={section} item={editing} busy={busy} onCancel={() => setEditing(null)} onSubmit={submitForm} />}
+          <div className="admin-record-grid">{items.map((item) => <article className="admin-record" key={item.slug}>
+            <div><p className="admin-record-kicker">{item.slug}</p><h3>{item.name || item.title || item.expression}</h3><p>{item.visit_notes || item.usage_notes || item.description || item.metric || item.collection || item.start_date || 'Registro del catálogo'}</p></div>
+            <div className="admin-record-actions"><button className="secondary" onClick={() => setEditing(item)}><Pencil size={15} />Editar</button><button className="admin-delete" onClick={() => remove(item)} aria-label={`Eliminar ${item.name || item.title || item.expression}`}><Trash2 size={15} />Eliminar</button></div>
+          </article>)}</div>
+          {!items.length && !busy && <Empty text="Aún no hay registros en esta sección." />}
+        </>}
+
+        {section === 'reviews' && <>
+          <SectionTitle title="Reseñas y reportes" subtitle="Aprueba, oculta o elimina reseñas reportadas por la comunidad." />
+          <div className="admin-record-grid">{items.map((review) => <article className="admin-record" key={review.id}>
+            <div><p className="admin-record-kicker">{review.place_name} · {review.rating}/5 · {review.reports} reportes</p><h3>{review.display_name} <small>({review.status})</small></h3><p>{review.comment}</p><small>{review.email}</small></div>
+            <div className="admin-record-actions"><button className="secondary" onClick={() => moderate(review, 'aprobada')}><Check size={15} />Aprobar</button><button className="secondary" onClick={() => moderate(review, 'oculta')}>Ocultar</button><button className="admin-delete" onClick={() => remove(review, 'reviews')}><Trash2 size={15} />Eliminar</button></div>
+          </article>)}</div>{!items.length && !busy && <Empty text="No hay reseñas que mostrar." />}
+        </>}
+
+        {section === 'integrations' && <>
+          <SectionTitle title="Integraciones y servicios" subtitle="La configuración indica variables presentes; la actividad depende de que el proveedor responda." />
+          <div className="admin-integration-grid">{Object.entries(integrationLabels).map(([key, label]) => {
+            const item = integrations?.status?.apis?.[key]
+            if (!item) return null
+            return <article className="admin-integration" key={key}><span className={`admin-status-dot ${item.configured && item.active ? 'is-on' : ''}`} /><div><strong>{label}</strong><p>{item.configured ? 'Configurada' : 'Faltan variables'} · {item.active ? 'Módulo activo' : 'Inactiva'}{item.missing?.length ? ` · Falta ${item.missing.join(', ')}` : ''}</p></div></article>
+          })}</div>
+          <SectionTitle title="Llamadas recientes" subtitle="Últimas solicitudes registradas por el backend." />
+          <LogTable items={items} />
+        </>}
+
+        {section === 'actions' && <><SectionTitle title="Bitácora administrativa" subtitle="Historial reciente de operaciones con actor, tipo de cambio y registro afectado." /><div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Fecha</th><th>Administrador</th><th>Acción</th><th>Sección</th><th>Registro</th></tr></thead><tbody>{items.map((row) => <tr key={row.id}><td>{new Date(row.created_at).toLocaleString('es-CR')}</td><td>{row.actor_name || row.actor_email || 'Cuenta eliminada'}</td><td>{row.action}</td><td>{row.entity}</td><td>{row.entity_id}</td></tr>)}</tbody></table></div>{!items.length && !busy && <Empty text="Aún no hay acciones registradas." />}</>}
+      </div>
     </div>
-    <section className="panel" aria-labelledby="admin-integrations-title"><h2 id="admin-integrations-title">Configuración de integraciones</h2><p>Configurada indica presencia de variables requeridas; activa refleja si está conectado el módulo del servidor.</p>
-      {status ? <ul>{Object.entries(labels).map(([key, label]) => {
-        const item = apis[key]
-        if (!item) return null
-        return <li key={key}><strong>{label}:</strong> {item.configured ? 'Configurada' : 'No configurada'} · {item.active ? 'activa' : 'inactiva'}{item.missing?.length ? ` · Falta: ${item.missing.join(', ')}` : ''}{item.remindersActive === false ? ' · recordatorios programados pendientes' : ''}</li>
-      })}</ul> : <p role="status">Cargando estado del backend…</p>}
-    </section>
   </section>
 }
+
+function SectionTitle({ title, subtitle, action }) { return <div className="admin-section-title"><div><span>Administración de RUTEA</span><h2>{title}</h2><p>{subtitle}</p></div>{action}</div> }
+function SearchBox({ query, setQuery, placeholder }) { return <label className="admin-search"><Search size={16} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={placeholder} /><span>Hasta 300 registros</span></label> }
+function Empty({ text }) { return <div className="admin-empty"><Database size={22} /><p>{text}</p></div> }
+function collectionSubtitle(section) { return ({ places: 'Edita la ficha editorial, ubicación y metadatos del catálogo.', glossary: 'Mantén las definiciones y su fuente enlazada.', badges: 'Administra logros calculados por visitas, cantones o provincias.', stamps: 'Configura sellos visuales, rareza, colección y requisitos.', events: 'Gestiona la agenda cultural y sus fuentes.' })[section] }
+
+function UserRow({ user, busy, onSave, onDelete }) {
+  const [role, setRole] = useState(user.role)
+  const [name, setName] = useState(user.display_name)
+  return <tr><td><input className="admin-inline-input" value={name} onChange={(event) => setName(event.target.value)} aria-label={`Nombre de ${user.email}`} /></td><td>{user.email}</td><td><span className={`admin-chip ${user.email_verified_at ? 'is-verified' : ''}`}>{user.email_verified_at ? 'Verificado' : 'Pendiente'}</span></td><td><select value={role} onChange={(event) => setRole(event.target.value)} aria-label={`Rol de ${user.email}`}><option value="traveler">Viajero</option><option value="business">Negocio</option><option value="moderator">Moderador</option><option value="auditor">Auditor</option><option value="admin">Administrador</option></select></td><td><div className="admin-table-actions"><button className="secondary" disabled={busy} onClick={() => onSave(role, name)} aria-label={`Guardar cambios de ${user.email}`}><Check size={15} />Guardar</button><button className="admin-delete" disabled={busy} onClick={onDelete} aria-label={`Eliminar cuenta ${user.email}`}><Trash2 size={15} /></button></div></td></tr>
+}
+
+function Editor({ section, item, busy, onCancel, onSubmit }) {
+  return <form className="admin-editor" onSubmit={onSubmit}><header><div><p>{item.slug ? 'Editar ficha' : 'Alta nueva'}</p><h3>{item.name || item.title || item.expression || (item.slug ? item.slug : 'Nuevo registro')}</h3></div><button type="button" className="icon-button" onClick={onCancel} aria-label="Cerrar editor"><X size={17} /></button></header>
+    <div className="admin-editor-fields">{fields[section].map(([key, label, type, required]) => {
+      const value = item[key]
+      if (type === 'checkbox') return <label key={key} className="admin-checkbox"><input name={key} type="checkbox" defaultChecked={Boolean(value)} />{label}</label>
+      const [kind, options] = type.startsWith('select:') ? ['select', type.slice(7).split(',')] : [type]
+      return <label key={key} className={kind === 'textarea' ? 'is-wide' : ''}>{label}{kind === 'select' ? <select name={key} defaultValue={value ?? options[0]} required={required}>{options.map((option) => <option key={option}>{option}</option>)}</select> : kind === 'textarea' ? <textarea name={key} rows={3} defaultValue={value ?? ''} required={required} /> : <input name={key} type={kind} defaultValue={value == null ? '' : String(value)} required={required} disabled={key === 'slug' && Boolean(item.slug)} />}</label>
+    })}</div>
+    <footer><button type="button" className="secondary" onClick={onCancel}>Cancelar</button><button disabled={busy}><Check size={15} />{item.slug ? 'Guardar cambios' : 'Crear registro'}</button></footer>
+  </form>
+}
+
+function LogTable({ items }) { return <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Hora</th><th>Servicio</th><th>Ruta</th><th>Estado</th><th>ms</th></tr></thead><tbody>{items.map((row) => <tr key={row.id}><td>{row.fecha ? new Date(row.fecha).toLocaleString('es-CR') : '—'}</td><td>{row.api}</td><td>{row.endpoint}</td><td><span className="admin-chip">{row.status}</span></td><td>{row.ms}</td></tr>)}</tbody></table>{!items.length && <Empty text="No hay llamadas registradas." />}</div> }
