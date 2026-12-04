@@ -86,3 +86,4 @@ Para sincronizacion OAuth bidireccional se requiere GOOGLE_CLIENT_ID y GOOGLE_CL
 - El catalogo oculta nombres OSM que no contienen al menos tres letras, sin borrar datos originales.
 - Se integraron cambios visuales y de navegacion de origin/bianca; cada agente abre en su pantalla individual.
 - Limite: la foto exacta de Google Maps depende de salida de red del backend, coincidencia del lugar y disponibilidad/cuota de Places Photos. En esta sesion no hubo conexion desde consola a iNaturalist/GBIF, asi que no se confirmo respuesta en vivo.
+- El rol admin de la lista solo se asigna tras verificar el correo; un registro sin verificar no obtiene privilegios.

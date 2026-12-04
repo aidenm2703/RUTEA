@@ -19,7 +19,7 @@ function createAuthController(database, secret, requireEmail) {
   const administratorEmails = new Set((process.env.RUTEA_ADMIN_EMAILS || '').split(',')
     .map((email) => email.trim().toLowerCase()).filter(Boolean));
   async function applyAdministratorAccess(user) {
-    if (!user || !administratorEmails.has(String(user.email || '').toLowerCase())) return user;
+    if (!user?.email_verified_at || !administratorEmails.has(String(user.email || '').toLowerCase())) return user;
     return model.promoteAllowlistedAdmin(database, user.email);
   }
 
