@@ -427,7 +427,8 @@ body::after {
   .rutea-page-turn::after,
   .rutea-page-turn--sheet,
   .rutea-page-turn--tab,
-  .auth-panel-stage {
+  .auth-panel-stage,
+  .hero-accent-word {
     animation: none !important;
   }
 
