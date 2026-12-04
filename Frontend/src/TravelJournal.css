@@ -20,20 +20,22 @@
   position: relative;
   width: min(1340px, 100%);
   margin-inline: auto;
-  border-radius: 24px;
-  background-color: var(--rutea-paper);
+  border-radius: 20px 24px 24px 20px;
+  background-color: #FFFDF8;
   background-image:
-    radial-gradient(rgba(36, 114, 138, 0.06) 1.1px, transparent 1.1px),
-    radial-gradient(rgba(45, 111, 97, 0.035) 1.1px, transparent 1.1px),
-    linear-gradient(180deg, rgba(252, 253, 254, 0.94) 0%, rgba(239, 246, 249, 0.96) 280px, rgba(232, 243, 247, 0.98) 100%);
-  background-size: 32px 32px, 32px 32px, 100% 100%;
-  background-position: 0 0, 16px 16px, 0 0;
+    linear-gradient(90deg, rgba(162, 190, 204, 0.2) 0, rgba(255, 253, 248, 0) 36px),
+    radial-gradient(rgba(36, 114, 138, 0.085) 1.1px, transparent 1.1px),
+    radial-gradient(rgba(45, 111, 97, 0.045) 1.1px, transparent 1.1px),
+    linear-gradient(180deg, #FFFDF9 0%, #FCF9F2 100%);
+  background-size: 100% 100%, 28px 28px, 28px 28px, 100% 100%;
+  background-position: 0 0, 0 0, 14px 14px, 0 0;
   color: var(--rutea-night);
-  border: 2px solid rgba(173, 211, 225, 0.85);
+  border: 2px solid #9AB8C7;
   box-shadow:
-    0 22px 48px -14px rgba(36, 114, 138, 0.18),
-    0 0 0 1px rgba(137, 194, 212, 0.3),
-    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    6px 6px 0 #F4F9FC,
+    7px 7px 0 rgba(124, 159, 175, 0.55),
+    0 24px 52px -12px rgba(23, 63, 74, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.98);
   overflow: hidden;
 }
 
@@ -41,14 +43,14 @@
 .journal-notebook::before {
   content: '';
   position: absolute;
-  left: 12px;
+  left: 11px;
   top: 0;
   bottom: 0;
   width: 10px;
   background-image: repeating-linear-gradient(
     to bottom,
-    rgba(111, 147, 162, 0.55) 0,
-    rgba(111, 147, 162, 0.55) 6px,
+    rgba(62, 102, 118, 0.72) 0,
+    rgba(62, 102, 118, 0.72) 6px,
     transparent 6px,
     transparent 15px
   );
@@ -56,15 +58,15 @@
   pointer-events: none;
 }
 
-/* Pliegue vertical junto a la costura */
+/* Línea vertical de margen tipo cuaderno de campo */
 .journal-notebook::after {
   content: '';
   position: absolute;
-  left: 28px;
+  left: 30px;
   top: 0;
   bottom: 0;
-  width: 1px;
-  background: linear-gradient(180deg, rgba(111, 147, 162, 0.18), rgba(111, 147, 162, 0.42), rgba(111, 147, 162, 0.18));
+  width: 1.5px;
+  background: linear-gradient(180deg, rgba(194, 102, 67, 0.28), rgba(194, 102, 67, 0.45), rgba(194, 102, 67, 0.28));
   z-index: 5;
   pointer-events: none;
 }
