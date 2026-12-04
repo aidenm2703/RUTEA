@@ -6,6 +6,8 @@ const { notifyWorkflow } = require('../services/automation');
 const { issuer, dummyHash } = require('../config/auth');
 const { verifyGoogleCredential } = require('../services/googleIdentityService');
 const { tracked } = require('../services/integrationLogs');
+const googleWebClientId = /^\d+-[A-Za-z0-9_-]+\.apps\.googleusercontent\.com$/;
+function validGoogleWebClientId(value) { return typeof value === 'string' && googleWebClientId.test(value.trim()); }
 
 function credentials(body) {
   const email = typeof body?.email === 'string' ? body.email.trim().toLowerCase() : '';
@@ -75,18 +77,29 @@ function createAuthController(database, secret, requireEmail) {
       return response.json({ accessToken });
     },
     googleConfig: async (_request, response) => response.json({
-      enabled: process.env.GOOGLE_OAUTH_ENABLED === 'true' && Boolean(process.env.GOOGLE_CLIENT_ID?.trim()),
-      clientId: process.env.GOOGLE_OAUTH_ENABLED === 'true' ? process.env.GOOGLE_CLIENT_ID?.trim() || null : null,
+      enabled: process.env.GOOGLE_OAUTH_ENABLED === 'true' && validGoogleWebClientId(process.env.GOOGLE_CLIENT_ID),
+      clientId: process.env.GOOGLE_OAUTH_ENABLED === 'true' && validGoogleWebClientId(process.env.GOOGLE_CLIENT_ID) ? process.env.GOOGLE_CLIENT_ID.trim() : null,
+      configurationIssue: process.env.GOOGLE_OAUTH_ENABLED !== 'true' ? 'disabled'
+        : !process.env.GOOGLE_CLIENT_ID?.trim() ? 'missing_client_id'
+          : !validGoogleWebClientId(process.env.GOOGLE_CLIENT_ID) ? 'invalid_web_client_id' : null,
     }),
     googleLogin: async (request, response) => {
       if (process.env.GOOGLE_OAUTH_ENABLED !== 'true' || !process.env.GOOGLE_CLIENT_ID?.trim()) return response.status(503).json({ error: 'El inicio con Google no está configurado.' });
+      if (!validGoogleWebClientId(process.env.GOOGLE_CLIENT_ID)) return response.status(503).json({ error: 'La credencial configurada no es un OAuth Client ID web de Google. Revisa GOOGLE_CLIENT_ID en backend/env.' });
       const { credential, acceptTerms } = request.body || {};
       if (typeof credential !== 'string' || credential.length < 100 || credential.length > 10000) return response.status(400).json({ error: 'Credencial de Google inválida.' });
       let profile;
       try {
         profile = await tracked(database, 'Google Identity', '/oauth2/v3/certs', () => verifyGoogleCredential(credential, process.env.GOOGLE_CLIENT_ID.trim()));
-      } catch {
-        return response.status(401).json({ error: 'No se pudo verificar la cuenta de Google.' });
+      } catch (error) {
+        const networkCode = error.code || error.cause?.code;
+        const failureCode = networkCode || error.response?.status || error.name || 'verification_failed';
+        console.warn('Google Identity no verificó el ID token:', failureCode);
+        if (['ECONNREFUSED', 'ENOTFOUND', 'EAI_AGAIN', 'ETIMEDOUT', 'EACCES', 'ECONNRESET'].includes(networkCode)) {
+          return response.status(503).json({ error: 'El backend no pudo conectarse con los certificados de Google. Revisa la conexión de red del servidor e intenta de nuevo.' });
+        }
+        if (/audience|recipient/i.test(error.message || '')) return response.status(401).json({ error: 'Google aceptó la cuenta, pero el Client ID configurado no coincide con el del botón. Revisa GOOGLE_CLIENT_ID.' });
+        return response.status(401).json({ error: 'Google rechazó la credencial o expiró antes de que RUTEA pudiera verificarla. Intenta de nuevo.' });
       }
       let user = await model.findGoogleUser(database, profile.sub, profile.email);
       if (user?.google_sub && user.google_sub !== profile.sub) return response.status(409).json({ error: 'Ese correo ya está vinculado con otra cuenta de Google.' });
@@ -112,4 +125,4 @@ function createAuthController(database, secret, requireEmail) {
   };
 }
 
-module.exports = { createAuthController, credentials };
+module.exports = { createAuthController, credentials, validGoogleWebClientId };

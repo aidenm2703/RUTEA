@@ -55,7 +55,9 @@ export default function GoogleSignIn({ onLogin }) {
     return () => { cancelled = true; script.removeEventListener('load', render) }
   }, [config])
 
-  if (config?.enabled !== true) return null
+  if (!config) return null
+  if (config.configurationIssue === 'invalid_web_client_id') return <p className="google-signin-error" role="alert">Google está configurado con una credencial que no es un OAuth Client ID web. En backend/env, usa el ID de cliente de tipo aplicación web terminado en <code>.apps.googleusercontent.com</code>; una API key de Maps no sirve para iniciar sesión.</p>
+  if (config.enabled !== true) return null
   return <section className="google-signin" aria-label="Inicio rápido con Google">
     <label className="auth-checkbox"><input type="checkbox" checked={acceptTerms} onChange={(event) => setAcceptTerms(event.target.checked)} /><span>Acepto los <a href="/terminos.html" target="_blank" rel="noreferrer">términos</a> y la <a href="/privacidad.html" target="_blank" rel="noreferrer">política de privacidad</a>.</span></label>
     <div ref={button} aria-label="Continuar o registrarse con Google" />
