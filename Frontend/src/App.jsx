@@ -24,6 +24,7 @@ import StampCollection from './StampCollection'
 import AboutRutea from './AboutRutea'
 import Landing, { Carousel } from './Landing'
 import AuthPage from './AuthPage'
+import HelpLegalPage from './HelpLegalPage'
 import SmartNavbar from './SmartNavbar'
 import { accessibilityLabels, categories, cuisineLabel, filterPlaces, googlePriceLabels, serviceLabels } from './utils/catalog-filters'
 import { triggerDropletBurst } from './utils/burst'
@@ -89,6 +90,8 @@ export default function App() {
     const h = window.location.hash
     if (h === '#registro') return 'register'
     if (h === '#acceso') return 'login'
+    if (h === '#preguntas-frecuentes') return 'faq'
+    if (h === '#privacidad-legal') return 'legal'
     return 'landing'
   })
   const [soundEnabled, setSoundEnabled] = useState(() => localStorage.getItem('rutea-sounds') !== 'off')
@@ -240,6 +243,13 @@ export default function App() {
     window.scrollTo({ top: 0 })
   }
 
+  function openHelpLegalPage(section = 'faq') {
+    const next = section === 'legal' ? 'legal' : 'faq'
+    setAuthView(next)
+    if (!emailAction) window.history.pushState(null, '', next === 'legal' ? '#privacidad-legal' : '#preguntas-frecuentes')
+    window.scrollTo({ top: 0 })
+  }
+
   function closeAuthPage() {
     setAuthView('landing')
     if (!emailAction) window.history.pushState(null, '', '#portada-rutea')
@@ -252,6 +262,8 @@ export default function App() {
       const h = window.location.hash
       if (h === '#registro') setAuthView('register')
       else if (h === '#acceso') setAuthView('login')
+      else if (h === '#preguntas-frecuentes') setAuthView('faq')
+      else if (h === '#privacidad-legal') setAuthView('legal')
       else setAuthView('landing')
     }
     window.addEventListener('hashchange', syncAuthHash)
@@ -329,7 +341,7 @@ export default function App() {
 
   if (emailAction) return <ConfirmEmail {...emailAction} />
   if (!token) {
-    if (authView !== 'landing') {
+    if (authView === 'login' || authView === 'register') {
       return (
         <AuthPage
           onLogin={updateSession}
@@ -339,7 +351,17 @@ export default function App() {
         />
       )
     }
-    return <Landing onLogin={updateSession} onOpenAuth={openAuthPage} />
+    if (authView === 'faq' || authView === 'legal') {
+      return (
+        <HelpLegalPage
+          key={authView}
+          initialTab={authView}
+          onBack={closeAuthPage}
+          onStartTrip={() => openAuthPage(false)}
+        />
+      )
+    }
+    return <Landing onLogin={updateSession} onOpenAuth={openAuthPage} onOpenHelpLegal={openHelpLegalPage} />
   }
 
   const secondaryNavItems = [

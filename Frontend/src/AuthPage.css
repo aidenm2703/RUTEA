@@ -403,3 +403,72 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Página dedicada de Preguntas Frecuentes y Privacidad Ley 8968 */
+.help-page-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.help-legal-sheet {
+  padding: clamp(22px, 3.2vw, 38px) clamp(20px, 3.8vw, 48px) clamp(28px, 4vw, 44px) clamp(38px, 4.4vw, 60px);
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.help-legal-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 16px;
+  border-bottom: 1.5px dashed rgba(111, 147, 162, 0.45);
+}
+
+.help-legal-header h1 {
+  margin: 0;
+  font-family: var(--font-display, 'Epilogue', sans-serif);
+  font-size: clamp(1.5rem, 2.6vw, 2.1rem);
+  font-weight: 800;
+  color: var(--rutea-night, #173F4A);
+}
+
+.help-legal-header p {
+  margin: 6px 0 0;
+  color: var(--rutea-ink-muted, #46616A);
+  max-width: 62ch;
+}
+
+.help-legal-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.help-card-focus {
+  border-color: var(--rutea-lagoon, #24728A);
+  box-shadow: 0 14px 30px rgba(36, 114, 138, 0.14);
+}
+
+.help-legal-points {
+  margin: 12px 0 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 9px;
+  font-size: 0.9rem;
+  color: var(--rutea-night, #173F4A);
+}
+
+@media (max-width: 860px) {
+  .help-legal-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .help-legal-sheet {
+    padding: 18px 14px 28px 26px;
+  }
+}

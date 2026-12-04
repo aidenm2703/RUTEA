@@ -317,7 +317,7 @@ const stampShowcaseTabs = [
   { id: 'viaje', label: 'Tiempos de viaje' },
 ]
 
-export default function Landing({ onLogin, onOpenAuth, onExplore, section, places = [], token = '' }) {
+export default function Landing({ onLogin, onOpenAuth, onOpenHelpLegal, onExplore, section, places = [], token = '' }) {
   const [quickSearch, setQuickSearch] = useState('')
   const [quickProvince, setQuickProvince] = useState('')
   const [stampFilter, setStampFilter] = useState('todos')
@@ -797,6 +797,7 @@ export default function Landing({ onLogin, onOpenAuth, onExplore, section, place
     <div className="landing" ref={rootRef}>
       <SmartNavbar
         activeKey=""
+        ctaLabel="Empezar viaje"
         onBrandClick={() => document.getElementById('portada-rutea')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
         onSelectPrimary={(key) => {
           if (key === 'explorar') document.getElementById('sensaciones-rutea')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
@@ -806,13 +807,16 @@ export default function Landing({ onLogin, onOpenAuth, onExplore, section, place
         }}
         onPlanTrip={() => openAccount(false)}
         secondaryItems={[
-          { id: 'ayuda-rutea', label: 'Preguntas frecuentes' },
-          { id: 'legal-rutea', label: 'Privacidad Ley 8968' },
-          { id: 'acceso', label: 'Iniciar sesión' },
+          { id: 'faq', label: 'Preguntas frecuentes' },
+          { id: 'legal', label: 'Privacidad y términos (Ley 8968)' },
         ]}
         onSelectSecondary={(id) => {
-          if (id === 'acceso') openAccount(false)
-          else document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+          if (onOpenHelpLegal) {
+            onOpenHelpLegal(id)
+          } else {
+            const targetId = id === 'legal' ? 'legal-rutea' : 'ayuda-rutea'
+            document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+          }
         }}
       />
 
