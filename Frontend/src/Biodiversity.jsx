@@ -93,9 +93,14 @@ export default function Biodiversity({ token, places }) {
 
       {data && (
         <>
+          {Object.values(data.sources ?? {}).some((source) => source.status === 'error') && (
+            <p className="panel" role="status">
+              Una o más fuentes científicas no respondieron. Los ceros no significan que no haya biodiversidad: revisa la conexión del servidor y vuelve a intentar.
+            </p>
+          )}
           <section className="panel" aria-label="Observaciones fotográficas iNaturalist">
             <h2><Binoculars size={20} aria-hidden="true" /> Avistamientos con fotografía (iNaturalist)</h2>
-            {data.inaturalist.length === 0 ? <p>No se encontraron observaciones recientes.</p> : (
+            {data.inaturalist.length === 0 ? <p>{data.sources?.inaturalist?.status === 'error' ? 'iNaturalist no respondió; intenta de nuevo cuando el servidor tenga conexión.' : 'No se encontraron observaciones recientes para este filtro.'}</p> : (
               <div className="card-grid place-results-grid">
                 {data.inaturalist.map((obs) => (
                   <article className="place-card panel" key={obs.id}>
@@ -129,7 +134,7 @@ export default function Biodiversity({ token, places }) {
                     </li>
                   ))}
                 </ul>
-              ) : <p>Sin registros de aves para este filtro.</p>}
+              ) : <p>{data.sources?.ebird?.status === 'error' ? 'eBird no respondió; revisa la conexión del servidor e intenta de nuevo.' : 'Sin registros de aves para este filtro.'}</p>}
             </section>
 
             <section className="panel">
@@ -144,7 +149,7 @@ export default function Biodiversity({ token, places }) {
                     </li>
                   ))}
                 </ul>
-              ) : <p>Sin registros devueltos.</p>}
+              ) : <p>{data.sources?.gbif?.status === 'error' ? 'GBIF no respondió; revisa la conexión del servidor e intenta de nuevo.' : 'Sin registros devueltos.'}</p>}
             </section>
           </div>
           <section className="panel" aria-label="Estado de conservación y cantos de aves">

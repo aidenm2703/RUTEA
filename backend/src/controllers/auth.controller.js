@@ -16,6 +16,13 @@ function credentials(body) {
 }
 
 function createAuthController(database, secret, requireEmail) {
+  const administratorEmails = new Set((process.env.RUTEA_ADMIN_EMAILS || '').split(',')
+    .map((email) => email.trim().toLowerCase()).filter(Boolean));
+  async function applyAdministratorAccess(user) {
+    if (!user || !administratorEmails.has(String(user.email || '').toLowerCase())) return user;
+    return model.promoteAllowlistedAdmin(database, user.email);
+  }
+
   return {
     register: async (request, response) => {
       const input = credentials(request.body);
@@ -57,10 +64,11 @@ function createAuthController(database, secret, requireEmail) {
     login: async (request, response) => {
       const input = credentials(request.body);
       if (!input) return response.status(401).json({ error: 'Credenciales inválidas' });
-      const user = await model.findCredentials(database, input.email);
+      let user = await model.findCredentials(database, input.email);
       const valid = await bcrypt.compare(input.password, user?.password_hash ?? dummyHash);
       if (!user || !valid) return response.status(401).json({ error: 'Credenciales inválidas' });
       if (requireEmail && !user.email_verified_at) return response.status(403).json({ error: 'Confirma tu correo antes de iniciar sesión.' });
+      user = await applyAdministratorAccess(user);
       const accessToken = jwt.sign({ role: user.role, version: user.credential_version }, secret,
         { issuer, subject: user.id, algorithm: 'HS256', expiresIn: '30m' });
       return response.json({ accessToken });
@@ -94,6 +102,8 @@ function createAuthController(database, secret, requireEmail) {
         if (acceptTerms !== true) return response.status(428).json({ error: 'Acepta los términos para continuar.', requiresTerms: true });
         await database.query('update rutea.users set terms_version = $2, terms_accepted_at = now() where id = $1', [user.id, termsVersion]);
       }
+      user.email = profile.email;
+      user = await applyAdministratorAccess(user);
       const accessToken = jwt.sign({ role: user.role, version: user.credential_version }, secret,
         { issuer, subject: user.id, algorithm: 'HS256', expiresIn: '30m' });
       return response.json({ accessToken, isNewAccount: !user.google_sub });

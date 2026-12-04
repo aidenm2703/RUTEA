@@ -429,7 +429,7 @@ function createGeoExploreService(database) {
     }
 
     // Google photo URIs are temporary and cannot be cached. Cache only freely licensed lookup results.
-    const cached = await cachedExternal(database, `place-photos-exact:v3:${cleanSlug}`, 'Exact Place Photos', PHOTO_TTL_MS, async () => {
+    const cached = await cachedExternal(database, `place-photos-exact:v4:${cleanSlug}`, 'Exact Place Photos', PHOTO_TTL_MS, async () => {
       const collected = [];
       const seenUrls = new Set();
       const addPhoto = (item) => {
@@ -504,7 +504,7 @@ function createGeoExploreService(database) {
 
       const photos = collected.slice(0, 6);
       return { photo: photos[0] ?? null, photos };
-    });
+    }, { ttlForData: (data) => data?.photos?.length ? PHOTO_TTL_MS : 15 * 60 * 1000 });
 
     const data = cached.data ?? { photo: null, photos: [] };
     return { photo: data.photo ?? data.photos?.[0] ?? null, photos: data.photos ?? [] };

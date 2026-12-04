@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Camera, ChevronLeft, ChevronRight } from 'lucide-react'
 import { api } from './services/api'
-import { catalogPhoto } from './media'
+import { catalogPhoto, referencePhotoForPlace } from './media'
 
 // Client-side cache of exact-place photo arrays shared between PlaceCard and PlaceDetailSheet
 const photoListCache = new Map()
@@ -101,6 +101,7 @@ export default function PlaceMedia({ place, token, variant = 'card' }) {
 
   const safeIndex = allPhotos.length ? slide % allPhotos.length : 0
   const current = allPhotos[safeIndex] ?? null
+  const referencePhoto = current ? null : referencePhotoForPlace(place)
 
   const handleBroken = (url) => {
     setBrokenUrls((prev) => {
@@ -112,29 +113,31 @@ export default function PlaceMedia({ place, token, variant = 'card' }) {
 
   // ---------- CARD VARIANT ----------
   if (variant === 'card') {
-    if (current) {
+    if (current || referencePhoto) {
+      const displayed = current ?? referencePhoto
       return (
-        <figure ref={containerRef} className="place-photo catalog-photo">
+        <figure ref={containerRef} className={`place-photo catalog-photo${displayed.isReference ? ' place-photo--reference' : ''}`}>
           {allPhotos.length > 1 && (
             <span className="p04-photo-count-badge" title={`${allPhotos.length} fotografías reales en la ficha`}>
               <Camera size={11} aria-hidden="true" /> {allPhotos.length}
             </span>
           )}
           <img
-            src={current.url}
-            alt={current.title || place.name}
+            src={displayed.url ?? displayed.src}
+            alt={displayed.isReference ? `Imagen ilustrativa de ${place.category || 'Costa Rica'}; no corresponde necesariamente a ${place.name}` : displayed.title || place.name}
             loading="lazy"
             referrerPolicy="no-referrer"
             className="p04-media-img"
-            onError={() => handleBroken(current.url)}
+            onError={() => displayed.isReference ? undefined : handleBroken(displayed.url)}
           />
           <figcaption>
-            <a href={current.sourceUrl} target="_blank" rel="noopener noreferrer">{current.author}</a>
+            {displayed.isReference && <span>Foto referencial para esta categoría · </span>}
+            <a href={displayed.sourceUrl ?? displayed.source} target="_blank" rel="noopener noreferrer">{displayed.author}</a>
             {' · '}
-            {current.licenseUrl
-              ? <a href={current.licenseUrl} target="_blank" rel="noopener noreferrer">{current.license}</a>
-              : <span>{current.license}</span>}
-            {current.placeUrl && <> · <a href={current.placeUrl} target="_blank" rel="noopener noreferrer">Ver en Google Maps</a></>}
+            {displayed.licenseUrl ?? displayed.license
+              ? <a href={displayed.licenseUrl ?? displayed.license} target="_blank" rel="noopener noreferrer">{displayed.licenseUrl ? displayed.license : 'Creative Commons'}</a>
+              : <span>{displayed.license}</span>}
+            {displayed.placeUrl && <> · <a href={displayed.placeUrl} target="_blank" rel="noopener noreferrer">Ver en Google Maps</a></>}
           </figcaption>
         </figure>
       )
@@ -157,10 +160,9 @@ export default function PlaceMedia({ place, token, variant = 'card' }) {
   if (!current) {
     const loading = remoteList === undefined && Boolean(token)
     return (
-      <div className={`p04-hero-empty ${loading ? 'p04-media-fallback--loading' : ''}`}>
-        <span className="p04-placeholder-label">
-          {loading ? 'Consultando fotografías verificadas del lugar…' : 'Sin fotografía verificada para este lugar'}
-        </span>
+      <div className="p04-gallery p04-gallery--reference">
+        <img src={referencePhoto.src} alt={`Imagen ilustrativa de ${place.category || 'Costa Rica'}; no corresponde necesariamente a ${place.name}`} className="p04-media-img p04-gallery-img" />
+        <span className="p04-gallery-credit">Foto referencial · <a href={referencePhoto.source} target="_blank" rel="noopener noreferrer">{referencePhoto.author}</a> · <a href={referencePhoto.license} target="_blank" rel="noopener noreferrer">Creative Commons</a>{loading && ' · Buscando foto del sitio…'}</span>
       </div>
     )
   }

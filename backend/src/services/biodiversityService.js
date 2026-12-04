@@ -109,19 +109,33 @@ function createBiodiversityService(database) {
     const [inat, gbif, ebird] = await Promise.all([
       cachedExternal(database, `inat:${cacheTag}`, 'iNaturalist', TTL_MS, () =>
         tracked(database, 'iNaturalist', '/v1/observations', () => fetchInaturalist({ lat, lon, iconicTaxon, query })))
-        .catch(() => ({ data: [], stale: true })),
+        .catch(() => ({ data: [], stale: true, failed: true })),
       cachedExternal(database, `gbif:${cacheTag}`, 'GBIF', TTL_MS, () =>
         tracked(database, 'GBIF', '/v1/occurrence/search', () => fetchGbif({ lat, lon, query })))
-        .catch(() => ({ data: { totalInArea: 0, records: [] }, stale: true })),
+        .catch(() => ({ data: { totalInArea: 0, records: [] }, stale: true, failed: true })),
       cachedExternal(database, ebirdCacheKey, 'eBird', TTL_MS, () =>
         tracked(database, 'eBird', '/v2/data/obs/recent', () => fetchEbird({ lat, lon })))
-        .catch(() => ({ data: { configured: ebirdConfigured, birds: [] }, stale: true })),
+        .catch(() => ({ data: { configured: ebirdConfigured, birds: [] }, stale: true, failed: true })),
     ]);
 
+    const sourceStatus = (result, count) => ({
+      status: result.failed ? 'error' : result.cached ? 'cached' : 'active',
+      stale: Boolean(result.stale),
+      records: count,
+    });
+    const inatRecords = inat.data ?? [];
+    const gbifData = gbif.data ?? { totalInArea: 0, records: [] };
+    const ebirdData = ebird.data ?? { configured: false, birds: [] };
+
     return {
-      inaturalist: inat.data ?? [],
-      gbif: gbif.data ?? { totalInArea: 0, records: [] },
-      ebird: ebird.data ?? { configured: false, birds: [] },
+      inaturalist: inatRecords,
+      gbif: gbifData,
+      ebird: ebirdData,
+      sources: {
+        inaturalist: sourceStatus(inat, inatRecords.length),
+        gbif: sourceStatus(gbif, gbifData.records?.length ?? 0),
+        ebird: { ...sourceStatus(ebird, ebirdData.birds?.length ?? 0), configured: ebirdData.configured },
+      },
       attributions: [
         { name: 'iNaturalist', url: 'https://www.inaturalist.org/' },
         { name: 'GBIF', url: 'https://www.gbif.org/' },

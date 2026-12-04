@@ -48,6 +48,16 @@ async function linkGoogleUser(database, { id, sub }) {
   return rows[0] ?? null;
 }
 
+async function promoteAllowlistedAdmin(database, email) {
+  const { rows } = await database.query(`
+    update rutea.users set role = 'admin'
+    where lower(email) = lower($1) and role <> 'admin'
+    returning ${profileColumns}
+  `, [email]);
+  if (rows[0]) return rows[0];
+  return findByEmail(database, email);
+}
+
 async function findSessionUser(database, id, version) {
   const { rows } = await database.query(`
     select ${profileColumns} from rutea.users where id = $1 and credential_version = $2
@@ -55,4 +65,4 @@ async function findSessionUser(database, id, version) {
   return rows[0] ?? null;
 }
 
-module.exports = { createUser, findByEmail, findCredentials, findSessionUser, findGoogleUser, createGoogleUser, linkGoogleUser };
+module.exports = { createUser, findByEmail, findCredentials, findSessionUser, findGoogleUser, createGoogleUser, linkGoogleUser, promoteAllowlistedAdmin };
