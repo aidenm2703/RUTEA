@@ -22,9 +22,6 @@ export function applyTheme(theme) {
   } catch {
     // Ignorar si almacenamiento local está restringido
   }
-  if (typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent(EVENT_NAME, { detail: next }))
-  }
   return next
 }
 
@@ -33,21 +30,38 @@ export function initTheme() {
 }
 
 export function useTheme() {
-  const [theme, setTheme] = useState(() => readStoredTheme())
+  const [theme, setTheme] = useState(() => initTheme())
 
   useEffect(() => {
-    applyTheme(theme)
     const onSync = (event) => {
-      if (event.detail === 'dark' || event.detail === 'light') {
-        setTheme(event.detail)
-      }
+      const next =
+        event?.detail === 'dark'
+          ? 'dark'
+          : event?.detail === 'light'
+            ? 'light'
+            : readStoredTheme()
+      applyTheme(next)
+      setTheme(next)
     }
+
     window.addEventListener(EVENT_NAME, onSync)
-    return () => window.removeEventListener(EVENT_NAME, onSync)
-  }, [theme])
+    window.addEventListener('storage', onSync)
+    return () => {
+      window.removeEventListener(EVENT_NAME, onSync)
+      window.removeEventListener('storage', onSync)
+    }
+  }, [])
 
   function toggleTheme() {
-    setTheme((prev) => applyTheme(prev === 'dark' ? 'light' : 'dark'))
+    const isCurrentlyDark =
+      (typeof document !== 'undefined' &&
+        document.documentElement.getAttribute('data-theme') === 'dark') ||
+      theme === 'dark'
+    const next = applyTheme(isCurrentlyDark ? 'light' : 'dark')
+    setTheme(next)
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent(EVENT_NAME, { detail: next }))
+    }
   }
 
   return { theme, isDark: theme === 'dark', toggleTheme }

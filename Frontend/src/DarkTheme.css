@@ -364,6 +364,49 @@ html[data-theme='dark'] .specimen-foot {
   border-top-color: rgba(176, 137, 104, 0.25);
 }
 
+html[data-theme='dark'] .folded-map-canvas {
+  background: linear-gradient(155deg, #13313A 0%, #173B45 100%);
+  border-color: rgba(176, 137, 104, 0.45);
+}
+
+html[data-theme='dark'] .live-point-btn,
+html[data-theme='dark'] .inspector-stats div,
+html[data-theme='dark'] .map-pill,
+html[data-theme='dark'] .map-legend span,
+html[data-theme='dark'] .postcard-filters button,
+html[data-theme='dark'] .collectible-card,
+html[data-theme='dark'] .carousel-controls button,
+html[data-theme='dark'] .carousel-index-badge,
+html[data-theme='dark'] .taped-postcard,
+html[data-theme='dark'] .story-card {
+  background: rgba(20, 49, 58, 0.94);
+  border-color: rgba(176, 137, 104, 0.38);
+  color: #F5EFE4;
+}
+
+html[data-theme='dark'] .live-point-btn small,
+html[data-theme='dark'] .live-point-detail p,
+html[data-theme='dark'] .carousel-description,
+html[data-theme='dark'] .collectible-card p {
+  color: #BDD3D7;
+}
+
+html[data-theme='dark'] .inspector-stats strong {
+  color: #F5EFE4;
+}
+
+html[data-theme='dark'] .inspector-stats strong.is-lagoon,
+html[data-theme='dark'] .map-pill-status {
+  color: #A7C957;
+}
+
+html[data-theme='dark'] .postcard-filters button.is-active,
+html[data-theme='dark'] .live-point-btn.is-selected {
+  background: #386641;
+  border-color: #A7C957;
+  color: #FFF9F0;
+}
+
 /* Portadas internas (Mastheads), loaders y mapa */
 html[data-theme='dark'] .tn-masthead,
 html[data-theme='dark'] .about-hero-card,
