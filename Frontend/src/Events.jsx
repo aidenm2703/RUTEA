@@ -1,24 +1,18 @@
 import { useEffect, useState } from 'react'
+import { Calendar, ExternalLink, MapPin, Sparkles, Ticket } from 'lucide-react'
 import { api } from './services/api'
-import Action from './Action'
 
-const eventCategories = {
-  '': 'Todas las categorías',
-  concert: 'Conciertos',
-  festival: 'Festivales',
-  fair: 'Ferias',
-  exhibition: 'Exposiciones',
-  culture: 'Cultura',
-  family: 'Familiar',
-  nature: 'Naturaleza',
-}
+const EVENT_CATEGORIES = [
+  { id: '', label: 'Todos' },
+  { id: 'culture', label: 'Cultura' },
+  { id: 'concert', label: 'Conciertos' },
+  { id: 'festival', label: 'Festivales' },
+  { id: 'fair', label: 'Ferias' },
+  { id: 'exhibition', label: 'Exposiciones' },
+  { id: 'family', label: 'Familiar' },
+]
 
-const fmt = new Intl.DateTimeFormat('es-CR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
-const dateText = (value) => {
-  try { return fmt.format(new Date(value + 'T00:00:00Z')) } catch { return value }
-}
-
-export default function Events({ token, province, canton, search }) {
+export default function Events({ token, province = '', canton = '', search = '' }) {
   const [category, setCategory] = useState('')
   const [freeOnly, setFreeOnly] = useState(false)
   const [familyOnly, setFamilyOnly] = useState(false)
@@ -29,76 +23,158 @@ export default function Events({ token, province, canton, search }) {
 
   useEffect(() => {
     if (!token) return
-    const controller = new AbortController()
     const params = new URLSearchParams()
     if (province) params.set('province', province)
-    if (canton) params.set('canton', canton)
+    if (canton) params.set('canton', String(canton))
     if (category) params.set('category', category)
     if (freeOnly) params.set('freeOnly', 'true')
     if (familyOnly) params.set('familyOnly', 'true')
+    if (search) params.set('search', search)
     if (fromDate) params.set('fromDate', fromDate)
     if (toDate) params.set('toDate', toDate)
-    if (search.trim()) params.set('search', search.trim())
+
+    const controller = new AbortController()
     api(`explore/events?${params}`, { token, signal: controller.signal })
-      .then((res) => { if (!controller.signal.aborted) { setData(res); setError('') } })
-      .catch((err) => { if (!controller.signal.aborted) setError(err.message) })
+      .then((res) => {
+        if (!controller.signal.aborted) {
+          setData(res)
+          setError('')
+        }
+      })
+      .catch((err) => {
+        if (!controller.signal.aborted) setError(err.message || 'No se pudo consultar la agenda cultural.')
+      })
     return () => controller.abort()
-  }, [token, province, canton, category, freeOnly, familyOnly, fromDate, toDate, search])
+  }, [token, province, canton, category, freeOnly, familyOnly, search, fromDate, toDate])
+
+  if (!token) {
+    return (
+      <section className="tn-page">
+        <header className="tn-masthead">
+          <div className="tn-masthead-copy">
+            <div className="tn-kicker-row">
+              <span className="tn-kicker"><Calendar size={13} /> Agenda Cultural</span>
+            </div>
+            <h2>Eventos y actividades en Costa Rica</h2>
+            <p>Inicia sesión para consultar la cartelera viva del Ministerio de Cultura y Juventud y otras fuentes oficiales.</p>
+          </div>
+        </header>
+      </section>
+    )
+  }
 
   return (
-    <section aria-labelledby="events-title">
-      <div className="section-title">
-        <h2 id="events-title">Agenda turística y eventos próximos</h2>
-        {data && <span role="status">{data.events.length} {data.events.length === 1 ? 'actividad' : 'actividades'}</span>}
-      </div>
-      <p>Conciertos, festivales, ferias, exposiciones y actividades culturales de Costa Rica (MCJ, agenda local y Ticketmaster).</p>
-      <div className="filter-toggles" style={{ marginBottom: '16px' }}>
-        <label>Categoría
-          <select value={category} onChange={(e) => setCategory(e.target.value)}>
-            {Object.entries(eventCategories).map(([k, label]) => <option key={k} value={k}>{label}</option>)}
-          </select>
-        </label>
-        <label>Desde <input type="date" value={fromDate} onChange={(e) => setFromDate(e.target.value)} /></label>
-        <label>Hasta <input type="date" value={toDate} onChange={(e) => setToDate(e.target.value)} /></label>
-        <label><input type="checkbox" checked={freeOnly} onChange={(e) => setFreeOnly(e.target.checked)} /> Solo gratuitos</label>
-        <label><input type="checkbox" checked={familyOnly} onChange={(e) => setFamilyOnly(e.target.checked)} /> Aptos para familia</label>
-      </div>
-      {data?.sources && (
-        <p className="place-access">
-          Fuentes: <strong>MCJ</strong> ({data.sources.mcj?.status}) · <strong>Ticketmaster</strong> ({data.sources.ticketmaster?.status === 'missing_key' ? 'pendiente de API key' : data.sources.ticketmaster?.status}) · <strong>AllEvents</strong> (no viable sin plan comercial).
-        </p>
-      )}
-      {error && <p role="alert">{error}</p>}
-      {!data && !error && <p role="status">Cargando agenda cultural…</p>}
-      {data && (
-        <>
-          {data.events.length ? (
-            <div className="card-grid place-results-grid">
-              {data.events.map((item) => (
-                <article className="panel event-card" key={item.slug}>
-                  <p className="eyebrow">
-                    <time dateTime={item.start_date}>{dateText(item.start_date)}</time>
-                    {item.end_date !== item.start_date && <> al <time dateTime={item.end_date}>{dateText(item.end_date)}</time></>}
-                    {' · '}{item.source_name}
-                  </p>
-                  <h3>{item.title}</h3>
-                  <p>{item.venue}</p>
-                  <p>{item.description}</p>
-                  <p className="place-access">
-                    {item.is_free === true ? 'Entrada gratuita' : item.is_free === false ? 'De pago' : 'Condición por confirmar'}
-                    {item.price_notes ? ` · ${item.price_notes}` : ''}
-                  </p>
-                  <Action kind="external" href={item.source_url}>Consultar al organizador</Action>
-                </article>
-              ))}
-            </div>
-          ) : (
-            <p className="panel" role="status">No hay eventos confirmados para estos filtros.</p>
-          )}
-          <p className="event-more">
-            <Action kind="external" href="https://agenda.mcj.go.cr/listado-eventos">Ver agenda oficial del Ministerio de Cultura y Juventud</Action>
+    <section className="tn-page" aria-label="Agenda turística y cultural">
+      <header className="tn-masthead">
+        <div className="tn-masthead-copy">
+          <div className="tn-kicker-row">
+            <span className="tn-kicker"><Sparkles size={13} /> Cartelera Viva · CR</span>
+            {data?.sources?.mcj && (
+              <span className="tn-folio-tag">MCJ: {data.sources.mcj.status}</span>
+            )}
+          </div>
+          <h2>Agenda turística y cultural</h2>
+          <p>
+            Actividades verificadas del Ministerio de Cultura y Juventud, eventos familiares y ferias locales sincronizadas con tu ubicación seleccionada.
           </p>
-        </>
+        </div>
+
+        <div className="tn-masthead-actions">
+          <a
+            href="https://agenda.mcj.go.cr/listado-eventos"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="tn-btn tn-btn-secondary"
+          >
+            Agenda oficial MCJ <ExternalLink size={14} />
+          </a>
+        </div>
+      </header>
+
+      <section className="tn-card">
+        <div className="tn-pill-strip" role="group" aria-label="Categorías de eventos">
+          {EVENT_CATEGORIES.map((c) => (
+            <button
+              key={c.id || 'all'}
+              type="button"
+              className={`tn-pill ${category === c.id ? 'active' : ''}`}
+              onClick={() => setCategory(c.id)}
+            >
+              {c.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="tn-field-grid" style={{ marginTop: 14, alignItems: 'end' }}>
+          <label className="tn-field">
+            Desde fecha
+            <input type="date" value={fromDate} onChange={(e) => setFromDate(e.target.value)} />
+          </label>
+          <label className="tn-field">
+            Hasta fecha
+            <input type="date" value={toDate} onChange={(e) => setToDate(e.target.value)} />
+          </label>
+          <label className="p07-packing-item">
+            <input type="checkbox" checked={freeOnly} onChange={(e) => setFreeOnly(e.target.checked)} />
+            <span>Solo entrada gratuita</span>
+          </label>
+          <label className="p07-packing-item">
+            <input type="checkbox" checked={familyOnly} onChange={(e) => setFamilyOnly(e.target.checked)} />
+            <span>Apto para toda la familia</span>
+          </label>
+        </div>
+      </section>
+
+      {error && <div className="tn-status-toast is-error">{error}</div>}
+
+      {!data && !error && <div className="tn-empty">Consultando agenda oficial de eventos…</div>}
+
+      {data && data.events?.length === 0 && (
+        <div className="tn-empty">No se encontraron eventos próximos con los filtros seleccionados.</div>
+      )}
+
+      {data?.events?.length > 0 && (
+        <div className="evt-grid">
+          {data.events.map((ev) => (
+            <article key={ev.slug || `${ev.title}-${ev.start_date}`} className="evt-card">
+              <div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+                  <span className="tn-badge tn-badge-lagoon">
+                    <Calendar size={12} /> {ev.start_date}{ev.end_date && ev.end_date !== ev.start_date ? ` al ${ev.end_date}` : ''}
+                  </span>
+                  {ev.is_free === true && (
+                    <span className="tn-badge tn-badge-ok"><Ticket size={12} /> Gratuito</span>
+                  )}
+                </div>
+                <h3 style={{ margin: '0 0 6px', fontFamily: 'var(--font-display)', fontSize: '1.08rem', color: 'var(--rutea-night)' }}>
+                  {ev.title}
+                </h3>
+                <p style={{ margin: '0 0 8px', fontSize: '0.84rem', color: 'var(--rutea-forest-dark)', fontWeight: 600 }}>
+                  <MapPin size={13} style={{ verticalAlign: '-2px', marginRight: 4 }} />
+                  {ev.venue} {ev.province_slug ? `· ${ev.province_slug}` : ''}
+                </p>
+                <p style={{ margin: 0, fontSize: '0.88rem', color: 'var(--rutea-ink-muted)' }}>{ev.description}</p>
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: 10, borderTop: '1px dashed rgba(176,137,104,0.4)' }}>
+                <small style={{ fontSize: '0.76rem', color: 'rgba(23,63,74,0.68)' }}>
+                  Fuente: {ev.source_name || 'MCJ'}
+                </small>
+                {ev.source_url && (
+                  <a
+                    href={ev.source_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="tn-btn tn-btn-secondary"
+                    style={{ padding: '5px 11px', fontSize: '0.78rem' }}
+                  >
+                    Detalles <ExternalLink size={12} />
+                  </a>
+                )}
+              </div>
+            </article>
+          ))}
+        </div>
       )}
     </section>
   )

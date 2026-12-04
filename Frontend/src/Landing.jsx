@@ -16,11 +16,11 @@ import {
   Sun,
   Trees,
 } from 'lucide-react'
-import Account from './Account'
 import LiveMapSection from './LiveMapSection'
 import PassportStamp from './PassportStamp'
+import { triggerDropletBurst } from './utils/burst'
 import { catalogPhoto, photos } from './media'
-import logo from './assets/rutea-logo.svg'
+import SmartNavbar from './SmartNavbar'
 
 const dailyRecommendations = [
   {
@@ -317,8 +317,7 @@ const stampShowcaseTabs = [
   { id: 'viaje', label: 'Tiempos de viaje' },
 ]
 
-export default function Landing({ onLogin, onExplore, section, places = [], token = '' }) {
-  const [register, setRegister] = useState(false)
+export default function Landing({ onLogin, onOpenAuth, onOpenHelpLegal, onExplore, section, places = [], token = '' }) {
   const [quickSearch, setQuickSearch] = useState('')
   const [quickProvince, setQuickProvince] = useState('')
   const [stampFilter, setStampFilter] = useState('todos')
@@ -358,7 +357,10 @@ export default function Landing({ onLogin, onExplore, section, places = [], toke
   }, [])
 
   function openAccount(create) {
-    setRegister(create)
+    if (onOpenAuth) {
+      onOpenAuth(Boolean(create))
+      return
+    }
     document.getElementById('acceso')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
 
@@ -370,7 +372,8 @@ export default function Landing({ onLogin, onExplore, section, places = [], toke
     }
   }
 
-  function handleSurprise() {
+  function handleSurprise(event) {
+    triggerDropletBurst(event, 'nature', { count: 18, radius: 66 })
     const picks = [
       { province: 'guanacaste', category: 'nature' },
       { province: 'limon', category: 'nature' },
@@ -692,19 +695,37 @@ export default function Landing({ onLogin, onExplore, section, places = [], toke
       </section>
 
       {/* =====================================================================
-          PÁGINA 5 (P02): ENTRADA DE EXPLORADOR — LIBRETA ABIERTA DE ACCESO
+          PÁGINA 5 (P02): ACCESO A LA HOJA DEDICADA DE REGISTRO E INICIO DE SESIÓN
           ===================================================================== */}
       {onLogin && (
         <section id="acceso" className="notebook-page reveal">
           <div className="page-section-head">
             <div>
               <span className="craft-tag">Punto de Control · Aduana de Montaña</span>
-              <h2>Crea tu libreta RUTEA</h2>
-              <p>Inicia sesión para desbloquear el catálogo completo, los 8 agentes y tu pasaporte digital.</p>
+              <h2>Crea o abre tu libreta RUTEA</h2>
+              <p>Inicia sesión o regístrate en la hoja dedicada de pasaporte para desbloquear el catálogo, los agentes y tus viajes.</p>
             </div>
             <span className="handwriting-note">¡Pura Vida, explorador! Registra tu huella.</span>
           </div>
-          <Account register={register} setRegister={setRegister} onLogin={onLogin} />
+
+          <div className="auth-gate-card">
+            <div>
+              <h3 style={{ margin: '0 0 6px', fontFamily: 'var(--font-display)', color: 'var(--rutea-night)' }}>
+                Tu bitácora personal te espera en una hoja aparte
+              </h3>
+              <p style={{ margin: 0, fontSize: '0.92rem', color: 'var(--rutea-ink-muted)' }}>
+                Accede con tu cuenta existente, crea una nueva cuenta o recupera tu acceso de forma segura bajo la Ley N.º 8968.
+              </p>
+            </div>
+            <div className="auth-gate-actions">
+              <button type="button" className="tn-btn tn-btn-primary" onClick={() => openAccount(false)}>
+                Iniciar sesión
+              </button>
+              <button type="button" className="tn-btn tn-btn-secondary" onClick={() => openAccount(true)}>
+                Crear cuenta nueva
+              </button>
+            </div>
+          </div>
         </section>
       )}
 
@@ -720,7 +741,7 @@ export default function Landing({ onLogin, onExplore, section, places = [], toke
               <details>
                 <summary>¿Necesito crear una cuenta?</summary>
                 <p>
-                  La portada, las postales y las páginas legales son públicas. Inicia sesión para usar el catálogo, el
+                  La portada, la galería de sellos y las páginas legales son públicas. Inicia sesión para usar el catálogo, el
                   glosario, los agentes y tu pasaporte digital.
                 </p>
               </details>
@@ -771,32 +792,33 @@ export default function Landing({ onLogin, onExplore, section, places = [], toke
     )
   }
 
-  /* Vista pública (sin sesión): Header Deep Forest + Hero inmersivo + Libreta física + Footer */
+  /* Vista pública (sin sesión): Smart Navbar + Hero inmersivo + Libreta física + Footer */
   return (
     <div className="landing" ref={rootRef}>
-      <header className="landing-header">
-        <div className="shell landing-nav">
-          <a className="landing-brand" href="#portada-rutea">
-            <img src={logo} alt="" />
-            <span className="brand-meta">
-              <span className="brand-title-row">RUTEA</span>
-              <small className="brand-subtitle">Cuaderno de Exploración · C.R.</small>
-            </span>
-          </a>
-          <nav className="landing-links" aria-label="Información de RUTEA">
-            <a className="is-current" href="#portada-rutea">
-              <span className="live-dot" aria-hidden="true" /> Bitácora
-            </a>
-            <a href="#sensaciones-rutea">Sensaciones</a>
-            <a href="#que-es-rutea">Mapa Vivo</a>
-            <a href="#postales-rutea">Postales</a>
-            <a href="#ayuda-rutea">Ayuda</a>
-          </nav>
-          <button className="landing-cta-header" onClick={() => openAccount(false)}>
-            Iniciar sesión
-          </button>
-        </div>
-      </header>
+      <SmartNavbar
+        activeKey=""
+        ctaLabel="Empezar viaje"
+        onBrandClick={() => document.getElementById('portada-rutea')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+        onSelectPrimary={(key) => {
+          if (key === 'explorar') document.getElementById('sensaciones-rutea')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+          else if (key === 'mapa') document.getElementById('que-es-rutea')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+          else if (key === 'pasaporte') document.getElementById('postales-rutea')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+          else openAccount(false)
+        }}
+        onPlanTrip={() => openAccount(false)}
+        secondaryItems={[
+          { id: 'faq', label: 'Preguntas frecuentes' },
+          { id: 'legal', label: 'Privacidad y términos (Ley 8968)' },
+        ]}
+        onSelectSecondary={(id) => {
+          if (onOpenHelpLegal) {
+            onOpenHelpLegal(id)
+          } else {
+            const targetId = id === 'legal' ? 'legal-rutea' : 'ayuda-rutea'
+            document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+          }
+        }}
+      />
 
       {heroSection}
 
@@ -835,7 +857,7 @@ export default function Landing({ onLogin, onExplore, section, places = [], toke
               <ul className="footer-links">
                 <li><a href="#portada-rutea">Entrada de Bitácora</a></li>
                 <li><a href="#sensaciones-rutea">Estados de ánimo</a></li>
-                <li><a href="#postales-rutea">Postales para guardar</a></li>
+                <li><a href="#postales-rutea">Sellos del pasaporte</a></li>
                 <li><a href="#acceso">Acceder o crear libreta</a></li>
               </ul>
             </div>
@@ -895,7 +917,7 @@ export function Carousel() {
     <div
       className="landing-carousel"
       aria-roledescription="carrusel"
-      aria-label="Postales de Costa Rica"
+      aria-label="Hermosuras que guarda Costa Rica"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
     >

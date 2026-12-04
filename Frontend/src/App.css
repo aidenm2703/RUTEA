@@ -1,4 +1,4 @@
-.shell { width: min(1160px, 92%); margin-inline: auto; }
+﻿.shell { width: min(1160px, 92%); margin-inline: auto; }
 .site-header { background: #103d3c; color: #fff7e9; }
 .masthead { display: flex; gap: 26px; align-items: center; min-height: 78px; }
 .brand { display: flex; align-items: center; gap: 10px; text-align: left; font-weight: 800; letter-spacing: .13em; }
@@ -55,7 +55,7 @@ input, select { min-width: 0; width: 100%; padding: .6rem .7rem; color: #193e37;
 .google-results .section-title h2 { margin: 0; }
 .google-attribution { font-size: .82rem; color: #4c5651; font-weight: 700; }
 .google-list { list-style: none; padding: 0; margin: 18px 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 15px; }
-.google-card { display: flex; flex-direction: column; min-width: 0; overflow: hidden; border-radius: 14px; background: #fffdf8; box-shadow: 0 5px 18px #193a2d16; }
+.google-card { display: flex; flex-direction: column; min-width: 0; overflow: hidden; border-radius: 14px; background: #FFFFFF; box-shadow: 0 5px 18px #193a2d16; }
 .google-card-content { display: flex; flex: 1; flex-direction: column; padding: 15px; overflow-wrap: anywhere; }
 .google-card-content h3 { font-size: 1.13rem; margin-bottom: 7px; }
 .result-rating, .result-address { display: flex; align-items: flex-start; gap: 6px; font-size: .85rem; }
@@ -64,7 +64,7 @@ input, select { min-width: 0; width: 100%; padding: .6rem .7rem; color: #193e37;
 .result-address svg { flex-shrink: 0; margin-top: 3px; }
 .place-card .menu-preview { margin: 0 0 12px; border-left: 3px solid #9cbf90; padding: 5px 10px; background: #edf3e7; border-radius: 5px; }
 .menu-preview ul { margin: 6px 0; padding-left: 1.2rem; }
-.google-details { padding: 16px; background: #fffdf8; border: 1px solid #d0dacb; border-radius: 13px; overflow-wrap: anywhere; }
+.google-details { padding: 16px; background: #FFFFFF; border: 1px solid #d0dacb; border-radius: 13px; overflow-wrap: anywhere; }
 .google-details { margin-top: 12px; }
 .google-details figure { margin: 12px 0; }
 .google-details img { display: block; max-width: min(100%, 480px); height: auto; border-radius: 6px; }

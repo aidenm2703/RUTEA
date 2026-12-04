@@ -17,6 +17,7 @@ import {
 import { api } from './services/api'
 import { RecommendationReason } from './PlaceReviews'
 import { Carousel } from './Landing'
+import { triggerDropletBurst } from './utils/burst'
 
 const PILLARS = [
   {
@@ -168,13 +169,22 @@ export default function AboutRutea({
             para que cada recorrido sea informado, seguro y memorable.
           </p>
           <div className="about-hero-actions">
-            <button type="button" className="about-btn-primary" onClick={() => onNavigate('explorar')}>
+            <button type="button" className="about-btn-primary" onClick={(event) => {
+              triggerDropletBurst(event, 'nature', { count: 14, radius: 52 })
+              onNavigate('explorar')
+            }}>
               <Compass size={16} aria-hidden="true" /> Explorar Adónde ir
             </button>
-            <button type="button" className="about-btn-secondary" onClick={onStartExhibition}>
+            <button type="button" className="about-btn-secondary" onClick={(event) => {
+              triggerDropletBurst(event, 'stamp', { count: 14, radius: 52 })
+              onStartExhibition()
+            }}>
               <Navigation size={16} aria-hidden="true" /> Iniciar recorrido guiado
             </button>
-            <button type="button" className="about-btn-ghost" onClick={() => onNavigate('pasaporte')}>
+            <button type="button" className="about-btn-ghost" onClick={(event) => {
+              triggerDropletBurst(event, 'stamp', { count: 12, radius: 46 })
+              onNavigate('pasaporte')
+            }}>
               <Stamp size={16} aria-hidden="true" /> Ir a Mi pasaporte
             </button>
           </div>
@@ -364,11 +374,11 @@ export default function AboutRutea({
         </article>
       </section>
 
-      {/* 7. Visual Costa Rica Postcards Carousel */}
-      <section className="about-section" aria-label="Galería fotográfica de Costa Rica">
+      {/* 7. Visual Costa Rica Wonders Carousel */}
+      <section className="about-section" aria-label="Hermosuras que guarda Costa Rica">
         <div className="about-section-head">
-          <span className="about-eyebrow">Archivo fotográfico documentado</span>
-          <h2>Postales de Costa Rica</h2>
+          <span className="about-eyebrow">Tesoro vivo de nuestra tierra</span>
+          <h2>Hermosuras que guarda Costa Rica</h2>
         </div>
         <Carousel />
       </section>

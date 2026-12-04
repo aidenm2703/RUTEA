@@ -1,0 +1,474 @@
+/* ==========================================================================
+   RUTEA · Página dedicada de Inicio de Sesión y Registro (Vista Fija)
+   Identidad: Hoja de Libreta de Viajes abierta · Encajada limpiamente en pantalla
+   ========================================================================== */
+
+.auth-page-shell {
+  height: 100dvh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.auth-page-topbar {
+  flex-shrink: 0;
+  height: 54px;
+  background: rgba(252, 253, 254, 0.88);
+  backdrop-filter: blur(15px) saturate(140%);
+  -webkit-backdrop-filter: blur(15px) saturate(140%);
+  border-bottom: 1px solid rgba(111, 147, 162, 0.28);
+  box-shadow: 0 8px 22px -10px rgba(23, 63, 74, 0.12);
+}
+
+.auth-page-topbar-inner {
+  width: min(1240px, 94%);
+  height: 100%;
+  margin-inline: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.auth-page-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  border: 0;
+  padding: 3px 8px 3px 2px;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--rutea-night, #173F4A);
+  cursor: pointer;
+}
+
+.auth-page-brand:hover:not(:disabled) {
+  background: rgba(239, 246, 249, 0.85);
+}
+
+.auth-page-brand img {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+}
+
+.auth-page-brand-text {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  line-height: 1.05;
+}
+
+.auth-page-brand-text strong {
+  font-family: var(--font-display, 'Epilogue', sans-serif);
+  font-size: 0.96rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--rutea-night, #173F4A);
+}
+
+.auth-page-brand-text small {
+  font-family: var(--font-handwriting, 'Caveat', cursive);
+  font-size: 0.9rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  color: var(--rutea-lagoon, #24728A);
+}
+
+.auth-page-top-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.auth-page-top-links {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.auth-page-top-links a {
+  color: var(--rutea-lagoon, #24728A);
+  text-decoration: none;
+}
+
+.auth-page-top-links a:hover {
+  color: var(--rutea-forest, #2D6F61);
+  text-decoration: underline;
+}
+
+.auth-page-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 13px;
+  border-radius: 9px;
+  border: 1.5px solid rgba(111, 147, 162, 0.45);
+  background: #FCFDFE;
+  color: var(--rutea-night, #173F4A);
+  font-family: var(--font-display, 'Epilogue', sans-serif);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.auth-page-back:hover:not(:disabled) {
+  background: #EFF6F9;
+  border-color: var(--rutea-forest, #2D6F61);
+  color: var(--rutea-forest, #2D6F61);
+}
+
+/* Escritorio centrado sin scroll vertical */
+.auth-page-desk {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  padding: 12px clamp(12px, 2.2vw, 28px) 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.journal-notebook.auth-page-sheet {
+  width: min(1160px, 100%);
+  height: 100%;
+  max-height: 690px;
+  padding: 14px 26px 16px 44px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.auth-page-header {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding-bottom: 8px;
+  border-bottom: 1.5px dashed rgba(111, 147, 162, 0.42);
+}
+
+.auth-page-title-group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+
+.auth-page-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #E2F3FA;
+  border: 1px solid #9DD0E2;
+  color: #155E70;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.auth-page-header h1 {
+  margin: 0;
+  font-family: var(--font-display, 'Epilogue', sans-serif);
+  font-size: clamp(1.15rem, 1.8vw, 1.42rem);
+  font-weight: 800;
+  color: var(--rutea-night, #173F4A);
+  letter-spacing: -0.02em;
+}
+
+.auth-page-handwriting {
+  font-family: var(--font-handwriting, 'Caveat', cursive);
+  font-size: 1.25rem;
+  color: var(--rutea-terracotta, #C26643);
+  white-space: nowrap;
+}
+
+/* Ajuste proporcional de la libreta de acceso dentro de 100dvh */
+.auth-page-binder-wrap {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+
+.auth-page-sheet .auth-binder {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  align-items: stretch;
+}
+
+.auth-page-sheet .auth-ledger {
+  padding: 16px 24px;
+  justify-content: space-between;
+  min-height: 0;
+}
+
+.auth-page-sheet .auth-ledger-top {
+  padding-bottom: 8px;
+  margin-bottom: 10px;
+}
+
+.auth-page-sheet .auth-tabs {
+  margin-bottom: 10px;
+  padding: 4px;
+}
+
+.auth-page-sheet .auth-tabs button {
+  padding: 0.44rem 0.5rem;
+  font-size: 0.72rem;
+}
+
+.auth-page-sheet .auth-panel-stage {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  flex: 1;
+  min-height: 0;
+}
+
+.auth-page-sheet .auth-heading {
+  margin-bottom: 10px;
+}
+
+.auth-page-sheet .auth-heading .handwriting-note {
+  font-size: 1.15rem;
+}
+
+.auth-page-sheet .auth-heading h2 {
+  font-size: clamp(1.22rem, 1.8vw, 1.48rem);
+  margin: 1px 0 3px;
+}
+
+.auth-page-sheet .auth-heading p {
+  font-size: 0.81rem;
+  line-height: 1.38;
+}
+
+.auth-page-sheet .auth-form {
+  gap: 9px;
+}
+
+.auth-page-sheet .auth-field {
+  gap: 4px;
+  font-size: 0.7rem;
+}
+
+.auth-page-sheet .input-with-icon input,
+.auth-page-sheet select {
+  padding: 0.52rem 0.7rem 0.52rem 2.25rem;
+  font-size: 0.88rem;
+}
+
+.auth-page-sheet .auth-field > select {
+  padding-left: 0.75rem;
+}
+
+.auth-page-sheet .password-meter {
+  margin-top: 2px;
+}
+
+.auth-page-sheet .auth-checkbox {
+  font-size: 0.78rem;
+  line-height: 1.3;
+}
+
+.auth-page-sheet .auth-submit-btn {
+  padding: 0.66rem 1rem;
+  margin-top: 2px;
+}
+
+.auth-page-sheet .auth-switch-hint {
+  margin: 8px 0 0;
+  font-size: 0.8rem;
+}
+
+.auth-page-sheet .auth-ledger-foot {
+  padding-top: 8px;
+  margin-top: 8px;
+  font-size: 0.72rem;
+}
+
+/* Columna derecha compacta y proporcionada */
+.auth-page-sheet .auth-field-page {
+  padding: 16px 22px;
+  gap: 10px;
+  justify-content: space-between;
+  background: linear-gradient(155deg, #F3F8FB 0%, #E8F2F7 100%);
+}
+
+.auth-page-sheet .auth-circular-seal {
+  width: 54px;
+  height: 54px;
+}
+
+.auth-page-sheet .auth-collage {
+  padding: 4px 8px 12px;
+}
+
+.auth-page-sheet .auth-main-polaroid {
+  padding: 9px 9px 10px;
+}
+
+.auth-page-sheet .auth-polaroid-frame {
+  aspect-ratio: auto;
+  height: clamp(130px, 21vh, 195px);
+}
+
+.auth-page-sheet .auth-mini-polaroid {
+  width: 126px;
+  padding: 5px 5px 7px;
+  bottom: -2px;
+  right: 8px;
+}
+
+.auth-page-sheet .auth-mini-polaroid img {
+  height: 58px;
+}
+
+.auth-page-sheet .auth-ranger-quote {
+  padding: 9px 12px;
+  font-size: 0.78rem;
+}
+
+.auth-page-footer-strip {
+  flex-shrink: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #E8F5FA 0%, #EFF6F9 100%);
+  border: 1px solid rgba(157, 208, 226, 0.65);
+  font-size: 0.78rem;
+  color: var(--rutea-night, #173F4A);
+}
+
+/* Tarjeta invitadora en la portada pública hacia la página dedicada */
+.auth-gate-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) auto;
+  align-items: center;
+  gap: 20px;
+  padding: clamp(20px, 3vw, 28px);
+  border-radius: 18px;
+  background: linear-gradient(135deg, #FCFDFE 0%, #E7F4F9 58%, #EFF6F9 100%);
+  border: 1.5px solid rgba(144, 207, 228, 0.72);
+  box-shadow: 0 12px 26px rgba(36, 114, 138, 0.08);
+}
+
+.auth-gate-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* Pantallas pequeñas o muy bajas: permite desplazarse sin recortar controles */
+@media (max-width: 960px), (max-height: 640px) {
+  .auth-page-shell {
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+  }
+
+  .auth-page-desk {
+    padding: 14px 10px 24px;
+  }
+
+  .journal-notebook.auth-page-sheet {
+    height: auto;
+    max-height: none;
+    padding: 16px 14px 22px 28px;
+  }
+
+  .auth-page-handwriting,
+  .auth-page-top-links {
+    display: none;
+  }
+
+  .auth-page-sheet .auth-polaroid-frame {
+    height: 170px;
+  }
+
+  .auth-gate-card {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Página dedicada de Preguntas Frecuentes y Privacidad Ley 8968 */
+.help-page-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.help-legal-sheet {
+  padding: clamp(22px, 3.2vw, 38px) clamp(20px, 3.8vw, 48px) clamp(28px, 4vw, 44px) clamp(38px, 4.4vw, 60px);
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.help-legal-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 16px;
+  border-bottom: 1.5px dashed rgba(111, 147, 162, 0.45);
+}
+
+.help-legal-header h1 {
+  margin: 0;
+  font-family: var(--font-display, 'Epilogue', sans-serif);
+  font-size: clamp(1.5rem, 2.6vw, 2.1rem);
+  font-weight: 800;
+  color: var(--rutea-night, #173F4A);
+}
+
+.help-legal-header p {
+  margin: 6px 0 0;
+  color: var(--rutea-ink-muted, #46616A);
+  max-width: 62ch;
+}
+
+.help-legal-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.help-card-focus {
+  border-color: var(--rutea-lagoon, #24728A);
+  box-shadow: 0 14px 30px rgba(36, 114, 138, 0.14);
+}
+
+.help-legal-points {
+  margin: 12px 0 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 9px;
+  font-size: 0.9rem;
+  color: var(--rutea-night, #173F4A);
+}
+
+@media (max-width: 860px) {
+  .help-legal-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .help-legal-sheet {
+    padding: 18px 14px 28px 26px;
+  }
+}

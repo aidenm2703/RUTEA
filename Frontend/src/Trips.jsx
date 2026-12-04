@@ -1,506 +1,1135 @@
-import { useEffect, useState } from 'react'
-import { Calculator, CheckCircle2, Compass, Fuel, Navigation, ShieldAlert, Trash2 } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import {
+  AlertTriangle,
+  Backpack,
+  Calculator,
+  Calendar,
+  CheckCircle2,
+  Compass,
+  DollarSign,
+  Fuel,
+  MapPin,
+  Navigation,
+  Plus,
+  Route as RouteIcon,
+  ShieldAlert,
+  Trash2,
+  Users,
+  Wallet,
+} from 'lucide-react'
 import { api } from './services/api'
 import ExchangeRate from './ExchangeRate'
 import WeatherCard from './WeatherCard'
 import InteractiveMap from './InteractiveMap'
-import TripCalendar from './TripCalendar'
-import { holidaysForYear } from './utils/costa-rica-holidays'
-import PushNotifications from './PushNotifications'
+import { catalogPhoto, photos } from './media'
+import { triggerDropletBurst } from './utils/burst'
 
-const todayCR = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Costa_Rica' }).format(new Date())
+const currencyCrc = new Intl.NumberFormat('es-CR', {
+  style: 'currency',
+  currency: 'CRC',
+  maximumFractionDigits: 0,
+})
 
-export default function Trips({ token, provinces, cantons, places, onVisitCatalog }) {
+const currencyUsd = new Intl.NumberFormat('en-US', {
+  style: 'currency',
+  currency: 'USD',
+  maximumFractionDigits: 2,
+})
+
+const TRANSPORT_LABELS = {
+  car: 'Vehículo propio / rentado',
+  bus: 'Autobús público',
+  shuttle: 'Transporte turístico',
+  walk: 'Caminata / sendero',
+  mixed: 'Transporte mixto',
+}
+
+const EXPENSE_CATEGORIES = {
+  transport: 'Transporte',
+  fuel: 'Combustible',
+  food: 'Alimentación',
+  lodging: 'Hospedaje',
+  tickets: 'Entradas',
+  other: 'Otros',
+}
+
+function formatDate(value) {
+  if (!value) return 'Sin fecha'
+  return String(value).slice(0, 10)
+}
+
+export default function Trips({ token, provinces = [], cantons = [], places = [], onVisitCatalog }) {
   const [trips, setTrips] = useState([])
   const [selectedId, setSelectedId] = useState('')
   const [detail, setDetail] = useState(null)
   const [fuelData, setFuelData] = useState(null)
-  const [weatherCanton, setWeatherCanton] = useState('')
-  const [error, setError] = useState('')
+  const [loadingList, setLoadingList] = useState(false)
+  const [loadingDetail, setLoadingDetail] = useState(false)
   const [status, setStatus] = useState('')
-  const [busy, setBusy] = useState(false)
+  const [statusError, setStatusError] = useState(false)
 
-  // Cost comparator state
-  const mappable = places.filter((p) => p.latitude != null && p.longitude != null)
-  const [originSlug, setOriginSlug] = useState(mappable[0]?.slug ?? '')
-  const [destSlug, setDestSlug] = useState(mappable[1]?.slug ?? '')
-  const [fuelProduct, setFuelProduct] = useState('SUPER')
-  const [litersPer100, setLitersPer100] = useState('8.5')
-  const [entranceFees, setEntranceFees] = useState('0')
-  const [groupSize, setGroupSize] = useState('2')
+  const [showCreate, setShowCreate] = useState(false)
+  const [showComparator, setShowComparator] = useState(false)
+
+  // Nuevo viaje
+  const todayIso = useMemo(() => new Date().toISOString().slice(0, 10), [])
+  const [newTrip, setNewTrip] = useState({
+    title: '',
+    provinceSlug: '',
+    cantonCode: '',
+    startDate: todayIso,
+    endDate: todayIso,
+    transportMode: 'car',
+    budgetCrc: '',
+    travelersCount: 2,
+  })
+
+  // Comparador de ruta y costos
+  const mappablePlaces = useMemo(
+    () => places.filter((p) => p.latitude != null && p.longitude != null),
+    [places],
+  )
+  const [calcForm, setCalcForm] = useState({
+    fromSlug: '',
+    toSlug: '',
+    profile: 'driving-car',
+    fuelProduct: 'SUPER',
+    litersPer100Km: '8.5',
+    entranceFeesCrc: '0',
+    travelersCount: '2',
+  })
   const [estimate, setEstimate] = useState(null)
-  const [optimization, setOptimization] = useState(null)
+  const [estimating, setEstimating] = useState(false)
 
-  const [reload, setReload] = useState(0)
+  // Agregar parada
+  const [stopForm, setStopForm] = useState({
+    placeSlug: '',
+    customName: '',
+    dayNumber: '1',
+    estimatedCostCrc: '0',
+    notes: '',
+  })
 
-  const refreshTrips = () => setReload((n) => n + 1)
+  // Agregar gasto
+  const [expenseForm, setExpenseForm] = useState({
+    description: '',
+    category: 'food',
+    amount: '',
+    currency: 'CRC',
+    paidBy: 'Yo',
+    splitBetween: '2',
+    isEstimate: false,
+  })
 
-  async function loadDetail(id) {
-    if (!id) { setDetail(null); return }
-    const res = await api(`trips/${id}`, { token })
-    setDetail(res)
+  // Agregar artículo de equipaje
+  const [packingLabel, setPackingLabel] = useState('')
+
+  const notify = (msg, isErr = false) => {
+    setStatus(msg)
+    setStatusError(isErr)
   }
+
+  const loadTrips = useCallback(async (preferredId = '') => {
+    if (!token) return
+    setLoadingList(true)
+    try {
+      const data = await api('trips', { token })
+      const list = data?.trips ?? []
+      setTrips(list)
+      setSelectedId((prev) => {
+        if (preferredId && list.some((t) => t.id === preferredId)) return preferredId
+        if (prev && list.some((t) => t.id === prev)) return prev
+        return list[0]?.id ?? ''
+      })
+    } catch (err) {
+      notify(err.message || 'No se pudieron cargar tus viajes.', true)
+    } finally {
+      setLoadingList(false)
+    }
+  }, [token])
+
+  const loadDetail = useCallback(async (tripId) => {
+    if (!token || !tripId) {
+      setDetail(null)
+      return
+    }
+    setLoadingDetail(true)
+    try {
+      const data = await api(`trips/${tripId}`, { token })
+      setDetail(data)
+      if (data?.fuel) setFuelData(data.fuel)
+    } catch (err) {
+      notify(err.message || 'No se pudo cargar el detalle del viaje.', true)
+    } finally {
+      setLoadingDetail(false)
+    }
+  }, [token])
 
   useEffect(() => {
     if (!token) return
-    const controller = new AbortController()
-    const opts = { token, signal: controller.signal }
-    api('trips', opts)
-      .then((res) => {
-        if (controller.signal.aborted) return
-        setTrips(res.trips)
-        setSelectedId((prev) => prev || res.trips[0]?.id || '')
+    let cancelled = false
+    api('trips', { token })
+      .then((data) => {
+        if (cancelled) return
+        const list = data?.trips ?? []
+        setTrips(list)
+        setSelectedId((prev) => (prev && list.some((t) => t.id === prev) ? prev : (list[0]?.id ?? '')))
       })
-      .catch((e) => { if (!controller.signal.aborted) setError(e.message) })
-    api('trips/fuel-prices', opts)
-      .then((res) => { if (!controller.signal.aborted) setFuelData(res.fuel) })
+      .catch((err) => {
+        if (!cancelled) notify(err.message || 'No se pudieron cargar tus viajes.', true)
+      })
+    api('trips/fuel-prices', { token })
+      .then((res) => { if (!cancelled && res?.fuel) setFuelData(res.fuel) })
       .catch(() => {})
-    return () => controller.abort()
-  }, [token, reload])
+    return () => { cancelled = true }
+  }, [token])
 
   useEffect(() => {
-    if (!selectedId || !token) return
-    const controller = new AbortController()
-    api(`trips/${selectedId}`, { token, signal: controller.signal })
-      .then((res) => { if (!controller.signal.aborted) setDetail(res) })
-      .catch((e) => { if (!controller.signal.aborted) setError(e.message) })
-    return () => controller.abort()
-  }, [selectedId, token])
+    if (!token || !selectedId) return
+    let cancelled = false
+    api(`trips/${selectedId}`, { token })
+      .then((data) => {
+        if (cancelled) return
+        setDetail(data)
+        if (data?.fuel) setFuelData(data.fuel)
+      })
+      .catch((err) => {
+        if (!cancelled) notify(err.message || 'No se pudo cargar el detalle del viaje.', true)
+      })
+    return () => { cancelled = true }
+  }, [token, selectedId])
 
-  async function createTrip(event) {
+  const cantonsForProvince = useMemo(() => {
+    if (!newTrip.provinceSlug) return cantons
+    return cantons.filter((c) => c.province_slug === newTrip.provinceSlug)
+  }, [cantons, newTrip.provinceSlug])
+
+  async function handleCreateTrip(event) {
     event.preventDefault()
-    setBusy(true); setError(''); setStatus('')
-    const fd = new FormData(event.currentTarget)
+    if (!token) return
+    const submitBtn = event.currentTarget.querySelector('button[type="submit"]')
     try {
-      const stopSlug = fd.get('firstStop')
-      const res = await api('trips', {
-        token,
+      const created = await api('trips', {
         method: 'POST',
+        token,
         body: {
-          title: fd.get('title'),
-          provinceSlug: fd.get('provinceSlug') || null,
-          cantonCode: fd.get('cantonCode') ? Number(fd.get('cantonCode')) : null,
-          startDate: fd.get('startDate'),
-          endDate: fd.get('endDate'),
-          transportMode: fd.get('transportMode'),
-          budgetCrc: fd.get('budgetCrc') ? Number(fd.get('budgetCrc')) : null,
-          travelersCount: Number(fd.get('travelersCount') || 1),
-          stopSlugs: stopSlug ? [stopSlug] : [],
+          title: newTrip.title,
+          provinceSlug: newTrip.provinceSlug || null,
+          cantonCode: newTrip.cantonCode ? Number(newTrip.cantonCode) : null,
+          startDate: newTrip.startDate,
+          endDate: newTrip.endDate,
+          transportMode: newTrip.transportMode,
+          budgetCrc: newTrip.budgetCrc ? Number(newTrip.budgetCrc) : null,
+          travelersCount: Number(newTrip.travelersCount || 1),
         },
       })
-      await refreshTrips()
-      setSelectedId(res.trip.id)
-      setStatus('Viaje creado y guardado.')
-      event.currentTarget.reset()
-    } catch (e) { setError(e.message) }
-    finally { setBusy(false) }
+      const createdId = created?.trip?.id ?? ''
+      triggerDropletBurst(submitBtn, 'nature', { count: 14 })
+      notify('Expedición registrada en tu libreta. ¡Empaca lo necesario!')
+      setNewTrip((prev) => ({ ...prev, title: '', budgetCrc: '' }))
+      setShowCreate(false)
+      await loadTrips(createdId)
+      if (createdId) await loadDetail(createdId)
+    } catch (err) {
+      notify(err.message || 'No se pudo crear el viaje.', true)
+    }
   }
 
-  async function compareCosts(event) {
+  async function handleEstimateRoute(event) {
     event.preventDefault()
-    const a = mappable.find((p) => p.slug === originSlug)
-    const b = mappable.find((p) => p.slug === destSlug)
-    if (!a || !b) return
-    setBusy(true); setError('')
+    if (!token) return
+    const from = mappablePlaces.find((p) => p.slug === calcForm.fromSlug)
+    const to = mappablePlaces.find((p) => p.slug === calcForm.toSlug)
+    if (!from || !to) {
+      notify('Selecciona un origen y un destino con coordenadas válidas.', true)
+      return
+    }
+    const submitBtn = event.currentTarget.querySelector('button[type="submit"]')
+    setEstimating(true)
     try {
       const res = await api('trips/route-estimate', {
-        token,
         method: 'POST',
+        token,
         body: {
-          points: [{ lat: Number(a.latitude), lon: Number(a.longitude) }, { lat: Number(b.latitude), lon: Number(b.longitude) }],
-          fuelProduct,
-          litersPer100Km: Number(litersPer100),
-          entranceFeesCrc: Number(entranceFees),
-          travelersCount: Number(groupSize),
+          points: [
+            { lat: Number(from.latitude), lon: Number(from.longitude) },
+            { lat: Number(to.latitude), lon: Number(to.longitude) },
+          ],
+          profile: calcForm.profile,
+          fuelProduct: calcForm.fuelProduct,
+          litersPer100Km: Number(calcForm.litersPer100Km || 0),
+          entranceFeesCrc: Number(calcForm.entranceFeesCrc || 0),
+          travelersCount: Number(calcForm.travelersCount || 1),
         },
       })
       setEstimate(res)
-    } catch (e) { setError(e.message) }
-    finally { setBusy(false) }
+      if (res?.fuel?.officialPrices?.length) {
+        setFuelData({ products: res.fuel.officialPrices, stale: res.fuel.stale })
+      }
+      triggerDropletBurst(submitBtn, 'compare', { count: 12 })
+      notify('Estimación de ruta y combustible calculada con tarifas oficiales RECOPE.')
+    } catch (err) {
+      notify(err.message || 'No se pudo calcular la ruta.', true)
+    } finally {
+      setEstimating(false)
+    }
   }
 
-  async function addStop(event) {
+  async function handleAddStop(event) {
     event.preventDefault()
-    if (!detail?.trip) return
-    const fd = new FormData(event.currentTarget)
-    setBusy(true); setError('')
+    if (!token || !selectedId) return
+    const submitBtn = event.currentTarget.querySelector('button[type="submit"]')
     try {
-      const res = await api(`trips/${detail.trip.id}/stops`, {
-        token,
+      await api(`trips/${selectedId}/stops`, {
         method: 'POST',
+        token,
         body: {
-          placeSlug: fd.get('placeSlug') || null,
-          dayNumber: Number(fd.get('dayNumber') || 1),
-          estimatedCostCrc: Number(fd.get('estimatedCostCrc') || 0),
-          notes: fd.get('notes') || null,
+          placeSlug: stopForm.placeSlug || null,
+          customName: stopForm.placeSlug ? null : stopForm.customName,
+          dayNumber: Number(stopForm.dayNumber || 1),
+          estimatedCostCrc: Number(stopForm.estimatedCostCrc || 0),
+          costIsEstimate: true,
+          notes: stopForm.notes || null,
         },
       })
-      setDetail((prev) => ({ ...prev, trip: res.trip }))
-      await loadDetail(detail.trip.id)
-      event.currentTarget.reset()
-    } catch (e) { setError(e.message) }
-    finally { setBusy(false) }
+      triggerDropletBurst(submitBtn, 'stamp', { count: 12 })
+      setStopForm({ placeSlug: '', customName: '', dayNumber: stopForm.dayNumber, estimatedCostCrc: '0', notes: '' })
+      notify('Parada agregada al itinerario.')
+      await Promise.all([loadDetail(selectedId), loadTrips(selectedId)])
+    } catch (err) {
+      notify(err.message || 'No se pudo añadir la parada.', true)
+    }
   }
 
-  async function optimizeTrip() {
-    if (!detail?.trip) return
-    setBusy(true); setError(''); setStatus('')
+  async function handleToggleVisited(stop, event) {
+    if (!token || !selectedId) return
+    const nextState = !stop.visited_in_trip
     try {
-      const result = await api(`trips/${detail.trip.id}/optimize`, { token, method: 'POST', body: {} })
-      setDetail((current) => ({ ...current, trip: result.trip }))
-      setOptimization(result)
-      setStatus(result.message)
-    } catch (failure) { setError(failure.message) }
-    finally { setBusy(false) }
-  }
-
-  async function addExpense(event) {
-    event.preventDefault()
-    if (!detail?.trip) return
-    const fd = new FormData(event.currentTarget)
-    setBusy(true); setError('')
-    try {
-      const res = await api(`trips/${detail.trip.id}/expenses`, {
+      await api(`trips/${selectedId}/stops/${stop.id}`, {
+        method: 'PATCH',
         token,
+        body: { visitedInTrip: nextState },
+      })
+      if (nextState) triggerDropletBurst(event?.currentTarget, 'stamp', { count: 14 })
+      notify(nextState ? 'Parada sellada como visitada (registrada en tu pasaporte si pertenece al catálogo).' : 'Parada marcada como pendiente.')
+      await loadDetail(selectedId)
+    } catch (err) {
+      notify(err.message || 'No se pudo actualizar la parada.', true)
+    }
+  }
+
+  async function handleToggleTravelMode(event) {
+    if (!token || !detail?.trip) return
+    const nextActive = !detail.trip.travel_mode_active
+    try {
+      await api(`trips/${detail.trip.id}`, {
+        method: 'PATCH',
+        token,
+        body: { travelModeActive: nextActive },
+      })
+      triggerDropletBurst(event?.currentTarget, nextActive ? 'nature' : 'compare', { count: 14 })
+      notify(nextActive ? 'Modo Viaje activado: avisos de emergencia y ruta a mano.' : 'Modo Viaje pausado.')
+      await Promise.all([loadDetail(detail.trip.id), loadTrips(detail.trip.id)])
+    } catch (err) {
+      notify(err.message || 'No se pudo cambiar el Modo Viaje.', true)
+    }
+  }
+
+  async function handleDeleteTrip() {
+    if (!token || !detail?.trip) return
+    try {
+      await api(`trips/${detail.trip.id}`, { method: 'DELETE', token })
+      notify('Expedición eliminada de tu libreta.')
+      setDetail(null)
+      setSelectedId('')
+      await loadTrips()
+    } catch (err) {
+      notify(err.message || 'No se pudo eliminar el viaje.', true)
+    }
+  }
+
+  async function handleAddExpense(event) {
+    event.preventDefault()
+    if (!token || !selectedId) return
+    const submitBtn = event.currentTarget.querySelector('button[type="submit"]')
+    try {
+      await api(`trips/${selectedId}/expenses`, {
         method: 'POST',
+        token,
         body: {
-          description: fd.get('description'),
-          category: fd.get('category'),
-          amount: Number(fd.get('amount')),
-          currency: fd.get('currency'),
-          paidBy: fd.get('paidBy') || 'Yo',
-          splitBetween: Number(fd.get('splitBetween') || 1),
-          isEstimate: fd.has('isEstimate'),
+          description: expenseForm.description,
+          category: expenseForm.category,
+          amount: Number(expenseForm.amount),
+          currency: expenseForm.currency,
+          paidBy: expenseForm.paidBy || 'Yo',
+          splitBetween: Number(expenseForm.splitBetween || 1),
+          isEstimate: Boolean(expenseForm.isEstimate),
         },
       })
-      setDetail((prev) => ({ ...prev, trip: res.trip }))
-      event.currentTarget.reset()
-    } catch (e) { setError(e.message) }
-    finally { setBusy(false) }
+      triggerDropletBurst(submitBtn, 'star', { count: 11 })
+      setExpenseForm((prev) => ({ ...prev, description: '', amount: '' }))
+      notify('Gasto anotado en el libro contable del viaje.')
+      await Promise.all([loadDetail(selectedId), loadTrips(selectedId)])
+    } catch (err) {
+      notify(err.message || 'Revisa el monto o descripción del gasto.', true)
+    }
   }
 
-  async function toggleStopVisited(stop) {
-    if (!detail?.trip) return
-    const res = await api(`trips/${detail.trip.id}/stops/${stop.id}`, {
-      token,
-      method: 'PATCH',
-      body: { visitedInTrip: !stop.visited_in_trip },
-    })
-    setDetail((prev) => ({ ...prev, trip: res.trip }))
-    setStatus(!stop.visited_in_trip && stop.place_slug ? 'Parada marcada y sellada en tu pasaporte.' : 'Estado actualizado.')
+  async function handleDeleteExpense(expenseId) {
+    if (!token || !selectedId) return
+    try {
+      await api(`trips/${selectedId}/expenses/${expenseId}`, { method: 'DELETE', token })
+      notify('Gasto eliminado.')
+      await Promise.all([loadDetail(selectedId), loadTrips(selectedId)])
+    } catch (err) {
+      notify(err.message || 'No se pudo eliminar el gasto.', true)
+    }
   }
 
-  async function toggleTravelMode() {
-    if (!detail?.trip) return
-    const res = await api(`trips/${detail.trip.id}`, {
-      token,
-      method: 'PATCH',
-      body: { travelModeActive: !detail.trip.travel_mode_active },
-    })
-    setDetail((prev) => ({ ...prev, trip: res.trip }))
+  async function handleTogglePacking(item, event) {
+    if (!token || !selectedId) return
+    try {
+      await api(`trips/${selectedId}/packing/${item.id}`, {
+        method: 'PATCH',
+        token,
+        body: { packed: !item.packed },
+      })
+      if (!item.packed) triggerDropletBurst(event?.currentTarget, 'nature', { count: 9 })
+      await loadDetail(selectedId)
+    } catch (err) {
+      notify(err.message || 'No se pudo actualizar el equipaje.', true)
+    }
   }
 
-  async function togglePack(item) {
-    const res = await api(`trips/${detail.trip.id}/packing/${item.id}`, {
-      token,
-      method: 'PATCH',
-      body: { packed: !item.packed },
-    })
-    setDetail((prev) => ({ ...prev, trip: res.trip }))
+  async function handleAddPacking(event) {
+    event.preventDefault()
+    if (!token || !selectedId || !packingLabel.trim()) return
+    try {
+      await api(`trips/${selectedId}/packing`, {
+        method: 'POST',
+        token,
+        body: { label: packingLabel.trim(), category: 'general' },
+      })
+      setPackingLabel('')
+      await loadDetail(selectedId)
+    } catch (err) {
+      notify(err.message || 'No se pudo agregar el artículo.', true)
+    }
   }
 
-  const trip = detail?.trip
-  const sellRate = detail?.rate?.venta || estimate?.costs?.exchangeRate?.venta || null
-  const expensesCrc = (trip?.expenses ?? []).reduce((acc, e) => acc + (e.currency === 'USD' && sellRate ? Number(e.amount) * sellRate : Number(e.amount)), 0)
-  const perTravelerTrip = trip ? Math.round(expensesCrc / Math.max(1, trip.travelers_count)) : 0
+  const trip = detail?.trip ?? null
+  const stops = useMemo(() => trip?.stops ?? [], [trip])
+  const expenses = useMemo(() => trip?.expenses ?? [], [trip])
+  const packing = useMemo(() => trip?.packing ?? [], [trip])
+
+  const targetCanton = useMemo(() => {
+    if (!trip) return null
+    return trip.canton_code || stops.find((s) => s.place_canton)?.place_canton || null
+  }, [trip, stops])
+
+  const heroCover = useMemo(() => {
+    const firstSlug = stops.find((s) => s.place_slug)?.place_slug
+    const photo = firstSlug ? catalogPhoto(firstSlug) : null
+    return photo?.src || photos.national?.src || photos.forest?.src
+  }, [stops])
+
+  const expenseSummary = useMemo(() => {
+    const sellRate = detail?.rate?.venta || null
+    let totalCrc = 0
+    for (const exp of expenses) {
+      if (exp.currency === 'CRC') totalCrc += Number(exp.amount || 0)
+      else if (exp.currency === 'USD' && sellRate) totalCrc += Number(exp.amount || 0) * sellRate
+    }
+    const travelers = Math.max(1, Number(trip?.travelers_count || 1))
+    return {
+      totalCrc: Math.round(totalCrc),
+      perPersonCrc: Math.round(totalCrc / travelers),
+      totalUsd: sellRate ? totalCrc / sellRate : null,
+      perPersonUsd: sellRate ? totalCrc / travelers / sellRate : null,
+    }
+  }, [expenses, detail?.rate?.venta, trip?.travelers_count])
+
+  const tripMapPlaces = useMemo(() => {
+    const slugSet = new Set(stops.map((s) => s.place_slug).filter(Boolean))
+    return mappablePlaces.filter((p) => slugSet.has(p.slug))
+  }, [mappablePlaces, stops])
+
+  if (!token) {
+    return (
+      <section className="tn-page">
+        <header className="tn-masthead">
+          <div className="tn-masthead-copy">
+            <div className="tn-kicker-row">
+              <span className="tn-kicker"><Compass size={13} /> Cuaderno de Ruta · P07</span>
+            </div>
+            <h2>Mis viajes, presupuestos y modo viaje</h2>
+            <p>Inicia sesión en el pasaporte para organizar itinerarios, dividir gastos con precios reales de RECOPE y BCCR, y llevar tu lista de equipaje.</p>
+          </div>
+        </header>
+      </section>
+    )
+  }
 
   return (
-    <section aria-labelledby="trips-title">
-      <header className="page-heading">
-        <p className="eyebrow"><Navigation size={16} aria-hidden="true" /> Planificación y ruta en vivo</p>
-        <h1 id="trips-title">Mis viajes, costos y modo viaje</h1>
+    <section className="tn-page" aria-label="Planificador de viajes y presupuesto P07">
+      <header className="tn-masthead">
+        <div className="tn-masthead-copy">
+          <div className="tn-kicker-row">
+            <span className="tn-kicker"><RouteIcon size={13} /> Expedición & Presupuesto · P07</span>
+            <span className="tn-folio-tag">FOLIO #{String(trips.length).padStart(2, '0')} · CR</span>
+          </div>
+          <h2>Mis viajes, costos y modo viaje</h2>
+          <p>
+            Calcula distancias de ruta, combustible con tarifa oficial RECOPE, tipo de cambio BCCR y división grupal sin cifras ocultas ni inventadas.
+          </p>
+        </div>
+
+        <div className="tn-masthead-actions">
+          <button
+            type="button"
+            className={`tn-btn ${showComparator ? 'tn-btn-lagoon' : 'tn-btn-secondary'}`}
+            onClick={() => setShowComparator((v) => !v)}
+          >
+            <Calculator size={16} />
+            {showComparator ? 'Ocultar comparador' : 'Calcular ruta y costos'}
+          </button>
+          <button
+            type="button"
+            className="tn-btn tn-btn-primary"
+            onClick={() => setShowCreate((v) => !v)}
+          >
+            <Plus size={16} />
+            {showCreate ? 'Cerrar formulario' : 'Nueva expedición'}
+          </button>
+        </div>
       </header>
 
-      {error && <p className="field-note" role="alert">{error}</p>}
-      {status && <p className="field-note" role="status">{status}</p>}
+      {status && (
+        <div role="status" className={`tn-status-toast ${statusError ? 'is-error' : ''}`}>
+          {status}
+        </div>
+      )}
 
-      <div className="passport-forms">
-        <ExchangeRate token={token} convert />
-        <section className="panel">
-          <h2><Fuel size={20} aria-hidden="true" /> Precios oficiales RECOPE</h2>
-          {fuelData?.products?.length ? (
-            <>
-              <ul>
-                {fuelData.products.map((p) => (
-                  <li key={p.id}><strong>{p.name}</strong>: ₡{Number(p.priceCrc).toLocaleString('es-CR')} / L ({p.effectiveDate})</li>
-                ))}
-              </ul>
-              <small>Fuente: {fuelData.source}{fuelData.stale ? ' (último dato guardado)' : ''}</small>
-            </>
-          ) : <p>Consultando precios de combustible…</p>}
-        </section>
-      </div>
-
-      <section className="panel" style={{ marginTop: '16px' }}>
-        <h2><Calculator size={20} aria-hidden="true" /> Comparador de rutas, combustible y gastos compartidos</h2>
-        <form className="filter-bar" onSubmit={compareCosts}>
-          <label className="province-field">Origen
-            <select value={originSlug} onChange={(e) => setOriginSlug(e.target.value)}>
-              {mappable.map((p) => <option key={p.slug} value={p.slug}>{p.name}</option>)}
-            </select>
-          </label>
-          <label className="province-field">Destino
-            <select value={destSlug} onChange={(e) => setDestSlug(e.target.value)}>
-              {mappable.map((p) => <option key={p.slug} value={p.slug}>{p.name}</option>)}
-            </select>
-          </label>
-          <label className="province-field">Combustible
-            <select value={fuelProduct} onChange={(e) => setFuelProduct(e.target.value)}>
-              <option value="SUPER">Súper</option>
-              <option value="PLUS 91">Regular (Plus 91)</option>
-              <option value="DIESEL">Diésel</option>
-            </select>
-          </label>
-          <label className="province-field">Consumo (L/100 km)
-            <input type="number" step="0.5" min="0" max="40" value={litersPer100} onChange={(e) => setLitersPer100(e.target.value)} />
-          </label>
-          <label className="province-field">Entradas/otros (₡)
-            <input type="number" min="0" step="500" value={entranceFees} onChange={(e) => setEntranceFees(e.target.value)} />
-          </label>
-          <label className="province-field">Viajeros
-            <input type="number" min="1" max="30" value={groupSize} onChange={(e) => setGroupSize(e.target.value)} />
-          </label>
-          <button type="submit" disabled={busy}>Calcular ruta y costo</button>
-        </form>
-        {estimate && (
-          <div className="field-note" role="status">
-            <p><strong>Ruta ({estimate.route.provider}):</strong> {estimate.route.distanceKm} km · {estimate.route.durationMinutes} min {estimate.route.isEstimate ? '(estimación geodésica)' : '(ruta vial verificada)'}</p>
-            <p><strong>Combustible:</strong> ~{estimate.fuel.litersEstimated} L ({estimate.fuel.selectedProduct || 'Sin dato'}) → ₡{estimate.fuel.estimatedFuelCostCrc.toLocaleString('es-CR')} <small>[{estimate.costs.labels.fuelUnitPrice} + {estimate.costs.labels.fuelConsumption}]</small></p>
-            <p><strong>Total estimado:</strong> ₡{estimate.costs.totalCrc.toLocaleString('es-CR')} {estimate.costs.totalUsd != null ? `(≈ $${estimate.costs.totalUsd})` : ''} · <strong>Por persona ({groupSize}):</strong> ₡{estimate.costs.perPersonCrc.toLocaleString('es-CR')} {estimate.costs.perPersonUsd != null ? `(≈ $${estimate.costs.perPersonUsd})` : ''}</p>
+      {showComparator && (
+        <section className="tn-card tn-card-warm" aria-label="Comparador rápido de ruta y combustible">
+          <div className="tn-section-head">
+            <div>
+              <h3>Comparador rápido de ruta y costos reales</h3>
+              <small>Combina distancia geográfica, consumo estimado, entradas declaradas y precio oficial RECOPE.</small>
+            </div>
+            {fuelData?.products?.length > 0 && (
+              <span className="tn-badge tn-badge-ok"><Fuel size={13} /> Tarifas RECOPE cargadas</span>
+            )}
           </div>
-        )}
-      </section>
 
-      <div className="passport-forms" style={{ marginTop: '16px' }}>
-        <section className="panel">
-          <h2>Planificar nuevo viaje</h2>
-          <form onSubmit={createTrip}>
-            <label>Nombre del viaje <input name="title" required minLength={2} maxLength={120} placeholder="Ej. Fin de semana en Cartago" /></label>
-            <label>Provincia principal
-              <select name="provinceSlug">
-                <option value="">Opcional</option>
-                {provinces.map((p) => <option key={p.slug} value={p.slug}>{p.name}</option>)}
-              </select>
-            </label>
-            <label>Cantón para clima y alertas
-              <select name="cantonCode">
-                <option value="">Opcional</option>
-                {cantons.map((c) => <option key={c.code} value={c.code}>{c.name} · {c.code}</option>)}
-              </select>
-            </label>
-            <div className="place-actions">
-              <label>Inicio <input type="date" name="startDate" required defaultValue={todayCR()} /></label>
-              <label>Fin <input type="date" name="endDate" required defaultValue={todayCR()} /></label>
+          <form onSubmit={handleEstimateRoute}>
+            <div className="tn-field-grid">
+              <label className="tn-field">
+                Origen en catálogo
+                <select value={calcForm.fromSlug} onChange={(e) => setCalcForm((p) => ({ ...p, fromSlug: e.target.value }))} required>
+                  <option value="">Selecciona origen…</option>
+                  {mappablePlaces.map((p) => (
+                    <option key={p.slug} value={p.slug}>{p.name} ({p.province})</option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="tn-field">
+                Destino en catálogo
+                <select value={calcForm.toSlug} onChange={(e) => setCalcForm((p) => ({ ...p, toSlug: e.target.value }))} required>
+                  <option value="">Selecciona destino…</option>
+                  {mappablePlaces.map((p) => (
+                    <option key={p.slug} value={p.slug}>{p.name} ({p.province})</option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="tn-field">
+                Modalidad
+                <select value={calcForm.profile} onChange={(e) => setCalcForm((p) => ({ ...p, profile: e.target.value }))}>
+                  <option value="driving-car">Vehículo (carretera)</option>
+                  <option value="foot-walking">A pie (caminata)</option>
+                </select>
+              </label>
+
+              <label className="tn-field">
+                Combustible RECOPE
+                <select value={calcForm.fuelProduct} onChange={(e) => setCalcForm((p) => ({ ...p, fuelProduct: e.target.value }))}>
+                  <option value="SUPER">Gasolina Súper</option>
+                  <option value="PLUS">Gasolina Regular / Plus 91</option>
+                  <option value="DIESEL">Diésel</option>
+                </select>
+              </label>
+
+              <label className="tn-field">
+                Consumo (L / 100 km)
+                <input type="number" min="0" max="40" step="0.5" value={calcForm.litersPer100Km}
+                  onChange={(e) => setCalcForm((p) => ({ ...p, litersPer100Km: e.target.value }))} />
+              </label>
+
+              <label className="tn-field">
+                Entradas estimadas (CRC)
+                <input type="number" min="0" step="100" value={calcForm.entranceFeesCrc}
+                  onChange={(e) => setCalcForm((p) => ({ ...p, entranceFeesCrc: e.target.value }))} />
+              </label>
+
+              <label className="tn-field">
+                Viajeros
+                <input type="number" min="1" max="30" value={calcForm.travelersCount}
+                  onChange={(e) => setCalcForm((p) => ({ ...p, travelersCount: e.target.value }))} />
+              </label>
             </div>
-            <label>Transporte
-              <select name="transportMode">
-                <option value="car">Vehículo propio</option>
-                <option value="bus">Autobús público</option>
-                <option value="shuttle">Transporte turístico</option>
-                <option value="walk">Caminata</option>
-                <option value="mixed">Mixto</option>
-              </select>
-            </label>
-            <div className="place-actions">
-              <label>Presupuesto (₡) <input type="number" name="budgetCrc" min="0" placeholder="50000" /></label>
-              <label>Viajeros <input type="number" name="travelersCount" min="1" max="30" defaultValue="1" /></label>
+
+            <div style={{ marginTop: 14, display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+              <button type="submit" className="tn-btn tn-btn-lagoon" disabled={estimating}>
+                <Calculator size={16} />
+                {estimating ? 'Calculando ruta…' : 'Estimar distancia y presupuesto'}
+              </button>
             </div>
-            <label>Primera parada del catálogo
-              <select name="firstStop">
-                <option value="">Agregar después</option>
-                {places.slice(0, 100).map((p) => <option key={p.slug} value={p.slug}>{p.name}</option>)}
-              </select>
-            </label>
-            <button disabled={busy}>Guardar viaje</button>
           </form>
-        </section>
 
-        <section className="panel">
-          <h2>Clima rápido y Plan B por cantón</h2>
-          <label>Cantón del viaje
-            <select value={weatherCanton} onChange={(e) => setWeatherCanton(e.target.value)}>
-              <option value="">Elige un cantón</option>
-              {cantons.map(({ code, name }) => <option key={code} value={code}>{name} · {code}</option>)}
-            </select>
-          </label>
-          {weatherCanton && (
-            <WeatherCard
-              key={weatherCanton}
-              canton={weatherCanton}
-              token={token}
-              rainAlternatives={places.filter((place) => place.canton_code === Number(weatherCanton) && /^(museo|galería|teatro)$/i.test(place.subtype ?? '')).slice(0, 3)}
-              onAlternative={onVisitCatalog}
-            />
+          {estimate && (
+            <div style={{ marginTop: 18, display: 'flex', flexDirection: 'column', gap: 12 }}>
+              <div className="p07-kpi-strip">
+                <div className="p07-kpi">
+                  <span>Distancia · {estimate.route?.provider}</span>
+                  <strong>{estimate.route?.distanceKm ?? '—'} km · {estimate.route?.durationMinutes ?? '—'} min</strong>
+                </div>
+                <div className="p07-kpi">
+                  <span>Combustible ({estimate.fuel?.selectedProduct ?? 'RECOPE'})</span>
+                  <strong>{currencyCrc.format(estimate.fuel?.estimatedFuelCostCrc ?? 0)} ({estimate.fuel?.litersEstimated ?? 0} L)</strong>
+                </div>
+                <div className="p07-kpi">
+                  <span>Total / por persona</span>
+                  <strong>
+                    {currencyCrc.format(estimate.costs?.totalCrc ?? 0)} ({currencyCrc.format(estimate.costs?.perPersonCrc ?? 0)} c/u)
+                  </strong>
+                </div>
+              </div>
+              <p style={{ margin: 0, fontSize: '0.82rem', color: 'var(--rutea-ink-muted)' }}>
+                Transparencia de cálculo: {estimate.costs?.labels?.fuelUnitPrice} · {estimate.costs?.labels?.fuelConsumption}
+                {estimate.costs?.perPersonUsd != null && ` · Ref. ${currencyUsd.format(estimate.costs.perPersonUsd)} USD/persona`}
+              </p>
+            </div>
           )}
         </section>
-      </div>
+      )}
 
-      <PushNotifications token={token} />
-
-      {Boolean(trips.length) && (
-        <section className="panel" style={{ marginTop: '16px' }}>
-          <div className="section-title">
-            <h2>Tus itinerarios guardados</h2>
-            <div className="place-actions">
-              <select aria-label="Elegir viaje" value={selectedId} onChange={(e) => setSelectedId(e.target.value)}>
-                {trips.map((t) => <option key={t.id} value={t.id}>{t.title} ({String(t.start_date).slice(0, 10)})</option>)}
-              </select>
-              {trip && (
-                <button type="button" className={trip.travel_mode_active ? '' : 'secondary'} onClick={toggleTravelMode}>
-                  <Compass size={16} aria-hidden="true" /> {trip.travel_mode_active ? 'Modo viaje activo' : 'Activar Modo viaje'}
-                </button>
-              )}
-              {trip && (
-                <button type="button" className="secondary" aria-label="Eliminar viaje" onClick={async () => {
-                  await api(`trips/${trip.id}`, { token, method: 'DELETE' })
-                  setSelectedId(''); setDetail(null)
-                  await refreshTrips()
-                }}><Trash2 size={16} /></button>
-              )}
-            </div>
+      {showCreate && (
+        <section className="tn-card" aria-label="Crear nueva expedición">
+          <div className="tn-section-head">
+            <h3>Abrir nueva página de viaje en la libreta</h3>
+            <span className="tn-badge tn-badge-lagoon">Equipa lista climática automática</span>
           </div>
+          <form onSubmit={handleCreateTrip}>
+            <div className="tn-field-grid">
+              <label className="tn-field">
+                Nombre del viaje
+                <input
+                  placeholder="Ej. Volcán Irazú y Valle de Orosi"
+                  value={newTrip.title}
+                  onChange={(e) => setNewTrip((p) => ({ ...p, title: e.target.value }))}
+                  required
+                />
+              </label>
+              <label className="tn-field">
+                Provincia principal
+                <select
+                  value={newTrip.provinceSlug}
+                  onChange={(e) => setNewTrip((p) => ({ ...p, provinceSlug: e.target.value, cantonCode: '' }))}
+                >
+                  <option value="">Todas / Indefinida</option>
+                  {provinces.map((prov) => (
+                    <option key={prov.slug} value={prov.slug}>{prov.name}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="tn-field">
+                Cantón (para clima y equipaje)
+                <select
+                  value={newTrip.cantonCode}
+                  onChange={(e) => setNewTrip((p) => ({ ...p, cantonCode: e.target.value }))}
+                >
+                  <option value="">Selecciona cantón…</option>
+                  {cantonsForProvince.map((c) => (
+                    <option key={c.code} value={c.code}>{c.name}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="tn-field">
+                Fecha inicio
+                <input type="date" value={newTrip.startDate}
+                  onChange={(e) => setNewTrip((p) => ({ ...p, startDate: e.target.value }))} required />
+              </label>
+              <label className="tn-field">
+                Fecha fin
+                <input type="date" value={newTrip.endDate} min={newTrip.startDate}
+                  onChange={(e) => setNewTrip((p) => ({ ...p, endDate: e.target.value }))} required />
+              </label>
+              <label className="tn-field">
+                Transporte
+                <select value={newTrip.transportMode}
+                  onChange={(e) => setNewTrip((p) => ({ ...p, transportMode: e.target.value }))}>
+                  {Object.entries(TRANSPORT_LABELS).map(([k, label]) => (
+                    <option key={k} value={k}>{label}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="tn-field">
+                Presupuesto meta (CRC)
+                <input type="number" min="0" step="500" placeholder="Opcional" value={newTrip.budgetCrc}
+                  onChange={(e) => setNewTrip((p) => ({ ...p, budgetCrc: e.target.value }))} />
+              </label>
+              <label className="tn-field">
+                Viajeros
+                <input type="number" min="1" max="30" value={newTrip.travelersCount}
+                  onChange={(e) => setNewTrip((p) => ({ ...p, travelersCount: e.target.value }))} />
+              </label>
+            </div>
+            <div style={{ marginTop: 14, display: 'flex', gap: 10 }}>
+              <button type="submit" className="tn-btn tn-btn-primary">
+                <Plus size={16} /> Crear expedición
+              </button>
+              <button type="button" className="tn-btn tn-btn-secondary" onClick={() => setShowCreate(false)}>
+                Cancelar
+              </button>
+            </div>
+          </form>
+        </section>
+      )}
 
-          {trip && (
-            <>
-              {trip.travel_mode_active && (
-                <div className="field-note" role="region" aria-label="Modo viaje activo">
-                  <strong>Modo viaje activo · {trip.title}</strong>
-                  <p>
-                    Paradas completadas: {trip.stops.filter((s) => s.visited_in_trip).length} / {trip.stops.length}
-                    {detail.forecast?.days?.[0] ? ` · Clima hoy: ${detail.forecast.days[0].minCelsius}–${detail.forecast.days[0].maxCelsius} °C (lluvia ${detail.forecast.days[0].rainProbability}%)` : ''}
-                    {detail.airQuality ? ` · Calidad del aire: ${detail.airQuality.category} (AQI ${detail.airQuality.aqiMax ?? '—'})` : ''}
-                  </p>
-                  {detail.safety && (
-                    <div>
-                      <p><ShieldAlert size={14} aria-hidden="true" /> Emergencias CR: <strong>{detail.safety.emergencyNumber}</strong> · Bomberos: <strong>{detail.safety.bomberosPhone}</strong></p>
-                      {Boolean(detail.safety.bulletins?.length) && (
-                        <ul>
-                          {detail.safety.bulletins.slice(0, 3).map((b) => (
-                            <li key={b.id}>
-                              <a href={b.url} target="_blank" rel="noopener noreferrer">{b.title}</a> ({b.date})
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                    </div>
-                  )}
-                </div>
-              )}
-
-              <TripCalendar token={token} trip={trip} places={places}
-                onUpdated={(updatedTrip) => setDetail((current) => ({ ...current, trip: updatedTrip }))} />
-
-              {detail.route && (
-                <>
-                  <p className="place-access">
-                    Ruta del itinerario ({detail.route.provider}): {detail.route.distanceKm} km · {detail.route.durationMinutes} min
-                  </p>
-                  <InteractiveMap token={token} places={trip.stops.map((s) => ({ ...s, slug: s.place_slug || s.id, name: s.place_name || s.custom_name, latitude: s.lat, longitude: s.lon }))} routeGeometry={detail.route.geometry ?? []} />
-                </>
-              )}
-
-              <div className="passport-forms" style={{ marginTop: '12px' }}>
+      {/* Selector de viajes */}
+      {trips.length > 0 && (
+        <nav className="p07-trip-tabs" aria-label="Tus expediciones guardadas">
+          {trips.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              className={`p07-trip-tab ${t.id === selectedId ? 'active' : ''}`}
+              onClick={() => setSelectedId(t.id)}
+            >
+              <Navigation size={15} />
+              <div style={{ textAlign: 'left' }}>
+                <strong>{t.title}</strong>
                 <div>
-                  <h3>Paradas por día</h3>
-                  <button type="button" className="secondary" disabled={busy || trip.stops.length < 2} onClick={optimizeTrip}>
-                    <Navigation size={15} aria-hidden="true" /> Optimizar orden de paradas
-                  </button>
-                  {optimization && <p className="place-access">Distancia recalculada: {optimization.distanceKm} km · Combustible estimado: {optimization.fuel.estimatedCostCrc == null ? 'sin precio RECOPE disponible' : `₡${Number(optimization.fuel.estimatedCostCrc).toLocaleString('es-CR')}`}</p>}
-                  <ul>
-                    {trip.stops.map((s) => (
-                      <li key={s.id}>
-                        {(() => {
-                          const date = new Date(`${String(trip.start_date).slice(0, 10)}T00:00:00.000Z`)
-                          date.setUTCDate(date.getUTCDate() + Number(s.day_number) - 1)
-                          const holiday = holidaysForYear(date.getUTCFullYear())[date.toISOString().slice(0, 10)]
-                          return <strong className={holiday ? `trip-day-holiday-label holiday-${holiday.tone}` : ''}>
-                            Día {s.day_number}: {s.place_name || s.custom_name}{holiday ? ` · ${holiday.icon} ${holiday.name}` : ''}
-                          </strong>
-                        })()}
-                        {Number(s.estimated_cost_crc) > 0 && ` · ₡${Number(s.estimated_cost_crc).toLocaleString('es-CR')} (${s.cost_is_estimate ? 'estimado' : 'oficial'})`}
-                        {' '}
-                        <button type="button" className="secondary" onClick={() => toggleStopVisited(s)}>
-                          <CheckCircle2 size={14} aria-hidden="true" /> {s.visited_in_trip ? 'Visitado' : 'Marcar visitado'}
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                  <form onSubmit={addStop}>
-                    <label>Agregar lugar
-                      <select name="placeSlug" required>
-                        <option value="">Selecciona un destino</option>
-                        {places.slice(0, 120).map((p) => <option key={p.slug} value={p.slug}>{p.name}</option>)}
-                      </select>
-                    </label>
-                    <div className="place-actions">
-                      <label>Día <input type="number" name="dayNumber" min="1" max="30" defaultValue="1" /></label>
-                      <label>Costo est. (₡) <input type="number" name="estimatedCostCrc" min="0" defaultValue="0" /></label>
-                    </div>
-                    <button className="secondary" disabled={busy}>Añadir parada</button>
-                  </form>
+                  <small>{formatDate(t.start_date)} · {t.stops_count ?? 0} paradas · {currencyCrc.format(t.spent_crc ?? 0)}</small>
                 </div>
+              </div>
+            </button>
+          ))}
+        </nav>
+      )}
 
-                <div>
-                  <h3>Gastos y división grupal</h3>
-                  <p>Total registrado: <strong>₡{Math.round(expensesCrc).toLocaleString('es-CR')}</strong> · Por viajero ({trip.travelers_count}): <strong>₡{perTravelerTrip.toLocaleString('es-CR')}</strong></p>
-                  <ul>
-                    {trip.expenses.map((e) => (
-                      <li key={e.id}>
-                        {e.description} ({e.category}): {e.currency} {Number(e.amount).toLocaleString('es-CR')} · pagó {e.paid_by} (÷{e.split_between}) {e.is_estimate ? '[Estimado]' : '[Real]'}
-                      </li>
-                    ))}
-                  </ul>
-                  <form onSubmit={addExpense}>
-                    <label>Descripción <input name="description" required minLength={2} maxLength={140} placeholder="Ej. Almuerzo en soda" /></label>
-                    <div className="place-actions">
-                      <label>Categoría
-                        <select name="category">
-                          <option value="food">Alimentación</option>
-                          <option value="fuel">Combustible</option>
-                          <option value="transport">Transporte</option>
-                          <option value="tickets">Entradas</option>
-                          <option value="lodging">Hospedaje</option>
-                          <option value="other">Otro</option>
-                        </select>
-                      </label>
-                      <label>Monto <input type="number" name="amount" min="1" step="any" required /></label>
-                      <label>Moneda <select name="currency"><option value="CRC">CRC</option><option value="USD">USD</option></select></label>
-                    </div>
-                    <div className="place-actions">
-                      <label>Pagó <input name="paidBy" defaultValue="Yo" maxLength={60} /></label>
-                      <label>Dividir entre <input type="number" name="splitBetween" min="1" max="30" defaultValue={trip.travelers_count} /></label>
-                      <label><input type="checkbox" name="isEstimate" /> Es estimación</label>
-                    </div>
-                    <button className="secondary" disabled={busy}>Registrar gasto</button>
-                  </form>
+      {loadingList && trips.length === 0 && (
+        <div className="tn-empty">Cargando tus cuadernos de viaje…</div>
+      )}
+
+      {!loadingList && trips.length === 0 && (
+        <div className="tn-empty">
+          <strong>Todavía no tienes expediciones guardadas.</strong>
+          <p>Pulsa &ldquo;Nueva expedición&rdquo; arriba para armar tu primer itinerario con equipaje climático y control de gastos.</p>
+        </div>
+      )}
+
+      {trip && (
+        <>
+          {/* Hero Expedición P07 */}
+          <article className="p07-hero">
+            {heroCover && <img className="p07-hero-bg" src={heroCover} alt="" aria-hidden="true" />}
+            <div className="p07-hero-inner">
+              <div>
+                <span className={`p07-mode-badge ${trip.travel_mode_active ? 'live' : ''}`}>
+                  <Compass size={13} />
+                  {trip.travel_mode_active ? 'Modo viaje activo · En ruta' : 'Modo planificación'}
+                </span>
+                <h3>{trip.title}</h3>
+                <div className="p07-hero-meta">
+                  <span><Calendar size={14} style={{ verticalAlign: '-2px' }} /> {formatDate(trip.start_date)} al {formatDate(trip.end_date)}</span>
+                  <span>· {TRANSPORT_LABELS[trip.transport_mode] || trip.transport_mode}</span>
+                  <span>· <Users size={14} style={{ verticalAlign: '-2px' }} /> {trip.travelers_count} viajero(s)</span>
+                  {trip.budget_crc != null && <span>· Meta {currencyCrc.format(trip.budget_crc)}</span>}
                 </div>
               </div>
 
-              {Boolean(trip.packing?.length) && (
-                <div style={{ marginTop: '12px' }}>
-                  <h3>Lista de equipaje</h3>
-                  <ul className="access-filters">
-                    {trip.packing.map((item) => (
-                      <li key={item.id} style={{ listStyle: 'none' }}>
-                        <label><input type="checkbox" checked={item.packed} onChange={() => togglePack(item)} /> {item.label}</label>
-                      </li>
-                    ))}
-                  </ul>
+              <div className="p07-hero-actions">
+                <button
+                  type="button"
+                  className={`tn-btn ${trip.travel_mode_active ? 'tn-btn-secondary' : 'tn-btn-primary'}`}
+                  onClick={handleToggleTravelMode}
+                >
+                  <Navigation size={15} />
+                  {trip.travel_mode_active ? 'Pausar modo viaje' : 'Activar modo viaje'}
+                </button>
+                <button
+                  type="button"
+                  className="tn-btn tn-btn-terracotta"
+                  onClick={handleDeleteTrip}
+                  title="Eliminar este viaje"
+                >
+                  <Trash2 size={15} /> Eliminar
+                </button>
+              </div>
+            </div>
+          </article>
+
+          {/* Seguridad / Bomberos CR */}
+          {detail?.safety && (trip.travel_mode_active || (detail.safety.bulletins?.length ?? 0) > 0) && (
+            <section className="tn-card p07-safety-card" aria-label="Seguridad y avisos oficiales Bomberos CR">
+              <div className="tn-section-head" style={{ marginBottom: 8 }}>
+                <h4 style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <ShieldAlert size={18} color="#B85C38" />
+                  Asistencia y avisos en ruta · Emergencias {detail.safety.emergencyNumber} · Bomberos {detail.safety.bomberosPhone}
+                </h4>
+                <a href={detail.safety.sourceUrl} target="_blank" rel="noopener noreferrer" className="tn-badge tn-badge-warn">
+                  {detail.safety.source}
+                </a>
+              </div>
+              {detail.safety.tips?.length > 0 && (
+                <ul style={{ margin: '0 0 8px', paddingLeft: 18, fontSize: '0.88rem' }}>
+                  {detail.safety.tips.map((tip, i) => <li key={i}>{tip}</li>)}
+                </ul>
+              )}
+              {detail.safety.bulletins?.length > 0 && (
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                  {detail.safety.bulletins.slice(0, 4).map((b, idx) => (
+                    <a
+                      key={b.id || idx}
+                      href={b.link || b.url || detail.safety.sourceUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="tn-badge tn-badge-earth"
+                    >
+                      <AlertTriangle size={12} /> {b.title}
+                    </a>
+                  ))}
                 </div>
               )}
-            </>
+            </section>
           )}
-        </section>
+
+          {/* Grid P07: Izquierda Itinerario + Mapa | Derecha Presupuesto + RECOPE + Equipaje + Clima */}
+          <div className="p07-grid">
+            <div className="p07-col">
+              {/* Itinerario */}
+              <section className="tn-card" aria-label="Itinerario paso a paso">
+                <div className="tn-section-head">
+                  <div>
+                    <h3>Itinerario de paradas</h3>
+                    <small>{loadingDetail ? 'Actualizando paradas…' : `${stops.length} parada(s) registradas`}</small>
+                  </div>
+                  {detail?.route && (
+                    <span className="tn-badge tn-badge-lagoon">
+                      {detail.route.distanceKm} km · {detail.route.durationMinutes} min ({detail.route.provider})
+                    </span>
+                  )}
+                </div>
+
+                {stops.length > 0 ? (
+                  <div className="p07-timeline">
+                    {stops.map((stop, index) => {
+                      const title = stop.place_name || stop.custom_name || 'Parada sin nombre'
+                      return (
+                        <article key={stop.id} className={`p07-stop ${stop.visited_in_trip ? 'is-done' : ''}`}>
+                          <div className="p07-stop-num">{String(index + 1).padStart(2, '0')}</div>
+                          <div>
+                            <div className="p07-stop-head">
+                              <div>
+                                <span className="tn-badge tn-badge-earth" style={{ marginRight: 8 }}>Día {stop.day_number}</span>
+                                <strong>{title}</strong>
+                              </div>
+                              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                                {stop.place_name && onVisitCatalog && (
+                                  <button
+                                    type="button"
+                                    className="tn-btn tn-btn-secondary"
+                                    style={{ padding: '5px 10px', fontSize: '0.78rem' }}
+                                    onClick={() => onVisitCatalog(stop.place_name)}
+                                  >
+                                    Ver en catálogo
+                                  </button>
+                                )}
+                                <button
+                                  type="button"
+                                  className={`tn-btn ${stop.visited_in_trip ? 'tn-btn-primary' : 'tn-btn-secondary'}`}
+                                  style={{ padding: '5px 11px', fontSize: '0.8rem' }}
+                                  onClick={(e) => handleToggleVisited(stop, e)}
+                                >
+                                  <CheckCircle2 size={14} />
+                                  {stop.visited_in_trip ? 'Visitado' : 'Marcar visita'}
+                                </button>
+                              </div>
+                            </div>
+                            <p className="p07-stop-notes">
+                              {stop.estimated_cost_crc > 0 && (
+                                <>Costo {stop.cost_is_estimate ? 'estimado' : 'referencia'}: {currencyCrc.format(stop.estimated_cost_crc)} · </>
+                              )}
+                              {stop.notes || 'Sin notas adicionales de logística.'}
+                            </p>
+                          </div>
+                        </article>
+                      )
+                    })}
+                  </div>
+                ) : (
+                  <div className="tn-empty">Agrega tu primera parada del catálogo o un punto personalizado abajo.</div>
+                )}
+
+                <form onSubmit={handleAddStop} style={{ marginTop: 18, paddingTop: 16, borderTop: '1px dashed rgba(176,137,104,0.45)' }}>
+                  <h4 style={{ margin: '0 0 10px', color: 'var(--rutea-night)' }}>+ Añadir parada al itinerario</h4>
+                  <div className="tn-field-grid">
+                    <label className="tn-field">
+                      Destino del catálogo
+                      <select
+                        value={stopForm.placeSlug}
+                        onChange={(e) => setStopForm((p) => ({ ...p, placeSlug: e.target.value }))}
+                      >
+                        <option value="">Lugar personalizado…</option>
+                        {places.map((p) => (
+                          <option key={p.slug} value={p.slug}>{p.name} ({p.province})</option>
+                        ))}
+                      </select>
+                    </label>
+                    {!stopForm.placeSlug && (
+                      <label className="tn-field">
+                        Nombre personalizado
+                        <input
+                          placeholder="Ej. Soda El Mirador"
+                          value={stopForm.customName}
+                          onChange={(e) => setStopForm((p) => ({ ...p, customName: e.target.value }))}
+                          required={!stopForm.placeSlug}
+                        />
+                      </label>
+                    )}
+                    <label className="tn-field">
+                      Día del viaje
+                      <input type="number" min="1" max="30" value={stopForm.dayNumber}
+                        onChange={(e) => setStopForm((p) => ({ ...p, dayNumber: e.target.value }))} />
+                    </label>
+                    <label className="tn-field">
+                      Costo estimado (CRC)
+                      <input type="number" min="0" step="500" value={stopForm.estimatedCostCrc}
+                        onChange={(e) => setStopForm((p) => ({ ...p, estimatedCostCrc: e.target.value }))} />
+                    </label>
+                    <label className="tn-field">
+                      Nota logística
+                      <input
+                        placeholder="Ej. Salir 6:30 a. m."
+                        value={stopForm.notes}
+                        onChange={(e) => setStopForm((p) => ({ ...p, notes: e.target.value }))}
+                      />
+                    </label>
+                  </div>
+                  <div style={{ marginTop: 12 }}>
+                    <button type="submit" className="tn-btn tn-btn-primary">
+                      <MapPin size={15} /> Guardar parada
+                    </button>
+                  </div>
+                </form>
+              </section>
+
+              {/* Mapa del viaje */}
+              <section className="tn-card" aria-label="Mapa de ruta del viaje">
+                <div className="tn-section-head">
+                  <h3>Trazado en mapa del viaje</h3>
+                  <span className="tn-badge tn-badge-ok">{tripMapPlaces.length} punto(s) con GPS</span>
+                </div>
+                <InteractiveMap
+                  token={token}
+                  places={tripMapPlaces.length > 0 ? tripMapPlaces : mappablePlaces.slice(0, 20)}
+                  routeGeometry={detail?.route?.geometry ?? []}
+                  onSelectPlace={(pl) => onVisitCatalog && onVisitCatalog(pl.name)}
+                />
+              </section>
+            </div>
+
+            {/* Columna derecha: Presupuesto, RECOPE, Equipaje, Clima, BCCR */}
+            <div className="p07-col">
+              <section className="tn-card tn-card-warm" aria-label="Libro contable y presupuesto">
+                <div className="tn-section-head">
+                  <h3><Wallet size={17} style={{ verticalAlign: '-3px', marginRight: 6 }} />Presupuesto y división</h3>
+                  <span className="tn-badge tn-badge-lagoon">{trip.travelers_count} persona(s)</span>
+                </div>
+
+                <div className="p07-kpi-strip">
+                  <div className="p07-kpi">
+                    <span>Meta</span>
+                    <strong>{trip.budget_crc != null ? currencyCrc.format(trip.budget_crc) : 'Sin meta'}</strong>
+                  </div>
+                  <div className="p07-kpi">
+                    <span>Gastado</span>
+                    <strong>{currencyCrc.format(expenseSummary.totalCrc)}</strong>
+                  </div>
+                  <div className="p07-kpi">
+                    <span>Por persona</span>
+                    <strong>{currencyCrc.format(expenseSummary.perPersonCrc)}</strong>
+                  </div>
+                </div>
+
+                {expenseSummary.perPersonUsd != null && (
+                  <p style={{ margin: '10px 0 0', fontSize: '0.82rem', color: 'var(--rutea-ink-muted)' }}>
+                    <DollarSign size={13} style={{ verticalAlign: '-2px' }} /> Equiv. aprox. {currencyUsd.format(expenseSummary.totalUsd)} total ·{' '}
+                    {currencyUsd.format(expenseSummary.perPersonUsd)} por persona (BCCR venta).
+                  </p>
+                )}
+
+                {fuelData?.products?.length > 0 && (
+                  <div className="p07-fuel-pill-bar" style={{ marginTop: 12 }}>
+                    <strong style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                      <Fuel size={14} /> RECOPE:
+                    </strong>
+                    {fuelData.products.slice(0, 3).map((prod) => (
+                      <span key={prod.name}>
+                        {prod.name}: <strong>{currencyCrc.format(prod.priceCrc)}/L</strong>
+                      </span>
+                    ))}
+                  </div>
+                )}
+
+                <form onSubmit={handleAddExpense} style={{ marginTop: 14 }}>
+                  <div className="tn-field-grid">
+                    <label className="tn-field">
+                      Concepto
+                      <input
+                        placeholder="Ej. Almuerzo soda local"
+                        value={expenseForm.description}
+                        onChange={(e) => setExpenseForm((p) => ({ ...p, description: e.target.value }))}
+                        required
+                      />
+                    </label>
+                    <label className="tn-field">
+                      Categoría
+                      <select
+                        value={expenseForm.category}
+                        onChange={(e) => setExpenseForm((p) => ({ ...p, category: e.target.value }))}
+                      >
+                        {Object.entries(EXPENSE_CATEGORIES).map(([k, v]) => (
+                          <option key={k} value={k}>{v}</option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="tn-field">
+                      Monto
+                      <input type="number" min="1" step="any" value={expenseForm.amount}
+                        onChange={(e) => setExpenseForm((p) => ({ ...p, amount: e.target.value }))} required />
+                    </label>
+                    <label className="tn-field">
+                      Moneda
+                      <select
+                        value={expenseForm.currency}
+                        onChange={(e) => setExpenseForm((p) => ({ ...p, currency: e.target.value }))}
+                      >
+                        <option value="CRC">CRC (₡)</option>
+                        <option value="USD">USD ($)</option>
+                      </select>
+                    </label>
+                    <label className="tn-field">
+                      Pagó
+                      <input
+                        value={expenseForm.paidBy}
+                        onChange={(e) => setExpenseForm((p) => ({ ...p, paidBy: e.target.value }))}
+                      />
+                    </label>
+                    <label className="tn-field">
+                      Dividir entre
+                      <input type="number" min="1" max="30" value={expenseForm.splitBetween}
+                        onChange={(e) => setExpenseForm((p) => ({ ...p, splitBetween: e.target.value }))} />
+                    </label>
+                  </div>
+                  <div style={{ marginTop: 10 }}>
+                    <button type="submit" className="tn-btn tn-btn-primary">
+                      <Plus size={15} /> Registrar gasto
+                    </button>
+                  </div>
+                </form>
+
+                {expenses.length > 0 && (
+                  <div className="p07-expense-list">
+                    {expenses.map((exp) => (
+                      <div key={exp.id} className="p07-expense-row">
+                        <div>
+                          <strong>{exp.description}</strong>
+                          <div style={{ fontSize: '0.78rem', color: 'var(--rutea-ink-muted)' }}>
+                            {EXPENSE_CATEGORIES[exp.category] || exp.category} · Pagó {exp.paid_by} · entre {exp.split_between}
+                            {exp.is_estimate ? ' (estimado)' : ''}
+                          </div>
+                        </div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                          <strong>
+                            {exp.currency === 'USD' ? currencyUsd.format(exp.amount) : currencyCrc.format(exp.amount)}
+                          </strong>
+                          <button
+                            type="button"
+                            className="tn-btn tn-btn-terracotta"
+                            style={{ padding: '4px 8px' }}
+                            aria-label={`Eliminar gasto ${exp.description}`}
+                            onClick={() => handleDeleteExpense(exp.id)}
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
+
+              {/* Equipaje */}
+              <section className="tn-card" aria-label="Lista de equipaje">
+                <div className="tn-section-head">
+                  <h3><Backpack size={17} style={{ verticalAlign: '-3px', marginRight: 6 }} />Mochila y equipo</h3>
+                  <span className="tn-badge tn-badge-ok">
+                    {packing.filter((i) => i.packed).length}/{packing.length} listo
+                  </span>
+                </div>
+
+                {packing.length > 0 ? (
+                  <div className="p07-packing-list">
+                    {packing.map((item) => (
+                      <label key={item.id} className={`p07-packing-item ${item.packed ? 'checked' : ''}`}>
+                        <input
+                          type="checkbox"
+                          checked={Boolean(item.packed)}
+                          onChange={(e) => handleTogglePacking(item, e)}
+                        />
+                        <span>{item.label}</span>
+                      </label>
+                    ))}
+                  </div>
+                ) : (
+                  <p style={{ margin: 0, fontSize: '0.88rem', color: 'var(--rutea-ink-muted)' }}>
+                    Añade artículos esenciales para esta salida.
+                  </p>
+                )}
+
+                <form onSubmit={handleAddPacking} style={{ display: 'flex', gap: 8, marginTop: 12 }}>
+                  <input
+                    style={{
+                      flex: 1,
+                      padding: '8px 11px',
+                      borderRadius: 10,
+                      border: '1.5px solid rgba(176,137,104,0.5)',
+                      background: '#FFFDF8',
+                    }}
+                    placeholder="Ej. Capa impermeable o linterna…"
+                    value={packingLabel}
+                    onChange={(e) => setPackingLabel(e.target.value)}
+                  />
+                  <button type="submit" className="tn-btn tn-btn-secondary">Añadir</button>
+                </form>
+              </section>
+
+              {targetCanton && (
+                <WeatherCard
+                  canton={targetCanton}
+                  token={token}
+                  onAlternative={(name) => onVisitCatalog && onVisitCatalog(name)}
+                />
+              )}
+
+              <ExchangeRate token={token} convert />
+            </div>
+          </div>
+        </>
       )}
     </section>
   )

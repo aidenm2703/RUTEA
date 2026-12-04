@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { MapPin, Star } from 'lucide-react'
+import { Globe, MapPin, Star } from 'lucide-react'
 import Action from './Action'
 import PlacePhotos from './PlacePhotos'
 import { api } from './services/api'
@@ -15,22 +15,61 @@ function Credit({ author }) {
 
 function GooglePhoto({ photo, name, onFailure }) {
   const [failed, setFailed] = useState(false)
-  if (!photo || failed) return <p className="place-photo-placeholder google-photo-empty">Sin foto disponible</p>
-  return <figure className="google-photo">
-    <img src={photo.url} alt={name ?? 'Foto del lugar'} loading="lazy" referrerPolicy="no-referrer" onError={() => {
-      setFailed(true)
-      onFailure()
-    }} />
-    <figcaption>{Boolean(photo.authors.length) && <>Foto de {photo.authors.map((author, index) => (
-      <span key={author.uri ?? index}>{index > 0 && ', '}<Credit author={author} /></span>
-    ))} · </>}<span translate="no">Google Maps</span></figcaption>
-  </figure>
+  if (!photo || failed) {
+    return (
+      <div style={{
+        height: 120,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        background: '#F5EBDD',
+        color: 'rgba(23,63,74,0.62)',
+        fontSize: '0.82rem',
+        fontWeight: 600,
+      }}>
+        Sin foto disponible
+      </div>
+    )
+  }
+  return (
+    <figure className="google-photo">
+      <img
+        src={photo.url}
+        alt={name ?? 'Foto del lugar'}
+        loading="lazy"
+        referrerPolicy="no-referrer"
+        onError={() => {
+          setFailed(true)
+          onFailure()
+        }}
+      />
+      <figcaption>
+        {Boolean(photo.authors.length) && (
+          <>
+            Foto de {photo.authors.map((author, index) => (
+              <span key={author.uri ?? index}>{index > 0 && ', '}<Credit author={author} /></span>
+            ))} ·{' '}
+          </>
+        )}
+        <span translate="no">Google Maps</span>
+      </figcaption>
+    </figure>
+  )
 }
 
 function Rating({ place }) {
   if (place.rating == null) return null
-  return <p className="result-rating"><Star size={15} fill="currentColor" aria-hidden="true" /><strong>{place.rating.toLocaleString('es-CR')}</strong>
-    {place.userRatingCount != null && <span>{place.userRatingCount.toLocaleString('es-CR')} valoraciones</span>}</p>
+  return (
+    <p className="result-rating" style={{ margin: 0, display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: '0.85rem' }}>
+      <Star size={14} fill="#B85C38" color="#B85C38" aria-hidden="true" />
+      <strong>{place.rating.toLocaleString('es-CR')}</strong>
+      {place.userRatingCount != null && (
+        <span style={{ color: 'rgba(23,63,74,0.68)' }}>
+          ({place.userRatingCount.toLocaleString('es-CR')} valoraciones)
+        </span>
+      )}
+    </p>
+  )
 }
 
 function formatPrice(money) {
@@ -44,10 +83,21 @@ function PriceAndHours({ place }) {
   const start = formatPrice(place.priceRange?.startPrice)
   const end = formatPrice(place.priceRange?.endPrice)
   const band = googlePriceLabels[place.priceLevel]
-  return <div className="google-facts">
-    {(start || end || band) && <span>{start && end ? `${start}–${end}` : start ? `Desde ${start}` : end ? `Hasta ${end}` : band}</span>}
-    {place.currentOpeningHours?.openNow != null && <span>{place.currentOpeningHours.openNow ? 'Abierto ahora' : 'Cerrado ahora'}</span>}
-  </div>
+  if (!start && !end && !band && place.currentOpeningHours?.openNow == null) return null
+  return (
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+      {(start || end || band) && (
+        <span className="tn-badge tn-badge-earth">
+          {start && end ? `${start}–${end}` : start ? `Desde ${start}` : end ? `Hasta ${end}` : band}
+        </span>
+      )}
+      {place.currentOpeningHours?.openNow != null && (
+        <span className={`tn-badge ${place.currentOpeningHours.openNow ? 'tn-badge-ok' : 'tn-badge-warn'}`}>
+          {place.currentOpeningHours.openNow ? 'Abierto ahora' : 'Cerrado ahora'}
+        </span>
+      )}
+    </div>
+  )
 }
 
 function recommendation(place) {
@@ -64,9 +114,11 @@ function orderPlaces(places, order) {
 }
 
 function Attributions({ place }) {
-  return place.attributions?.map(({ provider, providerUri }) => <p className="google-attribution" key={provider}>
-    <Credit author={{ displayName: provider, uri: providerUri }} />
-  </p>)
+  return place.attributions?.map(({ provider, providerUri }) => (
+    <p className="google-attribution" style={{ margin: 0, fontSize: '0.75rem' }} key={provider}>
+      <Credit author={{ displayName: provider, uri: providerUri }} />
+    </p>
+  ))
 }
 
 export default function GooglePlaces({ query, token, hasLocalFilters, minRating, priceLevel, withPhotos, openNow, order, onRemovePhotoFilter }) {
@@ -91,8 +143,14 @@ export default function GooglePlaces({ query, token, hasLocalFilters, minRating,
     const delay = setTimeout(async () => {
       try {
         const result = await api('google-places/search', {
-          token, signal: controller.signal, method: 'POST', body: {
-            query, minRating: minRating ? Number(minRating) : null, priceLevel: priceLevel || null, openNow,
+          token,
+          signal: controller.signal,
+          method: 'POST',
+          body: {
+            query,
+            minRating: minRating ? Number(minRating) : null,
+            priceLevel: priceLevel || null,
+            openNow,
             checkDetailPhotos: withPhotos,
           },
         })
@@ -118,81 +176,178 @@ export default function GooglePlaces({ query, token, hasLocalFilters, minRating,
     setBusy(true)
     setDetails(null)
     setError('')
-    try { setDetails(await api(`google-places/${encodeURIComponent(id)}`, { token })) }
-    catch (failure) { setError(failure.message) }
-    finally { setBusy(false) }
+    try {
+      setDetails(await api(`google-places/${encodeURIComponent(id)}`, { token }))
+    } catch (failure) {
+      setError(failure.message)
+    } finally {
+      setBusy(false)
+    }
   }
 
-  return <section className="panel google-results" aria-labelledby="google-places-title">
-    <div className="section-title">
-      <h2 id="google-places-title">Resultados en vivo</h2>
-      <span className="google-attribution" translate="no">Google Maps</span>
-    </div>
-    {hasLocalFilters && <p className="place-access">Los filtros de admisión, servicios, accesibilidad y menús verificados se aplican al catálogo de RUTEA.</p>}
-    {order === 'recommended' && <p className="place-access">Recomendación basada en la calificación y la cantidad de valoraciones.</p>}
-    {((!places && !error) || busy) && <p role="status">Consultando lugares…</p>}
-    {error && <div role="alert"><p>{error}</p>
-      {!places && <button className="secondary" onClick={() => { setError(''); setRetry((value) => value + 1) }}>Reintentar</button>}
-    </div>}
-    {places?.length === 0 && <p role="status">Google Maps no encontró resultados.</p>}
-    {withPhotos && Boolean(places?.length) && visiblePlaces.length === 0 && <div className="photo-filter-empty">
-      <p role="status">Google Maps encontró {places.length === 1 ? '1 lugar' : `${places.length} lugares`}.
-        {' '}{photoLookupFailed || photoReferences > 0 ? 'No pudimos cargar sus fotos en este momento.'
-          : photoReferences === 0 ? 'Google no proporcionó fotos para estos resultados.' : 'No hay fotos disponibles para estos resultados.'}</p>
-      <button className="secondary" onClick={onRemovePhotoFilter}>Mostrar también lugares sin foto</button>
-    </div>}
-    {Boolean(visiblePlaces?.length) && <ul className="google-list">{orderPlaces(visiblePlaces, order).map((place) => (
-      <li className="google-card" key={place.id}>
-        <GooglePhoto key={place.photo?.url} photo={place.photo} name={place.displayName?.text}
-          onFailure={() => setBrokenPhotos((previous) => new Set([...previous, place.id]))} />
-        <div className="google-card-content">
-          <h3>{place.displayName?.text}</h3>
-          <Rating place={place} />
-          {place.formattedAddress && <p className="result-address"><MapPin size={15} aria-hidden="true" />{place.formattedAddress}</p>}
-          <PriceAndHours place={place} />
-          <Attributions place={place} />
-          <Action aria-label={`Ver ficha de ${place.displayName?.text ?? 'este lugar'}`}
-            disabled={busy} onClick={() => openDetails(place.id)}>Ver ficha</Action>
+  return (
+    <section className="tn-card exp-sub-shell" aria-labelledby="google-places-title">
+      <div className="tn-section-head">
+        <div>
+          <span className="tn-kicker" style={{ marginBottom: 6 }}>
+            <Globe size={13} /> Fuente Externa en Vivo
+          </span>
+          <h2 id="google-places-title" style={{ margin: 0, fontFamily: 'var(--font-display)', color: 'var(--rutea-night)' }}>
+            Resultados ampliados en Google Maps
+          </h2>
         </div>
-      </li>
-    ))}</ul>}
-    {details && <div ref={detailPanel} tabIndex={-1}><Details key={details.place.id} {...details} token={token} /></div>}
-  </section>
+        <span className="tn-badge tn-badge-lagoon" translate="no">Google Maps Places</span>
+      </div>
+
+      {hasLocalFilters && (
+        <p style={{ margin: '0 0 8px', fontSize: '0.84rem', color: 'var(--rutea-ink-muted)' }}>
+          Los filtros de admisión, servicios, accesibilidad Ley 7600 y menús verificados se aplican al catálogo principal de RUTEA.
+        </p>
+      )}
+      {order === 'recommended' && (
+        <p style={{ margin: '0 0 8px', fontSize: '0.84rem', color: 'var(--rutea-ink-muted)' }}>
+          Orden ponderado según calificación y número de valoraciones.
+        </p>
+      )}
+
+      {((!places && !error) || busy) && <div className="tn-status-toast">Consultando lugares en tiempo real…</div>}
+
+      {error && (
+        <div role="alert" className="tn-status-toast is-error">
+          <p style={{ margin: 0 }}>{error}</p>
+          {!places && (
+            <button
+              type="button"
+              className="tn-btn tn-btn-secondary"
+              style={{ marginTop: 8 }}
+              onClick={() => { setError(''); setRetry((value) => value + 1) }}
+            >
+              Reintentar
+            </button>
+          )}
+        </div>
+      )}
+
+      {places?.length === 0 && <div className="tn-empty">Google Maps no encontró resultados para esta búsqueda.</div>}
+
+      {withPhotos && Boolean(places?.length) && visiblePlaces.length === 0 && (
+        <div className="tn-empty">
+          <p style={{ margin: '0 0 10px' }}>
+            Google Maps encontró {places.length === 1 ? '1 lugar' : `${places.length} lugares`}.{' '}
+            {photoLookupFailed || photoReferences > 0
+              ? 'No pudimos cargar sus fotos en este momento.'
+              : photoReferences === 0
+                ? 'Google no proporcionó fotos para estos resultados.'
+                : 'No hay fotos disponibles para estos resultados.'}
+          </p>
+          <button type="button" className="tn-btn tn-btn-secondary" onClick={onRemovePhotoFilter}>
+            Mostrar también lugares sin foto
+          </button>
+        </div>
+      )}
+
+      {Boolean(visiblePlaces?.length) && (
+        <ul className="exp-google-grid">
+          {orderPlaces(visiblePlaces, order).map((place) => (
+            <li className="exp-google-card" key={place.id}>
+              <GooglePhoto
+                key={place.photo?.url}
+                photo={place.photo}
+                name={place.displayName?.text}
+                onFailure={() => setBrokenPhotos((previous) => new Set([...previous, place.id]))}
+              />
+              <div className="exp-google-body">
+                <h3>{place.displayName?.text}</h3>
+                <Rating place={place} />
+                {place.formattedAddress && (
+                  <p style={{ margin: 0, fontSize: '0.82rem', color: 'var(--rutea-ink-muted)', display: 'flex', gap: 5 }}>
+                    <MapPin size={14} style={{ flexShrink: 0, marginTop: 2 }} aria-hidden="true" />
+                    <span>{place.formattedAddress}</span>
+                  </p>
+                )}
+                <PriceAndHours place={place} />
+                <Attributions place={place} />
+                <div style={{ marginTop: 'auto', paddingTop: 4 }}>
+                  <Action
+                    aria-label={`Ver ficha de ${place.displayName?.text ?? 'este lugar'}`}
+                    disabled={busy}
+                    onClick={() => openDetails(place.id)}
+                  >
+                    Ver ficha
+                  </Action>
+                </div>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {details && (
+        <div ref={detailPanel} tabIndex={-1}>
+          <Details key={details.place.id} {...details} token={token} />
+        </div>
+      )}
+    </section>
+  )
 }
 
 function Details({ place, token }) {
-  return <article className="google-details" aria-label="Ficha de Google Maps">
-    <h3>{place.displayName?.text}</h3>
-    <p>{place.formattedAddress}</p>
-    <Rating place={place} />
-    <PriceAndHours place={place} />
-    <PlacePhotos id={place.id} name={place.displayName?.text} token={token} />
-    {Boolean(place.regularOpeningHours?.weekdayDescriptions?.length) && <details><summary>Horarios</summary><ul>
-      {place.regularOpeningHours.weekdayDescriptions.map((day) => <li key={day}>{day}</li>)}
-    </ul></details>}
-    <div className="place-actions">
-      {place.googleMapsUri && <Action kind="external" href={place.googleMapsUri}>Abrir en Google Maps</Action>}
-      {(place.formattedAddress || place.displayName?.text) && <Action kind="directions"
-        destination={place.formattedAddress || place.displayName.text} placeId={place.id}>Cómo llegar</Action>}
-      {place.websiteUri && <Action kind="website" href={place.websiteUri}>Sitio del lugar</Action>}
-      {place.nationalPhoneNumber && <Action kind="phone" phone={place.nationalPhoneNumber}>Llamar al {place.nationalPhoneNumber}</Action>}
-    </div>
-    <GoogleReviews place={place} />
-    <Attributions place={place} />
-  </article>
+  return (
+    <article className="exp-google-detail" aria-label="Ficha de Google Maps">
+      <h3 style={{ margin: '0 0 4px', fontFamily: 'var(--font-display)', color: 'var(--rutea-night)' }}>
+        {place.displayName?.text}
+      </h3>
+      <p style={{ margin: '0 0 10px', fontSize: '0.9rem', color: 'var(--rutea-ink-muted)' }}>{place.formattedAddress}</p>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', marginBottom: 12 }}>
+        <Rating place={place} />
+        <PriceAndHours place={place} />
+      </div>
+      <PlacePhotos id={place.id} name={place.displayName?.text} token={token} />
+      {Boolean(place.regularOpeningHours?.weekdayDescriptions?.length) && (
+        <details style={{ margin: '10px 0' }}>
+          <summary style={{ cursor: 'pointer', fontWeight: 700 }}>Horarios de atención</summary>
+          <ul>
+            {place.regularOpeningHours.weekdayDescriptions.map((day) => <li key={day}>{day}</li>)}
+          </ul>
+        </details>
+      )}
+      <div className="place-actions" style={{ marginTop: 12 }}>
+        {place.googleMapsUri && <Action kind="external" href={place.googleMapsUri}>Abrir en Google Maps</Action>}
+        {(place.formattedAddress || place.displayName?.text) && (
+          <Action kind="directions" destination={place.formattedAddress || place.displayName.text} placeId={place.id}>
+            Cómo llegar
+          </Action>
+        )}
+        {place.websiteUri && <Action kind="website" href={place.websiteUri}>Sitio del lugar</Action>}
+        {place.nationalPhoneNumber && (
+          <Action kind="phone" phone={place.nationalPhoneNumber}>Llamar al {place.nationalPhoneNumber}</Action>
+        )}
+      </div>
+      <GoogleReviews place={place} />
+      <Attributions place={place} />
+    </article>
+  )
 }
 
 export function GoogleReviews({ place }) {
-  return <section className="google-opinions">
-    <h4>En Google</h4>
-    <p translate="no">Google Maps</p>
-    <Rating place={place} />
-    {!place.reviews?.length && <p>Desconocido</p>}
-    {Boolean(place.reviews?.length) && <details><summary>Reseñas destacadas de Google Maps</summary><ul>
-      {place.reviews.map((review, index) => <li key={review.name ?? index}>
-        <strong><Credit author={review.authorAttribution} /></strong> {review.rating != null && `· ${review.rating} / 5`}
-        <p>{review.text?.text ?? review.originalText?.text}</p>
-      </li>)}
-    </ul></details>}
-  </section>
+  return (
+    <section className="google-opinions" style={{ marginTop: 14 }}>
+      <h4 style={{ margin: '0 0 4px' }}>Reseñas en Google Maps</h4>
+      <Rating place={place} />
+      {!place.reviews?.length && <p style={{ margin: '4px 0 0', fontSize: '0.86rem' }}>Sin reseñas públicas disponibles.</p>}
+      {Boolean(place.reviews?.length) && (
+        <details style={{ marginTop: 6 }}>
+          <summary style={{ cursor: 'pointer', fontWeight: 700 }}>Leer reseñas destacadas</summary>
+          <ul>
+            {place.reviews.map((review, index) => (
+              <li key={review.name ?? index}>
+                <strong><Credit author={review.authorAttribution} /></strong> {review.rating != null && `· ${review.rating} / 5`}
+                <p>{review.text?.text ?? review.originalText?.text}</p>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </section>
+  )
 }

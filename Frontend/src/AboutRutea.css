@@ -1,6 +1,6 @@
-/* ==========================================================================
-   RUTEA — Página "Qué es RUTEA" (Manifiesto, Arquitectura y Fuentes)
-   Distinta de la portada pública: enfoque editorial de bitácora informativa
+﻿/* ==========================================================================
+   RUTEA â€” PÃ¡gina "QuÃ© es RUTEA" (Manifiesto, Arquitectura y Fuentes)
+   Distinta de la portada pÃºblica: enfoque editorial de bitÃ¡cora informativa
    ========================================================================== */
 
 .about-rutea {
@@ -17,10 +17,10 @@
   padding: clamp(20px, 3vw, 32px);
   border-radius: 22px;
   background:
-    radial-gradient(circle at 92% 14%, rgba(167, 201, 87, 0.22), transparent 46%),
-    linear-gradient(135deg, #FFF9F0 0%, #F5EBDD 100%);
-  border: 1.5px solid rgba(176, 137, 104, 0.45);
-  box-shadow: 0 12px 28px rgba(23, 63, 74, 0.08);
+    radial-gradient(circle at 88% 14%, rgba(149, 209, 228, 0.36), transparent 48%),
+    linear-gradient(135deg, #FFFFFF 0%, #EEF8FB 52%, #EFF6F9 100%);
+  border: 1.5px solid rgba(157, 208, 226, 0.65);
+  box-shadow: 0 12px 28px rgba(47, 111, 126, 0.09);
   align-items: center;
 }
 
@@ -30,9 +30,9 @@
   gap: 7px;
   padding: 5px 12px;
   border-radius: 999px;
-  background: rgba(56, 102, 65, 0.12);
-  border: 1px solid rgba(56, 102, 65, 0.25);
-  color: var(--rutea-forest, #386641);
+  background: rgba(45, 111, 97, 0.12);
+  border: 1px solid rgba(45, 111, 97, 0.25);
+  color: var(--rutea-forest, #2D6F61);
   font-size: 0.72rem;
   font-weight: 800;
   letter-spacing: 0.09em;
@@ -87,20 +87,20 @@
 
 .about-btn-primary {
   border: none;
-  background: var(--rutea-forest, #386641);
-  color: #FFF9F0;
+  background: var(--rutea-forest, #2D6F61);
+  color: #FCFDFE;
 }
 
 .about-btn-primary:hover {
   background: #2b5033;
   transform: translateY(-1px);
-  box-shadow: 0 6px 16px rgba(56, 102, 65, 0.25);
+  box-shadow: 0 6px 16px rgba(45, 111, 97, 0.25);
 }
 
 .about-btn-secondary {
   border: none;
   background: var(--rutea-terracotta, #B85C38);
-  color: #FFF9F0;
+  color: #FCFDFE;
 }
 
 .about-btn-secondary:hover {
@@ -109,13 +109,13 @@
 }
 
 .about-btn-ghost {
-  border: 1.5px solid rgba(56, 102, 65, 0.35);
-  background: #FFF9F0;
-  color: var(--rutea-forest, #386641);
+  border: 1.5px solid rgba(45, 111, 97, 0.35);
+  background: #FCFDFE;
+  color: var(--rutea-forest, #2D6F61);
 }
 
 .about-btn-ghost:hover {
-  background: rgba(220, 232, 180, 0.45);
+  background: rgba(214, 238, 229, 0.45);
 }
 
 /* Live Pulse 2x2 */
@@ -126,15 +126,15 @@
 }
 
 .about-pulse-tile {
-  background: #173F4A;
-  color: #FFF9F0;
+  background: linear-gradient(145deg, #EDF7FB 0%, #DAEFF6 100%);
+  color: #173F4A;
   border-radius: 16px;
   padding: 15px 16px;
-  border: 1px solid rgba(167, 201, 87, 0.28);
+  border: 1.5px solid rgba(114, 185, 206, 0.58);
   display: flex;
   flex-direction: column;
   gap: 4px;
-  box-shadow: 0 8px 18px rgba(23, 63, 74, 0.16);
+  box-shadow: 0 8px 18px rgba(47, 111, 126, 0.09);
 }
 
 .about-pulse-tile span {
@@ -142,7 +142,7 @@
   font-weight: 800;
   letter-spacing: 0.09em;
   text-transform: uppercase;
-  color: #A7C957;
+  color: #216C80;
 }
 
 .about-pulse-tile strong {
@@ -150,12 +150,12 @@
   font-size: 1.65rem;
   font-weight: 800;
   line-height: 1.1;
-  color: #FFF9F0;
+  color: #173F4A;
 }
 
 .about-pulse-tile small {
   font-size: 0.74rem;
-  color: rgba(255, 249, 240, 0.78);
+  color: rgba(23, 63, 74, 0.78);
   line-height: 1.3;
 }
 
@@ -177,7 +177,7 @@
   font-weight: 800;
   letter-spacing: 0.11em;
   text-transform: uppercase;
-  color: var(--rutea-earth, #B08968);
+  color: var(--rutea-earth, #6F93A2);
 }
 
 .about-section-head h2 {
@@ -202,9 +202,9 @@
 }
 
 .about-pillar-card {
-  background: #FFF9F0;
-  border: 1.5px solid rgba(176, 137, 104, 0.4);
-  border-top: 4px solid var(--rutea-forest, #386641);
+  background: #FCFDFE;
+  border: 1.5px solid rgba(111, 147, 162, 0.4);
+  border-top: 4px solid var(--rutea-forest, #2D6F61);
   border-radius: 18px;
   padding: 20px;
   display: flex;
@@ -219,9 +219,9 @@
   box-shadow: 0 14px 28px rgba(23, 63, 74, 0.1);
 }
 
-.about-pillar--lagoon { border-top-color: var(--rutea-lagoon, #2F6F7E); }
+.about-pillar--lagoon { border-top-color: var(--rutea-lagoon, #24728A); }
 .about-pillar--terracotta { border-top-color: var(--rutea-terracotta, #B85C38); }
-.about-pillar--earth { border-top-color: var(--rutea-earth, #B08968); }
+.about-pillar--earth { border-top-color: var(--rutea-earth, #6F93A2); }
 
 .about-pillar-top {
   display: flex;
@@ -233,8 +233,8 @@
   width: 38px;
   height: 38px;
   border-radius: 11px;
-  background: rgba(220, 232, 180, 0.55);
-  color: var(--rutea-forest, #386641);
+  background: rgba(214, 238, 229, 0.55);
+  color: var(--rutea-forest, #2D6F61);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -243,7 +243,7 @@
 
 .about-pillar--lagoon .about-pillar-icon {
   background: rgba(47, 111, 126, 0.14);
-  color: var(--rutea-lagoon, #2F6F7E);
+  color: var(--rutea-lagoon, #24728A);
 }
 
 .about-pillar--terracotta .about-pillar-icon {
@@ -252,8 +252,8 @@
 }
 
 .about-pillar--earth .about-pillar-icon {
-  background: rgba(176, 137, 104, 0.2);
-  color: #8C6239;
+  background: rgba(111, 147, 162, 0.2);
+  color: #5A7D8C;
 }
 
 .about-pillar-eyebrow {
@@ -261,7 +261,7 @@
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--rutea-earth, #B08968);
+  color: var(--rutea-earth, #6F93A2);
 }
 
 .about-pillar-card h3 {
@@ -286,25 +286,25 @@
   gap: 6px;
   padding: 7px 12px;
   border-radius: 9px;
-  border: 1px solid rgba(56, 102, 65, 0.28);
-  background: #F5EBDD;
-  color: var(--rutea-forest, #386641);
+  border: 1px solid rgba(45, 111, 97, 0.28);
+  background: #EFF6F9;
+  color: var(--rutea-forest, #2D6F61);
   font-size: 0.8rem;
   font-weight: 700;
   cursor: pointer;
 }
 
 .about-pillar-link:hover {
-  background: var(--rutea-forest, #386641);
-  color: #FFF9F0;
+  background: var(--rutea-forest, #2D6F61);
+  color: #FCFDFE;
 }
 
 /* 3. Workflow Band */
 .about-paper-band {
   padding: 22px;
   border-radius: 20px;
-  background: rgba(255, 249, 240, 0.86);
-  border: 1.5px dashed rgba(176, 137, 104, 0.5);
+  background: rgba(252, 253, 254, 0.86);
+  border: 1.5px dashed rgba(111, 147, 162, 0.5);
 }
 
 .about-steps-grid {
@@ -317,8 +317,8 @@
 }
 
 .about-step-card {
-  background: #F5EBDD;
-  border: 1px solid rgba(176, 137, 104, 0.35);
+  background: #EFF6F9;
+  border: 1px solid rgba(111, 147, 162, 0.35);
   border-radius: 14px;
   padding: 15px;
   display: flex;
@@ -330,8 +330,8 @@
   font-family: ui-monospace, SFMono-Regular, monospace;
   font-size: 0.78rem;
   font-weight: 900;
-  color: #FFF9F0;
-  background: var(--rutea-forest, #386641);
+  color: #FCFDFE;
+  background: var(--rutea-forest, #2D6F61);
   padding: 3px 9px;
   border-radius: 999px;
   align-self: flex-start;
@@ -359,8 +359,8 @@
 }
 
 .about-agent-card {
-  background: #FFF9F0;
-  border: 1.5px solid rgba(176, 137, 104, 0.4);
+  background: #FCFDFE;
+  border: 1.5px solid rgba(111, 147, 162, 0.4);
   border-radius: 16px;
   padding: 18px;
   display: flex;
@@ -373,7 +373,7 @@
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--rutea-lagoon, #2F6F7E);
+  color: var(--rutea-lagoon, #24728A);
 }
 
 .about-agent-card h3 {
@@ -392,13 +392,13 @@
 .about-agent-apis {
   margin-top: auto;
   padding-top: 10px;
-  border-top: 1px dashed rgba(176, 137, 104, 0.35);
+  border-top: 1px dashed rgba(111, 147, 162, 0.35);
   display: flex;
   align-items: flex-start;
   gap: 6px;
   font-size: 0.75rem;
   font-weight: 600;
-  color: var(--rutea-forest, #386641);
+  color: var(--rutea-forest, #2D6F61);
   line-height: 1.4;
 }
 
@@ -410,8 +410,8 @@
 }
 
 .about-info-box {
-  background: #FFF9F0;
-  border: 1.5px solid rgba(176, 137, 104, 0.4);
+  background: #FCFDFE;
+  border: 1.5px solid rgba(111, 147, 162, 0.4);
   border-radius: 18px;
   padding: 20px;
   display: flex;
@@ -420,8 +420,8 @@
 }
 
 .about-info-box--ethics {
-  background: linear-gradient(180deg, rgba(220, 232, 180, 0.28) 0%, #FFF9F0 100%);
-  border-color: rgba(56, 102, 65, 0.35);
+  background: linear-gradient(180deg, rgba(214, 238, 229, 0.28) 0%, #FCFDFE 100%);
+  border-color: rgba(45, 111, 97, 0.35);
 }
 
 .about-info-box h3 {
@@ -445,7 +445,7 @@
   font-size: 0.76rem;
   text-transform: uppercase;
   letter-spacing: 0.07em;
-  color: var(--rutea-earth, #B08968);
+  color: var(--rutea-earth, #6F93A2);
 }
 
 .about-source-chips {
@@ -457,8 +457,8 @@
 .about-source-chip {
   padding: 4px 10px;
   border-radius: 999px;
-  background: #F5EBDD;
-  border: 1px solid rgba(176, 137, 104, 0.35);
+  background: #EFF6F9;
+  border: 1px solid rgba(111, 147, 162, 0.35);
   color: var(--rutea-night, #173F4A);
   font-size: 0.76rem;
   font-weight: 600;
@@ -485,7 +485,7 @@
 .about-ethics-list svg {
   flex-shrink: 0;
   margin-top: 2px;
-  color: var(--rutea-forest, #386641);
+  color: var(--rutea-forest, #2D6F61);
 }
 
 .about-legal-links {
@@ -495,7 +495,7 @@
   align-items: center;
   gap: 14px;
   padding-top: 10px;
-  border-top: 1px dashed rgba(56, 102, 65, 0.28);
+  border-top: 1px dashed rgba(45, 111, 97, 0.28);
   font-size: 0.82rem;
   font-weight: 700;
 }
@@ -504,17 +504,17 @@
   margin-left: auto;
   padding: 6px 12px;
   border-radius: 9px;
-  border: 1px solid rgba(56, 102, 65, 0.3);
-  background: #FFF9F0;
-  color: var(--rutea-forest, #386641);
+  border: 1px solid rgba(45, 111, 97, 0.3);
+  background: #FCFDFE;
+  color: var(--rutea-forest, #2D6F61);
   font-size: 0.8rem;
   font-weight: 700;
   cursor: pointer;
 }
 
 .about-inline-btn:hover {
-  background: var(--rutea-forest, #386641);
-  color: #FFF9F0;
+  background: var(--rutea-forest, #2D6F61);
+  color: #FCFDFE;
 }
 
 /* 6. Exhibition + Recommendations */
@@ -526,8 +526,8 @@
 
 .about-exhibit-card,
 .about-recs-card {
-  background: #FFF9F0;
-  border: 1.5px solid rgba(176, 137, 104, 0.4);
+  background: #FCFDFE;
+  border: 1.5px solid rgba(111, 147, 162, 0.4);
   border-radius: 18px;
   padding: 20px;
   display: flex;
@@ -537,35 +537,35 @@
 }
 
 .about-exhibit-card {
-  background: linear-gradient(135deg, #173F4A 0%, #2F6F7E 100%);
-  color: #FFF9F0;
-  border-color: rgba(167, 201, 87, 0.35);
+  background: linear-gradient(135deg, #DFF2F9 0%, #CBE8F2 100%);
+  color: #173F4A;
+  border-color: rgba(105, 180, 202, 0.65);
 }
 
 .about-exhibit-card .about-eyebrow {
-  color: #A7C957;
+  color: #1E6D82;
 }
 
 .about-exhibit-card h2 {
   margin: 4px 0 6px;
-  color: #FFF9F0;
+  color: #173F4A;
 }
 
 .about-exhibit-card p {
   margin: 0;
-  color: rgba(255, 249, 240, 0.86);
+  color: rgba(23, 63, 74, 0.84);
   font-size: 0.88rem;
   line-height: 1.5;
 }
 
 .about-exhibit-card .about-btn-primary {
   align-self: flex-start;
-  background: #A7C957;
-  color: #173F4A;
+  background: #2A7D92;
+  color: #FCFDFE;
 }
 
 .about-exhibit-card .about-btn-primary:hover {
-  background: #DCE8B4;
+  background: #1F6375;
 }
 
 .about-recs-card h2 {
@@ -588,7 +588,7 @@
   gap: 10px;
   padding: 10px 12px;
   border-radius: 12px;
-  background: #F5EBDD;
+  background: #EFF6F9;
 }
 
 .about-rec-item h3 {

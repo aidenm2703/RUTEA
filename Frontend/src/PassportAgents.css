@@ -1,0 +1,1020 @@
+﻿/* ==========================================================================
+   RUTEA â€” P05 (Pasaporte Digital) & P06 (Agentes RUTEA)
+   Identidad: Libreta de BitÃ¡coras / ExpediciÃ³n Naturalista Â· Costa Rica
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   P05 Â· PASAPORTE DIGITAL
+   -------------------------------------------------------------------------- */
+.p05-passport {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.p05-top-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(290px, 1fr);
+  gap: 18px;
+  align-items: stretch;
+}
+
+.p05-doc-card {
+  background: #FCFDFE;
+  border: 1.5px solid rgba(111, 147, 162, 0.45);
+  border-radius: 20px;
+  padding: 20px 22px;
+  box-shadow: 0 10px 26px rgba(23, 63, 74, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.p05-doc-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.p05-doc-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(45, 111, 97, 0.12);
+  color: var(--rutea-forest, #2D6F61);
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.p05-coords-mono {
+  font-family: ui-monospace, SFMono-Regular, monospace;
+  font-size: 0.72rem;
+  color: rgba(23, 63, 74, 0.68);
+}
+
+.p05-doc-card h1 {
+  margin: 0;
+  font-family: var(--font-display, 'Epilogue', sans-serif);
+  font-size: clamp(1.9rem, 3.2vw, 2.5rem);
+  font-weight: 800;
+  color: var(--rutea-night, #173F4A);
+  letter-spacing: -0.025em;
+  line-height: 1.05;
+}
+
+.p05-handwriting-sub {
+  margin: 0;
+  font-family: 'Caveat', cursive;
+  font-size: 1.4rem;
+  color: var(--rutea-terracotta, #B85C38);
+  line-height: 1.15;
+}
+
+.p05-traveler-strip {
+  margin-top: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  padding: 13px 15px;
+  border-radius: 14px;
+  background: #EFF6F9;
+  border: 1px solid rgba(111, 147, 162, 0.35);
+}
+
+.p05-avatar-badge {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #2D7D90, #3F8B6C);
+  color: #FCFDFE;
+  font-family: var(--font-display, 'Epilogue', sans-serif);
+  font-size: 1.25rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border: 2px solid #95D1E4;
+}
+
+.p05-traveler-identity {
+  flex: 1 1 170px;
+}
+
+.p05-traveler-identity strong {
+  display: block;
+  font-size: 1.02rem;
+  color: var(--rutea-night, #173F4A);
+}
+
+.p05-traveler-identity small {
+  display: block;
+  font-size: 0.78rem;
+  color: rgba(23, 63, 74, 0.72);
+}
+
+.p05-traveler-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.p05-mini-stat span {
+  display: block;
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--rutea-earth, #5A7D8C);
+}
+
+.p05-mini-stat strong {
+  font-family: var(--font-display, 'Epilogue', sans-serif);
+  font-size: 1.02rem;
+  color: var(--rutea-night, #173F4A);
+}
+
+/* Right Privacy & Custody Card */
+.p05-custody-card {
+  background: rgba(239, 246, 249, 0.85);
+  border: 1.5px solid rgba(111, 147, 162, 0.45);
+  border-radius: 20px;
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.p05-custody-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--rutea-night, #173F4A);
+}
+
+.p05-custody-card p {
+  margin: 0;
+  font-size: 0.81rem;
+  line-height: 1.5;
+  color: rgba(23, 63, 74, 0.82);
+}
+
+.p05-visibility-label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--rutea-earth, #5A7D8C);
+}
+
+.p05-visibility-pills {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.p05-vis-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 7px 8px;
+  border-radius: 9px;
+  border: 1px solid rgba(111, 147, 162, 0.42);
+  background: #FCFDFE;
+  color: var(--rutea-night, #173F4A);
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.p05-vis-btn:hover:not(:disabled) {
+  background: #EFF6F9;
+  border-color: var(--rutea-forest, #2D6F61);
+  color: var(--rutea-night, #173F4A);
+}
+
+.p05-vis-btn.is-active,
+.p05-vis-btn.is-active:hover:not(:disabled) {
+  background: var(--rutea-night, #173F4A);
+  border-color: var(--rutea-night, #173F4A);
+  color: #FCFDFE;
+}
+
+.p05-custody-foot {
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px dashed rgba(111, 147, 162, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.75rem;
+  color: rgba(23, 63, 74, 0.76);
+}
+
+.p05-custody-link {
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(45, 111, 97, 0.35);
+  background: #FCFDFE;
+  color: var(--rutea-forest, #2D6F61);
+  font-size: 0.73rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.p05-custody-link:hover:not(:disabled) {
+  background: var(--rutea-forest, #2D6F61);
+  color: #FCFDFE;
+}
+
+/* Spread Row: Physical Dark Passport Cover + Coverage Ledger */
+.p05-spread-grid {
+  display: grid;
+  grid-template-columns: 310px minmax(0, 1fr);
+  gap: 20px;
+  align-items: stretch;
+}
+
+.p05-physical-cover {
+  position: relative;
+  border-radius: 18px 22px 22px 18px;
+  padding: 22px;
+  background:
+    radial-gradient(circle at 80% 18%, rgba(149, 209, 228, 0.25), transparent 52%),
+    linear-gradient(155deg, #28758A 0%, #1F6073 100%);
+  color: #FCFDFE;
+  border: 2px solid #8CC6D8;
+  box-shadow: 0 14px 30px rgba(47, 111, 126, 0.22), inset 5px 0 12px rgba(23, 63, 74, 0.16);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 330px;
+}
+
+.p05-cover-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  color: rgba(214, 238, 229, 0.85);
+}
+
+.p05-cover-emblem {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+  margin-block: 16px;
+}
+
+.p05-emblem-ring {
+  width: 78px;
+  height: 78px;
+  border-radius: 50%;
+  border: 2px dashed rgba(126, 196, 166, 0.72);
+  background: rgba(252, 253, 254, 0.06);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #7EC4A6;
+}
+
+.p05-cover-emblem h2 {
+  margin: 0;
+  font-family: var(--font-display, 'Epilogue', sans-serif);
+  font-size: 1.55rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: #FCFDFE;
+}
+
+.p05-cover-emblem span {
+  font-family: 'Caveat', cursive;
+  font-size: 1.25rem;
+  color: #D6EEE5;
+}
+
+.p05-cover-bottom {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(214, 238, 229, 0.22);
+}
+
+.p05-cover-serial small {
+  display: block;
+  font-size: 0.62rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(252, 253, 254, 0.65);
+}
+
+.p05-cover-serial strong {
+  font-family: ui-monospace, SFMono-Regular, monospace;
+  font-size: 0.75rem;
+  color: #D6EEE5;
+}
+
+.p05-cover-official-pill {
+  padding: 4px 9px;
+  border-radius: 7px;
+  background: #24728A;
+  color: #FCFDFE;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+/* Coverage Panel */
+.p05-coverage-card {
+  background: #FCFDFE;
+  border: 1.5px solid rgba(111, 147, 162, 0.42);
+  border-radius: 20px;
+  padding: 20px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.p05-coverage-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.p05-coverage-head h2 {
+  margin: 0;
+  font-family: var(--font-display, 'Epilogue', sans-serif);
+  font-size: clamp(1.28rem, 2vw, 1.55rem);
+  color: var(--rutea-night, #173F4A);
+}
+
+.p05-prov-pill-counter {
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(47, 111, 126, 0.14);
+  color: var(--rutea-lagoon, #24728A);
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.p05-segments-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.p05-segments-bar {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.p05-segment-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.p05-segment-track {
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(111, 147, 162, 0.25);
+}
+
+.p05-segment-item.is-visited .p05-segment-track {
+  background: linear-gradient(90deg, #2D6F61, #4E967E);
+}
+
+.p05-segment-item span {
+  font-size: 0.64rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: rgba(23, 63, 74, 0.62);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.p05-segment-item.is-visited span {
+  color: var(--rutea-forest, #2D6F61);
+  font-weight: 800;
+}
+
+.p05-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.p05-kpi-tile {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 12px 13px;
+  border-radius: 13px;
+  background: #EFF6F9;
+  border: 1px solid rgba(111, 147, 162, 0.32);
+}
+
+.p05-kpi-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: rgba(45, 111, 97, 0.14);
+  color: var(--rutea-forest, #2D6F61);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.p05-kpi-tile strong {
+  display: block;
+  font-size: 1.04rem;
+  color: var(--rutea-night, #173F4A);
+}
+
+.p05-kpi-tile span {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--rutea-forest, #2D6F61);
+}
+
+.p05-kpi-tile small {
+  display: block;
+  font-size: 0.72rem;
+  color: rgba(23, 63, 74, 0.68);
+}
+
+.p05-ranger-note {
+  margin-top: auto;
+  padding: 11px 13px;
+  border-radius: 12px;
+  background: rgba(214, 238, 229, 0.38);
+  border-left: 3.5px solid var(--rutea-forest, #2D6F61);
+  font-size: 0.82rem;
+  line-height: 1.48;
+  color: var(--rutea-night, #173F4A);
+}
+
+/* Section Headers inside P05 */
+.p05-sec-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.p05-sec-head h2 {
+  margin: 0;
+  font-family: var(--font-display, 'Epilogue', sans-serif);
+  font-size: clamp(1.28rem, 2.2vw, 1.6rem);
+  color: var(--rutea-night, #173F4A);
+}
+
+.p05-prov-stamps-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 14px;
+}
+
+.p05-prov-stamp-card {
+  background: #FCFDFE;
+  border: 1.5px solid rgba(111, 147, 162, 0.4);
+  border-radius: 16px;
+  padding: 14px 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 6px;
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.p05-prov-stamp-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 24px rgba(23, 63, 74, 0.1);
+}
+
+.p05-prov-stamp-card.is-pending {
+  background: rgba(239, 246, 249, 0.65);
+  border-style: dashed;
+}
+
+.p05-prov-stamp-card .stamp-visual-wrap {
+  width: 152px;
+  height: 152px;
+  margin: 2px auto 4px;
+}
+
+.p05-prov-stamp-tag {
+  margin-top: auto;
+  width: 100%;
+  padding: 5px 8px;
+  border-radius: 8px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  background: rgba(214, 238, 229, 0.65);
+  color: var(--rutea-forest, #2D6F61);
+}
+
+.p05-prov-stamp-card.is-pending .p05-prov-stamp-tag {
+  background: rgba(232, 216, 190, 0.7);
+  color: rgba(23, 63, 74, 0.65);
+}
+
+.p05-ledger-two-col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.p05-ledger-card {
+  background: #FCFDFE;
+  border: 1.5px solid rgba(111, 147, 162, 0.42);
+  border-radius: 18px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.p05-ledger-card h2,
+.p05-ledger-card h3 {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--rutea-night, #173F4A);
+}
+
+.p05-postcards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 16px;
+}
+
+.p05-visit-postcard {
+  background: #FCFDFE;
+  border: 1.5px solid rgba(111, 147, 162, 0.42);
+  border-radius: 16px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 8px 20px rgba(23, 63, 74, 0.06);
+}
+
+.p05-visit-media {
+  position: relative;
+  height: 150px;
+  background: linear-gradient(135deg, #DCEFF6 0%, #DCECE2 100%);
+  overflow: hidden;
+  display: flex;
+  align-items: flex-end;
+  padding: 12px;
+}
+
+.p05-visit-media img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.p05-visit-badge {
+  position: relative;
+  z-index: 2;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: rgba(23, 63, 74, 0.84);
+  color: #D6EEE5;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.p05-visit-body {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+}
+
+.p05-visit-body h3 {
+  margin: 0;
+  font-size: 1rem;
+  color: var(--rutea-night, #173F4A);
+}
+
+.p05-visit-date {
+  font-family: ui-monospace, SFMono-Regular, monospace;
+  font-size: 0.76rem;
+  color: var(--rutea-earth, #5A7D8C);
+}
+
+/* --------------------------------------------------------------------------
+   P06 Â· AGENTES RUTEA (Mesa Central y Especialistas)
+   -------------------------------------------------------------------------- */
+.p06-agents-page {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.p06-masthead {
+  background:
+    radial-gradient(circle at 90% 18%, rgba(149, 209, 228, 0.34), transparent 46%),
+    linear-gradient(135deg, #FFFFFF 0%, #EEF8FB 52%, #FCFDFE 100%);
+  border: 1.5px solid rgba(157, 208, 226, 0.65);
+  border-radius: 20px;
+  padding: 20px 24px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.p06-masthead h1 {
+  margin: 6px 0 6px;
+  font-family: var(--font-display, 'Epilogue', sans-serif);
+  font-size: clamp(1.8rem, 3vw, 2.35rem);
+  color: var(--rutea-night, #173F4A);
+}
+
+.p06-masthead p {
+  margin: 0;
+  max-width: 60ch;
+  color: rgba(23, 63, 74, 0.8);
+}
+
+.p06-disclaimer {
+  margin-top: 10px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #EFF6F9;
+  border: 1px solid rgba(111, 147, 162, 0.35);
+  font-size: 0.78rem;
+  color: rgba(23, 63, 74, 0.82);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.p06-status-badge {
+  padding: 10px 14px;
+  border-radius: 13px;
+  background: #E5F4FA;
+  border: 1.5px solid #9DD0E2;
+  color: #155E70;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: right;
+}
+
+.p06-status-badge strong {
+  font-size: 0.82rem;
+}
+
+.p06-status-badge small {
+  font-size: 0.7rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgba(23, 63, 74, 0.75);
+}
+
+/* Split Layout */
+.p06-workbench {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(320px, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.p06-roster-col {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.p06-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.p06-group-head h2 {
+  margin: 0;
+  font-size: 1.12rem;
+  color: var(--rutea-night, #173F4A);
+}
+
+.p06-group-head span {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--rutea-earth, #5A7D8C);
+}
+
+.p06-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.p06-agent-card {
+  text-align: left;
+  background: #FCFDFE;
+  border: 1.5px solid rgba(111, 147, 162, 0.4);
+  border-radius: 16px;
+  padding: 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  cursor: pointer;
+  color: var(--rutea-night, #173F4A);
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+}
+
+.p06-agent-card:hover:not(:disabled) {
+  transform: translateY(-2px);
+  border-color: var(--rutea-forest, #2D6F61);
+  box-shadow: 0 10px 22px rgba(23, 63, 74, 0.09);
+  background: #FFFFFF;
+  color: var(--rutea-night, #173F4A);
+  filter: none;
+}
+
+.p06-agent-card.is-selected,
+.p06-agent-card.is-selected:hover:not(:disabled) {
+  background: #EDF3D8;
+  border: 2px solid var(--rutea-forest, #2D6F61);
+  color: var(--rutea-night, #173F4A);
+  box-shadow: 0 12px 26px rgba(45, 111, 97, 0.14);
+}
+
+.p06-agent-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.p06-agent-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: rgba(45, 111, 97, 0.14);
+  color: var(--rutea-forest, #2D6F61);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.p06-agent-card.is-selected .p06-agent-icon {
+  background: var(--rutea-forest, #2D6F61);
+  color: #FCFDFE;
+}
+
+.p06-audience-pill {
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #EFF6F9;
+  color: rgba(23, 63, 74, 0.78);
+}
+
+.p06-agent-card.is-selected .p06-audience-pill {
+  background: var(--rutea-forest, #2D6F61);
+  color: #FCFDFE;
+}
+
+.p06-ficha-code {
+  font-family: ui-monospace, SFMono-Regular, monospace;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--rutea-earth, #5A7D8C);
+}
+
+.p06-agent-card h3 {
+  margin: 0;
+  font-size: 1.02rem;
+  color: var(--rutea-night, #173F4A);
+}
+
+.p06-agent-card p {
+  margin: 0;
+  font-size: 0.81rem;
+  line-height: 1.44;
+  color: rgba(23, 63, 74, 0.78);
+}
+
+.p06-agent-card-foot {
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px dashed rgba(111, 147, 162, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--rutea-forest, #2D6F61);
+}
+
+/* Right Sticky Desk */
+.p06-desk-panel {
+  position: sticky;
+  top: 18px;
+  background: #FCFDFE;
+  border: 1.5px solid rgba(45, 111, 97, 0.4);
+  border-radius: 20px;
+  padding: 20px;
+  box-shadow: 0 14px 32px rgba(23, 63, 74, 0.1);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.p06-desk-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.p06-desk-eyebrow {
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--rutea-earth, #5A7D8C);
+}
+
+.p06-desk-live-chip {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(214, 238, 229, 0.8);
+  color: var(--rutea-forest, #2D6F61);
+  font-size: 0.68rem;
+  font-weight: 800;
+}
+
+.p06-desk-panel h2 {
+  margin: 0;
+  font-family: var(--font-display, 'Epilogue', sans-serif);
+  font-size: 1.42rem;
+  color: var(--rutea-night, #173F4A);
+}
+
+.p06-desk-desc {
+  margin: 0;
+  font-size: 0.86rem;
+  line-height: 1.5;
+  color: rgba(23, 63, 74, 0.82);
+}
+
+.p06-example-box {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #EFF6F9;
+  border: 1px dashed rgba(111, 147, 162, 0.5);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.8rem;
+  color: rgba(23, 63, 74, 0.85);
+}
+
+.p06-example-btn {
+  align-self: flex-start;
+  padding: 5px 11px;
+  border-radius: 8px;
+  border: 1px solid rgba(45, 111, 97, 0.35);
+  background: #FCFDFE;
+  color: var(--rutea-forest, #2D6F61);
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.p06-example-btn:hover:not(:disabled) {
+  background: var(--rutea-forest, #2D6F61);
+  color: #FCFDFE;
+}
+
+.p06-answer-box {
+  padding: 15px;
+  border-radius: 14px;
+  background: #EFF6F9;
+  border: 1.5px solid rgba(45, 111, 97, 0.38);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.p06-answer-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding-bottom: 8px;
+  border-bottom: 1px dashed rgba(111, 147, 162, 0.45);
+}
+
+.p06-answer-head strong {
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--rutea-forest, #2D6F61);
+}
+
+.p06-answer-meta {
+  font-family: ui-monospace, SFMono-Regular, monospace;
+  font-size: 0.7rem;
+  color: rgba(23, 63, 74, 0.72);
+}
+
+.p06-sources-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 0.8rem;
+}
+
+/* Responsive */
+@media (max-width: 980px) {
+  .p05-top-grid,
+  .p05-spread-grid,
+  .p05-ledger-two-col,
+  .p06-workbench {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .p06-desk-panel {
+    position: static;
+  }
+}
+
+@media (max-width: 620px) {
+  .p05-kpi-grid,
+  .p06-cards-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .p05-segments-bar {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.p06-agent-page { display: grid; gap: 16px; max-width: 1040px; margin: 0 auto; }
+.p06-agent-page-form { scroll-margin-top: 24px; }
+.p06-agent-page-form:focus { outline: 3px solid #2f6f7e; outline-offset: 5px; }
+.passport-earned-seals { display: flex; flex-wrap: wrap; gap: 18px; align-items: start; }
+.passport-earned-seal { display: grid; justify-items: center; gap: 8px; width: min(180px, 42vw); text-align: center; }
+.passport-earned-seal .rutea-stamp-svg, .passport-earned-seals > .rutea-stamp-svg { width: 100%; max-width: 180px; height: auto; }
+.passport-new-badges { display: grid; grid-template-columns: minmax(200px, 1fr) 2fr; gap: 16px; align-items: center; padding: 18px; margin: 16px 0; border: 1px solid #d7b994; border-radius: 18px; background: #fff9f0; }
+.passport-new-badges h2, .passport-new-badges p { margin-top: 0; }
+@media (max-width: 620px) { .passport-new-badges { grid-template-columns: 1fr; } }

@@ -68,7 +68,7 @@ function createAuthController(database, secret, requireEmail) {
       const valid = await bcrypt.compare(input.password, user?.password_hash ?? dummyHash);
       if (!user || !valid) return response.status(401).json({ error: 'Credenciales inválidas' });
       if (requireEmail && !user.email_verified_at) return response.status(403).json({ error: 'Confirma tu correo antes de iniciar sesión.' });
-      user = await applyAdministratorAccess(user);
+      user = await applyAdministratorAccess({ ...user, email: input.email });
       const accessToken = jwt.sign({ role: user.role, version: user.credential_version }, secret,
         { issuer, subject: user.id, algorithm: 'HS256', expiresIn: '30m' });
       return response.json({ accessToken });

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Accessibility, ArrowUpRight, BedDouble, CalendarDays, Camera, Clock3, Compass, Landmark, Leaf, Map as MapIcon, MapPin, PawPrint, Search, SlidersHorizontal, Sun, Trees, Utensils, Volume2, VolumeX, X } from 'lucide-react'
+import { Accessibility, ArrowUpRight, BedDouble, CalendarDays, Camera, Clock3, Compass, Landmark, Leaf, Map as MapIcon, MapPin, PawPrint, Search, SlidersHorizontal, Sun, Trees, Utensils, X } from 'lucide-react'
 import { api } from './services/api'
 import { ConfirmEmail } from './Account'
 import Passport from './Passport'
@@ -9,7 +9,6 @@ import Glossary from './Glossary'
 import Events from './Events'
 import Biodiversity from './Biodiversity'
 import Trips from './Trips'
-import YearReview from './YearReview'
 import Community from './Community'
 import InteractiveMap from './InteractiveMap'
 import Exhibition from './Exhibition'
@@ -17,6 +16,7 @@ import PlaceComparison from './PlaceComparison'
 import DishResults from './DishResults'
 import { findDish } from './media'
 import Audit from './Audit'
+import YearReview from './YearReview'
 import AccountRemoval from './AccountRemoval'
 import Moderation from './Moderation'
 import PlaceCard from './PlaceCard'
@@ -25,14 +25,21 @@ import StampCollection from './StampCollection'
 import AboutRutea from './AboutRutea'
 import AdminPanel from './AdminPanel'
 import Landing, { Carousel } from './Landing'
-import logo from './assets/rutea-logo.svg'
+import AuthPage from './AuthPage'
+import HelpLegalPage from './HelpLegalPage'
+import SmartNavbar from './SmartNavbar'
 import { accessibilityLabels, categories, cuisineLabel, filterPlaces, googlePriceLabels, serviceLabels } from './utils/catalog-filters'
+import { triggerDropletBurst } from './utils/burst'
 import './App.css'
 import './Landing.css'
 import './TravelJournal.css'
 import './Explore.css'
 import './Stamps.css'
 import './AboutRutea.css'
+import './PassportAgents.css'
+import './WorkspacePages.css'
+import './Motion.css'
+import './AuthPage.css'
 
 const emptyFilters = { province: '', canton: '', category: '', subtype: '', diet: '', cuisine: '', search: '',
   accessibility: [], services: [], hasHours: false, evidence: '', entrance: '', withPhotos: false,
@@ -43,8 +50,7 @@ const emptyCatalog = { loading: true, provinces: [], cantons: [], glossary: [] }
 const categoryIcons = { '': Compass, nature: Trees, culture: Landmark, restaurant: Utensils, lodging: BedDouble }
 const validViews = new Set([
   'inicio', 'explorar', 'biodiversidad', 'glosario', 'agentes', 'viajes',
-  'comunidad', 'pasaporte', 'postales', 'year-review', 'ayuda', 'moderacion', 'auditoria',
-  'admin',
+  'comunidad', 'pasaporte', 'postales', 'year-review', 'ayuda', 'moderacion', 'auditoria', 'admin',
 ])
 
 function readInitialView(hasEmailAction) {
@@ -81,8 +87,87 @@ export default function App() {
   const [showMap, setShowMap] = useState(true)
   const [selectedPlace, setSelectedPlace] = useState(null)
   const [weatherDestinations, setWeatherDestinations] = useState(null)
+  const [mapFocus, setMapFocus] = useState(false)
+  const [authView, setAuthView] = useState(() => {
+    const h = window.location.hash
+    if (h === '#registro') return 'register'
+    if (h === '#acceso') return 'login'
+    if (h === '#preguntas-frecuentes') return 'faq'
+    if (h === '#privacidad-legal') return 'legal'
+    return 'landing'
+  })
   const [soundEnabled, setSoundEnabled] = useState(() => localStorage.getItem('rutea-sounds') !== 'off')
+  const notebookRef = useRef(null)
   const filterDrawer = useRef(null)
+
+  useEffect(() => {
+    const root = notebookRef.current
+    if (!root) return undefined
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    const selector = [
+      '.about-section',
+      '.tn-masthead',
+      '.tn-card',
+      '.p03-filter-panel',
+      '.place-card',
+      '.p05-doc-card',
+      '.p05-spread-grid',
+      '.p05-ledger-card',
+      '.p06-agent-card',
+      '.p07-hero',
+      '.p07-stop',
+      '.glo-card',
+      '.evt-card',
+      '.mod-item-card',
+      '.aud-api-tile',
+      '.province-map',
+      '.p08-grid > *',
+    ].join(', ')
+
+    let observer = null
+    const registerNodes = () => {
+      const nodes = root.querySelectorAll(selector)
+      nodes.forEach((node, idx) => {
+        if (node.dataset.ruteaBound) return
+        node.dataset.ruteaBound = '1'
+        if (reduced || typeof IntersectionObserver === 'undefined') {
+          node.classList.add('rutea-reveal', 'is-inview')
+          return
+        }
+        node.classList.add('rutea-reveal')
+        node.dataset.delay = String((idx % 4) + 1)
+        const rect = node.getBoundingClientRect()
+        if (rect.top < window.innerHeight * 0.96) {
+          requestAnimationFrame(() => node.classList.add('is-inview'))
+        } else {
+          observer?.observe(node)
+        }
+      })
+    }
+
+    if (!reduced && typeof IntersectionObserver !== 'undefined') {
+      observer = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('is-inview')
+              observer.unobserve(entry.target)
+            }
+          })
+        },
+        { threshold: 0.06, rootMargin: '0px 0px -24px 0px' },
+      )
+    }
+
+    registerNodes()
+    const mutation = new MutationObserver(() => registerNodes())
+    mutation.observe(root, { childList: true, subtree: true })
+
+    return () => {
+      mutation.disconnect()
+      observer?.disconnect()
+    }
+  }, [view, token, catalog.loading])
 
   useEffect(() => {
     if (!token) return
@@ -124,6 +209,7 @@ export default function App() {
     setComparison([])
     setSelectedPlace(null)
     setLimit(pageSize)
+    setAuthView('landing')
     setView(nextView)
     window.scrollTo({ top: 0 })
   }
@@ -152,12 +238,47 @@ export default function App() {
     return () => window.removeEventListener('hashchange', onHashChange)
   }, [view, token, emailAction])
 
-  function navigate(next) {
+  function openAuthPage(isRegister = false) {
+    const next = isRegister ? 'register' : 'login'
+    setAuthView(next)
+    if (!emailAction) window.history.pushState(null, '', isRegister ? '#registro' : '#acceso')
+    window.scrollTo({ top: 0 })
+  }
+
+  function openHelpLegalPage(section = 'faq') {
+    const next = section === 'legal' ? 'legal' : 'faq'
+    setAuthView(next)
+    if (!emailAction) window.history.pushState(null, '', next === 'legal' ? '#privacidad-legal' : '#preguntas-frecuentes')
+    window.scrollTo({ top: 0 })
+  }
+
+  function closeAuthPage() {
+    setAuthView('landing')
+    if (!emailAction) window.history.pushState(null, '', '#portada-rutea')
+    window.scrollTo({ top: 0 })
+  }
+
+  useEffect(() => {
+    if (token || emailAction) return undefined
+    const syncAuthHash = () => {
+      const h = window.location.hash
+      if (h === '#registro') setAuthView('register')
+      else if (h === '#acceso') setAuthView('login')
+      else if (h === '#preguntas-frecuentes') setAuthView('faq')
+      else if (h === '#privacidad-legal') setAuthView('legal')
+      else setAuthView('landing')
+    }
+    window.addEventListener('hashchange', syncAuthHash)
+    return () => window.removeEventListener('hashchange', syncAuthHash)
+  }, [token, emailAction])
+
+  function navigate(next, { focusMap = false } = {}) {
     if (next !== 'agentes') setAgentLaunch(null)
+    setMapFocus(focusMap)
     sessionStorage.setItem('rutea-view', next)
     if (!emailAction) window.history.pushState(null, '', `#vista=${next}`)
     setView(next)
-    window.scrollTo({ top: 0 })
+    if (!focusMap) window.scrollTo({ top: 0 })
   }
 
   const places = catalog.provinces.flatMap((item) => item.places.map((place) => ({ ...place, province: item.name })))
@@ -198,7 +319,22 @@ export default function App() {
     changeFilters({ category: next, subtype: '', services: [], events: false, ...(!['nature', ''].includes(next) && { plants: false }),
       ...(next && next !== 'restaurant' ? { diet: '', cuisine: '' } : {}) })
   }
-  const catalogStatus = catalog.loading ? <p role="status">Cargando el catálogo…</p> : catalog.error ? (
+  const catalogStatus = catalog.loading ? (
+    <div className="rutea-loader-shell" role="status" aria-live="polite">
+      <div className="rutea-loader-head">
+        <span className="rutea-loader-spinner" aria-hidden="true"><Compass size={19} /></span>
+        <div>
+          <strong>Preparando tu cuaderno de Costa Rica…</strong>
+          <div style={{ fontSize: '0.84rem', opacity: 0.78 }}>Sincronizando las 7 provincias, 84 cantones y lugares documentados</div>
+        </div>
+      </div>
+      <div className="rutea-loader-grid" aria-hidden="true">
+        <div className="rutea-shimmer-card" />
+        <div className="rutea-shimmer-card" />
+        <div className="rutea-shimmer-card" />
+      </div>
+    </div>
+  ) : catalog.error ? (
     <div className="panel" role="alert"><p>{catalog.error}</p><button onClick={() => {
       setCatalog((previous) => ({ ...previous, loading: true, error: '' }))
       setRetry((previous) => previous + 1)
@@ -206,33 +342,73 @@ export default function App() {
   ) : null
 
   if (emailAction) return <ConfirmEmail {...emailAction} />
-  if (!token) return <Landing onLogin={updateSession} />
+  if (!token) {
+    if (authView === 'login' || authView === 'register') {
+      return (
+        <AuthPage
+          onLogin={updateSession}
+          register={authView === 'register'}
+          setRegister={(isReg) => openAuthPage(isReg)}
+          onBack={closeAuthPage}
+        />
+      )
+    }
+    if (authView === 'faq' || authView === 'legal') {
+      return (
+        <HelpLegalPage
+          key={authView}
+          initialTab={authView}
+          onBack={closeAuthPage}
+          onStartTrip={() => openAuthPage(false)}
+        />
+      )
+    }
+    return <Landing onLogin={updateSession} onOpenAuth={openAuthPage} onOpenHelpLegal={openHelpLegalPage} />
+  }
+
+  const secondaryNavItems = [
+    { id: 'inicio', label: 'Qué es RUTEA' },
+    { id: 'viajes', label: 'Mis viajes' },
+    { id: 'agentes', label: 'Agentes RUTEA' },
+    { id: 'biodiversidad', label: 'Biodiversidad' },
+    { id: 'glosario', label: 'Glosario' },
+    { id: 'comunidad', label: 'Comunidad' },
+    { id: 'year-review', label: 'Resumen anual' },
+    { id: 'postales', label: 'Sellos' },
+    { id: 'ayuda', label: 'Ayuda' },
+    ...(['admin'].includes(extra.role) ? [{ id: 'admin', label: 'Administración' }] : []),
+    ...(['admin', 'moderator'].includes(extra.role) ? [{ id: 'moderacion', label: 'Moderación' }] : []),
+    ...(['admin', 'auditor'].includes(extra.role) ? [{ id: 'auditoria', label: 'Auditoría' }] : []),
+  ]
 
   return (
     <>
-      <header className="site-header">
-        <div className="shell masthead">
-          <button className="brand" onClick={() => navigate('inicio')}>
-            <img src={logo} alt="" />
-            <span className="brand-meta">
-              <span className="brand-title-row">RUTEA</span>
-              <small className="brand-subtitle">Cuaderno de Exploración · C.R.</small>
-            </span>
-          </button>
-          <nav aria-label="Principal">
-            {[['inicio', 'Qué es RUTEA'], ['explorar', 'Adónde ir'], ['biodiversidad', 'Biodiversidad'], ['glosario', 'Glosario'], ['agentes', 'Agentes'], ['viajes', 'Mis viajes'], ['year-review', 'Resumen anual'], ['comunidad', 'Comunidad'], ['pasaporte', 'Mi pasaporte'], ['postales', 'Sellos'], ['ayuda', 'Ayuda'], ...(['admin'].includes(extra.role) ? [['admin', 'Administración']] : []), ...(['admin', 'moderator'].includes(extra.role) ? [['moderacion', 'Moderación']] : []), ...(['admin', 'auditor'].includes(extra.role) ? [['auditoria', 'Auditoría']] : [])].map(([key, label]) => (
-              <button key={key} aria-current={view === key ? 'page' : undefined} onClick={() => navigate(key)}>{label}</button>
-            ))}
-          </nav>
-          <button className="quiet" aria-label={soundEnabled ? 'Silenciar sonidos' : 'Activar sonidos'} onClick={() => {
-            localStorage.setItem('rutea-sounds', soundEnabled ? 'off' : 'on')
-            setSoundEnabled(!soundEnabled)
-          }}>{soundEnabled ? <Volume2 size={18} /> : <VolumeX size={18} />}</button>
-          <button className="quiet" onClick={() => updateSession('')}>Cerrar sesión</button>
-        </div>
-      </header>
+      <SmartNavbar
+        activeKey={view === 'explorar' && mapFocus ? 'mapa' : view}
+        onBrandClick={() => navigate('inicio')}
+        onSelectPrimary={(key) => {
+          if (key === 'mapa') {
+            setShowMap(true)
+            navigate('explorar', { focusMap: true })
+            window.setTimeout(() => {
+              document.getElementById('mapa-vivo-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+            }, 90)
+          } else {
+            navigate(key)
+          }
+        }}
+        onPlanTrip={() => navigate('viajes')}
+        secondaryItems={secondaryNavItems}
+        onSelectSecondary={(key) => navigate(key)}
+        soundEnabled={soundEnabled}
+        onToggleSound={() => {
+          localStorage.setItem('rutea-sounds', soundEnabled ? 'off' : 'on')
+          setSoundEnabled(!soundEnabled)
+        }}
+        onLogout={() => updateSession('')}
+      />
       <div className="journal-desk">
-        <main className={`journal-notebook ${view === 'ayuda' ? 'journal-app-pages--landing' : 'journal-app-pages'}`}>
+        <main ref={notebookRef} className={`journal-notebook ${view === 'ayuda' ? 'journal-app-pages--landing' : 'journal-app-pages'}`}>
           <div className="journal-corner-ribbon" aria-hidden="true"><span>CR &apos;26</span></div>
         {view === 'inicio' && <AboutRutea
           token={token}
@@ -259,7 +435,6 @@ export default function App() {
         }} />}
         {view === 'auditoria' && <Audit token={token} />}
         {view === 'moderacion' && <Moderation token={token} />}
-        {view === 'admin' && extra.role === 'admin' && <AdminPanel token={token} onNavigate={navigate} />}
         {view === 'explorar' && <>
           <header className="p03-masthead">
             <div className="p03-crumb-row">
@@ -432,12 +607,11 @@ export default function App() {
 
             {events ? <Events token={token} province={province} canton={canton} search={search} /> : <>
               {/* P03 2-Column Split Workspace: Map Left + "Afina tu ruta" Filter Ledger Right */}
-              <div className={`p03-workspace ${showMap ? '' : 'p03-workspace--map-hidden'}`}>
+              <div id="mapa-vivo-panel" className={`p03-workspace ${showMap ? '' : 'p03-workspace--map-hidden'}`}>
                 {showMap && (
                   <InteractiveMap
                     token={token}
                     places={visiblePlaces}
-                    showSnitLayers={view === 'explorar'}
                     onSelectPlace={(place) => changeFilters({ ...emptyFilters, search: place.name })}
                     onOpenDetail={(place) => setSelectedPlace(place)}
                   />
@@ -619,10 +793,13 @@ export default function App() {
                         type="button"
                         className="p03-toggle-chip"
                         aria-pressed={plants}
-                        onClick={() => changeFilters({
-                          plants: !plants,
-                          ...(!plants && { category: 'nature', subtype: '', services: [], diet: '', cuisine: '' }),
-                        })}
+                        onClick={(event) => {
+                          if (!plants) triggerDropletBurst(event, 'nature', { count: 8, radius: 34 })
+                          changeFilters({
+                            plants: !plants,
+                            ...(!plants && { category: 'nature', subtype: '', services: [], diet: '', cuisine: '' }),
+                          })
+                        }}
                       >
                         <Leaf size={13} aria-hidden="true" /> Con plantas
                       </button>
@@ -630,7 +807,10 @@ export default function App() {
                         type="button"
                         className="p03-toggle-chip"
                         aria-pressed={ruralOnly}
-                        onClick={() => changeFilters({ ruralOnly: !ruralOnly })}
+                        onClick={(event) => {
+                          if (!ruralOnly) triggerDropletBurst(event, 'stamp', { count: 8, radius: 34 })
+                          changeFilters({ ruralOnly: !ruralOnly })
+                        }}
                       >
                         Rural comunitario
                       </button>
@@ -638,7 +818,10 @@ export default function App() {
                         type="button"
                         className="p03-toggle-chip"
                         aria-pressed={petFriendly}
-                        onClick={() => changeFilters({ petFriendly: !petFriendly })}
+                        onClick={(event) => {
+                          if (!petFriendly) triggerDropletBurst(event, 'favorite', { count: 8, radius: 34 })
+                          changeFilters({ petFriendly: !petFriendly })
+                        }}
                       >
                         <PawPrint size={13} aria-hidden="true" /> Pet friendly
                       </button>
@@ -646,7 +829,10 @@ export default function App() {
                         type="button"
                         className="p03-toggle-chip"
                         aria-pressed={withPhotos}
-                        onClick={() => changeFilters({ withPhotos: !withPhotos })}
+                        onClick={(event) => {
+                          if (!withPhotos) triggerDropletBurst(event, 'compare', { count: 8, radius: 34 })
+                          changeFilters({ withPhotos: !withPhotos })
+                        }}
                       >
                         <Camera size={13} aria-hidden="true" /> Con fotos
                       </button>
@@ -654,7 +840,10 @@ export default function App() {
                         type="button"
                         className="p03-toggle-chip"
                         aria-pressed={openNow}
-                        onClick={() => changeFilters({ openNow: !openNow })}
+                        onClick={(event) => {
+                          if (!openNow) triggerDropletBurst(event, 'star', { count: 8, radius: 34 })
+                          changeFilters({ openNow: !openNow })
+                        }}
                       >
                         <Clock3 size={13} aria-hidden="true" /> Abierto ahora
                       </button>
@@ -696,7 +885,7 @@ export default function App() {
                 </div>
               </section>}
 
-              {!filtered && <section className="discovery-carousel"><h2>Postales de Costa Rica</h2><Carousel /></section>}
+              {!filtered && <section className="discovery-carousel"><h2>Hermosuras que guarda Costa Rica</h2><Carousel /></section>}
               <PlaceComparison places={comparison.map((slug) => places.find((place) => place.slug === slug)).filter(Boolean)}
                 onRemove={(slug) => setComparison((selected) => selected.filter((item) => item !== slug))} />
               <DishResults dish={dish} places={dishPlaces} />
@@ -748,13 +937,14 @@ export default function App() {
         {view === 'viajes' && (catalogStatus ?? <Trips token={token} provinces={catalog.provinces} cantons={catalog.cantons} places={places}
           onVisitCatalog={(name) => { changeFilters({ ...emptyFilters, search: name }); navigate('explorar') }} />)}
         {view === 'year-review' && <YearReview token={token} />}
+        {view === 'admin' && extra.role === 'admin' && <AdminPanel token={token} onNavigate={navigate} />}
         {view === 'biodiversidad' && (catalogStatus ?? <Biodiversity token={token} places={places} />)}
         {view === 'comunidad' && (catalogStatus ?? <Community token={token} role={extra.role} provinces={catalog.provinces} places={places} />)}
         {view === 'agentes' && <Agents launch={agentLaunch} token={token} provinces={catalog.provinces} cantons={catalog.cantons} openPassport={() => navigate('pasaporte')} />}
         {view === 'glosario' && (catalogStatus ?? <Glossary terms={catalog.glossary} provinces={catalog.provinces} />)}
-        {view === 'pasaporte' && <AccountRemoval token={token} onRemoved={() => updateSession('')} />}
         {view === 'pasaporte' && <Passport token={token} updateSession={updateSession} catalog={catalog}
           catalogStatus={catalogStatus} places={places} destination={destination} clearDestination={() => setDestination('')} />}
+        {view === 'pasaporte' && <AccountRemoval token={token} onRemoved={() => updateSession('')} />}
         </main>
       </div>
       <footer className="site-footer">

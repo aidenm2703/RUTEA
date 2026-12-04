@@ -2,6 +2,7 @@
 import { Award, Flag, Heart, MessageSquare, Send, Stamp, Star } from 'lucide-react'
 import { api } from './services/api'
 import { GoogleReviews } from './GooglePlaces'
+import { triggerDropletBurst } from './utils/burst'
 
 export function RecommendationReason({ place }) {
   return <p>{place.visitors} viajeros · {place.favorites} favoritos · {place.reviews} reseñas aprobadas · fuente oficial verificada</p>
@@ -85,11 +86,16 @@ export default function PlaceReviews({ place, token, onVisit }) {
           className={`p04-fav-btn ${isFavorite ? 'is-favorite' : ''}`}
           disabled={busy || !data}
           aria-pressed={isFavorite}
-          onClick={() => run(async () => {
-            await api(`${endpoint}/favorite`, { token, method: 'PUT', body: { favorite: !isFavorite } })
-            await refresh()
-            setMessage(!isFavorite ? 'Lugar guardado en tus favoritos.' : 'Quitado de favoritos.')
-          })}
+          onClick={(event) => {
+            const origin = { clientX: event.clientX, clientY: event.clientY, currentTarget: event.currentTarget }
+            const adding = !isFavorite
+            run(async () => {
+              await api(`${endpoint}/favorite`, { token, method: 'PUT', body: { favorite: adding } })
+              await refresh()
+              if (adding) triggerDropletBurst(origin, 'favorite', { count: 16, radius: 64 })
+              setMessage(adding ? 'Lugar guardado en tus favoritos.' : 'Quitado de favoritos.')
+            })
+          }}
         >
           <Heart size={15} fill={isFavorite ? 'currentColor' : 'none'} aria-hidden="true" />
           <span>{isFavorite ? 'En favoritos' : 'Guardar en favoritos'}</span>
@@ -122,6 +128,7 @@ export default function PlaceReviews({ place, token, onVisit }) {
               run(async () => {
                 await api(endpoint, { token, method: 'POST', body: { rating, comment } })
                 await refresh()
+                triggerDropletBurst(form.querySelector('button[type="submit"]') || form, 'star', { count: 16, radius: 62 })
                 form.reset()
                 setMessage('¡Gracias! Tu opinión fue enviada a revisión humana.')
               })
@@ -139,7 +146,10 @@ export default function PlaceReviews({ place, token, onVisit }) {
                     aria-pressed={rating === value}
                     onMouseEnter={() => setHoverRating(value)}
                     onMouseLeave={() => setHoverRating(0)}
-                    onClick={() => setRating(value)}
+                    onClick={(event) => {
+                      setRating(value)
+                      triggerDropletBurst(event, 'star', { count: 8, radius: 34 })
+                    }}
                   >
                     <Star size={19} fill={value <= activeStars ? 'currentColor' : 'none'} />
                   </button>

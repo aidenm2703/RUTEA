@@ -1,6 +1,7 @@
 import { Accessibility, BookOpen, MapPin, ShieldCheck, Stamp, Utensils } from 'lucide-react'
 import { accessibilityLabels, categories, cuisineLabel, menuLabels } from './utils/catalog-filters'
 import { isEmblematicPlace } from './utils/emblematic'
+import { triggerDropletBurst } from './utils/burst'
 import Action from './Action'
 import PlaceMedia from './PlaceMedia'
 
@@ -72,8 +73,14 @@ export default function PlaceCard({ place, token, canton, onVisit, onCompare, co
           </button>
           <div className="p04-quick-actions">
             <Action kind="directions" destination={destination} placeId={place.google_place_id}>Cómo llegar</Action>
-            <Action onClick={onVisit}>Registrar visita</Action>
-            <button type="button" className="secondary" aria-pressed={compared} onClick={onCompare}>
+            <Action onClick={(event) => {
+              triggerDropletBurst(event, 'stamp', { count: 14, radius: 52 })
+              onVisit()
+            }}>Registrar visita</Action>
+            <button type="button" className="secondary" aria-pressed={compared} onClick={(event) => {
+              if (!compared) triggerDropletBurst(event, 'compare', { count: 10, radius: 44 })
+              onCompare()
+            }}>
               {compared ? 'En comparación' : 'Comparar'}
             </button>
           </div>
