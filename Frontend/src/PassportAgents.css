@@ -202,7 +202,14 @@
   transition: all 0.14s ease;
 }
 
-.p05-vis-btn.is-active {
+.p05-vis-btn:hover:not(:disabled) {
+  background: #F5EBDD;
+  border-color: var(--rutea-forest, #386641);
+  color: var(--rutea-night, #173F4A);
+}
+
+.p05-vis-btn.is-active,
+.p05-vis-btn.is-active:hover:not(:disabled) {
   background: var(--rutea-night, #173F4A);
   border-color: var(--rutea-night, #173F4A);
   color: #FFF9F0;
@@ -231,7 +238,7 @@
   cursor: pointer;
 }
 
-.p05-custody-link:hover {
+.p05-custody-link:hover:not(:disabled) {
   background: var(--rutea-forest, #386641);
   color: #FFF9F0;
 }
@@ -767,17 +774,20 @@
   transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
 }
 
-.p06-agent-card:hover {
+.p06-agent-card:hover:not(:disabled) {
   transform: translateY(-2px);
   border-color: var(--rutea-forest, #386641);
   box-shadow: 0 10px 22px rgba(23, 63, 74, 0.09);
-  background: #FFF9F0;
+  background: #FFFDF8;
+  color: var(--rutea-night, #173F4A);
   filter: none;
 }
 
-.p06-agent-card.is-selected {
-  background: rgba(220, 232, 180, 0.34);
+.p06-agent-card.is-selected,
+.p06-agent-card.is-selected:hover:not(:disabled) {
+  background: #EDF3D8;
   border: 2px solid var(--rutea-forest, #386641);
+  color: var(--rutea-night, #173F4A);
   box-shadow: 0 12px 26px rgba(56, 102, 65, 0.14);
 }
 
@@ -928,7 +938,7 @@
   cursor: pointer;
 }
 
-.p06-example-btn:hover {
+.p06-example-btn:hover:not(:disabled) {
   background: var(--rutea-forest, #386641);
   color: #FFF9F0;
 }

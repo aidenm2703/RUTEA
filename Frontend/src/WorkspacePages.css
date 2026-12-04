@@ -154,13 +154,17 @@
   transition: transform 0.2s var(--ease-fluid), background 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
 }
 
-.tn-pill:hover {
+.tn-pill:hover:not(:disabled) {
   transform: translateY(-1px);
   border-color: var(--rutea-forest, #386641);
+  background: #F5EBDD;
+  color: var(--rutea-night, #173F4A);
 }
 
 .tn-pill.active,
-.tn-pill[aria-pressed='true'] {
+.tn-pill.active:hover:not(:disabled),
+.tn-pill[aria-pressed='true'],
+.tn-pill[aria-pressed='true']:hover:not(:disabled) {
   background: var(--rutea-forest, #386641);
   border-color: var(--rutea-forest, #386641);
   color: #FFF9F0;
@@ -366,7 +370,15 @@
   opacity: 0.76;
 }
 
-.p07-trip-tab.active {
+.p07-trip-tab:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: var(--rutea-forest, #386641);
+  background: #F5EBDD;
+  color: var(--rutea-night, #173F4A);
+}
+
+.p07-trip-tab.active,
+.p07-trip-tab.active:hover:not(:disabled) {
   background: var(--rutea-forest, #386641);
   border-color: var(--rutea-forest, #386641);
   color: #FFF9F0;
