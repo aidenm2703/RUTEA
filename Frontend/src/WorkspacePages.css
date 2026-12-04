@@ -395,11 +395,11 @@
   position: relative;
   border-radius: 22px;
   overflow: hidden;
-  border: 1.5px solid rgba(56, 102, 65, 0.35);
-  background: linear-gradient(125deg, #173F4A 0%, #204E2B 58%, #2F6F7E 100%);
+  border: 1.5px solid rgba(114, 185, 206, 0.65);
+  background: linear-gradient(125deg, #297B90 0%, #348C82 58%, #4199AD 100%);
   color: #FFF9F0;
   padding: 24px 26px;
-  box-shadow: 0 14px 32px rgba(23, 63, 74, 0.16);
+  box-shadow: 0 14px 32px rgba(47, 111, 126, 0.16);
 }
 
 .p07-hero-bg {
@@ -909,20 +909,21 @@
   gap: 12px;
   padding: 16px 20px;
   border-radius: 18px;
-  background: linear-gradient(135deg, #204E2B 0%, #173F4A 100%);
-  color: #FFF9F0;
+  background: linear-gradient(135deg, #E3F3F9 0%, #D9EDE8 100%);
+  border: 1.5px solid rgba(114, 185, 206, 0.65);
+  color: #173F4A;
 }
 
 .mod-rubric-item strong {
   display: block;
-  color: #DCE8B4;
+  color: #1B687D;
   font-size: 0.85rem;
 }
 
 .mod-rubric-item p {
   margin: 4px 0 0;
   font-size: 0.82rem;
-  color: rgba(255, 249, 240, 0.88);
+  color: rgba(23, 63, 74, 0.84);
 }
 
 /* --------------------------------------------------------------------------

@@ -92,7 +92,7 @@
   width: 48px;
   height: 48px;
   border-radius: 14px;
-  background: linear-gradient(135deg, #386641, #173F4A);
+  background: linear-gradient(135deg, #2D7D90, #3F8B6C);
   color: #FFF9F0;
   font-family: var(--font-display, 'Epilogue', sans-serif);
   font-size: 1.25rem;
@@ -101,7 +101,7 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  border: 2px solid #A7C957;
+  border: 2px solid #95D1E4;
 }
 
 .p05-traveler-identity {
@@ -256,11 +256,11 @@
   border-radius: 18px 22px 22px 18px;
   padding: 22px;
   background:
-    radial-gradient(circle at 80% 18%, rgba(167, 201, 87, 0.14), transparent 52%),
-    linear-gradient(155deg, #173F4A 0%, #102C35 100%);
+    radial-gradient(circle at 80% 18%, rgba(149, 209, 228, 0.25), transparent 52%),
+    linear-gradient(155deg, #28758A 0%, #1F6073 100%);
   color: #FFF9F0;
-  border: 2px solid #2F6F7E;
-  box-shadow: 0 18px 36px rgba(10, 28, 34, 0.28), inset 6px 0 14px rgba(0, 0, 0, 0.28);
+  border: 2px solid #8CC6D8;
+  box-shadow: 0 14px 30px rgba(47, 111, 126, 0.22), inset 5px 0 12px rgba(23, 63, 74, 0.16);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -598,7 +598,7 @@
 .p05-visit-media {
   position: relative;
   height: 150px;
-  background: linear-gradient(135deg, #173F4A 0%, #386641 100%);
+  background: linear-gradient(135deg, #DCEFF6 0%, #DCECE2 100%);
   overflow: hidden;
   display: flex;
   align-items: flex-end;

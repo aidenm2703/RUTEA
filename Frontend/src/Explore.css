@@ -527,7 +527,7 @@
 .p03-popup-media {
   position: relative;
   height: 112px;
-  background: linear-gradient(135deg, #173F4A 0%, #386641 100%);
+  background: linear-gradient(135deg, #DCEFF6 0%, #D5EAE0 100%);
   overflow: hidden;
 }
 
@@ -1051,8 +1051,8 @@
 .p04-card-media {
   position: relative;
   background:
-    radial-gradient(circle at 85% 20%, rgba(167, 201, 87, 0.28), transparent 55%),
-    linear-gradient(135deg, #173F4A 0%, #2F6F7E 65%, #386641 100%);
+    radial-gradient(circle at 84% 20%, rgba(149, 209, 228, 0.42), transparent 55%),
+    linear-gradient(135deg, #E4F3F9 0%, #D5ECEF 58%, #E7EFE0 100%);
   height: 186px;
   overflow: hidden;
 }
@@ -1262,15 +1262,16 @@
   align-items: flex-end;
   justify-content: space-between;
   background:
-    radial-gradient(circle at 85% 20%, rgba(167, 201, 87, 0.28), transparent 55%),
-    linear-gradient(135deg, #173F4A 0%, #2F6F7E 65%, #386641 100%);
-  color: #FFF9F0;
+    radial-gradient(circle at 84% 18%, rgba(149, 209, 228, 0.45), transparent 58%),
+    linear-gradient(135deg, #E5F4FA 0%, #D4ECF2 56%, #E5EFE0 100%);
+  border-bottom: 1px solid rgba(154, 206, 222, 0.55);
+  color: #173F4A;
 }
 
 .p04-placeholder-label {
   font-family: 'Caveat', cursive;
   font-size: 1.2rem;
-  color: #DCE8B4;
+  color: #1F687B;
 }
 
 .p04-source-stamp {
@@ -1904,8 +1905,8 @@
   min-height: 240px;
   max-height: 340px;
   background:
-    radial-gradient(circle at 80% 25%, rgba(167, 201, 87, 0.35), transparent 55%),
-    linear-gradient(135deg, #173F4A 0%, #2F6F7E 55%, #386641 100%);
+    radial-gradient(circle at 80% 25%, rgba(149, 209, 228, 0.42), transparent 55%),
+    linear-gradient(135deg, #E2F2F8 0%, #D4ECEF 58%, #E6EFE0 100%);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2154,22 +2155,23 @@
 
 /* Collectible Stamp Box */
 .p04-stamp-card {
-  background: linear-gradient(135deg, #173F4A 0%, #2F6F7E 100%);
-  color: #FFF9F0;
+  background: linear-gradient(135deg, #E2F3F9 0%, #CEEAF3 100%);
+  color: #173F4A;
+  border: 1.5px solid #8CC6D8;
   border-radius: 18px;
   padding: 18px;
   display: flex;
   align-items: center;
   gap: 14px;
-  box-shadow: 0 12px 26px rgba(23, 63, 74, 0.22);
+  box-shadow: 0 10px 24px rgba(47, 111, 126, 0.12);
 }
 
 .p04-wax-seal {
   flex: 0 0 68px;
   height: 68px;
   border-radius: 50%;
-  border: 2.5px dashed #A7C957;
-  background: rgba(56, 102, 65, 0.75);
+  border: 2.5px dashed #2F7B8F;
+  background: rgba(255, 255, 255, 0.72);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -2179,19 +2181,19 @@
   font-family: 'Caveat', cursive;
   font-size: 1.05rem;
   line-height: 1;
-  color: #DCE8B4;
+  color: #1A6376;
 }
 
 .p04-stamp-copy h4 {
   margin: 0 0 4px;
   font-size: 0.98rem;
-  color: #FFF9F0;
+  color: #173F4A;
 }
 
 .p04-stamp-copy p {
   margin: 0 0 10px;
   font-size: 0.8rem;
-  color: rgba(255, 249, 240, 0.84);
+  color: rgba(23, 63, 74, 0.8);
   line-height: 1.4;
 }
 

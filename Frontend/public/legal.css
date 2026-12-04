@@ -242,8 +242,9 @@ body {
   margin-top: 8px;
   padding: 18px 22px;
   border-radius: 18px;
-  background: #173F4A;
-  color: #FFF9F0;
+  background: linear-gradient(135deg, #DFF1F8 0%, #CEE8F2 100%);
+  border: 1.5px solid rgba(157, 208, 226, 0.75);
+  color: var(--rutea-night);
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
@@ -253,7 +254,8 @@ body {
 }
 
 .p12-footer a {
-  color: #DCE8B4;
+  color: #1B687D;
+  font-weight: 700;
 }
 
 a {
