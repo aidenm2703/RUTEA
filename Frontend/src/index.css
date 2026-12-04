@@ -90,12 +90,10 @@ html {
 body {
   margin: 0;
   color: var(--rutea-night);
-  background-color: #DCEEF6;
+  background-color: #E2F2F8;
   background-image:
-    radial-gradient(circle at 18% 12%, rgba(255, 255, 255, 0.78), transparent 46%),
-    radial-gradient(circle at 86% 24%, rgba(144, 207, 228, 0.45), transparent 52%),
-    radial-gradient(circle at 14% 86%, rgba(126, 196, 166, 0.2), transparent 46%),
-    linear-gradient(165deg, #E8F5FA 0%, #D6ECF5 55%, #E0F0EC 100%);
+    radial-gradient(circle at 16% 10%, rgba(255, 255, 255, 0.72), transparent 48%),
+    linear-gradient(180deg, #EBF6FB 0%, #D9EFF8 58%, #E4F4FA 100%);
   min-height: 100vh;
 }
 
