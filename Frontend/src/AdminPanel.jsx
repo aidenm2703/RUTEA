@@ -52,6 +52,7 @@ const integrationLabels = {
 export default function AdminPanel({ token, onNavigate }) {
   const [section, setSection] = useState('overview')
   const [overview, setOverview] = useState(null)
+  const [analytics, setAnalytics] = useState(null)
   const [items, setItems] = useState([])
   const [integrations, setIntegrations] = useState(null)
   const [query, setQuery] = useState('')
@@ -63,7 +64,10 @@ export default function AdminPanel({ token, onNavigate }) {
   const load = useCallback(async () => {
     setBusy(true); setError('')
     try {
-      if (section === 'overview') setOverview(await api('admin/overview', { token }))
+      if (section === 'overview') {
+        const [summary, metrics] = await Promise.all([api('admin/overview', { token }), api('admin/analytics', { token })])
+        setOverview(summary); setAnalytics(metrics)
+      }
       else if (section === 'integrations') {
         const [status, logs] = await Promise.all([api('explore/status', { token }), api('admin/integrations', { token })])
         setIntegrations({ status, logs }); setItems(logs)
@@ -137,8 +141,14 @@ export default function AdminPanel({ token, onNavigate }) {
         {busy && <p className="admin-loading" role="status">Guardando o cargando información…</p>}
 
         {section === 'overview' && <>
-          <div className="admin-section-title"><div><span>Panel general</span><h2>Resumen del sistema</h2></div></div>
+          <div className="admin-section-title"><div><span>Panel general</span><h2>Resumen del sistema</h2><p>Indicadores reales de uso, cuentas y catálogo.</p></div></div>
           <div className="admin-stat-grid">{counts.map(([label, value, Icon]) => <article className="admin-stat-card" key={label}><span><Icon size={18} />{label}</span><strong>{value ?? '—'}</strong></article>)}</div>
+          <div className="admin-analytics-grid">
+            <AnalyticsBars title="Fichas de lugares más consultadas" subtitle="Aperturas de fichas y coincidencias de búsqueda registradas desde esta versión." items={(analytics?.popularPlaces ?? []).map((item) => ({ label: item.name, value: item.activity, note: `${item.views} fichas · ${item.search_hits} resultados` }))} />
+            <AnalyticsBars title="Búsquedas frecuentes" subtitle="Consultas de catálogo; se excluyen correos y números que parecen datos personales." items={(analytics?.searches ?? []).map((item) => ({ label: item.search_term, value: item.searches }))} />
+            <AnalyticsBars title="Visitas registradas por mes" subtitle="Visitas guardadas en los pasaportes de la comunidad." items={(analytics?.visitsByMonth ?? []).map((item) => ({ label: new Date(`${item.month}-01T12:00:00`).toLocaleDateString('es-CR', { month: 'short', year: '2-digit' }), value: item.visits }))} />
+            <AnalyticsBars title="Cuentas por rol" subtitle="Distribución actual de usuarios." items={(analytics?.usersByRole ?? []).map((item) => ({ label: item.role, value: item.total }))} />
+          </div>
           <div className="admin-quick-grid"><button onClick={() => setSection('users')}><Users />Administrar cuentas<span>Roles, datos visibles y bajas</span></button><button onClick={() => setSection('places')}><MapPin />Editar catálogo<span>Altas, cambios y bajas de lugares</span></button><button onClick={() => setSection('reviews')}><FileText />Revisar contenido<span>Resolver reportes de reseñas</span></button></div>
           <div className="admin-section-title"><div><span>Actividad del equipo</span><h2>Atajos de administración</h2></div></div>
           <div className="admin-action-row"><button className="secondary" onClick={() => onNavigate('moderacion')}>Abrir moderación</button><button className="secondary" onClick={() => onNavigate('auditoria')}>Abrir bitácora de agentes</button><button className="secondary" onClick={() => setSection('integrations')}>Ver estado y llamadas de APIs</button></div>
@@ -190,6 +200,10 @@ export default function AdminPanel({ token, onNavigate }) {
 }
 
 function SectionTitle({ title, subtitle, action }) { return <div className="admin-section-title"><div><span>Administración de RUTEA</span><h2>{title}</h2><p>{subtitle}</p></div>{action}</div> }
+function AnalyticsBars({ title, subtitle, items }) {
+  const max = Math.max(1, ...items.map((item) => Number(item.value) || 0))
+  return <section className="admin-chart"><header><h3>{title}</h3><p>{subtitle}</p></header>{items.length ? <ol>{items.map((item, index) => <li key={`${item.label}-${index}`}><div className="admin-chart-label"><span title={item.label}>{item.label}</span><strong>{item.value}{item.note ? <small> · {item.note}</small> : null}</strong></div><div className="admin-chart-track"><span style={{ width: `${Math.max(3, (Number(item.value) / max) * 100)}%` }} /></div></li>)}</ol> : <p className="admin-chart-empty">Aún no hay datos registrados.</p>}</section>
+}
 function SearchBox({ query, setQuery, placeholder }) { return <label className="admin-search"><Search size={16} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={placeholder} /><span>Hasta 300 registros</span></label> }
 function Empty({ text }) { return <div className="admin-empty"><Database size={22} /><p>{text}</p></div> }
 function collectionSubtitle(section) { return ({ places: 'Edita la ficha editorial, ubicación y metadatos del catálogo.', glossary: 'Mantén las definiciones y su fuente enlazada.', badges: 'Administra logros calculados por visitas, cantones o provincias.', stamps: 'Configura sellos visuales, rareza, colección y requisitos.', events: 'Gestiona la agenda cultural y sus fuentes.' })[section] }

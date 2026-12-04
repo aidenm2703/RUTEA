@@ -84,6 +84,25 @@ async function overview(database) {
   ]);
   return { users, places, glossary, events, badges, stamps, trips, reports };
 }
+async function analytics(database) {
+  const [searches, popularPlaces, visitsByMonth, usersByRole] = await Promise.all([
+    database.query(`select search_term, count(*)::int as searches
+      from rutea.admin_search_analytics where event_type='search' and search_term <> ''
+      group by search_term order by searches desc, search_term limit 8`),
+    database.query(`select p.slug, p.name, p.province_slug,
+      count(*) filter (where a.event_type='place_view')::int as views,
+      count(*) filter (where a.event_type='search_match')::int as search_hits,
+      count(*)::int as activity
+      from rutea.admin_search_analytics a join rutea.places p on p.slug=a.place_slug
+      group by p.slug,p.name,p.province_slug order by activity desc,p.name limit 10`),
+    database.query(`select to_char(months.month, 'YYYY-MM') as month, count(v.id)::int as visits
+      from generate_series(date_trunc('month', current_date) - interval '5 months', date_trunc('month', current_date), interval '1 month') months(month)
+      left join rutea.visits v on date_trunc('month', v.visited_on)::date=months.month::date
+      group by months.month order by months.month`),
+    database.query(`select role, count(*)::int as total from rutea.users group by role order by role`),
+  ]);
+  return { searches: searches.rows, popularPlaces: popularPlaces.rows, visitsByMonth: visitsByMonth.rows, usersByRole: usersByRole.rows };
+}
 async function listIntegrationLogs(database) {
   const { rows } = await database.query('select id, api, endpoint, status, ms, fecha from rutea.integration_logs order by fecha desc limit 100');
   return rows;
@@ -119,4 +138,4 @@ async function listAdminActions(database) {
 
 module.exports = { roles, collections, listUsers, updateUser, deleteUser, listCollection, createCollectionItem,
   updateCollectionItem, deleteCollectionItem, overview, listIntegrationLogs, listReviews, moderateReview,
-  deleteReview, logAdminAction, listAdminActions };
+  deleteReview, logAdminAction, listAdminActions, analytics };

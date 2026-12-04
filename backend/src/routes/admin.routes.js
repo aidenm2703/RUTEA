@@ -15,6 +15,7 @@ function createAdminRouter(database) {
   router.use(requireRole('admin'));
   router.use((_req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
   router.get('/overview', asyncHandler(controller.overview));
+  router.get('/analytics', asyncHandler(controller.analytics));
   router.get('/users', asyncHandler(controller.users));
   router.patch('/users/:id', writeLimit, asyncHandler(controller.updateUser));
   router.delete('/users/:id', writeLimit, asyncHandler(controller.deleteUser));

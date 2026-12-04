@@ -186,13 +186,34 @@ export default function App() {
     }
     loadCatalog()
     api('me/profile', options).then((profile) => {
-      if (!controller.signal.aborted) setExtra((previous) => ({ ...previous, role: profile.role }))
+      if (!controller.signal.aborted) {
+        setExtra((previous) => ({ ...previous, role: profile.role }))
+        if (profile.role === 'admin') {
+          sessionStorage.setItem('rutea-view', 'admin')
+          window.history.replaceState(null, '', '#vista=admin')
+          setView('admin')
+        }
+      }
     }).catch(() => {})
     api('reviews/recommendations', options).then(({ places }) => {
       if (!controller.signal.aborted) setExtra((previous) => ({ ...previous, places }))
     }).catch(() => {})
     return () => controller.abort()
   }, [token, retry])
+
+  useEffect(() => {
+    const query = filters.search.trim()
+    if (!token || query.length < 3) return undefined
+    const timer = window.setTimeout(() => {
+      api('catalog/analytics/search', { token, method: 'POST', body: { query } }).catch(() => {})
+    }, 900)
+    return () => window.clearTimeout(timer)
+  }, [filters.search, token])
+
+  useEffect(() => {
+    if (!token || !selectedPlace?.slug) return
+    api('catalog/analytics/place-view', { token, method: 'POST', body: { slug: selectedPlace.slug } }).catch(() => {})
+  }, [selectedPlace?.slug, token])
 
   function updateSession(value) {
     if (value) sessionStorage.setItem('rutea-session', value)
@@ -400,6 +421,8 @@ export default function App() {
         onPlanTrip={() => navigate('viajes')}
         secondaryItems={secondaryNavItems}
         onSelectSecondary={(key) => navigate(key)}
+        adminMode={extra.role === 'admin'}
+        onOpenAdmin={() => navigate('admin')}
         soundEnabled={soundEnabled}
         onToggleSound={() => {
           localStorage.setItem('rutea-sounds', soundEnabled ? 'off' : 'on')

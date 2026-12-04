@@ -3,6 +3,21 @@ async function listProvinces(database) {
   return rows;
 }
 
+async function recordSearch(database, query) {
+  const term = String(query ?? '').trim().replace(/\s+/g, ' ').slice(0, 100);
+  if (term.length < 3 || term.includes('@') || (term.match(/\d/g) || []).length >= 7) return;
+  await database.query(`insert into rutea.admin_search_analytics (event_type, search_term)
+    values ('search', $1)`, [term]);
+  await database.query(`insert into rutea.admin_search_analytics (event_type, search_term, place_slug)
+    select 'search_match', $1, p.slug from rutea.places p
+    where p.name ilike '%' || $1 || '%' order by p.name limit 5`, [term]);
+}
+
+async function recordPlaceView(database, slug) {
+  await database.query(`insert into rutea.admin_search_analytics (event_type, search_term, place_slug)
+    select 'place_view', '', slug from rutea.places where slug=$1`, [slug]);
+}
+
 async function listGlossary(database) {
   const { rows } = await database.query('select * from rutea.glossary order by expression');
   return rows;
@@ -30,4 +45,4 @@ async function findProvince(database, slug) {
   return rows[0] ?? null;
 }
 
-module.exports = { listProvinces, listGlossary, listCantons, findProvince };
+module.exports = { listProvinces, listGlossary, listCantons, findProvince, recordSearch, recordPlaceView };

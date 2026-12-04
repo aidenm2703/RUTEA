@@ -8,6 +8,7 @@ function createAdminController(database) {
   const audit = (req, action, entity, entityId, metadata) => model.logAdminAction(database, req.user.id, action, entity, entityId, metadata);
   return {
     overview: async (_req, res) => res.json(await model.overview(database)),
+    analytics: async (_req, res) => res.json(await model.analytics(database)),
     users: async (req, res) => res.json(await model.listUsers(database, req.query.q)),
     updateUser: async (req, res) => {
       const { role, displayName } = req.body ?? {};
