@@ -944,84 +944,232 @@ main .glossary-entry.panel {
 
 .province-map {
   margin-block: 18px;
+  background: var(--rutea-ivory);
+  border: 1.5px solid rgba(176, 137, 104, 0.44);
+  border-radius: 20px;
+  padding: 22px 24px;
+  box-shadow: 0 10px 26px rgba(23, 63, 74, 0.055);
+}
+
+.province-map-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px;
+  padding-bottom: 14px;
+  margin-bottom: 16px;
+  border-bottom: 1px dashed rgba(176, 137, 104, 0.45);
+}
+
+.province-atlas-kicker {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--rutea-earth);
+  margin-bottom: 3px;
+}
+
+.province-map-head h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  color: var(--rutea-night);
+}
+
+.province-map-head p {
+  margin: 4px 0 0;
+  font-size: 0.9rem;
+  color: var(--rutea-ink-muted);
+}
+
+.province-progress-badge {
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: var(--rutea-paper);
+  border: 1px solid rgba(176, 137, 104, 0.45);
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.province-progress-badge strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  line-height: 1.1;
+  color: var(--rutea-night);
+}
+
+.province-progress-badge span {
+  font-size: 0.74rem;
+  color: var(--rutea-ink-muted);
 }
 
 .province-map-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
-  gap: 16px;
+  grid-template-columns: minmax(0, 1.38fr) minmax(275px, 1fr);
+  gap: 20px;
   align-items: start;
+}
+
+.province-canvas-frame {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 
 .province-map canvas {
   display: block;
   width: 100%;
   height: auto;
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--rutea-sand);
-  background: rgba(143, 184, 189, 0.2);
+  border-radius: 14px;
+  border: 1px solid rgba(176, 137, 104, 0.42);
+  background: #E8F0EC;
+  box-shadow: inset 0 1px 4px rgba(23, 63, 74, 0.08);
   cursor: pointer;
+}
+
+.province-attribution {
+  display: inline-block;
+  font-size: 0.75rem;
+  color: var(--rutea-ink-muted);
+}
+
+.province-atlas-side {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
 .province-map-buttons {
   display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
-}
-
-.province-map-buttons button.province-pill-btn {
-  display: inline-flex;
-  align-items: center;
+  flex-direction: column;
   gap: 6px;
-  background: var(--rutea-ivory);
+}
+
+.province-map-buttons button.province-index-row {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  background: #FFFDF8;
   color: var(--rutea-night);
-  border: 1.5px solid var(--rutea-sand);
-  border-radius: var(--radius-full);
-  padding: 0.42rem 0.85rem;
-  font-size: 0.82rem;
+  border: 1px solid rgba(176, 137, 104, 0.36);
+  border-radius: 12px;
+  padding: 7px 11px;
+  font-size: 0.85rem;
+  transition: transform 0.14s ease, border-color 0.14s ease, background-color 0.14s ease, box-shadow 0.14s ease;
 }
 
-.province-color-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 999px;
+.province-color-swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
   background: var(--prov-color, var(--rutea-forest));
-  flex-shrink: 0;
-  border: 1px solid rgba(255, 255, 255, 0.7);
+  border: 1px solid rgba(23, 63, 74, 0.22);
 }
 
-.province-map-buttons button.province-pill-btn:hover:not(:disabled) {
+.province-row-name {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.province-row-name strong {
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
+.province-row-name small {
+  font-size: 0.72rem;
+  color: rgba(23, 63, 74, 0.65);
+  margin: 0;
+}
+
+.province-row-state {
+  font-size: 0.73rem;
+  font-weight: 700;
+  color: rgba(23, 63, 74, 0.68);
+  white-space: nowrap;
+}
+
+.province-map-buttons button.province-index-row:hover:not(:disabled) {
   background: var(--prov-tint, var(--rutea-sage));
   border-color: var(--prov-color, var(--rutea-forest));
   color: var(--rutea-night);
+  transform: translateX(2px);
 }
 
-.province-map-buttons button.province-pill-btn[data-visited='true'],
-.province-map-buttons button.province-pill-btn[data-visited='true']:hover:not(:disabled) {
+.province-map-buttons button.province-index-row[aria-pressed='true'],
+.province-map-buttons button.province-index-row[aria-pressed='true']:hover:not(:disabled) {
+  background: var(--prov-tint, var(--rutea-sage));
+  border-color: var(--rutea-night);
+  color: var(--rutea-night);
+  box-shadow: 0 3px 10px rgba(23, 63, 74, 0.08);
+}
+
+.province-map-buttons button.province-index-row[data-visited='true'],
+.province-map-buttons button.province-index-row[data-visited='true']:hover:not(:disabled) {
   background: var(--prov-color, var(--rutea-moss));
   border-color: var(--prov-color, var(--rutea-moss));
   color: var(--prov-ink, var(--rutea-ivory));
 }
 
-.province-map-buttons button.province-pill-btn[data-visited='true'] .province-color-dot {
-  background: var(--prov-ink, var(--rutea-ivory));
+.province-map-buttons button.province-index-row[data-visited='true'] .province-row-name small,
+.province-map-buttons button.province-index-row[data-visited='true'] .province-row-state {
+  color: inherit;
+  opacity: 0.9;
 }
 
-.province-map-buttons button.province-pill-btn[aria-pressed='true'] {
+.province-map-buttons button.province-index-row[data-visited='true'] .province-color-swatch {
+  background: var(--prov-ink, var(--rutea-ivory));
+  border-color: transparent;
+}
+
+.province-map-buttons button.province-index-row[data-visited='true'][aria-pressed='true'] {
   box-shadow: 0 0 0 2px var(--rutea-ivory), 0 0 0 4px var(--rutea-night);
 }
 
 .province-map-visits {
-  margin-top: 12px;
-  padding: 12px;
+  padding: 13px 14px;
   background: var(--rutea-paper);
-  border: 1px dashed var(--rutea-earth);
-  border-radius: var(--radius-md);
+  border: 1px solid rgba(176, 137, 104, 0.42);
+  border-radius: 12px;
 }
 
-.province-map small {
-  display: inline-block;
-  margin-block: 6px;
+.province-visit-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.province-visit-head strong {
+  font-family: var(--font-display);
+  color: var(--rutea-night);
+}
+
+.province-visit-chip {
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--rutea-night);
+}
+
+.province-visit-motif {
+  margin: 4px 0 8px;
+  font-size: 0.8rem;
+  color: var(--rutea-ink-muted);
+}
+
+.province-visit-empty {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--rutea-ink-muted);
 }
 
 .passport-new-stamp {
