@@ -142,11 +142,11 @@
 
 .rutea-smart-nav.is-dense .rutea-nav-inner {
   width: min(1560px, 98%);
-  gap: 10px;
+  gap: 8px;
 }
 
 .rutea-smart-nav.is-dense .rutea-nav-links {
-  gap: 2px;
+  gap: 1px;
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -156,8 +156,13 @@
 }
 
 .rutea-smart-nav.is-dense .rutea-nav-link {
-  padding: 7px 8px;
-  font-size: 0.77rem;
+  padding: 6px 6px;
+  font-size: 0.74rem;
+}
+
+.rutea-smart-nav.is-dense .rutea-nav-cta {
+  padding: 7px 11px;
+  font-size: 0.78rem;
 }
 
 .rutea-nav-link {

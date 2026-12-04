@@ -381,7 +381,6 @@ export default function App() {
     { id: 'comunidad', label: 'Comunidad' },
     { id: 'pasaporte', label: 'Mi pasaporte' },
     { id: 'postales', label: 'Sellos' },
-    { id: 'ayuda', label: 'Ayuda' },
     ...(['admin', 'moderator'].includes(extra.role) ? [{ id: 'moderacion', label: 'Moderación' }] : []),
     ...(['admin', 'auditor'].includes(extra.role) ? [{ id: 'auditoria', label: 'Auditoría' }] : []),
   ]
@@ -404,7 +403,8 @@ export default function App() {
           }
         }}
         onPlanTrip={() => navigate('viajes')}
-        secondaryItems={[]}
+        secondaryItems={[{ id: 'ayuda', label: 'Ayuda y privacidad (Ley 8968)' }]}
+        onSelectSecondary={(key) => navigate(key)}
         soundEnabled={soundEnabled}
         onToggleSound={() => {
           localStorage.setItem('rutea-sounds', soundEnabled ? 'off' : 'on')
