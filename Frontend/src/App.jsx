@@ -344,6 +344,8 @@ export default function App() {
 
   const secondaryNavItems = [
     { id: 'inicio', label: 'Qué es RUTEA' },
+    { id: 'viajes', label: 'Mis viajes' },
+    { id: 'agentes', label: 'Agentes RUTEA' },
     { id: 'biodiversidad', label: 'Biodiversidad' },
     { id: 'glosario', label: 'Glosario' },
     { id: 'comunidad', label: 'Comunidad' },

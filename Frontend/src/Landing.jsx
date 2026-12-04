@@ -796,7 +796,7 @@ export default function Landing({ onLogin, onOpenAuth, onExplore, section, place
   return (
     <div className="landing" ref={rootRef}>
       <SmartNavbar
-        activeKey="explorar"
+        activeKey=""
         onBrandClick={() => document.getElementById('portada-rutea')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
         onSelectPrimary={(key) => {
           if (key === 'explorar') document.getElementById('sensaciones-rutea')?.scrollIntoView({ behavior: 'smooth', block: 'start' })

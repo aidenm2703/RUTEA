@@ -170,29 +170,19 @@
 }
 
 .rutea-nav-link[aria-current='page'] {
-  background: rgba(239, 246, 249, 0.92);
-  border-color: rgba(45, 111, 97, 0.25);
+  background: transparent;
+  border-color: transparent;
   color: #2D6F61;
   font-weight: 700;
 }
 
-/* Indicador no dependiente solo del color: punto de ruta + barra inferior */
-.rutea-nav-link[aria-current='page']::before {
-  content: '';
-  width: 6px;
-  height: 6px;
-  border-radius: 999px;
-  background: #1A9CE8;
-  box-shadow: 0 0 0 2px rgba(26, 156, 232, 0.2);
-  flex-shrink: 0;
-}
-
+/* Indicador discreto no dependiente solo del color: barra inferior limpia */
 .rutea-nav-link[aria-current='page']::after {
   content: '';
   position: absolute;
   left: 12px;
   right: 12px;
-  bottom: 3px;
+  bottom: 4px;
   height: 2px;
   border-radius: 999px;
   background: linear-gradient(90deg, #1A9CE8, #2D6F61);

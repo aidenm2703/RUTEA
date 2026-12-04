@@ -6,13 +6,11 @@ import './SmartNavbar.css'
 const PRIMARY_ITEMS = [
   { id: 'explorar', label: 'Explorar' },
   { id: 'mapa', label: 'Mapa vivo' },
-  { id: 'viajes', label: 'Mis viajes' },
   { id: 'pasaporte', label: 'Pasaporte' },
-  { id: 'agentes', label: 'Agentes RUTEA' },
 ]
 
 export default function SmartNavbar({
-  activeKey = 'explorar',
+  activeKey = '',
   onBrandClick,
   onSelectPrimary,
   onPlanTrip,
