@@ -64,13 +64,16 @@
   font-family: var(--font-display, 'Epilogue', sans-serif);
   font-size: 1rem;
   font-weight: 800;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.08em;
   color: var(--rutea-night, #173F4A);
 }
 
 .auth-page-brand-text small {
-  font-size: 0.68rem;
+  font-family: var(--font-handwriting, 'Caveat', cursive);
+  font-size: 0.95rem;
   font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1;
   color: var(--rutea-lagoon, #24728A);
 }
 
