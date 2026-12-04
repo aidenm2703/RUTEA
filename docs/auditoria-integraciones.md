@@ -1,5 +1,26 @@
 # Auditoría de carga e integraciones
 
+## Auditoría ampliada de nuevas fuentes — 4 de diciembre de 2026
+
+El archivo `.env` local se consultó sin mostrar ni volcar valores: no contiene `IUCN_API_TOKEN`, `PROTECTED_PLANET_API_KEY`, `XENO_CANTO_API_KEY`, `UNSPLASH_ACCESS_KEY`, `PEXELS_API_KEY`, variables VAPID ni `GOOGLE_CLIENT_ID`. Por ello, las integraciones que dependen de esos secretos están registradas como no configuradas y deben degradar sin excepción. El `.env.example` solo contiene nombres y valores de ejemplo.
+
+El servicio `backend/src/services/exploreDataService.js` agrega caché y `integration_logs` para Nager.Date, NASA EONET, Wikimedia/Wikivoyage, Overpass, IUCN Red List, Protected Planet y Xeno-canto; `/api/explore/sun` no hace llamadas externas. El controlador `exploreData.controller.js` contiene coordinación HTTP y `explore.routes.js` valida parámetros y limita frecuencia. Los fallos llegan como JSON `{ status: "error", error }` mediante el manejador común. La integración web todavía debe renderizar atribuciones/resultados y pasar contexto a los agentes.
+
+| Función | Endpoint | Variables | Situación y límites |
+|---|---|---|---|
+| Feriados CR | `GET /api/explore/holidays?year=&from=&to=` | Ninguna | Nager.Date, cacheado 30 días por año. |
+| Eventos naturales | `GET /api/explore/natural-events?days=&status=open` | Ninguna | NASA EONET, 1–365 días, caja aproximada CR; datos informativos, no pronóstico. |
+| Guía | `GET /api/explore/destination-guide?q=` | `WIKIMEDIA_USER_AGENT` | Wikivoyage y fallback Wikipedia; atribución CC BY-SA y URL fuente. Se muestra en ficha y da contexto a `preguntale`. |
+| Servicios cercanos | `GET /api/explore/nearby-services?lat=&lng=&radius=&types=` | `OVERPASS_API_URL` | Lista blanca, radio 100–5000 m, tope 60, © OpenStreetMap. |
+| Sol y luna | `GET /api/explore/sun?lat=&lng=&date=` | Ninguna | Cálculo local aproximado; zona America/Costa_Rica. Falta librería suncalc y cálculos lunares completos. |
+| Conservación | `GET /api/explore/conservation-status?taxon=` | `IUCN_API_TOKEN` | Implementa la API v4 con Bearer y caché de 7 días. Token ausente → `not_configured`. Uso sujeto a términos IUCN; confirmar permisos del proyecto. |
+| Áreas protegidas | `GET /api/explore/protected-areas?lat=&lng=&q=` | `PROTECTED_PLANET_API_KEY` | API v4 con Bearer, resultado CR paginado y geometría; revisar términos no comerciales y validar punto/cercanía en UI. |
+| Cantos | `GET /api/explore/bird-sounds?species=&country=` | `XENO_CANTO_API_KEY` | Hasta 3 resultados con autor, licencia, tipo, calidad y URL; reproductor visible en Biodiversidad. La documentación oficial fue inaccesible por bloqueo antibot durante esta sesión; confirmar versión/consulta con el proveedor antes de producción. |
+
+La documentación oficial consultada confirma Protected Planet API v4, autenticación `Authorization: Bearer`, y la migración desde v3; IUCN Red List API v4 solicita token y define restricciones de uso/comercialización y cita propia. Xeno-canto no pudo verificarse directamente. La cadena de `/api/explore/place-photo` intenta Unsplash y después Pexels tras catálogo/Google/Wikimedia, con caché de 7 días, autor y enlace del fotógrafo. Las claves están ausentes localmente, así que esos proveedores no devuelven fotos en esta instancia. Unsplash exige hotlink a las URLs de la API y atribución; las vistas hotlink se registran automáticamente y `download_location` corresponde a una descarga/uso equivalente. RUTEA conserva ese enlace, pero aún no tiene acción explícita de descarga que lo invoque.
+
+Las pruebas iniciales del servicio nuevo cubren caché Nager, filtrado geográfico EONET, respuesta vacía Wikimedia, cálculo solar, degradación de secretos opcionales y error remoto. Falta completar matrices de éxito/vacío/error/caché para cada fuente y pruebas de endpoints.
+
 Fecha: 4 de diciembre de 2026.
 
 ## Carga de variables

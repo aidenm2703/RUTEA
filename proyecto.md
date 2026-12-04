@@ -1,5 +1,15 @@
 # RUTEA — Bitácora de Naturaleza
 
+## Ampliación de datos externos (implementación en curso)
+
+El backend incorpora el servicio `exploreDataService` y el controlador `exploreData.controller.js` para fechas festivas, eventos naturales, guías de destino, servicios cercanos, cálculo solar, conservación, áreas protegidas y cantos de aves. Sus rutas viven bajo `/api/explore/`; las llamadas remotas se realizan en servidor, pasan por caché externa y bitácora `integration_logs`, y el middleware entrega una respuesta JSON con estado `error` ante fallos no recuperables. `/api/explore/status` expresa la configuración requerida y no promete disponibilidad real.
+
+Fuentes añadidas: Nager.Date para feriados de Costa Rica; NASA EONET, recortado a la caja geográfica costarricense y rotulado como información, no pronóstico; Wikivoyage/Wikipedia con CC BY-SA y enlace; Overpass con atribución © OpenStreetMap; IUCN Red List v4, Protected Planet v4 y Xeno-canto v3 bajo token opcional. El cálculo de salida y puesta de sol se ejecuta localmente sin una API externa. Para claves opcionales ausentes, IUCN, Protected Planet y Xeno-canto responden `not_configured`.
+
+Variables nuevas documentadas en `backend/.env.example`: `WIKIMEDIA_USER_AGENT`, `IUCN_API_TOKEN`, `PROTECTED_PLANET_API_KEY`, `XENO_CANTO_API_KEY`, `UNSPLASH_ACCESS_KEY`, `PEXELS_API_KEY`, `GEMINI_VISION_MODEL`, `SPECIES_IMAGE_MAX_MB`, `SHARE_LINK_TTL_DAYS`, variables VAPID y opciones OAuth de Google. Están vacías o con ejemplo y no son secretos reales. La inspección segura del entorno local no encontró credenciales para IUCN, Protected Planet, Xeno-canto, Unsplash, Pexels, VAPID ni Google OAuth.
+
+Estado de esta ampliación: A1–A5 y A7–A9 están integrados al backend; la ficha muestra guía y servicios cercanos, y Biodiversidad presenta conservación/cantos con crédito. La cadena A6 incluye Unsplash y Pexels después de catálogo/Google/Wikimedia. Los agentes `preguntale`, `itinerario`, `planificador` y `maleta` reciben los contextos que corresponden a las fuentes nuevas. Queda pendiente representar en mapa/capas los eventos naturales y áreas, completar los bloques B1–B7 y aumentar las matrices de pruebas de proveedores. Xeno-canto bloqueó la lectura automatizada de su documentación oficial en esta sesión; validar endpoint y términos con una clave de cuenta antes de habilitarlo en producción.
+
 ## Resumen para presentar
 
 **RUTEA** es una aplicación web para descubrir Costa Rica y organizar viajes con información turística, cultural y natural acompañada de sus fuentes. Reúne un catálogo propio de lugares, mapas, agendas de eventos, observaciones de biodiversidad, planificación de rutas, un pasaporte digital y herramientas de comunidad. Ocho agentes especializados y cuatro capacidades de IA extendidas ayudan a consultar esa información usando Gemini y datos del backend.

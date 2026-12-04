@@ -26,6 +26,7 @@ const { createElevationService } = require('./services/elevationService');
 const { createEarthquakeService } = require('./services/earthquakeService');
 const { createSnitLayersService } = require('./services/snitLayersService');
 const { createSemanticCatalogService } = require('./services/semanticCatalogService');
+const { createExploreDataService } = require('./services/exploreDataService');
 
 function createApp(database, { jwtSecret, allowRegistration = false, gemini, googlePlacesKey } = {}) {
   const app = express();
@@ -40,6 +41,7 @@ function createApp(database, { jwtSecret, allowRegistration = false, gemini, goo
   const earthquakes = createEarthquakeService(database);
   const snitLayers = createSnitLayersService(database);
   const semanticCatalog = createSemanticCatalogService(database);
+  const exploreData = createExploreDataService(database);
 
   if (process.env.NODE_ENV !== 'test' && process.env.RUTEA_INDEX_CATALOG_EMBEDDINGS !== 'false') {
     void Promise.all([
@@ -52,7 +54,7 @@ function createApp(database, { jwtSecret, allowRegistration = false, gemini, goo
     ])).catch(() => console.warn('No se pudo precalcular el índice semántico local; Pregúntale usará búsqueda léxica.'));
   }
 
-  const sharedServices = { weather, exchange, recope, events, biodiversity, geoExplore, routing, elevation, earthquakes, snitLayers, semanticCatalog, googlePlacesKey };
+  const sharedServices = { weather, exchange, recope, events, biodiversity, geoExplore, routing, elevation, earthquakes, snitLayers, semanticCatalog, exploreData, googlePlacesKey };
 
   app.disable('x-powered-by');
   app.use(express.json({ limit: '160kb' }));

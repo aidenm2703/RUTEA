@@ -19,6 +19,7 @@ export default function Biodiversity({ token, places }) {
   const [taxon, setTaxon] = useState('')
   const [query, setQuery] = useState('')
   const [state, setState] = useState({ key: '', data: null, error: '' })
+  const [speciesDetails, setSpeciesDetails] = useState({})
 
   const activePark = parks.find((p) => p.slug === selectedPark)
   const parkLat = activePark?.latitude ?? ''
@@ -43,6 +44,24 @@ export default function Biodiversity({ token, places }) {
 
   const busy = Boolean(token) && state.key !== requestKey
   const { data, error } = state
+
+  useEffect(() => {
+    if (!token || !data) return
+    const names = [...new Set([...(data.inaturalist || []).map((item) => item.scientificName), ...(data.ebird?.birds || []).map((item) => item.scientificName), ...(data.gbif?.records || []).map((item) => item.scientificName)].filter((name) => typeof name === 'string' && name.trim().split(/\s+/).length >= 2))].slice(0, 8)
+    const missing = names.filter((name) => !speciesDetails[name])
+    if (!missing.length) return
+    let cancelled = false
+    Promise.all(missing.map(async (name) => {
+      const params = new URLSearchParams({ taxon: name })
+      const sounds = new URLSearchParams({ species: name, country: 'Costa Rica' })
+      const [conservation, birdSounds] = await Promise.all([
+        api(`explore/conservation-status?${params}`, { token }).catch(() => ({ status: 'error' })),
+        api(`explore/bird-sounds?${sounds}`, { token }).catch(() => ({ status: 'error', recordings: [] })),
+      ])
+      return [name, { conservation, birdSounds }]
+    })).then((results) => { if (!cancelled) setSpeciesDetails((current) => ({ ...current, ...Object.fromEntries(results) })) })
+    return () => { cancelled = true }
+  }, [data, token, speciesDetails])
 
   return (
     <section aria-labelledby="bio-title">
@@ -128,6 +147,28 @@ export default function Biodiversity({ token, places }) {
               ) : <p>Sin registros devueltos.</p>}
             </section>
           </div>
+          <section className="panel" aria-label="Estado de conservación y cantos de aves">
+            <h2>Conservación y cantos de aves</h2>
+            <p>Fuentes: <a href="https://www.iucnredlist.org/" target="_blank" rel="noreferrer">IUCN Red List</a> · <a href="https://xeno-canto.org/" target="_blank" rel="noreferrer">Xeno-canto</a>.</p>
+            <div className="card-grid place-results-grid">
+              {Object.entries(speciesDetails).map(([name, detail]) => (
+                <article className="place-card panel" key={name}>
+                  <h3><em>{name}</em></h3>
+                  {detail.conservation.status === 'not_configured'
+                    ? <p>Estado IUCN no configurado en el servidor.</p>
+                    : <p>Estado de conservación: {detail.conservation.assessments?.[0]?.category?.code || detail.conservation.assessments?.[0]?.category || (detail.conservation.status === 'empty' ? 'Sin evaluación disponible' : 'No disponible')} · IUCN Red List</p>}
+                  {detail.birdSounds.status === 'not_configured'
+                    ? <p>Cantos no configurados en el servidor.</p>
+                    : detail.birdSounds.recordings?.length
+                      ? detail.birdSounds.recordings.map((recording) => <div key={recording.id}>
+                        <audio controls preload="none" aria-label={`Grabación de ${name} por ${recording.author}`} src={recording.audioUrl}>Tu navegador no admite audio.</audio>
+                        <p>Grabación: {recording.author} · {recording.type || 'sonido'} · Licencia {recording.license || 'ver fuente'} · <a href={recording.sourceUrl} target="_blank" rel="noreferrer">Xeno-canto</a></p>
+                      </div>)
+                      : <p>No hay grabaciones para esta especie en Xeno-canto.</p>}
+                </article>
+              ))}
+            </div>
+          </section>
         </>
       )}
     </section>

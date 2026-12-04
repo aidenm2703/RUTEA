@@ -451,6 +451,36 @@ function createGeoExploreService(database) {
         commons.forEach(addPhoto);
       }
 
+      if (collected.length < 6 && process.env.UNSPLASH_ACCESS_KEY?.trim() && name) {
+        const unsplash = await tracked(database, 'Unsplash', '/search/photos', async () => {
+          const params = new URLSearchParams({ query: `${name} ${province} Costa Rica`, per_page: '6', content_filter: 'high' });
+          const response = await fetch(`https://api.unsplash.com/search/photos?${params}`, { signal: AbortSignal.timeout(7000), headers: { Authorization: `Client-ID ${process.env.UNSPLASH_ACCESS_KEY.trim()}`, Accept: 'application/json' } });
+          if (!response.ok) throw Object.assign(new Error('Unsplash no disponible'), { upstreamStatus: response.status });
+          const payload = await response.json();
+          return (payload.results || []).map((photo) => ({
+            id: photo.id,
+            url: photo.urls?.regular,
+            title: photo.alt_description || name,
+            author: photo.user?.name || 'Fotógrafo de Unsplash',
+            authorUrl: photo.user?.links?.html || 'https://unsplash.com/',
+            license: 'Unsplash License', source: 'Unsplash', sourceUrl: photo.links?.html || 'https://unsplash.com/',
+            downloadLocation: photo.links?.download_location || null,
+          }));
+        }).catch(() => []);
+        unsplash.forEach(addPhoto);
+      }
+
+      if (collected.length < 6 && process.env.PEXELS_API_KEY?.trim() && name) {
+        const pexels = await tracked(database, 'Pexels', '/v1/search', async () => {
+          const params = new URLSearchParams({ query: `${name} ${province} Costa Rica`, per_page: '6', locale: 'es-ES' });
+          const response = await fetch(`https://api.pexels.com/v1/search?${params}`, { signal: AbortSignal.timeout(7000), headers: { Authorization: process.env.PEXELS_API_KEY.trim(), Accept: 'application/json' } });
+          if (!response.ok) throw Object.assign(new Error('Pexels no disponible'), { upstreamStatus: response.status });
+          const payload = await response.json();
+          return (payload.photos || []).map((photo) => ({ url: photo.src?.large, title: photo.alt || name, author: photo.photographer || 'Fotógrafo de Pexels', authorUrl: photo.photographer_url || 'https://www.pexels.com/', license: 'Pexels License', source: 'Pexels', sourceUrl: photo.url || 'https://www.pexels.com/' }));
+        }).catch(() => []);
+        pexels.forEach(addPhoto);
+      }
+
       // 4. Flickr Creative Commons STRICT exact-place photos (if FLICKR_API_KEY is configured)
       if (collected.length < 6 && process.env.FLICKR_API_KEY?.trim() && name) {
         try {

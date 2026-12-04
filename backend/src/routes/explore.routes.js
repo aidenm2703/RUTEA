@@ -6,7 +6,8 @@ const { integrationStatus } = require('../config/integrationStatus');
 
 function createExploreRouter(database, services) {
   const router = Router();
-  const { events, biodiversity, geoExplore, routing, recope, weather, exchange, earthquakes, snitLayers } = services;
+  const { events, biodiversity, geoExplore, routing, recope, weather, exchange, earthquakes, snitLayers, exploreData } = services;
+  const integrationStatusFor = (name) => ({ ...integrationStatus(name), status: integrationStatus(name).configured ? 'configured' : 'not_configured' });
 
   router.get('/status', async (_request, response) => {
     const geminiCreds = loadGeminiCredentials();
@@ -40,8 +41,59 @@ function createExploreRouter(database, services) {
         culturaCrEvents: integrationStatus('culturaCrEvents'),
         flickr: integrationStatus('flickr'),
         brevoSmtp: integrationStatus('brevoSmtp'),
+        nagerDate: integrationStatusFor('nagerDate'), nasaEonet: integrationStatusFor('nasaEonet'),
+        wikimedia: integrationStatusFor('wikimedia'), iucn: integrationStatusFor('iucn'),
+        protectedPlanet: integrationStatusFor('protectedPlanet'), xenoCanto: integrationStatusFor('xenoCanto'),
+        unsplash: integrationStatusFor('unsplash'), pexels: integrationStatusFor('pexels'),
+        googleOAuth: integrationStatusFor('googleOAuth'), webPush: integrationStatusFor('webPush'),
       },
     });
+  });
+
+  const { createExploreDataController } = require('../controllers/exploreData.controller');
+  const dataController = createExploreDataController(exploreData);
+  router.get('/holidays', rateLimit({ windowMs: 60000, limit: 30 }), async (req, res) => {
+    const year = Number(req.query.year || new Date().getFullYear());
+    const datePattern = /^\d{4}-\d{2}-\d{2}$/;
+    if (!Number.isInteger(year) || year < 2000 || year > 2100 || (req.query.from && !datePattern.test(String(req.query.from))) || (req.query.to && !datePattern.test(String(req.query.to))) || (req.query.from && req.query.to && req.query.from > req.query.to)) return res.status(400).json({ status: 'error', error: 'Año o rango inválido.' });
+    return dataController.holidays(req, res);
+  });
+  router.get('/natural-events', rateLimit({ windowMs: 60000, limit: 30 }), async (req, res) => {
+    if (req.query.status && req.query.status !== 'open') return res.status(400).json({ status: 'error', error: 'Solo se admite status=open.' });
+    if (req.query.days && (!/^\d{1,3}$/.test(String(req.query.days)) || Number(req.query.days) < 1 || Number(req.query.days) > 365)) return res.status(400).json({ status: 'error', error: 'days debe estar entre 1 y 365.' });
+    return dataController.naturalEvents(req, res);
+  });
+  router.get('/destination-guide', rateLimit({ windowMs: 60000, limit: 20 }), async (req, res) => {
+    if (typeof req.query.q !== 'string' || req.query.q.trim().length < 2 || req.query.q.length > 120) return res.status(400).json({ status: 'error', error: 'q debe tener entre 2 y 120 caracteres.' });
+    return dataController.destinationGuide(req, res);
+  });
+  router.get('/nearby-services', rateLimit({ windowMs: 60000, limit: 20 }), async (req, res) => {
+    const lat = Number(req.query.lat); const lng = Number(req.query.lng); const radius = Number(req.query.radius || 1000);
+    const types = String(req.query.types || '').split(',');
+    const allowed = new Set(['fuel','pharmacy','hospital','clinic','atm','bank','bus_stop','drinking_water','toilets','supermarket','police']);
+    if (!Number.isFinite(lat) || lat < 7 || lat > 12 || !Number.isFinite(lng) || lng < -87 || lng > -82 || !Number.isFinite(radius) || radius < 100 || radius > 5000 || types.some((t) => t && !allowed.has(t))) return res.status(400).json({ status: 'error', error: 'Coordenadas, radio o tipos inválidos.' });
+    const mapped = types.map((t) => ({ clinic: 'hospital', bank: 'atm' })[t] || t);
+    req.query.types = mapped.join(',');
+    return dataController.nearbyServices(req, res);
+  });
+  router.get('/sun', rateLimit({ windowMs: 60000, limit: 30 }), async (req, res) => {
+    const lat = Number(req.query.lat); const lng = Number(req.query.lng);
+    if (!Number.isFinite(lat) || lat < 7 || lat > 12 || !Number.isFinite(lng) || lng < -87 || lng > -82 || !/^\d{4}-\d{2}-\d{2}$/.test(String(req.query.date || ''))) return res.status(400).json({ status: 'error', error: 'Coordenadas o fecha inválidas.' });
+    return dataController.sun(req, res);
+  });
+  router.get('/conservation-status', rateLimit({ windowMs: 60000, limit: 10 }), async (req, res) => {
+    if (typeof req.query.taxon !== 'string' || req.query.taxon.trim().length < 3 || req.query.taxon.length > 120) return res.status(400).json({ status: 'error', error: 'taxon inválido.' });
+    return dataController.conservationStatus(req, res);
+  });
+  router.get('/protected-areas', rateLimit({ windowMs: 60000, limit: 10 }), async (req, res) => {
+    const q = String(req.query.q || '');
+    if (q.length > 120) return res.status(400).json({ status: 'error', error: 'q demasiado largo.' });
+    if ((req.query.lat || req.query.lng) && (!Number.isFinite(Number(req.query.lat)) || !Number.isFinite(Number(req.query.lng)))) return res.status(400).json({ status: 'error', error: 'Coordenadas inválidas.' });
+    return dataController.protectedAreas(req, res);
+  });
+  router.get('/bird-sounds', rateLimit({ windowMs: 60000, limit: 10 }), async (req, res) => {
+    if (typeof req.query.species !== 'string' || req.query.species.trim().length < 2 || req.query.species.length > 100) return res.status(400).json({ status: 'error', error: 'species inválida.' });
+    return dataController.birdSounds(req, res);
   });
 
   router.get('/events', async (request, response) => {

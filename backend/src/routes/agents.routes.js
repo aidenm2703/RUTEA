@@ -12,7 +12,7 @@ function createAgentsRouter(database, gemini, exchange, forecastService, service
   const router = Router();
   const credentials = loadGeminiCredentials(gemini);
   const available = Boolean(credentials.length || (gemini?.key && gemini?.model));
-  const { recope, events, biodiversity, geoExplore, routing, googlePlacesKey, elevation, earthquakes, semanticCatalog } = services;
+  const { recope, events, biodiversity, geoExplore, routing, googlePlacesKey, elevation, earthquakes, semanticCatalog, exploreData } = services;
 
   async function lookupGooglePlacesContext(textQuery) {
     const key = googlePlacesKey || process.env.GOOGLE_PLACES_API_KEY?.trim();
@@ -155,6 +155,32 @@ function createAgentsRouter(database, gemini, exchange, forecastService, service
       if (recent?.earthquakes?.length) sources.push({ label: 'USGS Earthquake Hazards Program', url: recent.source });
     }
 
+    if (exploreData && ['itinerario', 'planificador'].includes(agentId)) {
+      const year = Number((prompt.match(/\b20\d{2}\b/) || [])[0] || new Date().getFullYear());
+      const [holidayData, eventData] = await Promise.all([
+        exploreData.holidays(year).catch(() => ({ holidays: [] })),
+        exploreData.naturalEvents(30).catch(() => ({ events: [] })),
+      ]);
+      context.feriadosCostaRica = holidayData.holidays?.slice(0, 20) ?? [];
+      context.eventosNaturalesInformativos = eventData.events?.slice(0, 10) ?? [];
+      if (context.feriadosCostaRica.length) sources.push({ label: 'Nager.Date — feriados de Costa Rica', url: 'https://date.nager.at/' });
+      if (context.eventosNaturalesInformativos.length) sources.push({ label: 'NASA EONET (información, no pronóstico)', url: 'https://eonet.gsfc.nasa.gov/' });
+    }
+
+    if (exploreData && agentId === 'preguntale') {
+      const guide = await exploreData.destinationGuide(prompt).catch(() => null);
+      if (guide?.extract) {
+        context.guiaDestino = { title: guide.title, extract: guide.extract.slice(0, 1800), license: guide.attribution, source: guide.url };
+        sources.push({ label: `${guide.source} (CC BY-SA)`, url: guide.url });
+      }
+    }
+
+    if (exploreData && ['maleta', 'itinerario', 'planificador'].includes(agentId) && context.places?.some((p) => p.latitude && p.longitude)) {
+      const place = context.places.find((p) => p.latitude && p.longitude);
+      const solar = exploreData.sun({ lat: Number(place.latitude), lng: Number(place.longitude), date: new Date().toISOString().slice(0, 10) });
+      context.luzSolarDestino = solar.status === 'active' ? { fecha: new Date().toISOString().slice(0, 10), amanecer: solar.sunrise, atardecer: solar.sunset, zonaHoraria: solar.timezone } : null;
+    }
+
     if (['explorador', 'eventos', 'planificador'].includes(agentId)) {
       const gPlaces = await lookupGooglePlacesContext(prompt.trim());
       if (gPlaces.length) {
@@ -189,6 +215,16 @@ function createAgentsRouter(database, gemini, exchange, forecastService, service
           sources.push({ label: 'iNaturalist Costa Rica', url: 'https://www.inaturalist.org/' });
           if (bio.gbif?.records?.length) sources.push({ label: 'GBIF Costa Rica', url: 'https://www.gbif.org/' });
           if (bio.ebird?.birds?.length) sources.push({ label: 'eBird Costa Rica', url: 'https://ebird.org/' });
+          if (exploreData) {
+            const names = [...new Set([...(bio.inaturalist || []).map((r) => r.scientificName), ...(bio.ebird?.birds || []).map((r) => r.scientificName), ...(bio.gbif?.records || []).map((r) => r.scientificName)].filter((name) => typeof name === 'string' && name.trim().split(/\s+/).length === 2))].slice(0, 3);
+            const enrichment = await Promise.all(names.map(async (name) => {
+              const [conservation, sounds] = await Promise.all([exploreData.conservationStatus(name).catch(() => null), exploreData.birdSounds(name).catch(() => null)]);
+              return { scientificName: name, conservation, recordings: sounds?.recordings || [] };
+            }));
+            context.estadoConservacionYCantos = enrichment;
+            if (enrichment.some((item) => item.conservation?.status === 'active')) sources.push({ label: 'IUCN Red List', url: 'https://www.iucnredlist.org/' });
+            if (enrichment.some((item) => item.recordings.length)) sources.push({ label: 'Xeno-canto', url: 'https://xeno-canto.org/' });
+          }
         }
       }
     }

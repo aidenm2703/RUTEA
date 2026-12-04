@@ -46,6 +46,32 @@ function DetailMiniMap({ latitude, longitude, name }) {
 
 export default function PlaceDetailSheet({ place, token, canton, onClose, onVisit, onAgent, onCompare, compared }) {
   const [correctionStatus, setCorrectionStatus] = useState('')
+  const [destinationGuide, setDestinationGuide] = useState(null)
+  const [nearbyServices, setNearbyServices] = useState(null)
+  const [protectedAreas, setProtectedAreas] = useState(null)
+  const [nearbyBusy, setNearbyBusy] = useState(false)
+
+  useEffect(() => {
+    if (!place || !token) return undefined
+    let cancelled = false
+    const q = new URLSearchParams({ q: place.name })
+    api(`explore/destination-guide?${q}`, { token }).then((data) => { if (!cancelled) setDestinationGuide(data) }).catch(() => { if (!cancelled) setDestinationGuide({ status: 'error' }) })
+    if (place.latitude != null && place.longitude != null) {
+      const params = new URLSearchParams({ lat: place.latitude, lng: place.longitude })
+      api(`explore/protected-areas?${params}`, { token }).then((data) => { if (!cancelled) setProtectedAreas(data) }).catch(() => { if (!cancelled) setProtectedAreas({ status: 'error', areas: [] }) })
+    }
+    return () => { cancelled = true }
+  }, [place, token])
+
+  async function loadNearbyServices() {
+    if (place?.latitude == null || place?.longitude == null) return
+    setNearbyBusy(true)
+    try {
+      const params = new URLSearchParams({ lat: place.latitude, lng: place.longitude, radius: '1500', types: 'fuel,pharmacy,hospital,atm,bus_stop,drinking_water,toilets,supermarket,police' })
+      setNearbyServices(await api(`explore/nearby-services?${params}`, { token }))
+    } catch { setNearbyServices({ status: 'error', services: [] }) }
+    finally { setNearbyBusy(false) }
+  }
 
   useEffect(() => {
     if (!place) return undefined
@@ -246,6 +272,20 @@ export default function PlaceDetailSheet({ place, token, canton, onClose, onVisi
               <section className="p04-card">
                 <h3><Coins size={18} aria-hidden="true" /> Tipo de cambio de referencia (Hacienda CR)</h3>
                 <ExchangeRate token={token} />
+              </section>
+
+              <section className="p04-card" aria-label="Guía e información del destino">
+                <h3><BookOpen size={18} aria-hidden="true" /> Guía del destino</h3>
+                {!destinationGuide && <p role="status">Buscando una guía con fuente verificable…</p>}
+                {destinationGuide?.extract && <><h4>{destinationGuide.title}</h4><p>{destinationGuide.extract}</p><p>Texto bajo licencia {destinationGuide.attribution} · <a href={destinationGuide.url} target="_blank" rel="noreferrer">Leer en {destinationGuide.source}</a></p></>}
+                {destinationGuide?.status === 'empty' && <p>No encontramos una guía disponible para este destino.</p>}
+                {destinationGuide?.status === 'error' && <p>La guía no está disponible en este momento.</p>}
+                <h4>Áreas protegidas cercanas</h4>
+                {protectedAreas?.status === 'not_configured' && <p>Fuente Protected Planet sin credencial configurada.</p>}
+                {protectedAreas?.areas?.length > 0 && <ul>{protectedAreas.areas.slice(0, 5).map((area) => <li key={area.id}>{area.name} · {area.designation || 'Área protegida'}</li>)}</ul>}
+                {protectedAreas?.status === 'active' && <p>Fuente: <a href="https://www.protectedplanet.net/" target="_blank" rel="noreferrer">Protected Planet (UNEP-WCMC)</a>.</p>}
+                <button type="button" className="secondary" onClick={loadNearbyServices} disabled={nearbyBusy || !hasCoordinates}>{nearbyBusy ? 'Buscando servicios…' : 'Servicios cercanos'}</button>
+                {nearbyServices && <><p>{nearbyServices.services?.length ? `${nearbyServices.services.length} servicios en un radio de 1,5 km.` : nearbyServices.status === 'error' ? 'Servicios temporalmente no disponibles.' : 'Sin servicios registrados en este radio.'}</p><small>{nearbyServices.attribution || '© OpenStreetMap contributors'}</small><ul>{nearbyServices.services?.slice(0, 10).map((item) => <li key={item.id}>{item.name} · {item.type}</li>)}</ul></>}
               </section>
 
               <section className="p04-card">
