@@ -480,14 +480,14 @@
 }
 
 .hero-accent-word {
-  color: #D8F7FF;
+  color: #9EEBFA;
   background-image: linear-gradient(
     112deg,
-    #E6FBFF 0%,
-    #78E7FF 24%,
-    #88F6CE 50%,
-    #B6FFA8 76%,
-    #82EEFF 100%
+    #88E8FF 0%,
+    #5BD8F5 26%,
+    #7BE8B4 54%,
+    #A7F29E 78%,
+    #70DDF7 100%
   );
   background-size: 200% 100%;
   -webkit-background-clip: text;
@@ -495,14 +495,11 @@
   -webkit-text-fill-color: transparent;
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
-  filter:
-    drop-shadow(0 2px 5px rgba(10, 32, 40, 0.45))
-    drop-shadow(0 0 14px rgba(120, 231, 255, 0.58))
-    drop-shadow(0 0 28px rgba(136, 246, 206, 0.38));
+  filter: drop-shadow(0 3px 6px rgba(8, 26, 32, 0.58));
   animation: ruteaAccentShimmer 5.5s ease-in-out infinite alternate;
   text-decoration: underline;
   text-decoration-style: wavy;
-  text-decoration-color: rgba(164, 248, 214, 0.94);
+  text-decoration-color: rgba(142, 238, 198, 0.92);
   text-underline-offset: 6px;
   text-decoration-thickness: 2.5px;
 }
