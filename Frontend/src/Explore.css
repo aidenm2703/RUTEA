@@ -33,7 +33,7 @@
 }
 
 .p03-breadcrumb strong {
-  color: var(--rutea-forest, #386641);
+  color: var(--rutea-lagoon, #2F6F7E);
 }
 
 .p03-sync-pill {
@@ -42,9 +42,9 @@
   gap: 7px;
   padding: 5px 12px;
   border-radius: 999px;
-  background: rgba(220, 232, 180, 0.55);
-  border: 1px solid rgba(56, 102, 65, 0.25);
-  color: var(--rutea-forest, #386641);
+  background: #E5F4FA;
+  border: 1px solid #A8D8E8;
+  color: #165D6F;
   font-size: 0.78rem;
   font-weight: 700;
 }
@@ -53,8 +53,8 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--rutea-moss, #6A994E);
-  box-shadow: 0 0 0 3px rgba(106, 153, 78, 0.25);
+  background: #2EA3BD;
+  box-shadow: 0 0 0 3px rgba(46, 163, 189, 0.24);
 }
 
 .p03-title-row {

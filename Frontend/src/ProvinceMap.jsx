@@ -77,7 +77,7 @@ const DEFAULT_THEME = {
 }
 
 function drawAtlasBackdrop(ctx) {
-  ctx.fillStyle = '#E8F0EC'
+  ctx.fillStyle = '#E5F4FA'
   ctx.fillRect(0, 0, width, height)
 
   // Subtle cartographic graticule lines

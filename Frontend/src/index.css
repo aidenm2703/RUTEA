@@ -12,6 +12,9 @@
   --rutea-lagoon: #2F6F7E;
   --rutea-lagoon-dark: #004C59;
   --rutea-mist: #8FB8BD;
+  --rutea-sky-wash: #EAF5F9;
+  --rutea-sky: #C8E7F2;
+  --rutea-sky-bright: #95D1E4;
   --rutea-earth: #B08968;
   --rutea-terracotta: #B85C38;
   --rutea-night: #173F4A;
@@ -87,10 +90,12 @@ html {
 body {
   margin: 0;
   color: var(--rutea-night);
-  background-color: var(--rutea-night);
+  background-color: #D6ECF3;
   background-image:
-    radial-gradient(circle at 82% 68%, rgba(47, 111, 126, 0.16), transparent 48%),
-    radial-gradient(circle at 16% 85%, rgba(56, 102, 65, 0.16), transparent 45%);
+    radial-gradient(circle at 18% 12%, rgba(255, 255, 255, 0.7), transparent 46%),
+    radial-gradient(circle at 86% 24%, rgba(149, 209, 228, 0.45), transparent 52%),
+    radial-gradient(circle at 14% 86%, rgba(167, 201, 87, 0.16), transparent 46%),
+    linear-gradient(165deg, #E2F2F8 0%, #CEE6F0 55%, #DCECE7 100%);
   min-height: 100vh;
 }
 

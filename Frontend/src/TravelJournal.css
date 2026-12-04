@@ -23,16 +23,17 @@
   border-radius: 24px;
   background-color: var(--rutea-paper);
   background-image:
-    radial-gradient(rgba(23, 63, 74, 0.055) 1.1px, transparent 1.1px),
-    radial-gradient(rgba(56, 102, 65, 0.04) 1.1px, transparent 1.1px);
-  background-size: 32px 32px;
-  background-position: 0 0, 16px 16px;
+    radial-gradient(rgba(47, 111, 126, 0.06) 1.1px, transparent 1.1px),
+    radial-gradient(rgba(56, 102, 65, 0.035) 1.1px, transparent 1.1px),
+    linear-gradient(180deg, rgba(234, 245, 249, 0.72) 0%, rgba(255, 249, 240, 0.9) 240px, rgba(245, 235, 221, 0.96) 100%);
+  background-size: 32px 32px, 32px 32px, 100% 100%;
+  background-position: 0 0, 16px 16px, 0 0;
   color: var(--rutea-night);
-  border: 4px solid var(--rutea-sand);
+  border: 2px solid rgba(169, 212, 226, 0.72);
   box-shadow:
-    0 28px 64px -16px rgba(4, 16, 20, 0.62),
-    0 0 0 1px rgba(176, 137, 104, 0.38),
-    inset 0 1px 0 rgba(255, 255, 255, 0.6);
+    0 22px 48px -14px rgba(47, 111, 126, 0.2),
+    0 0 0 1px rgba(176, 137, 104, 0.26),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
   overflow: hidden;
 }
 
@@ -120,12 +121,12 @@
 .landing-header {
   position: relative;
   z-index: 40;
-  background: rgba(56, 102, 65, 0.92);
+  background: linear-gradient(95deg, rgba(39, 104, 120, 0.94) 0%, rgba(50, 116, 98, 0.94) 55%, rgba(45, 122, 140, 0.94) 100%);
   backdrop-filter: blur(14px) saturate(140%);
   -webkit-backdrop-filter: blur(14px) saturate(140%);
   color: var(--rutea-ivory);
-  border-bottom: 1.5px solid rgba(220, 232, 180, 0.26);
-  box-shadow: var(--shadow-header);
+  border-bottom: 1.5px solid rgba(200, 231, 242, 0.48);
+  box-shadow: 0 10px 26px rgba(23, 63, 74, 0.16);
 }
 
 /* Superficies con Glassmorphism orgánico */
@@ -1024,9 +1025,9 @@ main .glossary-entry.panel {
   width: 100%;
   height: auto;
   border-radius: 14px;
-  border: 1px solid rgba(176, 137, 104, 0.42);
-  background: #E8F0EC;
-  box-shadow: inset 0 1px 4px rgba(23, 63, 74, 0.08);
+  border: 1px solid rgba(154, 206, 222, 0.72);
+  background: #E5F3F8;
+  box-shadow: inset 0 1px 4px rgba(23, 63, 74, 0.07);
   cursor: pointer;
 }
 
