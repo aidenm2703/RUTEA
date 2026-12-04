@@ -161,8 +161,13 @@ export default function SmartNavbar({
             ))}
           </nav>
 
-          {/* Acciones derecha + Botón de Ayuda (?) + Botón hamburguesa móvil */}
+          {/* Acciones derecha + CTA + Botón de Ayuda (?) + Botón hamburguesa móvil */}
           <div className="rutea-nav-actions">
+            <button type="button" className="rutea-nav-cta" onClick={handlePlan}>
+              <span className="rutea-nav-cta-dot" aria-hidden="true" />
+              {ctaLabel}
+            </button>
+
             {secondaryItems.length > 0 && (
               <div className="rutea-nav-more-wrap" ref={moreWrapRef}>
                 <button
@@ -196,11 +201,6 @@ export default function SmartNavbar({
                 )}
               </div>
             )}
-
-            <button type="button" className="rutea-nav-cta" onClick={handlePlan}>
-              <span className="rutea-nav-cta-dot" aria-hidden="true" />
-              {ctaLabel}
-            </button>
 
             {typeof soundEnabled === 'boolean' && onToggleSound && (
               <button
