@@ -1,12 +1,15 @@
 const { Router } = require('express');
 const { packingRules } = require('../services/weatherService');
 const proximity = require('../services/proximityService');
+const { createTripExportController } = require('../controllers/tripExport.controller');
+const { asyncHandler } = require('../middlewares/asyncHandler');
 
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 const isoDate = /^\d{4}-\d{2}-\d{2}$/;
 
 function createTripsRouter(database, { routing, recope, exchange, weather }) {
   const router = Router();
+  const exportController = createTripExportController(database);
   router.use((_req, res, next) => {
     res.set('Cache-Control', 'no-store');
     next();
@@ -16,6 +19,8 @@ function createTripsRouter(database, { routing, recope, exchange, weather }) {
     const fuel = await recope.getFuelPrices();
     return response.json({ fuel });
   });
+
+  router.get('/:id/export.ics', asyncHandler(exportController.exportIcs));
 
   router.post('/route-estimate', async (request, response) => {
     const { points, profile = 'driving-car', fuelProduct = 'SUPER', litersPer100Km = 8.5, entranceFeesCrc = 0, travelersCount = 1 } = request.body ?? {};

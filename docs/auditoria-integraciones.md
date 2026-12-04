@@ -72,3 +72,8 @@ El estado se calculó leyendo el `.env` cifrado sin mostrar secretos. `configura
 - Mantener vacías las claves opcionales de Ticketmaster y Flickr si no se van a usar.
 - Reiniciar el backend para que el proceso que ya está escuchando en el puerto 3000 cargue las correcciones actuales. Durante la revisión, `/health` respondió, pero iniciar otra demo devolvió `EADDRINUSE` porque el puerto ya está ocupado.
 - Las claves aparecieron en el contexto compartido del editor. Rotarlas en los proveedores y reemplazarlas en el archivo local cifrado.
+
+
+## Agenda de viajes y Google Calendar
+El calendario actual esta en Mis viajes y pertenece a cada viaje: muestra mes/semana, asigna paradas a cada dia y marca feriados. No hay agenda global ni eventos independientes. Se agrego GET /api/trips/:id/export.ics (sesion requerida), que produce un evento de dia completo por parada y solo permite exportar viajes propios. En Google Calendar se importa el archivo desde Configuracion > Importar y exportar; es una carga de una sola vez, sin sincronizacion de cambios.
+Para sincronizacion OAuth bidireccional se requiere GOOGLE_CLIENT_ID y GOOGLE_CLIENT_SECRET, configurar or?genes y redirect URI en Google Cloud, consent screen y permisos/scopes de Google Calendar. Las dos credenciales no estan presentes en el entorno. La autenticacion GIS actual solo inicia sesion y no concede permisos de Calendar.

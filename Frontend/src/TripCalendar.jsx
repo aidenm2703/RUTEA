@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { CalendarDays, ChevronLeft, ChevronRight, Plus } from 'lucide-react'
+import { CalendarDays, ChevronLeft, ChevronRight, Download, Plus } from 'lucide-react'
 import { api } from './services/api'
 import { holidaysForYear } from './utils/costa-rica-holidays'
 import './TripCalendar.css'
@@ -19,6 +19,7 @@ export default function TripCalendar({ token, trip, places, onUpdated }) {
   const [placeSlug, setPlaceSlug] = useState('')
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
+  const [exporting, setExporting] = useState(false)
   const holidays = useMemo(() => holidaysForYear(month.getUTCFullYear()), [month])
   const selectedDate = useMemo(() => fromISO(selected), [selected])
   const selectedDay = Math.floor((selectedDate - start) / 86400000) + 1
@@ -56,6 +57,25 @@ export default function TripCalendar({ token, trip, places, onUpdated }) {
     finally { setBusy(false) }
   }
 
+  async function exportForGoogleCalendar() {
+    setExporting(true); setMessage('')
+    try {
+      const response = await fetch(`/api/trips/${trip.id}/export.ics`, { headers: { Authorization: `Bearer ${token}` } })
+      if (!response.ok) {
+        const error = await response.json().catch(() => null)
+        throw new Error(error?.error || 'No se pudo exportar el calendario.')
+      }
+      const blob = await response.blob()
+      const url = URL.createObjectURL(blob)
+      const anchor = document.createElement('a')
+      anchor.href = url
+      anchor.download = `${String(trip.title).replace(/[^a-z0-9-]/gi, '-') || 'viaje-rutea'}.ics`
+      document.body.appendChild(anchor); anchor.click(); anchor.remove(); URL.revokeObjectURL(url)
+      setMessage('Archivo .ics descargado. En Google Calendar, usa Configuración > Importar y exportar para agregarlo.')
+    } catch (error) { setMessage(error.message) }
+    finally { setExporting(false) }
+  }
+
   return <section className="panel trip-calendar" aria-labelledby="trip-calendar-title">
     <header className="trip-calendar-head">
       <div><p className="eyebrow"><CalendarDays size={16} /> Calendario del viaje</p><h3 id="trip-calendar-title">{month.toLocaleDateString('es-CR', { month: 'long', year: 'numeric', timeZone: 'UTC' })}</h3></div>
@@ -63,6 +83,7 @@ export default function TripCalendar({ token, trip, places, onUpdated }) {
         <button className="secondary" aria-label="Periodo anterior" onClick={() => shiftPeriod(-1)}><ChevronLeft size={17} /></button>
         <button className="secondary" onClick={() => setMode((value) => value === 'month' ? 'week' : 'month')}>{mode === 'month' ? 'Semana' : 'Mes'}</button>
         <button className="secondary" aria-label="Periodo siguiente" onClick={() => shiftPeriod(1)}><ChevronRight size={17} /></button>
+        <button type="button" className="secondary" onClick={exportForGoogleCalendar} disabled={exporting} aria-label="Descargar el itinerario para Google Calendar"><Download size={15} /> {exporting ? 'Preparando…' : 'Google Calendar (.ics)'}</button>
       </div>
     </header>
     <div className={`trip-calendar-grid ${mode === 'week' ? 'trip-calendar-grid--week' : ''}`} role="grid" aria-label="Calendario de itinerario">
