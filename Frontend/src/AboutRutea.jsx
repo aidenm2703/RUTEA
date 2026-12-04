@@ -374,11 +374,11 @@ export default function AboutRutea({
         </article>
       </section>
 
-      {/* 7. Visual Costa Rica Postcards Carousel */}
-      <section className="about-section" aria-label="Galería fotográfica de Costa Rica">
+      {/* 7. Visual Costa Rica Wonders Carousel */}
+      <section className="about-section" aria-label="Hermosuras que guarda Costa Rica">
         <div className="about-section-head">
-          <span className="about-eyebrow">Archivo fotográfico documentado</span>
-          <h2>Postales de Costa Rica</h2>
+          <span className="about-eyebrow">Tesoro vivo de nuestra tierra</span>
+          <h2>Hermosuras que guarda Costa Rica</h2>
         </div>
         <Carousel />
       </section>

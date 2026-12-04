@@ -722,7 +722,7 @@ export default function Landing({ onLogin, onExplore, section, places = [], toke
               <details>
                 <summary>¿Necesito crear una cuenta?</summary>
                 <p>
-                  La portada, las postales y las páginas legales son públicas. Inicia sesión para usar el catálogo, el
+                  La portada, la galería de sellos y las páginas legales son públicas. Inicia sesión para usar el catálogo, el
                   glosario, los agentes y tu pasaporte digital.
                 </p>
               </details>
@@ -791,7 +791,7 @@ export default function Landing({ onLogin, onExplore, section, places = [], toke
             </a>
             <a href="#sensaciones-rutea">Sensaciones</a>
             <a href="#que-es-rutea">Mapa Vivo</a>
-            <a href="#postales-rutea">Postales</a>
+            <a href="#postales-rutea">Sellos</a>
             <a href="#ayuda-rutea">Ayuda</a>
           </nav>
           <button className="landing-cta-header" onClick={() => openAccount(false)}>
@@ -837,7 +837,7 @@ export default function Landing({ onLogin, onExplore, section, places = [], toke
               <ul className="footer-links">
                 <li><a href="#portada-rutea">Entrada de Bitácora</a></li>
                 <li><a href="#sensaciones-rutea">Estados de ánimo</a></li>
-                <li><a href="#postales-rutea">Postales para guardar</a></li>
+                <li><a href="#postales-rutea">Sellos del pasaporte</a></li>
                 <li><a href="#acceso">Acceder o crear libreta</a></li>
               </ul>
             </div>
@@ -897,7 +897,7 @@ export function Carousel() {
     <div
       className="landing-carousel"
       aria-roledescription="carrusel"
-      aria-label="Postales de Costa Rica"
+      aria-label="Hermosuras que guarda Costa Rica"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
     >

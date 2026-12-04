@@ -969,25 +969,46 @@ main .glossary-entry.panel {
   gap: 7px;
 }
 
-.province-map-buttons button {
+.province-map-buttons button.province-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   background: var(--rutea-ivory);
   color: var(--rutea-night);
-  border: 1px solid var(--rutea-sand);
+  border: 1.5px solid var(--rutea-sand);
   border-radius: var(--radius-full);
-  padding: 0.42rem 0.8rem;
+  padding: 0.42rem 0.85rem;
   font-size: 0.82rem;
 }
 
-.province-map-buttons button[data-visited='true'] {
-  background: var(--rutea-moss);
-  border-color: var(--rutea-moss);
-  color: var(--rutea-ivory);
+.province-color-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--prov-color, var(--rutea-forest));
+  flex-shrink: 0;
+  border: 1px solid rgba(255, 255, 255, 0.7);
 }
 
-.province-map-buttons button[aria-pressed='true'] {
-  background: var(--rutea-lagoon);
-  border-color: var(--rutea-lagoon);
-  color: var(--rutea-ivory);
+.province-map-buttons button.province-pill-btn:hover:not(:disabled) {
+  background: var(--prov-tint, var(--rutea-sage));
+  border-color: var(--prov-color, var(--rutea-forest));
+  color: var(--rutea-night);
+}
+
+.province-map-buttons button.province-pill-btn[data-visited='true'],
+.province-map-buttons button.province-pill-btn[data-visited='true']:hover:not(:disabled) {
+  background: var(--prov-color, var(--rutea-moss));
+  border-color: var(--prov-color, var(--rutea-moss));
+  color: var(--prov-ink, var(--rutea-ivory));
+}
+
+.province-map-buttons button.province-pill-btn[data-visited='true'] .province-color-dot {
+  background: var(--prov-ink, var(--rutea-ivory));
+}
+
+.province-map-buttons button.province-pill-btn[aria-pressed='true'] {
+  box-shadow: 0 0 0 2px var(--rutea-ivory), 0 0 0 4px var(--rutea-night);
 }
 
 .province-map-visits {
