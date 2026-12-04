@@ -33,6 +33,7 @@ import './Explore.css'
 import './Stamps.css'
 import './AboutRutea.css'
 import './PassportAgents.css'
+import './WorkspacePages.css'
 
 const emptyFilters = { province: '', canton: '', category: '', subtype: '', diet: '', cuisine: '', search: '',
   accessibility: [], services: [], hasHours: false, evidence: '', entrance: '', withPhotos: false,

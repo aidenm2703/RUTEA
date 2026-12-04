@@ -1,210 +1,476 @@
-import { useEffect, useState } from 'react'
-import { Building2, Camera, Route, Users } from 'lucide-react'
+import { useCallback, useEffect, useState } from 'react'
+import {
+  Building2,
+  Camera,
+  CheckCircle2,
+  Compass,
+  Map as MapIcon,
+  Plus,
+  Route as RouteIcon,
+  ShieldCheck,
+  Sparkles,
+} from 'lucide-react'
 import { api } from './services/api'
+import { triggerDropletBurst } from './utils/burst'
 
-const themeLabels = {
-  general: 'General',
-  gastronomy: 'Gastronomía por cantón',
-  rural: 'Turismo rural comunitario',
-  nature: 'Naturaleza y biodiversidad',
-  culture: 'Cultura y patrimonio',
-  accessible: 'Turismo accesible',
-  free: 'Actividades gratuitas',
+const THEMES = [
+  { id: '', label: 'Todas' },
+  { id: 'general', label: 'General' },
+  { id: 'nature', label: 'Naturaleza' },
+  { id: 'gastronomy', label: 'Gastronomía' },
+  { id: 'rural', label: 'Turismo rural' },
+  { id: 'culture', label: 'Cultura' },
+  { id: 'accessible', label: 'Accesible' },
+  { id: 'free', label: 'Entrada gratuita' },
+]
+
+const STATUS_LABEL = {
+  pendiente: 'Pendiente de revisión',
+  aprobada: 'Aprobada',
+  oculta: 'Oculta',
+  rechazada: 'Rechazada',
 }
 
-export default function Community({ token, role, provinces, places }) {
+export default function Community({ token, role, provinces = [], places = [] }) {
   const [theme, setTheme] = useState('')
   const [routes, setRoutes] = useState([])
-  const [photos, setPhotos] = useState([])
+  const [photosList, setPhotosList] = useState([])
   const [claims, setClaims] = useState([])
   const [status, setStatus] = useState('')
-  const [error, setError] = useState('')
-  const [busy, setBusy] = useState(false)
+  const [isError, setIsError] = useState(false)
 
-  const [reload, setReload] = useState(0)
+  // Publicar ruta compartida
+  const [routeForm, setRouteForm] = useState({
+    title: '',
+    provinceSlug: '',
+    theme: 'general',
+    durationDays: '1',
+    summary: '',
+    stop1Slug: '',
+    stop1Note: '',
+    stop2Slug: '',
+    stop2Note: '',
+  })
+
+  // Publicar postal comunitaria
+  const [photoForm, setPhotoForm] = useState({
+    placeSlug: '',
+    caption: '',
+    imageUrl: '',
+    visibility: 'private',
+  })
+
+  // Reclamo de ficha de negocio (P11)
+  const [claimForm, setClaimForm] = useState({
+    placeSlug: '',
+    businessLegalId: '',
+    contactNote: '',
+    proposedHours: '',
+    proposedWebsite: '',
+  })
+
+  const notify = (msg, err = false) => {
+    setStatus(msg)
+    setIsError(err)
+  }
+
+  const loadAll = useCallback(async (activeTheme = theme) => {
+    if (!token) return
+    const query = activeTheme ? `?theme=${encodeURIComponent(activeTheme)}` : ''
+    try {
+      const [rRes, pRes, cRes] = await Promise.all([
+        api(`community/routes${query}`, { token }),
+        api('community/photos', { token }),
+        api('community/business-claims', { token }),
+      ])
+      setRoutes(rRes?.routes ?? [])
+      setPhotosList(pRes?.photos ?? [])
+      setClaims(cRes?.claims ?? [])
+    } catch (err) {
+      notify(err.message || 'No se pudo cargar el espacio comunitario.', true)
+    }
+  }, [token, theme])
 
   useEffect(() => {
     if (!token) return
-    const controller = new AbortController()
-    const opts = { token, signal: controller.signal }
+    const q = theme ? `?theme=${encodeURIComponent(theme)}` : ''
+    let cancelled = false
     Promise.all([
-      api(`community/routes${theme ? `?theme=${encodeURIComponent(theme)}` : ''}`, opts),
-      api('community/photos', opts),
-      api('community/business-claims', opts).catch(() => ({ claims: [] })),
+      api(`community/routes${q}`, { token }),
+      api('community/photos', { token }),
+      api('community/business-claims', { token }),
     ])
       .then(([rRes, pRes, cRes]) => {
-        if (controller.signal.aborted) return
-        setRoutes(rRes.routes)
-        setPhotos(pRes.photos)
-        setClaims(cRes.claims ?? [])
+        if (cancelled) return
+        setRoutes(rRes?.routes ?? [])
+        setPhotosList(pRes?.photos ?? [])
+        setClaims(cRes?.claims ?? [])
       })
-      .catch((e) => { if (!controller.signal.aborted) setError(e.message) })
-    return () => controller.abort()
-  }, [token, theme, reload])
+      .catch((err) => {
+        if (!cancelled) notify(err.message || 'No se pudo cargar comunidad.', true)
+      })
+    return () => { cancelled = true }
+  }, [token, theme])
 
-  const refresh = () => setReload((n) => n + 1)
-
-  async function publishRoute(event) {
+  async function submitRoute(event) {
     event.preventDefault()
-    setBusy(true); setError(''); setStatus('')
-    const fd = new FormData(event.currentTarget)
+    if (!token) return
+    const btn = event.currentTarget.querySelector('button[type="submit"]')
+    const stops = [
+      routeForm.stop1Slug ? { placeSlug: routeForm.stop1Slug, note: routeForm.stop1Note } : null,
+      routeForm.stop2Slug ? { placeSlug: routeForm.stop2Slug, note: routeForm.stop2Note } : null,
+    ].filter(Boolean)
     try {
       await api('community/routes', {
-        token,
         method: 'POST',
+        token,
         body: {
-          title: fd.get('title'),
-          provinceSlug: fd.get('provinceSlug') || null,
-          theme: fd.get('theme'),
-          durationDays: Number(fd.get('durationDays') || 1),
-          summary: fd.get('summary'),
-          stops: [{ placeSlug: fd.get('stop1'), note: fd.get('note1') }],
+          title: routeForm.title,
+          provinceSlug: routeForm.provinceSlug || null,
+          theme: routeForm.theme,
+          durationDays: Number(routeForm.durationDays || 1),
+          summary: routeForm.summary,
+          stops,
         },
       })
-      setStatus('Ruta enviada a moderación. Puedes verla en tu lista mientras se revisa.')
-      event.currentTarget.reset()
-      await refresh()
-    } catch (e) { setError(e.message) }
-    finally { setBusy(false) }
+      triggerDropletBurst(btn, 'nature', { count: 14 })
+      setRouteForm({
+        title: '',
+        provinceSlug: '',
+        theme: 'general',
+        durationDays: '1',
+        summary: '',
+        stop1Slug: '',
+        stop1Note: '',
+        stop2Slug: '',
+        stop2Note: '',
+      })
+      notify('Ruta enviada a mesa de revisión. Aparece en tu cuaderno mientras se valida.')
+      await loadAll()
+    } catch (err) {
+      notify(err.message || 'No se pudo publicar la ruta.', true)
+    }
   }
 
   async function submitPhoto(event) {
     event.preventDefault()
-    setBusy(true); setError(''); setStatus('')
-    const fd = new FormData(event.currentTarget)
+    if (!token) return
+    const btn = event.currentTarget.querySelector('button[type="submit"]')
     try {
       await api('community/photos', {
-        token,
         method: 'POST',
-        body: {
-          placeSlug: fd.get('placeSlug'),
-          caption: fd.get('caption'),
-          imageUrl: fd.get('imageUrl'),
-          visibility: fd.get('visibility'),
-        },
+        token,
+        body: photoForm,
       })
-      setStatus('Fotografía guardada respetando tu preferencia de privacidad.')
-      event.currentTarget.reset()
-      await refresh()
-    } catch (e) { setError(e.message) }
-    finally { setBusy(false) }
+      triggerDropletBurst(btn, 'star', { count: 12 })
+      setPhotoForm({ placeSlug: '', caption: '', imageUrl: '', visibility: 'private' })
+      notify(
+        photoForm.visibility === 'public'
+          ? 'Postal enviada: pasará por moderación antes de verse públicamente.'
+          : 'Postal guardada en tu álbum privado.',
+      )
+      await loadAll()
+    } catch (err) {
+      notify(err.message || 'No se pudo subir la postal.', true)
+    }
   }
 
   async function submitClaim(event) {
     event.preventDefault()
-    setBusy(true); setError(''); setStatus('')
-    const fd = new FormData(event.currentTarget)
+    if (!token) return
+    const btn = event.currentTarget.querySelector('button[type="submit"]')
     try {
       await api('community/business-claims', {
-        token,
         method: 'POST',
+        token,
         body: {
-          placeSlug: fd.get('placeSlug'),
-          businessLegalId: fd.get('businessLegalId'),
-          contactNote: fd.get('contactNote'),
-          proposedHours: fd.get('proposedHours') || null,
-          proposedWebsite: fd.get('proposedWebsite') || null,
+          placeSlug: claimForm.placeSlug,
+          businessLegalId: claimForm.businessLegalId,
+          contactNote: claimForm.contactNote,
+          proposedHours: claimForm.proposedHours || null,
+          proposedWebsite: claimForm.proposedWebsite || null,
         },
       })
-      setStatus('Solicitud de negocio registrada para revisión humana.')
-      event.currentTarget.reset()
-      await refresh()
-    } catch (e) { setError(e.message) }
-    finally { setBusy(false) }
+      triggerDropletBurst(btn, 'stamp', { count: 14 })
+      setClaimForm({
+        placeSlug: '',
+        businessLegalId: '',
+        contactNote: '',
+        proposedHours: '',
+        proposedWebsite: '',
+      })
+      notify('Solicitud de verificación de ficha registrada. Un revisor humano validará la cédula jurídica.')
+      await loadAll()
+    } catch (err) {
+      notify(err.message || 'No se pudo registrar la solicitud.', true)
+    }
+  }
+
+  const canClaimBusiness = ['business', 'admin'].includes(role)
+
+  if (!token) {
+    return (
+      <section className="tn-page">
+        <header className="tn-masthead">
+          <div className="tn-masthead-copy">
+            <div className="tn-kicker-row">
+              <span className="tn-kicker"><Compass size={13} /> Comunidad Viajera · P11</span>
+            </div>
+            <h2>Rutas compartidas, postales y gestión de negocios</h2>
+            <p>Inicia sesión en el pasaporte para compartir rutas por Costa Rica, guardar postales de viaje o reclamar la ficha oficial de tu negocio.</p>
+          </div>
+        </header>
+      </section>
+    )
   }
 
   return (
-    <section aria-labelledby="community-title">
-      <header className="page-heading">
-        <p className="eyebrow"><Users size={16} aria-hidden="true" /> Comunidad viajera</p>
-        <h1 id="community-title">Rutas compartidas, fotos y turismo local</h1>
-        <p>Descubre recorridos temáticos, comparte recomendaciones con moderación y aporta mejoras verificables.</p>
+    <section className="tn-page" aria-label="Comunidad y gestión de negocios">
+      <header className="tn-masthead">
+        <div className="tn-masthead-copy">
+          <div className="tn-kicker-row">
+            <span className="tn-kicker"><Sparkles size={13} /> Bitácora Compartida · P11</span>
+            <span className="tn-folio-tag">LEY 8968 · PRIVACIDAD ACTIVA</span>
+          </div>
+          <h2>Comunidad viajera y reclamo de fichas</h2>
+          <p>
+            Descubre recorridos curados por viajeros, conserva postales privadas o públicas con moderación previa, y acredita comercios reales ante RUTEA.
+          </p>
+        </div>
       </header>
 
-      {error && <p className="field-note" role="alert">{error}</p>}
-      {status && <p className="field-note" role="status">{status}</p>}
-
-      <section className="panel">
-        <div className="section-title">
-          <h2><Route size={20} aria-hidden="true" /> Rutas de la comunidad</h2>
-          <select aria-label="Filtrar rutas por tema" value={theme} onChange={(e) => setTheme(e.target.value)}>
-            <option value="">Todos los temas</option>
-            {Object.entries(themeLabels).map(([k, label]) => <option key={k} value={k}>{label}</option>)}
-          </select>
+      {status && (
+        <div role="status" className={`tn-status-toast ${isError ? 'is-error' : ''}`}>
+          {status}
         </div>
-        {routes.length === 0 ? <p>Aún no hay rutas aprobadas para este tema.</p> : (
-          <div className="card-grid place-results-grid">
-            {routes.map((r) => (
-              <article className="panel place-card" key={r.id}>
-                <p className="eyebrow">{themeLabels[r.theme] ?? r.theme} · {r.duration_days} {r.duration_days === 1 ? 'día' : 'días'} · {r.status}</p>
-                <h3>{r.title}</h3>
-                <p>{r.summary}</p>
-                <p className="place-access">Por {r.author_name}</p>
-                {Boolean(r.stops?.length) && (
-                  <ul>{r.stops.map((s) => <li key={s.stop_order}>{s.place_name}{s.note ? ` · ${s.note}` : ''}</li>)}</ul>
+      )}
+
+      {/* Filtros por tema */}
+      <div className="tn-pill-strip" role="group" aria-label="Filtrar rutas por tema">
+        {THEMES.map((item) => (
+          <button
+            key={item.id || 'all'}
+            type="button"
+            className={`tn-pill ${theme === item.id ? 'active' : ''}`}
+            onClick={() => setTheme(item.id)}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+
+      {/* Columnas Comunidad: Rutas + Postales */}
+      <div className="com-two-col">
+        <section className="tn-card" aria-label="Rutas temáticas compartidas">
+          <div className="tn-section-head">
+            <h3><RouteIcon size={17} style={{ verticalAlign: '-3px', marginRight: 6 }} />Rutas de la comunidad</h3>
+            <span className="tn-badge tn-badge-ok">{routes.length} ruta(s)</span>
+          </div>
+
+          <form onSubmit={submitRoute}>
+            <div className="tn-field-grid">
+              <label className="tn-field">
+                Título del recorrido
+                <input
+                  placeholder="Ej. Cafetales y miradores de Orosi"
+                  value={routeForm.title}
+                  onChange={(e) => setRouteForm((p) => ({ ...p, title: e.target.value }))}
+                  required
+                />
+              </label>
+              <label className="tn-field">
+                Provincia
+                <select
+                  value={routeForm.provinceSlug}
+                  onChange={(e) => setRouteForm((p) => ({ ...p, provinceSlug: e.target.value }))}
+                >
+                  <option value="">Multi-provincia</option>
+                  {provinces.map((prov) => (
+                    <option key={prov.slug} value={prov.slug}>{prov.name}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="tn-field">
+                Temática
+                <select
+                  value={routeForm.theme}
+                  onChange={(e) => setRouteForm((p) => ({ ...p, theme: e.target.value }))}
+                >
+                  {THEMES.filter((t) => t.id).map((t) => (
+                    <option key={t.id} value={t.id}>{t.label}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="tn-field">
+                Duración (días)
+                <input
+                  type="number"
+                  min="1"
+                  max="15"
+                  value={routeForm.durationDays}
+                  onChange={(e) => setRouteForm((p) => ({ ...p, durationDays: e.target.value }))}
+                />
+              </label>
+            </div>
+
+            <div className="tn-field-grid" style={{ marginTop: 10 }}>
+              <label className="tn-field">
+                Parada 1 (catálogo)
+                <select
+                  value={routeForm.stop1Slug}
+                  onChange={(e) => setRouteForm((p) => ({ ...p, stop1Slug: e.target.value }))}
+                  required
+                >
+                  <option value="">Selecciona destino…</option>
+                  {places.map((pl) => (
+                    <option key={pl.slug} value={pl.slug}>{pl.name}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="tn-field">
+                Nota parada 1
+                <input
+                  placeholder="Consejo breve (opcional)"
+                  value={routeForm.stop1Note}
+                  onChange={(e) => setRouteForm((p) => ({ ...p, stop1Note: e.target.value }))}
+                />
+              </label>
+              <label className="tn-field">
+                Parada 2 (opcional)
+                <select
+                  value={routeForm.stop2Slug}
+                  onChange={(e) => setRouteForm((p) => ({ ...p, stop2Slug: e.target.value }))}
+                >
+                  <option value="">Ninguna</option>
+                  {places.map((pl) => (
+                    <option key={pl.slug} value={pl.slug}>{pl.name}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
+
+            <label className="tn-field" style={{ marginTop: 10 }}>
+              Crónica y recomendaciones de la ruta
+              <textarea
+                placeholder="Describe qué la hace especial, mejores horas o consejos de acceso…"
+                value={routeForm.summary}
+                onChange={(e) => setRouteForm((p) => ({ ...p, summary: e.target.value }))}
+                required
+              />
+            </label>
+
+            <div style={{ marginTop: 12 }}>
+              <button type="submit" className="tn-btn tn-btn-primary">
+                <Plus size={15} /> Compartir ruta
+              </button>
+            </div>
+          </form>
+
+          <div className="com-feed-list">
+            {routes.length === 0 ? (
+              <div className="tn-empty">No hay rutas aprobadas para este filtro todavía. ¡Comparte la primera!</div>
+            ) : routes.map((r) => (
+              <article key={r.id} className="com-post">
+                <div className="com-post-meta">
+                  <span>Por <strong>{r.author_name}</strong> · {r.duration_days} día(s)</span>
+                  <span className={`tn-badge ${r.status === 'aprobada' ? 'tn-badge-ok' : 'tn-badge-warn'}`}>
+                    {STATUS_LABEL[r.status] || r.status}
+                  </span>
+                </div>
+                <strong style={{ fontSize: '1.02rem', color: 'var(--rutea-night)' }}>{r.title}</strong>
+                <p style={{ margin: '6px 0 8px', fontSize: '0.88rem', color: 'var(--rutea-ink-muted)' }}>{r.summary}</p>
+                {Array.isArray(r.stops) && r.stops.length > 0 && (
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                    {r.stops.map((s) => (
+                      <span key={`${r.id}-${s.stop_order}`} className="tn-badge tn-badge-earth">
+                        <MapIcon size={12} /> {s.stop_order}. {s.place_name}
+                      </span>
+                    ))}
+                  </div>
                 )}
               </article>
             ))}
           </div>
-        )}
-      </section>
-
-      <div className="passport-forms" style={{ marginTop: '16px' }}>
-        <section className="panel">
-          <h2>Compartir una ruta temática</h2>
-          <form onSubmit={publishRoute}>
-            <label>Título <input name="title" required minLength={3} maxLength={120} placeholder="Ej. Ruta de cafés y museos en San José" /></label>
-            <div className="place-actions">
-              <label>Tema
-                <select name="theme">
-                  {Object.entries(themeLabels).map(([k, label]) => <option key={k} value={k}>{label}</option>)}
-                </select>
-              </label>
-              <label>Provincia
-                <select name="provinceSlug">
-                  <option value="">Varias provincias</option>
-                  {provinces.map((p) => <option key={p.slug} value={p.slug}>{p.name}</option>)}
-                </select>
-              </label>
-              <label>Días <input type="number" name="durationDays" min="1" max="15" defaultValue="1" /></label>
-            </div>
-            <label>Parada destacada
-              <select name="stop1" required>
-                <option value="">Elige un destino</option>
-                {places.slice(0, 120).map((p) => <option key={p.slug} value={p.slug}>{p.name}</option>)}
-              </select>
-            </label>
-            <label>Consejo en esa parada <input name="note1" maxLength={200} placeholder="Ej. Llegar temprano para ver senderos" /></label>
-            <label>Resumen de la ruta <textarea name="summary" required minLength={10} maxLength={1000} rows={3} /></label>
-            <button disabled={busy}>Enviar ruta a revisión</button>
-          </form>
         </section>
 
-        <section className="panel">
-          <h2><Camera size={20} aria-hidden="true" /> Fotografías de viajeros</h2>
+        <section className="tn-card" aria-label="Postales y fotografías comunitarias">
+          <div className="tn-section-head">
+            <h3><Camera size={17} style={{ verticalAlign: '-3px', marginRight: 6 }} />Postales de viaje</h3>
+            <span className="tn-badge tn-badge-lagoon">{photosList.length} imagen(es)</span>
+          </div>
+
           <form onSubmit={submitPhoto}>
-            <label>Lugar
-              <select name="placeSlug" required>
-                <option value="">Selecciona un lugar</option>
-                {places.slice(0, 120).map((p) => <option key={p.slug} value={p.slug}>{p.name}</option>)}
-              </select>
+            <div className="tn-field-grid">
+              <label className="tn-field">
+                Lugar fotografiado
+                <select
+                  value={photoForm.placeSlug}
+                  onChange={(e) => setPhotoForm((p) => ({ ...p, placeSlug: e.target.value }))}
+                  required
+                >
+                  <option value="">Selecciona destino…</option>
+                  {places.map((pl) => (
+                    <option key={pl.slug} value={pl.slug}>{pl.name}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="tn-field">
+                Visibilidad
+                <select
+                  value={photoForm.visibility}
+                  onChange={(e) => setPhotoForm((p) => ({ ...p, visibility: e.target.value }))}
+                >
+                  <option value="private">Privada (solo mi pasaporte)</option>
+                  <option value="public">Pública (requiere revisión)</option>
+                </select>
+              </label>
+            </div>
+
+            <label className="tn-field" style={{ marginTop: 10 }}>
+              Enlace seguro de imagen (HTTPS)
+              <input
+                type="url"
+                placeholder="https://…"
+                value={photoForm.imageUrl}
+                onChange={(e) => setPhotoForm((p) => ({ ...p, imageUrl: e.target.value }))}
+                required
+              />
             </label>
-            <label>URL de fotografía (HTTPS) <input name="imageUrl" type="url" required placeholder="https://..." /></label>
-            <label>Descripción <input name="caption" required minLength={3} maxLength={240} /></label>
-            <label>Visibilidad
-              <select name="visibility" defaultValue="private">
-                <option value="private">Privada (solo yo)</option>
-                <option value="public">Pública (requiere moderación)</option>
-              </select>
+
+            <label className="tn-field" style={{ marginTop: 10 }}>
+              Pie de foto
+              <input
+                placeholder="Ej. Amanecer despejado desde el mirador"
+                value={photoForm.caption}
+                onChange={(e) => setPhotoForm((p) => ({ ...p, caption: e.target.value }))}
+                required
+              />
             </label>
-            <button className="secondary" disabled={busy}>Guardar fotografía</button>
+
+            <div style={{ marginTop: 12 }}>
+              <button type="submit" className="tn-btn tn-btn-lagoon">
+                <Camera size={15} /> Guardar postal
+              </button>
+            </div>
           </form>
-          {Boolean(photos.length) && (
-            <div className="card-grid" style={{ marginTop: '12px' }}>
-              {photos.slice(0, 6).map((ph) => (
-                <figure key={ph.id} className="place-photo">
-                  <img src={ph.image_url} alt={ph.caption} loading="lazy" referrerPolicy="no-referrer" />
-                  <figcaption>{ph.place_name}: {ph.caption} · {ph.visibility === 'private' ? 'Privada' : ph.status}</figcaption>
+
+          {photosList.length === 0 ? (
+            <div className="tn-empty" style={{ marginTop: 16 }}>Aún no hay postales registradas.</div>
+          ) : (
+            <div className="com-photo-grid">
+              {photosList.map((ph) => (
+                <figure key={ph.id} className="com-photo-card">
+                  <img src={ph.image_url} alt={ph.caption} loading="lazy" />
+                  <figcaption>
+                    <strong style={{ fontSize: '0.9rem', color: 'var(--rutea-night)' }}>{ph.place_name}</strong>
+                    <span style={{ fontSize: '0.84rem', color: 'var(--rutea-ink-muted)' }}>{ph.caption}</span>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 4, fontSize: '0.75rem' }}>
+                      <span>{ph.author_name}</span>
+                      <span className={`tn-badge ${ph.status === 'aprobada' ? 'tn-badge-ok' : 'tn-badge-warn'}`}>
+                        {ph.visibility === 'private' ? 'Privada' : STATUS_LABEL[ph.status] || ph.status}
+                      </span>
+                    </div>
+                  </figcaption>
                 </figure>
               ))}
             </div>
@@ -212,29 +478,125 @@ export default function Community({ token, role, provinces, places }) {
         </section>
       </div>
 
-      {['business', 'admin'].includes(role) && (
-        <section className="panel" style={{ marginTop: '16px' }}>
-          <h2><Building2 size={20} aria-hidden="true" /> Gestión de ficha de negocio</h2>
+      {/* P11 — Solicitud de negocio */}
+      <section className="tn-card com-p11-shell" aria-label="Solicitud oficial de ficha de negocio P11">
+        <div className="tn-section-head">
+          <div>
+            <span className="tn-kicker" style={{ marginBottom: 6 }}><Building2 size={13} /> Acreditación Comercial · P11</span>
+            <h3>Reclamar o actualizar ficha de negocio en RUTEA</h3>
+          </div>
+          <span className="tn-badge tn-badge-lagoon">
+            <ShieldCheck size={13} /> Revisión humana obligatoria
+          </span>
+        </div>
+
+        <div className="com-p11-steps">
+          <div className="com-p11-step">
+            <span className="com-p11-num">1</span>
+            <div><strong>Elige tu destino</strong><br /><small>Selecciona la ficha existente en Costa Rica.</small></div>
+          </div>
+          <div className="com-p11-step">
+            <span className="com-p11-num">2</span>
+            <div><strong>Cédula jurídica</strong><br /><small>Aporta respaldo legal verificable de propiedad.</small></div>
+          </div>
+          <div className="com-p11-step">
+            <span className="com-p11-num">3</span>
+            <div><strong>Horario y web oficial</strong><br /><small>Propón horarios vigentes y dominio HTTPS.</small></div>
+          </div>
+          <div className="com-p11-step">
+            <span className="com-p11-num">4</span>
+            <div><strong>Custodia verificada</strong><br /><small>Moderación aprueba antes de publicar cambios.</small></div>
+          </div>
+        </div>
+
+        {canClaimBusiness ? (
           <form onSubmit={submitClaim}>
-            <label>Establecimiento en RUTEA
-              <select name="placeSlug" required>
-                <option value="">Selecciona tu ficha</option>
-                {places.slice(0, 120).map((p) => <option key={p.slug} value={p.slug}>{p.name}</option>)}
-              </select>
+            <div className="tn-field-grid">
+              <label className="tn-field">
+                1. Ficha del lugar
+                <select
+                  value={claimForm.placeSlug}
+                  onChange={(e) => setClaimForm((p) => ({ ...p, placeSlug: e.target.value }))}
+                  required
+                >
+                  <option value="">Selecciona ficha…</option>
+                  {places.map((pl) => (
+                    <option key={pl.slug} value={pl.slug}>{pl.name} ({pl.province})</option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="tn-field">
+                2. Cédula jurídica o ID comercial
+                <input
+                  placeholder="Ej. 3-101-123456"
+                  value={claimForm.businessLegalId}
+                  onChange={(e) => setClaimForm((p) => ({ ...p, businessLegalId: e.target.value }))}
+                  required
+                />
+              </label>
+
+              <label className="tn-field">
+                3. Horario propuesto (opcional)
+                <input
+                  placeholder="Ej. Mar–Dom 7:00 a. m. – 5:00 p. m."
+                  value={claimForm.proposedHours}
+                  onChange={(e) => setClaimForm((p) => ({ ...p, proposedHours: e.target.value }))}
+                />
+              </label>
+
+              <label className="tn-field">
+                Sitio web oficial HTTPS (opcional)
+                <input
+                  type="url"
+                  placeholder="https://minegocio.cr"
+                  value={claimForm.proposedWebsite}
+                  onChange={(e) => setClaimForm((p) => ({ ...p, proposedWebsite: e.target.value }))}
+                />
+              </label>
+            </div>
+
+            <label className="tn-field" style={{ marginTop: 10 }}>
+              4. Nota de verificación y contacto responsable
+              <textarea
+                placeholder="Explica tu vínculo con el establecimiento y datos verificables (sin contraseñas)."
+                value={claimForm.contactNote}
+                onChange={(e) => setClaimForm((p) => ({ ...p, contactNote: e.target.value }))}
+                required
+              />
             </label>
-            <label>Cédula jurídica o identificación <input name="businessLegalId" required minLength={4} maxLength={40} /></label>
-            <label>Horario propuesto <input name="proposedHours" maxLength={120} /></label>
-            <label>Sitio oficial (HTTPS) <input name="proposedWebsite" type="url" placeholder="https://..." /></label>
-            <label>Detalle de verificación <textarea name="contactNote" required minLength={5} maxLength={500} rows={2} /></label>
-            <button className="secondary" disabled={busy}>Enviar reclamo de ficha</button>
+
+            <div style={{ marginTop: 12, display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+              <button type="submit" className="tn-btn tn-btn-primary">
+                <CheckCircle2 size={16} /> Enviar solicitud de acreditación
+              </button>
+              <small style={{ color: 'var(--rutea-ink-muted)' }}>
+                Datos protegidos bajo Ley 8968 · Cero publicación automática sin validación.
+              </small>
+            </div>
           </form>
-          {Boolean(claims.length) && (
-            <ul style={{ marginTop: '10px' }}>
-              {claims.map((c) => <li key={c.id}>{c.place_name} · {c.status} · {c.contact_note}</li>)}
-            </ul>
-          )}
-        </section>
-      )}
+        ) : (
+          <div className="tn-empty">
+            Esta sección habilita formularios de acreditación para cuentas con rol <strong>negocio</strong> o <strong>administración</strong> (tu rol actual: <strong>{role || 'viajero'}</strong>).
+          </div>
+        )}
+
+        {claims.length > 0 && (
+          <div className="com-feed-list" style={{ marginTop: 18 }}>
+            {claims.map((cl) => (
+              <article key={cl.id} className="com-post">
+                <div className="com-post-meta">
+                  <span><strong>{cl.place_name}</strong> · Cédula {cl.business_legal_id}</span>
+                  <span className={`tn-badge ${cl.status === 'aprobada' ? 'tn-badge-ok' : cl.status === 'rechazada' ? 'tn-badge-warn' : 'tn-badge-lagoon'}`}>
+                    {STATUS_LABEL[cl.status] || cl.status}
+                  </span>
+                </div>
+                <p style={{ margin: 0, fontSize: '0.86rem' }}>{cl.contact_note}</p>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
     </section>
   )
 }

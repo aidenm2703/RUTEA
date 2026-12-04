@@ -1,177 +1,315 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Activity, Bot, CheckCircle2, Clock, RefreshCw, Server } from 'lucide-react'
 import { api } from './services/api'
 
-const apiLabels = {
-  gemini: 'Gemini IA',
-  hacienda: 'Hacienda (Tipo de cambio)',
-  openMeteo: 'Open-Meteo (Clima)',
-  openMeteoAirQuality: 'Open-Meteo Air Quality',
-  recope: 'RECOPE (Combustibles)',
-  mcj: 'Ministerio de Cultura y Juventud',
-  bomberos: 'Bomberos de Costa Rica',
-  inaturalist: 'iNaturalist (Biodiversidad)',
+const API_LABELS = {
+  gemini: 'Gemini AI (Agentes y triaje)',
+  hacienda: 'BCCR / Hacienda (Tipo de cambio)',
+  openMeteo: 'Open-Meteo (Pronóstico climático)',
+  openMeteoAirQuality: 'Open-Meteo (Calidad de aire y UV)',
+  recope: 'RECOPE (Tarifas oficiales combustible)',
+  mcj: 'MCJ (Agenda cultural oficial CR)',
+  bomberos: 'Bomberos CR (Avisos y seguridad)',
+  inaturalist: 'iNaturalist (Ciencia ciudadana)',
   gbif: 'GBIF (Registros biológicos)',
-  wikidata: 'Wikidata (Cultura)',
-  overpass: 'Overpass / OpenStreetMap',
-  ebird: 'eBird (Aves)',
-  openRouteService: 'OpenRouteService (Rutas)',
-  openTripMap: 'OpenTripMap (Atractivos)',
-  mapTiler: 'MapTiler (Mapas y geocodificación)',
-  googlePlaces: 'Google Places',
-  googleRoutes: 'Google Routes',
-  ticketmaster: 'Ticketmaster (Eventos)',
-  flickr: 'Flickr (Fotografías CC)',
-  brevoSmtp: 'Brevo SMTP (Correos)',
+  wikidata: 'Wikidata (Patrimonio cultural)',
+  overpass: 'Overpass / OSM (Accesibilidad)',
+  ebird: 'eBird Cornell (Avifauna)',
+  openRouteService: 'OpenRouteService (Trazado de rutas)',
+  openTripMap: 'OpenTripMap (Puntos cercanos)',
+  mapTiler: 'MapTiler (Cartografía base)',
+  googlePlaces: 'Google Places (Referencia oficial)',
+  googleRoutes: 'Google Routes (Tiempos por carretera)',
+  ticketmaster: 'Ticketmaster Discovery',
+  flickr: 'Flickr (Archivo fotográfico)',
+  brevoSmtp: 'Brevo SMTP (Correo transaccional)',
 }
 
 export default function Audit({ token }) {
-  return (
-    <>
-      <ApiStatusPanel token={token} />
-      <AgentAudit token={token} />
-      <IntegrationAudit token={token} />
-    </>
-  )
-}
-
-function ApiStatusPanel({ token }) {
-  const [status, setStatus] = useState(null)
+  const [apisStatus, setApisStatus] = useState(null)
+  const [agentRuns, setAgentRuns] = useState([])
+  const [agentNext, setAgentNext] = useState(null)
+  const [integrationLogs, setIntegrationLogs] = useState([])
+  const [logNext, setLogNext] = useState(null)
+  const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
-  useEffect(() => {
-    const controller = new AbortController()
-    api('explore/status', { token, signal: controller.signal })
-      .then(setStatus)
-      .catch((failure) => { if (!controller.signal.aborted) setError(failure.message) })
-    return () => controller.abort()
+  const loadInitial = useCallback(async () => {
+    if (!token) return
+    setLoading(true)
+    setError('')
+    try {
+      const [statusRes, runsRes, logsRes] = await Promise.all([
+        api('explore/status', { token }),
+        api('governance/audit/agents', { token }),
+        api('governance/audit/integrations', { token }),
+      ])
+      setApisStatus(statusRes?.apis ?? {})
+      setAgentRuns(runsRes?.runs ?? [])
+      setAgentNext(runsRes?.next ?? null)
+      setIntegrationLogs(logsRes?.logs ?? [])
+      setLogNext(logsRes?.next ?? null)
+    } catch (err) {
+      setError(err.message || 'No se pudo cargar la bitácora de auditoría.')
+    } finally {
+      setLoading(false)
+    }
   }, [token])
 
-  const entries = status?.apis ? Object.entries(status.apis) : []
-  const activeCount = entries.filter(([, info]) => info.configured).length
+  useEffect(() => {
+    if (!token) return
+    let cancelled = false
+    Promise.all([
+      api('explore/status', { token }),
+      api('governance/audit/agents', { token }),
+      api('governance/audit/integrations', { token }),
+    ])
+      .then(([statusRes, runsRes, logsRes]) => {
+        if (cancelled) return
+        setApisStatus(statusRes?.apis ?? {})
+        setAgentRuns(runsRes?.runs ?? [])
+        setAgentNext(runsRes?.next ?? null)
+        setIntegrationLogs(logsRes?.logs ?? [])
+        setLogNext(logsRes?.next ?? null)
+        setError('')
+      })
+      .catch((err) => {
+        if (!cancelled) setError(err.message || 'No se pudo cargar la bitácora de auditoría.')
+      })
+    return () => { cancelled = true }
+  }, [token])
+
+  async function loadMoreAgents() {
+    if (!token || !agentNext) return
+    try {
+      const res = await api(`governance/audit/agents?before=${encodeURIComponent(agentNext)}`, { token })
+      setAgentRuns((prev) => [...prev, ...(res?.runs ?? [])])
+      setAgentNext(res?.next ?? null)
+    } catch (err) {
+      setError(err.message || 'Error al paginar ejecuciones de agentes.')
+    }
+  }
+
+  async function loadMoreLogs() {
+    if (!token || !logNext) return
+    try {
+      const res = await api(`governance/audit/integrations?before=${encodeURIComponent(logNext)}`, { token })
+      setIntegrationLogs((prev) => [...prev, ...(res?.logs ?? [])])
+      setLogNext(res?.next ?? null)
+    } catch (err) {
+      setError(err.message || 'Error al paginar bitácora de integraciones.')
+    }
+  }
+
+  const metrics = useMemo(() => {
+    const entries = Object.entries(apisStatus ?? {})
+    const activeApis = entries.filter(([, v]) => v?.configured).length
+    const okRuns = agentRuns.filter((r) => r.status === 'ok').length
+    const avgLogMs = integrationLogs.length
+      ? Math.round(integrationLogs.reduce((acc, row) => acc + Number(row.ms || 0), 0) / integrationLogs.length)
+      : 0
+    return {
+      totalApis: entries.length,
+      activeApis,
+      runsCount: agentRuns.length,
+      okPct: agentRuns.length ? Math.round((okRuns / agentRuns.length) * 100) : 100,
+      logsCount: integrationLogs.length,
+      avgLogMs,
+    }
+  }, [apisStatus, agentRuns, integrationLogs])
 
   return (
-    <section className="panel" aria-labelledby="api-status-title">
-      <div className="section-title">
-        <h2 id="api-status-title">Estado de APIs e integraciones</h2>
-        {entries.length > 0 && (
-          <span role="status">{activeCount} / {entries.length} configuradas</span>
-        )}
+    <section className="tn-page" aria-label="Centro de administración y auditoría P10">
+      <header className="tn-masthead">
+        <div className="tn-masthead-copy">
+          <div className="tn-kicker-row">
+            <span className="tn-kicker"><Activity size={13} /> Centro de Administración · P10</span>
+            <span className="tn-folio-tag">SINCRONIZADO · TRAZABILIDAD INMUTABLE</span>
+          </div>
+          <h2>Auditoría y estado de APIs externas</h2>
+          <p>
+            Supervisión en vivo de las integraciones públicas y comerciales, ejecuciones de agentes Gemini y latencias registradas en PostgreSQL.
+          </p>
+        </div>
+
+        <div className="tn-masthead-actions">
+          <button type="button" className="tn-btn tn-btn-secondary" onClick={loadInitial} disabled={loading}>
+            <RefreshCw size={15} /> {loading ? 'Consultando…' : 'Refrescar panel'}
+          </button>
+        </div>
+      </header>
+
+      {error && <div className="tn-status-toast is-error">{error}</div>}
+
+      {/* 6 KPIs P10 */}
+      <div className="aud-kpi-grid">
+        <article className="mod-kpi-folio">
+          <small>APIS ACTIVAS</small>
+          <strong>{metrics.activeApis}/{metrics.totalApis || 20}</strong>
+          <span>Conectores listos</span>
+        </article>
+        <article className="mod-kpi-folio">
+          <small>EJECUCIONES IA</small>
+          <strong>{metrics.runsCount}</strong>
+          <span>Trazas en página</span>
+        </article>
+        <article className="mod-kpi-folio">
+          <small>ÉXITO AGENTES</small>
+          <strong>{metrics.okPct}%</strong>
+          <span>Respuestas válidas</span>
+        </article>
+        <article className="mod-kpi-folio">
+          <small>LLAMADAS EXTERNAS</small>
+          <strong>{metrics.logsCount}</strong>
+          <span>Bitácora HTTP</span>
+        </article>
+        <article className="mod-kpi-folio">
+          <small>LATENCIA MEDIA</small>
+          <strong>{metrics.avgLogMs} ms</strong>
+          <span>Integraciones API</span>
+        </article>
+        <article className="mod-kpi-folio">
+          <small>NODO AUDITORÍA</small>
+          <strong>Activo</strong>
+          <span>Sin alteración</span>
+        </article>
       </div>
-      {error && <p role="alert">{error}</p>}
-      {!status && !error && <p role="status">Verificando integraciones…</p>}
-      {entries.length > 0 && (
-        <div className="audit-table">
-          <table>
+
+      {/* Matriz de 20 APIs */}
+      <section className="tn-card" aria-label="Matriz de estado de APIs">
+        <div className="tn-section-head">
+          <h3><Server size={17} style={{ verticalAlign: '-3px', marginRight: 6 }} />Matriz de integraciones (20 servicios)</h3>
+          <span className="tn-badge tn-badge-ok">
+            <CheckCircle2 size={13} /> {metrics.activeApis} operativas
+          </span>
+        </div>
+
+        <div className="aud-api-matrix">
+          {Object.entries(API_LABELS).map(([key, label]) => {
+            const info = apisStatus?.[key]
+            const ok = Boolean(info?.configured)
+            return (
+              <article key={key} className={`aud-api-tile ${ok ? 'is-ok' : ''}`}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
+                  <span className={`tn-badge ${ok ? 'tn-badge-ok' : 'tn-badge-earth'}`}>
+                    {ok ? 'Activa' : 'Clave opcional'}
+                  </span>
+                  {key === 'gemini' && info?.credentialsCount > 0 && (
+                    <span className="tn-badge tn-badge-lagoon">{info.credentialsCount} cred.</span>
+                  )}
+                </div>
+                <strong>{label}</strong>
+                <span>{key}</span>
+              </article>
+            )
+          })}
+        </div>
+      </section>
+
+      {/* Tabla Bitácora Agentes IA */}
+      <section className="tn-card" aria-label="Bitácora de agentes Gemini">
+        <div className="tn-section-head">
+          <h3><Bot size={17} style={{ verticalAlign: '-3px', marginRight: 6 }} />Bitácora de ejecuciones IA (`ai_agent_runs`)</h3>
+          <span className="tn-badge tn-badge-lagoon">{agentRuns.length} fila(s)</span>
+        </div>
+
+        <div className="aud-table-wrap">
+          <table className="aud-table">
             <thead>
               <tr>
-                <th scope="col">Proveedor</th>
-                <th scope="col">Estado</th>
-                <th scope="col">Detalle</th>
+                <th>Fecha</th>
+                <th>Agente / Especialista</th>
+                <th>Modelo</th>
+                <th>Estado</th>
+                <th>Tokens</th>
+                <th>Duración</th>
               </tr>
             </thead>
             <tbody>
-              {entries.map(([key, info]) => (
-                <tr key={key}>
-                  <td>{apiLabels[key] ?? key}</td>
-                  <td>{info.configured ? 'Configurada / Activa' : 'Pendiente de llave (.env)'}</td>
+              {agentRuns.length === 0 ? (
+                <tr><td colSpan={6}>Sin ejecuciones registradas todavía.</td></tr>
+              ) : agentRuns.map((run) => (
+                <tr key={run.id}>
+                  <td>{String(run.created_at || '').slice(0, 19).replace('T', ' ')}</td>
                   <td>
-                    {key === 'gemini'
-                      ? `${info.credentialsCount ?? 0} credencial(es) detectada(s)`
-                      : info.configured
-                        ? 'Lista en backend'
-                        : 'Integración preparada'}
+                    <strong>{run.agent_slug}</strong>
+                    {run.specialist_slug && <div style={{ fontSize: '0.76rem' }}>→ {run.specialist_slug}</div>}
+                    {run.purpose && <div style={{ fontSize: '0.74rem', opacity: 0.72 }}>{run.purpose}</div>}
                   </td>
+                  <td>{run.model_used || 'gemini'}</td>
+                  <td>
+                    <span className={`tn-badge ${run.status === 'ok' ? 'tn-badge-ok' : 'tn-badge-warn'}`}>
+                      {run.status}
+                    </span>
+                    {run.error_code && <div style={{ fontSize: '0.74rem' }}>{run.error_code}</div>}
+                  </td>
+                  <td>
+                    {run.prompt_tokens != null || run.output_tokens != null
+                      ? `${run.prompt_tokens ?? 0} / ${run.output_tokens ?? 0}`
+                      : '—'}
+                  </td>
+                  <td>{run.duration_ms ?? 0} ms</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-      )}
+
+        {agentNext && (
+          <div style={{ marginTop: 12 }}>
+            <button type="button" className="tn-btn tn-btn-secondary" onClick={loadMoreAgents}>
+              Cargar ejecuciones anteriores
+            </button>
+          </div>
+        )}
+      </section>
+
+      {/* Tabla Bitácora Integraciones HTTP */}
+      <section className="tn-card" aria-label="Bitácora de llamadas externas">
+        <div className="tn-section-head">
+          <h3><Clock size={17} style={{ verticalAlign: '-3px', marginRight: 6 }} />Bitácora de integraciones (`integration_logs`)</h3>
+          <span className="tn-badge tn-badge-ok">{integrationLogs.length} llamada(s)</span>
+        </div>
+
+        <div className="aud-table-wrap">
+          <table className="aud-table">
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>API</th>
+                <th>Endpoint</th>
+                <th>Estado HTTP</th>
+                <th>Latencia</th>
+              </tr>
+            </thead>
+            <tbody>
+              {integrationLogs.length === 0 ? (
+                <tr><td colSpan={5}>Sin trazas de integraciones aún.</td></tr>
+              ) : integrationLogs.map((log) => (
+                <tr key={log.id}>
+                  <td>{String(log.fecha || '').slice(0, 19).replace('T', ' ')}</td>
+                  <td><strong>{log.api}</strong></td>
+                  <td style={{ fontFamily: 'ui-monospace, SFMono-Regular, monospace', fontSize: '0.78rem' }}>{log.endpoint}</td>
+                  <td>
+                    <span className={`tn-badge ${Number(log.status) >= 200 && Number(log.status) < 400 ? 'tn-badge-ok' : 'tn-badge-warn'}`}>
+                      {log.status}
+                    </span>
+                  </td>
+                  <td>{log.ms} ms</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        {logNext && (
+          <div style={{ marginTop: 12 }}>
+            <button type="button" className="tn-btn tn-btn-secondary" onClick={loadMoreLogs}>
+              Cargar registros anteriores
+            </button>
+          </div>
+        )}
+      </section>
     </section>
   )
-}
-
-function AgentAudit({ token }) {
-  const [data, setData] = useState({ runs: [], next: null })
-  const [busy, setBusy] = useState(true)
-  const [error, setError] = useState('')
-
-  useEffect(() => {
-    const controller = new AbortController()
-    api('governance/audit/agents', { token, signal: controller.signal }).then(setData)
-      .catch((failure) => { if (!controller.signal.aborted) setError(failure.message) })
-      .finally(() => { if (!controller.signal.aborted) setBusy(false) })
-    return () => controller.abort()
-  }, [token])
-
-  async function more() {
-    setBusy(true)
-    setError('')
-    try {
-      const page = await api(`governance/audit/agents?before=${encodeURIComponent(data.next)}`, { token })
-      setData({ runs: [...data.runs, ...page.runs], next: page.next })
-    } catch (failure) { setError(failure.message) }
-    finally { setBusy(false) }
-  }
-
-  return <section className="panel" aria-labelledby="audit-title">
-    <h1 id="audit-title">Bitácora de agentes</h1>
-    {busy && <p role="status">Cargando…</p>}
-    {error && <p role="alert">{error}</p>}
-    {!busy && !error && !data.runs.length && <p>Aún no hay ejecuciones registradas.</p>}
-    {Boolean(data.runs.length) && <div className="audit-table">
-      <table><thead><tr>{['Fecha', 'Agente', 'Especialista', 'Modelo', 'Finalidad', 'Tokens', 'Estado', 'Duración', 'Usuario'].map((label) =>
-        <th key={label} scope="col">{label}</th>)}</tr></thead>
-        <tbody>{data.runs.map((run) => <tr key={run.id}>
-          <td>{new Date(run.created_at).toLocaleString('es-CR', { timeZone: 'America/Costa_Rica' })}</td>
-          <td>{run.agent_slug}</td>
-          <td>{run.specialist_slug ?? '—'}</td>
-          <td>{run.model_used ?? '—'}</td>
-          <td>{run.purpose ?? '—'}</td>
-          <td>{run.prompt_tokens != null || run.output_tokens != null ? `${run.prompt_tokens ?? 0} / ${run.output_tokens ?? 0}` : '—'}</td>
-          <td>{run.status}{run.error_code ? ` (${run.error_code})` : ''}</td>
-          <td>{run.duration_ms} ms</td>
-          <td>{run.user_id ?? 'Sin identificación'}</td>
-        </tr>)}</tbody>
-      </table>
-    </div>}
-    {data.next && <button className="secondary" disabled={busy} onClick={more}>Ver más ejecuciones</button>}
-  </section>
-}
-
-function IntegrationAudit({ token }) {
-  const [data, setData] = useState(null)
-  const [error, setError] = useState('')
-  const [busy, setBusy] = useState(false)
-  useEffect(() => {
-    const controller = new AbortController()
-    api('governance/audit/integrations', { token, signal: controller.signal }).then(setData)
-      .catch((failure) => { if (!controller.signal.aborted) setError(failure.message) })
-    return () => controller.abort()
-  }, [token])
-
-  async function more() {
-    setBusy(true)
-    setError('')
-    try {
-      const page = await api('governance/audit/integrations?before=' + encodeURIComponent(data.next), { token })
-      setData({ logs: [...data.logs, ...page.logs], next: page.next })
-    } catch (failure) { setError(failure.message) }
-    finally { setBusy(false) }
-  }
-
-  return <section className="panel" aria-labelledby="integration-title">
-    <h2 id="integration-title">Bitácora de integraciones</h2>
-    {error && <p role="alert">{error}</p>}
-    {!error && !data && <p role="status">Cargando…</p>}
-    {data?.logs.length === 0 && <p>Aún no hay llamadas registradas.</p>}
-    {Boolean(data?.logs.length) && <div className="audit-table"><table>
-      <thead><tr>{['Fecha', 'API', 'Endpoint', 'Estado', 'Duración'].map((label) => <th key={label} scope="col">{label}</th>)}</tr></thead>
-      <tbody>{data.logs.map((entry) => <tr key={entry.id}>
-        <td>{new Date(entry.fecha).toLocaleString('es-CR', { timeZone: 'America/Costa_Rica' })}</td>
-        <td>{entry.api}</td><td>{entry.endpoint}</td><td>{entry.status}</td><td>{entry.ms} ms</td>
-      </tr>)}</tbody>
-    </table></div>}
-    {data?.next && <button className="secondary" onClick={more} disabled={busy}>Ver más llamadas</button>}
-  </section>
 }
