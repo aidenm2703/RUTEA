@@ -1,4 +1,265 @@
-﻿:root { color: #173f4a; background: #f5ebdd; font: 1rem/1.65 Inter, system-ui, sans-serif; }
-main { max-width: 44rem; padding: clamp(1rem, 5vw, 3rem); margin: 2rem auto; background: #fff9f0; border-radius: 1rem; }
-a { color: #386641; text-underline-offset: .18rem; }
-a:focus-visible { outline: 3px solid #b85c38; outline-offset: 3px; }
+﻿/* ==========================================================================
+   RUTEA · P12 — Gobernanza de Datos, Privacidad y Términos de Uso
+   Identidad: Bitácora de Expedición Costa Rica
+   ========================================================================== */
+:root {
+  --rutea-forest: #386641;
+  --rutea-forest-dark: #204E2B;
+  --rutea-lagoon: #2F6F7E;
+  --rutea-night: #173F4A;
+  --rutea-ink-muted: #414941;
+  --rutea-paper: #F5EBDD;
+  --rutea-ivory: #FFF9F0;
+  --rutea-earth: #B08968;
+  --rutea-terracotta: #B85C38;
+  color: var(--rutea-night);
+  background: var(--rutea-paper);
+  font: 1rem/1.62 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background-color: var(--rutea-paper);
+  background-image: radial-gradient(rgba(56, 102, 65, 0.08) 1px, transparent 1px);
+  background-size: 20px 20px;
+  color: var(--rutea-night);
+}
+
+.p12-topbar {
+  background: linear-gradient(90deg, #173F4A 0%, #204E2B 100%);
+  color: #FFF9F0;
+  padding: 12px 24px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 2px solid rgba(220, 232, 180, 0.25);
+}
+
+.p12-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #FFF9F0;
+  text-decoration: none;
+  font-family: 'Epilogue', system-ui, sans-serif;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.p12-top-meta {
+  font-family: ui-monospace, SFMono-Regular, monospace;
+  font-size: 0.74rem;
+  color: #DCE8B4;
+}
+
+.p12-shell {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 28px 20px 48px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.p12-hero {
+  background: linear-gradient(135deg, #FFF9F0 0%, #EFE3CE 100%);
+  border: 1.5px solid rgba(176, 137, 104, 0.45);
+  border-radius: 22px;
+  padding: 26px 28px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 18px;
+  box-shadow: 0 12px 28px rgba(23, 63, 74, 0.07);
+}
+
+.p12-kicker {
+  display: inline-block;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: rgba(56, 102, 65, 0.12);
+  color: var(--rutea-forest-dark);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+
+.p12-hero h1 {
+  margin: 0;
+  font-family: 'Epilogue', system-ui, sans-serif;
+  font-size: clamp(1.5rem, 2.8vw, 2.1rem);
+  font-weight: 800;
+  color: var(--rutea-night);
+  letter-spacing: -0.02em;
+}
+
+.p12-hero p {
+  margin: 6px 0 0;
+  max-width: 660px;
+  color: var(--rutea-ink-muted);
+}
+
+.p12-stamp {
+  padding: 12px 16px;
+  border-radius: 14px;
+  border: 2px dashed var(--rutea-terracotta);
+  background: rgba(255, 249, 240, 0.9);
+  color: #8D3C1D;
+  text-align: center;
+  transform: rotate(-1.5deg);
+}
+
+.p12-stamp strong {
+  display: block;
+  font-size: 0.84rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.p12-stamp small {
+  font-family: 'Caveat', cursive;
+  font-size: 1.05rem;
+}
+
+.p12-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.p12-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 16px;
+  border-radius: 12px;
+  border: 1.5px solid rgba(176, 137, 104, 0.45);
+  background: #FFF9F0;
+  color: var(--rutea-night);
+  text-decoration: none;
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.p12-tab.active {
+  background: var(--rutea-forest);
+  border-color: var(--rutea-forest);
+  color: #FFF9F0;
+}
+
+.p12-tab:hover:not(.active) {
+  border-color: var(--rutea-forest);
+  background: #EFE3CE;
+}
+
+.p12-principle {
+  background: #FFF9F0;
+  border: 1.5px solid rgba(56, 102, 65, 0.36);
+  border-left: 5px solid var(--rutea-forest);
+  border-radius: 18px;
+  padding: 20px 22px;
+}
+
+.p12-principle h2 {
+  margin: 0 0 6px;
+  font-family: 'Epilogue', system-ui, sans-serif;
+  font-size: 1.2rem;
+  color: var(--rutea-forest-dark);
+}
+
+.p12-principle p {
+  margin: 0;
+  color: var(--rutea-ink-muted);
+}
+
+.p12-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 16px;
+}
+
+.p12-card {
+  background: #FFF9F0;
+  border: 1.5px solid rgba(176, 137, 104, 0.4);
+  border-radius: 18px;
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  box-shadow: 0 8px 20px rgba(23, 63, 74, 0.05);
+}
+
+.p12-card-tag {
+  font-family: ui-monospace, SFMono-Regular, monospace;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: rgba(23, 63, 74, 0.62);
+  text-transform: uppercase;
+}
+
+.p12-card h3 {
+  margin: 4px 0 6px;
+  font-family: 'Epilogue', system-ui, sans-serif;
+  color: var(--rutea-night);
+  font-size: 1.08rem;
+}
+
+.p12-card p,
+.p12-card li {
+  font-size: 0.9rem;
+  color: var(--rutea-ink-muted);
+}
+
+.p12-card ul {
+  margin: 8px 0 0;
+  padding-left: 18px;
+}
+
+.p12-card-foot {
+  padding-top: 10px;
+  border-top: 1px dashed rgba(176, 137, 104, 0.42);
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--rutea-lagoon);
+}
+
+.p12-footer {
+  margin-top: 8px;
+  padding: 18px 22px;
+  border-radius: 18px;
+  background: #173F4A;
+  color: #FFF9F0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.85rem;
+}
+
+.p12-footer a {
+  color: #DCE8B4;
+}
+
+a {
+  color: var(--rutea-forest);
+  text-underline-offset: 0.18rem;
+}
+
+a:focus-visible {
+  outline: 3px solid var(--rutea-terracotta);
+  outline-offset: 3px;
+}

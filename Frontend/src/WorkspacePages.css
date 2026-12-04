@@ -1062,3 +1062,200 @@
     padding: 12px 14px;
   }
 }
+
+/* --------------------------------------------------------------------------
+   EXPLORAR · SUBBLOQUES (COMPARADOR, GOOGLE PLACES, PLATILLOS)
+   -------------------------------------------------------------------------- */
+.exp-sub-shell {
+  margin-top: 22px;
+}
+
+.exp-cmp-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 14px;
+}
+
+.exp-cmp-card {
+  padding: 16px 18px;
+  border-radius: 16px;
+  background: #FFFDF8;
+  border: 1.5px solid rgba(176, 137, 104, 0.38);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.exp-cmp-card h3 {
+  margin: 0;
+  font-family: var(--font-display, 'Epilogue', sans-serif);
+  font-size: 1.05rem;
+  color: var(--rutea-night, #173F4A);
+}
+
+.exp-cmp-dl {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 6px 10px;
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.exp-cmp-dl dt {
+  font-weight: 800;
+  color: rgba(23, 63, 74, 0.68);
+}
+
+.exp-cmp-dl dd {
+  margin: 0;
+  color: var(--rutea-night, #173F4A);
+}
+
+.exp-dish-shell {
+  display: grid;
+  grid-template-columns: minmax(180px, 240px) minmax(0, 1fr);
+  gap: 18px;
+  align-items: center;
+}
+
+.exp-dish-figure {
+  margin: 0;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1.5px solid rgba(176, 137, 104, 0.42);
+  background: #FFFDF8;
+}
+
+.exp-dish-figure img {
+  width: 100%;
+  height: 155px;
+  object-fit: cover;
+  display: block;
+}
+
+.exp-dish-figure figcaption {
+  padding: 8px 10px;
+  font-size: 0.75rem;
+  color: var(--rutea-ink-muted, #414941);
+}
+
+.exp-dish-list {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.exp-dish-list li {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: #FFFDF8;
+  border: 1px solid rgba(176, 137, 104, 0.36);
+}
+
+.exp-google-grid {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
+  gap: 14px;
+}
+
+.exp-google-card {
+  border-radius: 16px;
+  overflow: hidden;
+  background: #FFFDF8;
+  border: 1.5px solid rgba(176, 137, 104, 0.36);
+  display: flex;
+  flex-direction: column;
+}
+
+.exp-google-card .google-photo {
+  margin: 0;
+}
+
+.exp-google-card .google-photo img {
+  width: 100%;
+  height: 160px;
+  object-fit: cover;
+  display: block;
+}
+
+.exp-google-card .google-photo figcaption {
+  padding: 6px 12px 0;
+  font-size: 0.72rem;
+  color: rgba(23, 63, 74, 0.68);
+}
+
+.exp-google-body {
+  padding: 13px 15px 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+}
+
+.exp-google-body h3 {
+  margin: 0;
+  font-family: var(--font-display, 'Epilogue', sans-serif);
+  font-size: 1rem;
+  color: var(--rutea-night, #173F4A);
+}
+
+.exp-google-detail {
+  margin-top: 18px;
+  padding: 18px 20px;
+  border-radius: 18px;
+  background: linear-gradient(180deg, #FFF9F0 0%, #F5EBDD 100%);
+  border: 1.5px solid rgba(47, 111, 126, 0.35);
+}
+
+/* --------------------------------------------------------------------------
+   P08 · PRIVACIDAD, CONSENTIMIENTOS Y ZONA CRÍTICA DE CUENTA
+   -------------------------------------------------------------------------- */
+.p08-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  margin-top: 20px;
+  align-items: start;
+}
+
+.p08-privacy-box {
+  padding: 13px 15px;
+  border-radius: 14px;
+  background: rgba(47, 111, 126, 0.08);
+  border: 1px solid rgba(47, 111, 126, 0.25);
+  font-size: 0.85rem;
+  color: var(--rutea-night, #173F4A);
+}
+
+.p08-danger-card {
+  border-color: rgba(186, 26, 26, 0.38);
+  border-top: 4px solid #BA1A1A;
+  background: linear-gradient(180deg, #FFF7F6 0%, #FFF9F0 100%);
+}
+
+.p08-consequences {
+  padding: 11px 14px;
+  border-radius: 12px;
+  background: rgba(186, 26, 26, 0.07);
+  border: 1px solid rgba(186, 26, 26, 0.2);
+  font-size: 0.85rem;
+  color: #781313;
+  margin-bottom: 12px;
+}
+
+@media (max-width: 820px) {
+  .exp-dish-shell,
+  .p08-grid {
+    grid-template-columns: 1fr;
+  }
+}
