@@ -415,7 +415,8 @@ export default function App() {
       <div className="journal-desk">
         <main ref={notebookRef} className={`journal-notebook ${view === 'ayuda' ? 'journal-app-pages--landing' : 'journal-app-pages'}`}>
           <div className="journal-corner-ribbon" aria-hidden="true"><span>CR &apos;26</span></div>
-          {view === 'inicio' && <AboutRutea
+          <div key={view} className="rutea-page-turn">
+            {view === 'inicio' && <AboutRutea
             token={token}
             placesCount={places.length}
             provincesCount={catalog.provinces.length || 7}
@@ -923,6 +924,16 @@ export default function App() {
               </>}
             </>}
           </>}
+          {view === 'viajes' && (catalogStatus ?? <Trips token={token} provinces={catalog.provinces} cantons={catalog.cantons} places={places}
+            onVisitCatalog={(name) => { changeFilters({ ...emptyFilters, search: name }); navigate('explorar') }} />)}
+          {view === 'biodiversidad' && (catalogStatus ?? <Biodiversity token={token} places={places} />)}
+          {view === 'comunidad' && (catalogStatus ?? <Community token={token} role={extra.role} provinces={catalog.provinces} places={places} />)}
+          {view === 'agentes' && <Agents launch={agentLaunch} token={token} provinces={catalog.provinces} cantons={catalog.cantons} openPassport={() => navigate('pasaporte')} />}
+          {view === 'glosario' && (catalogStatus ?? <Glossary terms={catalog.glossary} provinces={catalog.provinces} />)}
+          {view === 'pasaporte' && <Passport token={token} updateSession={updateSession} catalog={catalog}
+            catalogStatus={catalogStatus} places={places} destination={destination} clearDestination={() => setDestination('')} />}
+          {view === 'pasaporte' && <AccountRemoval token={token} onRemoved={() => updateSession('')} />}
+          </div>
           {selectedPlace && (
             <PlaceDetailSheet
               place={selectedPlace}
@@ -939,15 +950,6 @@ export default function App() {
               onVisit={() => { setDestination(selectedPlace.slug); navigate('pasaporte') }}
             />
           )}
-          {view === 'viajes' && (catalogStatus ?? <Trips token={token} provinces={catalog.provinces} cantons={catalog.cantons} places={places}
-            onVisitCatalog={(name) => { changeFilters({ ...emptyFilters, search: name }); navigate('explorar') }} />)}
-          {view === 'biodiversidad' && (catalogStatus ?? <Biodiversity token={token} places={places} />)}
-          {view === 'comunidad' && (catalogStatus ?? <Community token={token} role={extra.role} provinces={catalog.provinces} places={places} />)}
-          {view === 'agentes' && <Agents launch={agentLaunch} token={token} provinces={catalog.provinces} cantons={catalog.cantons} openPassport={() => navigate('pasaporte')} />}
-          {view === 'glosario' && (catalogStatus ?? <Glossary terms={catalog.glossary} provinces={catalog.provinces} />)}
-          {view === 'pasaporte' && <Passport token={token} updateSession={updateSession} catalog={catalog}
-            catalogStatus={catalogStatus} places={places} destination={destination} clearDestination={() => setDestination('')} />}
-          {view === 'pasaporte' && <AccountRemoval token={token} onRemoved={() => updateSession('')} />}
         </main>
       </div>
       <footer className="site-footer">

@@ -2599,7 +2599,8 @@
 }
 
 .auth-panel-stage {
-  animation: ruteaFadeUp 0.3s var(--ease-fluid) both;
+  transform-origin: left center;
+  animation: ruteaBinderLeafTurn 0.44s var(--ease-fluid) both;
 }
 
 .auth-heading {

@@ -35,7 +35,7 @@ export default function AuthPage({ onLogin, register, setRegister, onBack }) {
       </header>
 
       <div className="auth-page-desk">
-        <main className="journal-notebook auth-page-sheet" aria-label="Hoja de acceso y registro RUTEA">
+        <main className="journal-notebook auth-page-sheet rutea-page-turn--sheet" aria-label="Hoja de acceso y registro RUTEA">
           <div className="journal-corner-ribbon" aria-hidden="true"><span>CR &apos;26</span></div>
 
           <header className="auth-page-header">

@@ -44,7 +44,7 @@ export default function HelpLegalPage({ initialTab = 'faq', onBack, onStartTrip 
       </header>
 
       <div className="journal-desk">
-        <main className="journal-notebook help-legal-sheet" aria-label="Preguntas frecuentes y marco legal RUTEA">
+        <main className="journal-notebook help-legal-sheet rutea-page-turn--sheet" aria-label="Preguntas frecuentes y marco legal RUTEA">
           <div className="journal-corner-ribbon" aria-hidden="true"><span>CR &apos;26</span></div>
 
           <header className="help-legal-header">
@@ -80,7 +80,7 @@ export default function HelpLegalPage({ initialTab = 'faq', onBack, onStartTrip 
             </div>
           </header>
 
-          <div className="help-legal-grid">
+          <div key={tab} className="help-legal-grid rutea-page-turn--tab">
             {/* Columna izquierda: Preguntas frecuentes */}
             <section
               className={`tn-card ${tab === 'faq' ? 'help-card-focus' : ''}`}
