@@ -1,6 +1,6 @@
-/* ============================================================================
-   RUTEA · Bitácora de Naturaleza — Capa Visual Oficial (DESIGN.md + P01)
-   Superficies de papel, sellos postales, cartografía y controles táctiles.
+﻿/* ============================================================================
+   RUTEA Â· BitÃ¡cora de Naturaleza â€” Capa Visual Oficial (DESIGN.md + P01)
+   Superficies de papel, sellos postales, cartografÃ­a y controles tÃ¡ctiles.
    ============================================================================ */
 
 .shell {
@@ -9,7 +9,7 @@
 }
 
 /* ============================================================================
-   LIBRETA FÍSICA DE BITÁCORAS (Physical Travel Notebook sobre mesa #173F4A)
+   LIBRETA FÃSICA DE BITÃCORAS (Physical Travel Notebook sobre mesa #173F4A)
    ============================================================================ */
 .journal-desk {
   width: 100%;
@@ -23,17 +23,17 @@
   border-radius: 24px;
   background-color: var(--rutea-paper);
   background-image:
-    radial-gradient(rgba(47, 111, 126, 0.06) 1.1px, transparent 1.1px),
-    radial-gradient(rgba(56, 102, 65, 0.035) 1.1px, transparent 1.1px),
-    linear-gradient(180deg, rgba(234, 245, 249, 0.72) 0%, rgba(255, 249, 240, 0.9) 240px, rgba(245, 235, 221, 0.96) 100%);
+    radial-gradient(rgba(36, 114, 138, 0.06) 1.1px, transparent 1.1px),
+    radial-gradient(rgba(45, 111, 97, 0.035) 1.1px, transparent 1.1px),
+    linear-gradient(180deg, rgba(252, 253, 254, 0.94) 0%, rgba(239, 246, 249, 0.96) 280px, rgba(232, 243, 247, 0.98) 100%);
   background-size: 32px 32px, 32px 32px, 100% 100%;
   background-position: 0 0, 16px 16px, 0 0;
   color: var(--rutea-night);
-  border: 2px solid rgba(169, 212, 226, 0.72);
+  border: 2px solid rgba(173, 211, 225, 0.85);
   box-shadow:
-    0 22px 48px -14px rgba(47, 111, 126, 0.2),
-    0 0 0 1px rgba(176, 137, 104, 0.26),
-    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+    0 22px 48px -14px rgba(36, 114, 138, 0.18),
+    0 0 0 1px rgba(137, 194, 212, 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
   overflow: hidden;
 }
 
@@ -47,8 +47,8 @@
   width: 10px;
   background-image: repeating-linear-gradient(
     to bottom,
-    rgba(176, 137, 104, 0.72) 0,
-    rgba(176, 137, 104, 0.72) 6px,
+    rgba(111, 147, 162, 0.55) 0,
+    rgba(111, 147, 162, 0.55) 6px,
     transparent 6px,
     transparent 15px
   );
@@ -64,7 +64,7 @@
   top: 0;
   bottom: 0;
   width: 1px;
-  background: linear-gradient(180deg, rgba(176, 137, 104, 0.25), rgba(176, 137, 104, 0.55), rgba(176, 137, 104, 0.25));
+  background: linear-gradient(180deg, rgba(111, 147, 162, 0.18), rgba(111, 147, 162, 0.42), rgba(111, 147, 162, 0.18));
   z-index: 5;
   pointer-events: none;
 }
@@ -86,7 +86,7 @@
   right: -24px;
   width: 92px;
   padding: 4px 0;
-  background: var(--rutea-earth);
+  background: var(--rutea-lagoon);
   color: var(--rutea-ivory);
   font-family: var(--font-display);
   font-size: 0.58rem;
@@ -115,7 +115,7 @@
 }
 
 /* ----------------------------------------------------------------------------
-   Header & Navegación (Estilo encabezado de expedición Deep Forest #386641)
+   Header & NavegaciÃ³n (Estilo encabezado de expediciÃ³n Deep Forest #2D6F61)
    ---------------------------------------------------------------------------- */
 .site-header,
 .landing-header {
@@ -129,7 +129,7 @@
   box-shadow: 0 10px 26px rgba(23, 63, 74, 0.16);
 }
 
-/* Superficies con Glassmorphism orgánico */
+/* Superficies con Glassmorphism orgÃ¡nico */
 .glass-ivory {
   background: var(--glass-ivory);
   backdrop-filter: blur(14px) saturate(135%);
@@ -144,7 +144,7 @@
   -webkit-backdrop-filter: blur(14px) saturate(140%);
   border: 1px solid var(--glass-forest-border);
   color: var(--rutea-ivory);
-  box-shadow: 0 8px 24px rgba(10, 30, 34, 0.28), inset 0 1px 0 rgba(255, 249, 240, 0.14);
+  box-shadow: 0 8px 24px rgba(10, 30, 34, 0.28), inset 0 1px 0 rgba(252, 253, 254, 0.14);
 }
 
 .site-header .shell,
@@ -225,7 +225,7 @@
   padding: 2px 6px;
   border-radius: var(--radius-sm);
   background: rgba(23, 63, 74, 0.85);
-  border: 1px solid rgba(167, 201, 87, 0.5);
+  border: 1px solid rgba(126, 196, 166, 0.5);
   color: var(--rutea-fresh);
   font-family: var(--font-display);
   font-size: 0.62rem;
@@ -245,7 +245,7 @@
   line-height: 1;
 }
 
-/* Pestañas de navegación estilo divisores de libreta de campo */
+/* PestaÃ±as de navegaciÃ³n estilo divisores de libreta de campo */
 .masthead nav {
   display: flex;
   flex: 1 1 auto;
@@ -273,7 +273,7 @@
   border: 1px solid transparent;
   border-radius: var(--radius-md);
   background: transparent;
-  color: rgba(255, 249, 240, 0.88);
+  color: rgba(252, 253, 254, 0.88);
   font-family: var(--font-display);
   font-size: 0.72rem;
   font-weight: 600;
@@ -283,14 +283,14 @@
 }
 
 .masthead nav button:hover:not(:disabled) {
-  background: rgba(106, 153, 78, 0.35);
+  background: rgba(78, 150, 126, 0.35);
   color: var(--rutea-sage);
   filter: none;
 }
 
 .masthead nav button[aria-current] {
   background: var(--rutea-moss);
-  border-color: rgba(167, 201, 87, 0.55);
+  border-color: rgba(126, 196, 166, 0.55);
   color: var(--rutea-ivory);
   box-shadow: inset 0 1px 2px rgba(23, 63, 74, 0.22);
 }
@@ -311,7 +311,7 @@
   white-space: nowrap;
   gap: 6px;
   padding: 0.42rem 0.7rem;
-  border: 1px solid rgba(176, 137, 104, 0.55);
+  border: 1px solid rgba(111, 147, 162, 0.55);
   border-radius: var(--radius-md);
   background: rgba(23, 63, 74, 0.45);
   color: var(--rutea-ivory);
@@ -414,7 +414,7 @@ main>.panel+.panel {
 .glossary-entry.panel:hover {
   transform: translateY(-4px);
   box-shadow: var(--shadow-lifted);
-  border-color: rgba(176, 137, 104, 0.65);
+  border-color: rgba(111, 147, 162, 0.65);
 }
 
 .eyebrow {
@@ -468,7 +468,7 @@ input[type='radio'] {
   color: var(--rutea-ink-muted);
 }
 
-/* Chips y badges taxonómicos */
+/* Chips y badges taxonÃ³micos */
 .menu-label,
 .google-facts span {
   background: var(--rutea-sage);
@@ -490,12 +490,12 @@ input[type='radio'] {
 
 .place-card .menu-preview {
   border-left: 2.5px dashed var(--rutea-moss);
-  background: rgba(220, 232, 180, 0.35);
+  background: rgba(214, 238, 229, 0.35);
   border-radius: var(--radius-sm);
 }
 
 /* ----------------------------------------------------------------------------
-   Landing y Portada pública (armonizada con paleta oficial)
+   Landing y Portada pÃºblica (armonizada con paleta oficial)
    ---------------------------------------------------------------------------- */
 .landing {
   --forest: var(--rutea-forest);
@@ -513,7 +513,7 @@ input[type='radio'] {
   font-weight: 600;
   letter-spacing: 0.05em;
   text-transform: uppercase;
-  color: rgba(255, 249, 240, 0.88);
+  color: rgba(252, 253, 254, 0.88);
   padding: 0.4rem 0.65rem;
   border-radius: var(--radius-md);
   transition: background-color 0.15s ease, color 0.15s ease;
@@ -521,13 +521,13 @@ input[type='radio'] {
 
 .landing-links a:hover,
 .landing-links a:focus-visible {
-  background: rgba(106, 153, 78, 0.35);
+  background: rgba(78, 150, 126, 0.35);
   color: var(--rutea-sage);
   text-decoration: none;
 }
 
 .landing-outline {
-  border: 1.5px solid rgba(220, 232, 180, 0.75);
+  border: 1.5px solid rgba(214, 238, 229, 0.75);
   color: var(--rutea-ivory);
   background: rgba(23, 63, 74, 0.55);
 }
@@ -545,7 +545,7 @@ input[type='radio'] {
 
 .landing-hero::before {
   background:
-    linear-gradient(88deg, rgba(23, 63, 74, 0.92), rgba(56, 102, 65, 0.68) 54%, rgba(23, 63, 74, 0.32)),
+    linear-gradient(88deg, rgba(23, 63, 74, 0.92), rgba(45, 111, 97, 0.68) 54%, rgba(23, 63, 74, 0.32)),
     linear-gradient(0deg, rgba(23, 63, 74, 0.78), transparent 55%);
 }
 
@@ -615,7 +615,7 @@ input[type='radio'] {
 }
 
 /* ----------------------------------------------------------------------------
-   Exploración ("Adónde ir") y Filtros
+   ExploraciÃ³n ("AdÃ³nde ir") y Filtros
    ---------------------------------------------------------------------------- */
 .page-heading h1 {
   font-size: clamp(2.2rem, 5.2vw, 3.6rem);
@@ -631,7 +631,7 @@ input[type='radio'] {
   overflow: hidden;
   background: linear-gradient(135deg, var(--rutea-forest) 0%, var(--rutea-night) 100%);
   color: var(--rutea-ivory);
-  border: 1.5px solid rgba(176, 137, 104, 0.45);
+  border: 1.5px solid rgba(111, 147, 162, 0.45);
   box-shadow: var(--shadow-lifted);
 }
 
@@ -653,7 +653,7 @@ input[type='radio'] {
 
 .discovery-heading p:last-child {
   margin-bottom: 0;
-  color: rgba(255, 249, 240, 0.9);
+  color: rgba(252, 253, 254, 0.9);
 }
 
 .discovery-heading figure {
@@ -811,7 +811,7 @@ input[type='radio'] {
   border-radius: var(--radius-xl);
   color: var(--rutea-ivory);
   background: linear-gradient(135deg, var(--rutea-forest) 0%, var(--rutea-night) 100%);
-  border: 1.5px solid rgba(176, 137, 104, 0.45);
+  border: 1.5px solid rgba(111, 147, 162, 0.45);
   box-shadow: var(--shadow-lifted);
 }
 
@@ -828,7 +828,7 @@ input[type='radio'] {
 .glossary-cover p:last-child {
   max-width: 38ch;
   margin-bottom: 0;
-  color: rgba(255, 249, 240, 0.9);
+  color: rgba(252, 253, 254, 0.9);
 }
 
 .glossary-cover figure {
@@ -926,7 +926,7 @@ main .glossary-entry.panel {
 .passport-cover {
   background: linear-gradient(145deg, var(--rutea-forest) 0%, var(--rutea-night) 100%);
   color: var(--rutea-ivory);
-  border: 3px double rgba(176, 137, 104, 0.85);
+  border: 3px double rgba(111, 147, 162, 0.85);
   border-radius: var(--radius-xl);
   box-shadow: var(--shadow-lifted);
 }
@@ -946,7 +946,7 @@ main .glossary-entry.panel {
 .province-map {
   margin-block: 18px;
   background: var(--rutea-ivory);
-  border: 1.5px solid rgba(176, 137, 104, 0.44);
+  border: 1.5px solid rgba(111, 147, 162, 0.44);
   border-radius: 20px;
   padding: 22px 24px;
   box-shadow: 0 10px 26px rgba(23, 63, 74, 0.055);
@@ -960,7 +960,7 @@ main .glossary-entry.panel {
   gap: 14px;
   padding-bottom: 14px;
   margin-bottom: 16px;
-  border-bottom: 1px dashed rgba(176, 137, 104, 0.45);
+  border-bottom: 1px dashed rgba(111, 147, 162, 0.45);
 }
 
 .province-atlas-kicker {
@@ -989,7 +989,7 @@ main .glossary-entry.panel {
   padding: 8px 14px;
   border-radius: 12px;
   background: var(--rutea-paper);
-  border: 1px solid rgba(176, 137, 104, 0.45);
+  border: 1px solid rgba(111, 147, 162, 0.45);
   text-align: right;
   flex-shrink: 0;
 }
@@ -1056,9 +1056,9 @@ main .glossary-entry.panel {
   align-items: center;
   gap: 10px;
   text-align: left;
-  background: #FFFDF8;
+  background: #FFFFFF;
   color: var(--rutea-night);
-  border: 1px solid rgba(176, 137, 104, 0.36);
+  border: 1px solid rgba(111, 147, 162, 0.36);
   border-radius: 12px;
   padding: 7px 11px;
   font-size: 0.85rem;
@@ -1137,7 +1137,7 @@ main .glossary-entry.panel {
 .province-map-visits {
   padding: 13px 14px;
   background: var(--rutea-paper);
-  border: 1px solid rgba(176, 137, 104, 0.42);
+  border: 1px solid rgba(111, 147, 162, 0.42);
   border-radius: 12px;
 }
 
@@ -1180,9 +1180,9 @@ main .glossary-entry.panel {
   align-items: center;
   flex-wrap: wrap;
   gap: 0.6rem;
-  border: 2px dashed rgba(176, 137, 104, 0.75);
+  border: 2px dashed rgba(111, 147, 162, 0.75);
   border-radius: var(--radius-lg);
-  background: rgba(220, 232, 180, 0.45);
+  background: rgba(214, 238, 229, 0.45);
   color: var(--rutea-forest-dark);
   padding: 0.7rem 1rem;
   margin-block: 0.8rem;
@@ -1250,10 +1250,10 @@ main .glossary-entry.panel {
   margin-top: 16px;
 }
 
-/* Opiniones y reseñas */
+/* Opiniones y reseÃ±as */
 .rutea-opinions {
-  background: rgba(220, 232, 180, 0.28);
-  border-color: rgba(106, 153, 78, 0.45);
+  background: rgba(214, 238, 229, 0.28);
+  border-color: rgba(78, 150, 126, 0.45);
 }
 
 .google-opinions {
@@ -1261,7 +1261,7 @@ main .glossary-entry.panel {
   border-color: rgba(47, 111, 126, 0.35);
 }
 
-/* Pie de página luminoso estilo expedición costera */
+/* Pie de pÃ¡gina luminoso estilo expediciÃ³n costera */
 .site-footer {
   width: 100%;
   border-top: 1.5px solid rgba(154, 206, 222, 0.72);
@@ -1317,7 +1317,7 @@ main .glossary-entry.panel {
   font-weight: 700;
   padding: 2px 7px;
   border-radius: 4px;
-  background: #FFF9F0;
+  background: #FCFDFE;
   border: 1px solid rgba(47, 111, 126, 0.35);
   color: #1B687D;
   text-transform: uppercase;
@@ -1345,7 +1345,7 @@ main .glossary-entry.panel {
 .footer-status-box {
   padding: 14px 16px;
   border-radius: 12px;
-  background: rgba(255, 249, 240, 0.86);
+  background: rgba(252, 253, 254, 0.86);
   border: 1px solid rgba(154, 206, 222, 0.78);
   backdrop-filter: blur(10px);
 }
@@ -1450,7 +1450,7 @@ main .glossary-entry.panel {
 }
 
 /* ----------------------------------------------------------------------------
-   Componentes nuevos de Aiden (Mapa interactivo, Retos, Auditoría)
+   Componentes nuevos de Aiden (Mapa interactivo, Retos, AuditorÃ­a)
    ---------------------------------------------------------------------------- */
 .interactive-map-panel {
   margin-bottom: 20px;
@@ -1535,7 +1535,7 @@ main .glossary-entry.panel {
 
 .visited-challenge {
   border-top: 4px solid var(--rutea-moss);
-  background: rgba(220, 232, 180, 0.35);
+  background: rgba(214, 238, 229, 0.35);
 }
 
 .audit-table {
@@ -1556,7 +1556,7 @@ main .glossary-entry.panel {
 }
 
 /* ----------------------------------------------------------------------------
-   Micro-interacciones orgánicas RUTEA (explosión de gotitas y pulso de tinta)
+   Micro-interacciones orgÃ¡nicas RUTEA (explosiÃ³n de gotitas y pulso de tinta)
    ---------------------------------------------------------------------------- */
 .rutea-burst-layer {
   position: fixed;

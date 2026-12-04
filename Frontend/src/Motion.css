@@ -1,6 +1,6 @@
-/* ==========================================================================
-   RUTEA · Sistema Orgánico de Movimiento (Scroll, Microinteracciones, Carga,
-   Fondos Animados, Texto e Íconos) — Respetuoso con prefers-reduced-motion
+﻿/* ==========================================================================
+   RUTEA Â· Sistema OrgÃ¡nico de Movimiento (Scroll, Microinteracciones, Carga,
+   Fondos Animados, Texto e Ãconos) â€” Respetuoso con prefers-reduced-motion
    ========================================================================== */
 
 /* --------------------------------------------------------------------------
@@ -57,7 +57,7 @@ body::after {
   height: min(46vw, 560px);
   bottom: -140px;
   left: -90px;
-  background: radial-gradient(circle, rgba(167, 201, 87, 0.24) 0%, rgba(200, 231, 242, 0.22) 55%, transparent 75%);
+  background: radial-gradient(circle, rgba(126, 196, 166, 0.24) 0%, rgba(200, 231, 242, 0.22) 55%, transparent 75%);
   animation-delay: -11s;
 }
 
@@ -151,7 +151,7 @@ body::after {
 }
 
 /* --------------------------------------------------------------------------
-   4. ANIMACIONES DE ÍCONOS (Brújula, latido radar, hover expresivo)
+   4. ANIMACIONES DE ÃCONOS (BrÃºjula, latido radar, hover expresivo)
    -------------------------------------------------------------------------- */
 @keyframes ruteaCompassTilt {
   0%, 100% { transform: rotate(-6deg); }
@@ -191,7 +191,7 @@ body::after {
 }
 
 /* --------------------------------------------------------------------------
-   5. MICROINTERACCIONES TÁCTILES
+   5. MICROINTERACCIONES TÃCTILES
    -------------------------------------------------------------------------- */
 .tn-btn,
 .tn-pill,
@@ -232,7 +232,7 @@ body::after {
 }
 
 /* --------------------------------------------------------------------------
-   6. ANIMACIONES DE CARGA (Skeleton shimmer papel-celeste y brújula)
+   6. ANIMACIONES DE CARGA (Skeleton shimmer papel-celeste y brÃºjula)
    -------------------------------------------------------------------------- */
 @keyframes ruteaPaperShimmer {
   0% { background-position: -220% 0; }
@@ -249,10 +249,10 @@ body::after {
 .rutea-shimmer-card {
   background: linear-gradient(
     105deg,
-    #F5EBDD 20%,
+    #EFF6F9 20%,
     #EAF5F9 48%,
-    #FFF9F0 65%,
-    #F5EBDD 88%
+    #FCFDFE 65%,
+    #EFF6F9 88%
   );
   background-size: 240% 100%;
   animation: ruteaPaperShimmer 1.65s ease-in-out infinite;
@@ -264,7 +264,7 @@ body::after {
   gap: 16px;
   padding: 22px;
   border-radius: 20px;
-  background: linear-gradient(135deg, #FFFFFF 0%, #EDF7FA 60%, #FFF9F0 100%);
+  background: linear-gradient(135deg, #FFFFFF 0%, #EDF7FA 60%, #FCFDFE 100%);
   border: 1.5px solid rgba(157, 208, 226, 0.65);
   box-shadow: 0 12px 26px rgba(47, 111, 126, 0.08);
 }
@@ -282,7 +282,7 @@ body::after {
   border-radius: 12px;
   background: #E2F3FA;
   border: 1.5px solid #9DD0E2;
-  color: var(--rutea-lagoon, #2F6F7E);
+  color: var(--rutea-lagoon, #24728A);
   display: inline-flex;
   align-items: center;
   justify-content: center;

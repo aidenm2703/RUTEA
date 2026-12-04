@@ -1,9 +1,9 @@
-/* ============================================================================
-   RUTEA · P01 (Libreta de Bitácoras) + P02 (Libreta de Acceso de Dos Hojas)
-   Fiel a los mockups oficiales + Glassmorphism orgánico + Animaciones fluidas
+﻿/* ============================================================================
+   RUTEA Â· P01 (Libreta de BitÃ¡coras) + P02 (Libreta de Acceso de Dos Hojas)
+   Fiel a los mockups oficiales + Glassmorphism orgÃ¡nico + Animaciones fluidas
    ============================================================================ */
 
-/* Header público estilo divisores de libreta */
+/* Header pÃºblico estilo divisores de libreta */
 .landing-nav {
   min-height: 58px;
   padding-block: 6px;
@@ -33,13 +33,13 @@
   align-items: center;
   gap: 6px;
   background: var(--rutea-moss);
-  border: 1px solid rgba(167, 201, 87, 0.5);
+  border: 1px solid rgba(126, 196, 166, 0.5);
   color: var(--rutea-ivory);
 }
 
 .landing-cta-header {
   background: var(--rutea-terracotta);
-  border: 1px solid rgba(255, 249, 240, 0.28);
+  border: 1px solid rgba(252, 253, 254, 0.28);
   color: var(--rutea-ivory);
   border-radius: var(--radius-md);
   padding: 0.44rem 0.92rem;
@@ -55,7 +55,7 @@
 }
 
 /* ----------------------------------------------------------------------------
-   Animaciones fluidas y utilidades de bitácora
+   Animaciones fluidas y utilidades de bitÃ¡cora
    ---------------------------------------------------------------------------- */
 @keyframes ruteaFadeUp {
   from {
@@ -95,11 +95,11 @@
 
   0%,
   100% {
-    box-shadow: 0 0 0 0 rgba(167, 201, 87, 0.7);
+    box-shadow: 0 0 0 0 rgba(126, 196, 166, 0.7);
   }
 
   65% {
-    box-shadow: 0 0 0 7px rgba(167, 201, 87, 0);
+    box-shadow: 0 0 0 7px rgba(126, 196, 166, 0);
   }
 }
 
@@ -181,7 +181,7 @@
   border-radius: 5px;
   background: var(--rutea-sand);
   color: var(--rutea-night);
-  border: 1px solid rgba(176, 137, 104, 0.55);
+  border: 1px solid rgba(111, 147, 162, 0.55);
   font-family: var(--font-display);
   font-size: 0.68rem;
   font-weight: 700;
@@ -196,7 +196,7 @@
   padding: 3px 9px;
   border-radius: 5px;
   background: var(--rutea-sand);
-  border: 1px solid rgba(176, 137, 104, 0.45);
+  border: 1px solid rgba(111, 147, 162, 0.45);
   font-family: ui-monospace, SFMono-Regular, monospace;
   font-size: 0.7rem;
   font-weight: 700;
@@ -213,12 +213,12 @@
 }
 
 /* ----------------------------------------------------------------------------
-   Páginas internas de la libreta física (separadas por costura punteada)
+   PÃ¡ginas internas de la libreta fÃ­sica (separadas por costura punteada)
    ---------------------------------------------------------------------------- */
 .notebook-page {
   position: relative;
   padding: clamp(28px, 4vw, 48px) clamp(20px, 4vw, 56px) clamp(32px, 4.5vw, 52px) clamp(40px, 4.8vw, 66px);
-  border-bottom: 2px dashed rgba(176, 137, 104, 0.5);
+  border-bottom: 2px dashed rgba(111, 147, 162, 0.5);
   scroll-margin-top: 20px;
 }
 
@@ -321,8 +321,8 @@
 }
 
 /* ----------------------------------------------------------------------------
-   PORTADA INMERSIVA (Hero atmosférico de bosque + Glassmorphism + Postal)
-   Se integra suavemente sobre la libreta física de bitácoras
+   PORTADA INMERSIVA (Hero atmosfÃ©rico de bosque + Glassmorphism + Postal)
+   Se integra suavemente sobre la libreta fÃ­sica de bitÃ¡coras
    ---------------------------------------------------------------------------- */
 .landing-hero {
   position: relative;
@@ -331,7 +331,7 @@
   min-height: clamp(540px, 68vh, 720px);
   display: grid;
   align-items: center;
-  background: var(--rutea-night);
+  background: #225E70;
   color: var(--rutea-ivory);
 }
 
@@ -345,14 +345,14 @@
   left: 0;
   right: 0;
   bottom: 0;
-  height: 230px;
+  height: 210px;
   z-index: 0;
   pointer-events: none;
   background: linear-gradient(to bottom,
-      rgba(23, 63, 74, 0) 0%,
-      rgba(23, 63, 74, 0.38) 38%,
-      rgba(23, 63, 74, 0.84) 74%,
-      #173F4A 100%);
+      rgba(220, 238, 246, 0) 0%,
+      rgba(220, 238, 246, 0.42) 48%,
+      rgba(220, 238, 246, 0.92) 86%,
+      #E4F3F9 100%);
 }
 
 .landing-hero--public .landing-hero-inner,
@@ -363,7 +363,7 @@
 
 .landing-hero--cover {
   min-height: clamp(460px, 56vh, 620px);
-  border-bottom: 3px dashed rgba(176, 137, 104, 0.55);
+  border-bottom: 3px dashed rgba(111, 147, 162, 0.55);
 }
 
 .landing-cover {
@@ -382,8 +382,8 @@
   inset: 0;
   z-index: -1;
   background:
-    radial-gradient(circle at 80% 25%, rgba(167, 201, 87, 0.16), transparent 45%),
-    linear-gradient(100deg, rgba(16, 46, 52, 0.93) 0%, rgba(32, 78, 43, 0.74) 52%, rgba(23, 63, 74, 0.54) 100%);
+    radial-gradient(circle at 80% 25%, rgba(144, 207, 228, 0.24), transparent 48%),
+    linear-gradient(100deg, rgba(23, 76, 92, 0.84) 0%, rgba(36, 108, 102, 0.66) 52%, rgba(40, 114, 138, 0.45) 100%);
 }
 
 .landing-hero-inner {
@@ -466,7 +466,7 @@
   color: var(--rutea-sage);
   text-decoration: underline;
   text-decoration-style: wavy;
-  text-decoration-color: rgba(167, 201, 87, 0.8);
+  text-decoration-color: rgba(126, 196, 166, 0.8);
   text-underline-offset: 6px;
   text-decoration-thickness: 2.5px;
 }
@@ -474,7 +474,7 @@
 .hero-lead {
   max-width: 54ch;
   font-size: clamp(1rem, 1.28vw, 1.12rem);
-  color: rgba(255, 249, 240, 0.92);
+  color: rgba(252, 253, 254, 0.92);
   margin-bottom: 22px;
 }
 
@@ -506,8 +506,8 @@
   padding: 0 12px;
   min-height: 46px;
   border-radius: 10px;
-  background: rgba(245, 235, 221, 0.9);
-  border: 1px solid rgba(176, 137, 104, 0.42);
+  background: rgba(239, 246, 249, 0.9);
+  border: 1px solid rgba(111, 147, 162, 0.42);
   color: var(--rutea-lagoon);
 }
 
@@ -557,7 +557,7 @@
   gap: 6px;
   margin-top: 10px;
   padding-top: 9px;
-  border-top: 1px dashed rgba(176, 137, 104, 0.45);
+  border-top: 1px dashed rgba(111, 147, 162, 0.45);
 }
 
 .hero-frequent-label {
@@ -573,8 +573,8 @@
 .hero-chip {
   padding: 4px 11px;
   border-radius: var(--radius-full);
-  background: rgba(245, 235, 221, 0.92);
-  border: 1px solid rgba(176, 137, 104, 0.45);
+  background: rgba(239, 246, 249, 0.92);
+  border: 1px solid rgba(111, 147, 162, 0.45);
   color: var(--rutea-night);
   font-size: 0.76rem;
   font-weight: 600;
@@ -603,7 +603,7 @@
 
 .landing-actions button:first-child {
   background: var(--rutea-terracotta);
-  border-color: rgba(255, 249, 240, 0.35);
+  border-color: rgba(252, 253, 254, 0.35);
   color: var(--rutea-ivory);
   box-shadow: 0 8px 22px rgba(16, 36, 32, 0.35);
 }
@@ -617,7 +617,7 @@
   position: absolute;
   right: 4%;
   bottom: 94px;
-  color: rgba(255, 249, 240, 0.8);
+  color: rgba(252, 253, 254, 0.8);
 }
 
 .landing-hero--cover>.photo-credit {
@@ -636,7 +636,7 @@
   border-radius: 14px;
   background: var(--rutea-ivory);
   color: var(--rutea-night);
-  border: 1px solid rgba(176, 137, 104, 0.55);
+  border: 1px solid rgba(111, 147, 162, 0.55);
   box-shadow: 0 24px 50px rgba(8, 26, 30, 0.45);
   animation: ruteaFloat 7s ease-in-out infinite;
   transition: transform 0.35s var(--ease-fluid), box-shadow 0.35s var(--ease-fluid);
@@ -674,7 +674,7 @@
   right: 12px;
   padding: 6px 10px;
   border-radius: 8px;
-  border: 1.5px dashed rgba(167, 201, 87, 0.85);
+  border: 1.5px dashed rgba(126, 196, 166, 0.85);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -742,7 +742,7 @@
   padding: 0;
   border-radius: 999px;
   background: var(--rutea-paper);
-  border: 1px solid rgba(176, 137, 104, 0.55);
+  border: 1px solid rgba(111, 147, 162, 0.55);
   color: var(--rutea-forest);
   display: grid;
   place-items: center;
@@ -761,10 +761,10 @@
   justify-content: space-between;
   gap: 8px;
   padding-top: 10px;
-  border-top: 1px dashed rgba(176, 137, 104, 0.55);
+  border-top: 1px dashed rgba(111, 147, 162, 0.55);
 }
 
-/* Transición fluida: la libreta física emerge desde la bruma del hero sin línea de corte */
+/* TransiciÃ³n fluida: la libreta fÃ­sica emerge desde la bruma del hero sin lÃ­nea de corte */
 .journal-desk--overlap {
   position: relative;
   z-index: 6;
@@ -773,7 +773,7 @@
 }
 
 /* ----------------------------------------------------------------------------
-   PÁGINA 1 (P01): HERO DE PAPEL + TICKET LEDGER + POSTAL CON WASHI TAPE
+   PÃGINA 1 (P01): HERO DE PAPEL + TICKET LEDGER + POSTAL CON WASHI TAPE
    ---------------------------------------------------------------------------- */
 .notebook-hero-page {
   animation: ruteaFadeUp 0.65s var(--ease-fluid) both;
@@ -828,7 +828,7 @@
 .wavy-underline {
   text-decoration: underline;
   text-decoration-style: wavy;
-  text-decoration-color: rgba(167, 201, 87, 0.85);
+  text-decoration-color: rgba(126, 196, 166, 0.85);
   text-underline-offset: 6px;
   text-decoration-thickness: 3px;
 }
@@ -845,7 +845,7 @@
   position: relative;
   border-radius: 16px;
   padding: 18px 18px 14px;
-  border: 2px solid rgba(176, 137, 104, 0.58);
+  border: 2px solid rgba(111, 147, 162, 0.58);
   margin-bottom: 16px;
   transition: transform 0.24s var(--ease-fluid), box-shadow 0.24s var(--ease-fluid);
 }
@@ -890,8 +890,8 @@
   padding: 0 12px;
   min-height: 46px;
   border-radius: 9px;
-  background: rgba(245, 235, 221, 0.88);
-  border: 1px solid rgba(176, 137, 104, 0.45);
+  background: rgba(239, 246, 249, 0.88);
+  border: 1px solid rgba(111, 147, 162, 0.45);
   color: var(--rutea-lagoon);
 }
 
@@ -952,7 +952,7 @@
   gap: 6px;
   margin-top: 12px;
   padding-top: 10px;
-  border-top: 1px dashed rgba(176, 137, 104, 0.42);
+  border-top: 1px dashed rgba(111, 147, 162, 0.42);
 }
 
 .ticket-frequent-label {
@@ -969,7 +969,7 @@
   padding: 4px 11px;
   border-radius: 999px;
   background: var(--rutea-paper);
-  border: 1px solid rgba(176, 137, 104, 0.5);
+  border: 1px solid rgba(111, 147, 162, 0.5);
   color: var(--rutea-night);
   font-size: 0.76rem;
   font-weight: 600;
@@ -991,7 +991,7 @@
   margin: 0;
 }
 
-/* Postal física pegada con Washi Tape */
+/* Postal fÃ­sica pegada con Washi Tape */
 .notebook-hero-photo {
   display: flex;
   justify-content: center;
@@ -1003,7 +1003,7 @@
   padding: 14px 14px 18px;
   border-radius: 10px;
   background: var(--rutea-ivory);
-  border: 1px solid rgba(176, 137, 104, 0.55);
+  border: 1px solid rgba(111, 147, 162, 0.55);
   box-shadow: 0 18px 38px rgba(23, 63, 74, 0.16);
   transform: rotate(1.4deg);
   transition: transform 0.35s var(--ease-fluid), box-shadow 0.35s var(--ease-fluid);
@@ -1020,15 +1020,15 @@
   height: 26px;
   z-index: 3;
   pointer-events: none;
-  border-top: 1px solid rgba(176, 137, 104, 0.38);
-  border-bottom: 1px solid rgba(176, 137, 104, 0.38);
+  border-top: 1px solid rgba(111, 147, 162, 0.38);
+  border-bottom: 1px solid rgba(111, 147, 162, 0.38);
   box-shadow: 0 2px 5px rgba(23, 63, 74, 0.12);
 }
 
 .washi-tape-top {
   top: -12px;
   left: 28px;
-  background: rgba(220, 232, 180, 0.84);
+  background: rgba(214, 238, 229, 0.84);
   backdrop-filter: blur(4px);
   transform: rotate(-4deg);
 }
@@ -1067,7 +1067,7 @@
   right: 12px;
   padding: 6px 10px;
   border-radius: 6px;
-  border: 1.5px solid rgba(167, 201, 87, 0.85);
+  border: 1.5px solid rgba(126, 196, 166, 0.85);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1143,7 +1143,7 @@
   padding: 0;
   border-radius: 999px;
   background: var(--rutea-paper);
-  border: 1px solid rgba(176, 137, 104, 0.45);
+  border: 1px solid rgba(111, 147, 162, 0.45);
   color: var(--rutea-earth);
   display: grid;
   place-items: center;
@@ -1161,11 +1161,11 @@
   justify-content: space-between;
   gap: 8px;
   padding-top: 9px;
-  border-top: 1px dashed rgba(176, 137, 104, 0.5);
+  border-top: 1px dashed rgba(111, 147, 162, 0.5);
 }
 
 /* ----------------------------------------------------------------------------
-   PÁGINA 2 (P01): 7 TARJETAS DE SENSACIONES + RADAR SECRETO
+   PÃGINA 2 (P01): 7 TARJETAS DE SENSACIONES + RADAR SECRETO
    ---------------------------------------------------------------------------- */
 .mood-specimen-grid {
   display: grid;
@@ -1182,9 +1182,9 @@
   text-align: left;
   padding: 18px;
   border-radius: 14px;
-  background: rgba(255, 249, 240, 0.9);
+  background: rgba(252, 253, 254, 0.9);
   backdrop-filter: blur(8px);
-  border: 1.5px solid rgba(176, 137, 104, 0.42);
+  border: 1.5px solid rgba(111, 147, 162, 0.42);
   color: var(--rutea-night);
   box-shadow: var(--shadow-paper);
   transition: transform 0.26s var(--ease-fluid), box-shadow 0.26s var(--ease-fluid), border-color 0.2s ease;
@@ -1236,7 +1236,7 @@
   display: grid;
   place-items: center;
   background: var(--rutea-paper);
-  border: 1px solid rgba(176, 137, 104, 0.45);
+  border: 1px solid rgba(111, 147, 162, 0.45);
   color: var(--rutea-moss);
   transition: background-color 0.2s ease, color 0.2s ease, transform 0.25s var(--ease-fluid);
 }
@@ -1257,7 +1257,7 @@
 }
 
 .specimen-gold .specimen-icon {
-  color: #8c6239;
+  color: #5A7D8C;
   background: #fef8e3;
   border-color: #e6c675;
 }
@@ -1284,8 +1284,8 @@
   font-weight: 700;
   padding: 2px 7px;
   border-radius: 4px;
-  background: rgba(220, 232, 180, 0.6);
-  border: 1px solid rgba(176, 137, 104, 0.35);
+  background: rgba(214, 238, 229, 0.6);
+  border: 1px solid rgba(111, 147, 162, 0.35);
   color: var(--rutea-night);
 }
 
@@ -1314,7 +1314,7 @@
   gap: 8px;
   margin-top: 14px;
   padding-top: 10px;
-  border-top: 1px dashed rgba(176, 137, 104, 0.35);
+  border-top: 1px dashed rgba(111, 147, 162, 0.35);
   font-size: 0.76rem;
   font-weight: 700;
   color: var(--rutea-moss);
@@ -1334,7 +1334,7 @@
   transform: translateX(4px);
 }
 
-/* Tarjeta ancha Sorpréndeme */
+/* Tarjeta ancha SorprÃ©ndeme */
 .specimen-surprise {
   grid-column: span 2;
   display: flex;
@@ -1386,7 +1386,7 @@
   padding: 3px 9px;
   border-radius: 4px;
   background: #2B7B8F;
-  color: #FFF9F0;
+  color: #FCFDFE;
   font-family: var(--font-display);
   font-size: 0.65rem;
   font-weight: 800;
@@ -1449,7 +1449,7 @@
 }
 
 /* ----------------------------------------------------------------------------
-   PÁGINA 3 (P01): MAPA PLEGADO DE PAPEL ARENA E INSPECTOR GLASSMORPHISM
+   PÃGINA 3 (P01): MAPA PLEGADO DE PAPEL ARENA E INSPECTOR GLASSMORPHISM
    ---------------------------------------------------------------------------- */
 .route-switcher {
   display: flex;
@@ -1458,7 +1458,7 @@
   padding: 5px;
   border-radius: 10px;
   background: var(--rutea-sand);
-  border: 1px solid rgba(176, 137, 104, 0.55);
+  border: 1px solid rgba(111, 147, 162, 0.55);
 }
 
 .route-switcher button {
@@ -1474,7 +1474,7 @@
 .route-switcher button.is-active {
   background: var(--rutea-forest);
   color: var(--rutea-ivory);
-  box-shadow: 0 3px 10px rgba(56, 102, 65, 0.28);
+  box-shadow: 0 3px 10px rgba(45, 111, 97, 0.28);
 }
 
 .folded-map-canvas {
@@ -1495,7 +1495,7 @@
 .map-fold-creases span {
   position: absolute;
   pointer-events: none;
-  background: rgba(176, 137, 104, 0.42);
+  background: rgba(111, 147, 162, 0.42);
 }
 
 .fold-v1 {
@@ -1566,10 +1566,10 @@
   gap: 8px;
   padding: 7px 12px;
   border-radius: 9px;
-  background: rgba(255, 249, 240, 0.94);
+  background: rgba(252, 253, 254, 0.94);
   backdrop-filter: blur(8px);
   color: var(--rutea-night);
-  border: 1px solid rgba(176, 137, 104, 0.45);
+  border: 1px solid rgba(111, 147, 162, 0.45);
   border-left: 4px solid var(--rutea-lagoon);
   box-shadow: 0 8px 20px rgba(23, 63, 74, 0.14);
   text-align: left;
@@ -1589,7 +1589,7 @@
   background: var(--rutea-forest);
   color: var(--rutea-ivory);
   border: 2px solid var(--rutea-fresh);
-  box-shadow: 0 8px 22px rgba(56, 102, 65, 0.35);
+  box-shadow: 0 8px 22px rgba(45, 111, 97, 0.35);
 }
 
 .map-pin-active:hover:not(:disabled) {
@@ -1694,7 +1694,7 @@
   padding: 6px 4px;
   border-radius: 7px;
   background: var(--rutea-paper);
-  border: 1px solid rgba(176, 137, 104, 0.35);
+  border: 1px solid rgba(111, 147, 162, 0.35);
 }
 
 .inspector-stats small {
@@ -1740,7 +1740,7 @@
   padding: 4px 10px;
   border-radius: 6px;
   background: rgba(232, 216, 190, 0.6);
-  border: 1px solid rgba(176, 137, 104, 0.4);
+  border: 1px solid rgba(111, 147, 162, 0.4);
 }
 
 .map-legend i {
@@ -1778,7 +1778,7 @@
   background: var(--rutea-forest);
 }
 
-/* Mapa Vivo real (OpenStreetMap + Foto junto al pin + Escala cartográfica) */
+/* Mapa Vivo real (OpenStreetMap + Foto junto al pin + Escala cartogrÃ¡fica) */
 .live-map-shell {
   gap: 14px;
 }
@@ -1853,7 +1853,7 @@
   min-height: 460px;
   border-radius: 14px;
   overflow: hidden;
-  border: 1.5px solid rgba(176, 137, 104, 0.65);
+  border: 1.5px solid rgba(111, 147, 162, 0.65);
   background: var(--rutea-paper);
   box-shadow: inset 0 2px 8px rgba(23, 63, 74, 0.14);
 }
@@ -1891,16 +1891,16 @@
   position: absolute;
   inset: 0;
   border-radius: 999px;
-  background: rgba(167, 201, 87, 0.42);
+  background: rgba(126, 196, 166, 0.42);
   animation: ruteaPulseDot 2.1s infinite;
 }
 
-/* Popup Leaflet con foto anclada físicamente al punto del mapa */
+/* Popup Leaflet con foto anclada fÃ­sicamente al punto del mapa */
 .rutea-leaflet-popup .leaflet-popup-content-wrapper {
-  background: rgba(255, 249, 240, 0.94);
+  background: rgba(252, 253, 254, 0.94);
   backdrop-filter: blur(12px) saturate(135%);
   -webkit-backdrop-filter: blur(12px) saturate(135%);
-  border: 1.5px solid rgba(56, 102, 65, 0.45);
+  border: 1.5px solid rgba(45, 111, 97, 0.45);
   border-radius: 13px;
   padding: 0;
   box-shadow: 0 14px 30px rgba(16, 40, 44, 0.28);
@@ -1912,9 +1912,9 @@
 }
 
 .rutea-leaflet-popup .leaflet-popup-tip {
-  background: rgba(255, 249, 240, 0.95);
-  border-right: 1.5px solid rgba(56, 102, 65, 0.45);
-  border-bottom: 1.5px solid rgba(56, 102, 65, 0.45);
+  background: rgba(252, 253, 254, 0.95);
+  border-right: 1.5px solid rgba(45, 111, 97, 0.45);
+  border-bottom: 1.5px solid rgba(45, 111, 97, 0.45);
 }
 
 .rutea-leaflet-popup a.leaflet-popup-close-button {
@@ -1947,7 +1947,7 @@
   height: 62px;
   border-radius: 8px;
   overflow: hidden;
-  border: 1px solid rgba(176, 137, 104, 0.55);
+  border: 1px solid rgba(111, 147, 162, 0.55);
   flex-shrink: 0;
   background: var(--rutea-night);
 }
@@ -1996,7 +1996,7 @@
   z-index: 650;
 }
 
-/* Barra de zoom y escalas rápidas (por encima de Leaflet z-index 400) */
+/* Barra de zoom y escalas rÃ¡pidas (por encima de Leaflet z-index 400) */
 .live-map-toolbar {
   position: absolute;
   top: 12px;
@@ -2013,7 +2013,7 @@
 .toolbar-divider {
   width: 1px;
   height: 18px;
-  background: rgba(220, 232, 180, 0.32);
+  background: rgba(214, 238, 229, 0.32);
   margin-inline: 2px;
 }
 
@@ -2023,8 +2023,8 @@
   gap: 4px;
   padding: 5px 8px;
   border-radius: 7px;
-  background: rgba(255, 249, 240, 0.14);
-  border: 1px solid rgba(255, 249, 240, 0.22);
+  background: rgba(252, 253, 254, 0.14);
+  border: 1px solid rgba(252, 253, 254, 0.22);
   color: var(--rutea-ivory);
   font-size: 0.68rem;
 }
@@ -2036,7 +2036,7 @@
   color: var(--rutea-ivory);
 }
 
-/* Escala gráfica cartográfica real en esquina inferior izquierda */
+/* Escala grÃ¡fica cartogrÃ¡fica real en esquina inferior izquierda */
 .live-map-scale {
   position: absolute;
   left: 12px;
@@ -2044,7 +2044,7 @@
   z-index: 650;
   padding: 7px 11px;
   border-radius: 10px;
-  border: 1px solid rgba(176, 137, 104, 0.6);
+  border: 1px solid rgba(111, 147, 162, 0.6);
   box-shadow: 0 6px 18px rgba(16, 40, 44, 0.22);
   pointer-events: none;
 }
@@ -2124,7 +2124,7 @@
   padding: 7px 10px;
   border-radius: 9px;
   background: var(--rutea-paper);
-  border: 1px solid rgba(176, 137, 104, 0.42);
+  border: 1px solid rgba(111, 147, 162, 0.42);
   color: var(--rutea-night);
   text-align: left;
   transition: transform 0.18s var(--ease-fluid), background-color 0.18s ease, border-color 0.18s ease;
@@ -2135,7 +2135,7 @@
   height: 38px;
   border-radius: 6px;
   object-fit: cover;
-  border: 1px solid rgba(176, 137, 104, 0.5);
+  border: 1px solid rgba(111, 147, 162, 0.5);
   flex-shrink: 0;
 }
 
@@ -2172,7 +2172,7 @@
 .live-point-detail {
   margin-top: auto;
   padding-top: 12px;
-  border-top: 1px dashed rgba(176, 137, 104, 0.5);
+  border-top: 1px dashed rgba(111, 147, 162, 0.5);
   display: grid;
   gap: 6px;
 }
@@ -2218,7 +2218,7 @@
 }
 
 /* ----------------------------------------------------------------------------
-   PÁGINA 4 (P01): POSTALES COLECCIONABLES INCLINADAS + CARRUSEL
+   PÃGINA 4 (P01): POSTALES COLECCIONABLES INCLINADAS + CARRUSEL
    ---------------------------------------------------------------------------- */
 .postcard-filters {
   display: flex;
@@ -2230,7 +2230,7 @@
   padding: 0.42rem 0.9rem;
   border-radius: 999px;
   background: var(--rutea-paper);
-  border: 1px solid rgba(176, 137, 104, 0.45);
+  border: 1px solid rgba(111, 147, 162, 0.45);
   color: var(--rutea-night);
   font-size: 0.74rem;
   text-transform: uppercase;
@@ -2256,7 +2256,7 @@
   padding: 12px;
   border-radius: 12px;
   background: var(--rutea-ivory);
-  border: 1px solid rgba(176, 137, 104, 0.58);
+  border: 1px solid rgba(111, 147, 162, 0.58);
   box-shadow: 0 12px 28px rgba(23, 63, 74, 0.11);
   transition: transform 0.32s var(--ease-fluid), box-shadow 0.32s var(--ease-fluid);
 }
@@ -2334,11 +2334,11 @@
 }
 
 .seal-forest {
-  background: rgba(56, 102, 65, 0.92);
+  background: rgba(45, 111, 97, 0.92);
 }
 
 .seal-earth {
-  background: rgba(176, 137, 104, 0.95);
+  background: rgba(111, 147, 162, 0.95);
 }
 
 .collectible-heart {
@@ -2349,7 +2349,7 @@
   height: 34px;
   padding: 0;
   border-radius: 999px;
-  background: rgba(255, 249, 240, 0.9);
+  background: rgba(252, 253, 254, 0.9);
   color: var(--rutea-earth);
   display: grid;
   place-items: center;
@@ -2409,7 +2409,7 @@
   padding: 9px 11px;
   border-radius: 8px;
   background: var(--rutea-paper);
-  border: 1px solid rgba(176, 137, 104, 0.42);
+  border: 1px solid rgba(111, 147, 162, 0.42);
   font-family: ui-monospace, SFMono-Regular, monospace;
   font-size: 0.69rem;
   display: grid;
@@ -2432,13 +2432,13 @@
 
 .meta-divider {
   padding-top: 6px;
-  border-top: 1px dashed rgba(176, 137, 104, 0.35);
+  border-top: 1px dashed rgba(111, 147, 162, 0.35);
 }
 
 .collectible-cta {
   width: 100%;
   background: var(--rutea-sand);
-  border: 1px solid rgba(176, 137, 104, 0.48);
+  border: 1px solid rgba(111, 147, 162, 0.48);
   color: var(--rutea-forest);
   font-size: 0.74rem;
   text-transform: uppercase;
@@ -2455,7 +2455,7 @@
 }
 
 /* ----------------------------------------------------------------------------
-   PÁGINA 5 (P02): LIBRETA ABIERTA DE DOS HOJAS CLARAS (MOCKUP P02)
+   PÃGINA 5 (P02): LIBRETA ABIERTA DE DOS HOJAS CLARAS (MOCKUP P02)
    ---------------------------------------------------------------------------- */
 .auth-binder {
   position: relative;
@@ -2464,7 +2464,7 @@
   border-radius: 16px;
   overflow: hidden;
   background: #f8f0e2;
-  border: 1.5px solid rgba(176, 137, 104, 0.5);
+  border: 1.5px solid rgba(111, 147, 162, 0.5);
   box-shadow: 0 16px 40px rgba(23, 63, 74, 0.14);
 }
 
@@ -2487,14 +2487,14 @@
   width: 5px;
   height: 22px;
   border-radius: 999px;
-  background: rgba(176, 137, 104, 0.55);
+  background: rgba(111, 147, 162, 0.55);
   box-shadow: inset 0 1px 2px rgba(23, 63, 74, 0.28);
 }
 
 .auth-ledger {
   padding: clamp(22px, 3.5vw, 40px);
-  background: linear-gradient(180deg, #fcf4e7 0%, #f5ebdd 100%);
-  border-right: 1px dashed rgba(176, 137, 104, 0.42);
+  background: linear-gradient(180deg, #fcf4e7 0%, #EFF6F9 100%);
+  border-right: 1px dashed rgba(111, 147, 162, 0.42);
   display: flex;
   flex-direction: column;
 }
@@ -2507,7 +2507,7 @@
   gap: 8px;
   padding-bottom: 14px;
   margin-bottom: 18px;
-  border-bottom: 1px dashed rgba(176, 137, 104, 0.48);
+  border-bottom: 1px dashed rgba(111, 147, 162, 0.48);
 }
 
 .auth-ledger-tag {
@@ -2542,7 +2542,7 @@
   padding: 5px;
   border-radius: 10px;
   background: rgba(232, 216, 190, 0.65);
-  border: 1px solid rgba(176, 137, 104, 0.35);
+  border: 1px solid rgba(111, 147, 162, 0.35);
   margin-bottom: 22px;
 }
 
@@ -2564,8 +2564,8 @@
 }
 
 .auth-tabs button:hover:not(.is-active):not(:disabled) {
-  background: rgba(56, 102, 65, 0.14);
-  border-color: rgba(56, 102, 65, 0.28);
+  background: rgba(45, 111, 97, 0.14);
+  border-color: rgba(45, 111, 97, 0.28);
   color: var(--rutea-night);
   filter: none;
 }
@@ -2575,7 +2575,7 @@
   background: var(--rutea-forest);
   border-color: var(--rutea-forest);
   color: var(--rutea-ivory);
-  box-shadow: 0 3px 10px rgba(56, 102, 65, 0.25);
+  box-shadow: 0 3px 10px rgba(45, 111, 97, 0.25);
   filter: none;
 }
 
@@ -2765,8 +2765,8 @@
 }
 
 .auth-feedback.is-success {
-  background: rgba(220, 232, 180, 0.58);
-  border: 1px solid rgba(106, 153, 78, 0.55);
+  background: rgba(214, 238, 229, 0.58);
+  border: 1px solid rgba(78, 150, 126, 0.55);
   color: var(--rutea-forest-dark);
 }
 
@@ -2779,7 +2779,7 @@
 .auth-ledger-foot {
   margin-top: auto;
   padding-top: 20px;
-  border-top: 1px dashed rgba(176, 137, 104, 0.4);
+  border-top: 1px dashed rgba(111, 147, 162, 0.4);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -2794,7 +2794,7 @@
   gap: 5px;
 }
 
-/* Página derecha P02: Papel claro con postales apiladas y cita de guardaparques */
+/* PÃ¡gina derecha P02: Papel claro con postales apiladas y cita de guardaparques */
 .auth-field-page {
   position: relative;
   padding: clamp(22px, 3.5vw, 40px);
@@ -2846,8 +2846,8 @@
   width: 64px;
   height: 64px;
   border-radius: 999px;
-  border: 1.5px dashed rgba(176, 137, 104, 0.75);
-  background: rgba(255, 249, 240, 0.65);
+  border: 1.5px dashed rgba(111, 147, 162, 0.75);
+  background: rgba(252, 253, 254, 0.65);
   color: var(--rutea-night);
   display: flex;
   flex-direction: column;
@@ -2879,7 +2879,7 @@
   background: var(--rutea-ivory);
   padding: 12px 12px 14px;
   border-radius: 8px;
-  border: 1px solid rgba(176, 137, 104, 0.55);
+  border: 1px solid rgba(111, 147, 162, 0.55);
   box-shadow: 0 18px 36px rgba(23, 63, 74, 0.16);
   transform: rotate(1.4deg);
   transition: transform 0.35s var(--ease-fluid);
@@ -2974,7 +2974,7 @@
   margin: 0;
   padding: 6px 6px 8px;
   background: var(--rutea-ivory);
-  border: 1px solid rgba(176, 137, 104, 0.55);
+  border: 1px solid rgba(111, 147, 162, 0.55);
   border-radius: 6px;
   box-shadow: 0 12px 24px rgba(23, 63, 74, 0.22);
   transform: rotate(-6deg);
@@ -3008,7 +3008,7 @@
   align-items: flex-start;
   gap: 12px;
   padding-top: 14px;
-  border-top: 1px dashed rgba(176, 137, 104, 0.45);
+  border-top: 1px dashed rgba(111, 147, 162, 0.45);
 }
 
 .auth-quote-icon {
@@ -3047,7 +3047,7 @@
 }
 
 /* ----------------------------------------------------------------------------
-   Carrusel dinámico automático con crossfade suave, panel glass fijo y miniaturas
+   Carrusel dinÃ¡mico automÃ¡tico con crossfade suave, panel glass fijo y miniaturas
    ---------------------------------------------------------------------------- */
 .landing-carousel {
   position: relative;
@@ -3178,7 +3178,7 @@
   left: 0;
   right: 0;
   height: 3px;
-  background: rgba(56, 102, 65, 0.16);
+  background: rgba(45, 111, 97, 0.16);
 }
 
 .carousel-progress-fill {
@@ -3227,7 +3227,7 @@
   gap: 5px;
   padding: 1px 7px;
   border-radius: 999px;
-  background: rgba(56, 102, 65, 0.12);
+  background: rgba(45, 111, 97, 0.12);
   font-family: ui-monospace, SFMono-Regular, monospace;
   font-size: 0.6rem;
   color: var(--rutea-forest);
@@ -3288,8 +3288,8 @@
   border-radius: 999px;
   display: grid;
   place-items: center;
-  background: rgba(255, 249, 240, 0.14);
-  border: 1px solid rgba(255, 249, 240, 0.28);
+  background: rgba(252, 253, 254, 0.14);
+  border: 1px solid rgba(252, 253, 254, 0.28);
   color: var(--rutea-ivory);
 }
 
@@ -3323,9 +3323,9 @@
 
 .landing-faq details {
   padding: 0.95rem 1.15rem;
-  border: 1px solid rgba(176, 137, 104, 0.45);
+  border: 1px solid rgba(111, 147, 162, 0.45);
   border-radius: 12px;
-  background: rgba(255, 249, 240, 0.88);
+  background: rgba(252, 253, 254, 0.88);
   box-shadow: var(--shadow-paper);
 }
 
@@ -3408,7 +3408,7 @@
   flex-direction: column;
   align-items: center;
   gap: 5px;
-  background: rgba(220, 232, 180, 0.35);
+  background: rgba(214, 238, 229, 0.35);
   color: var(--rutea-forest);
   text-align: center;
 }
@@ -3475,7 +3475,7 @@
 
   .auth-ledger {
     border-right: 0;
-    border-bottom: 1px dashed rgba(176, 137, 104, 0.45);
+    border-bottom: 1px dashed rgba(111, 147, 162, 0.45);
   }
 
   .ticket-ledger-row {

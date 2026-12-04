@@ -1,5 +1,5 @@
-/* ==========================================================================
-   RUTEA — Libreta de Sellos de Pasaporte (Vintage Rubber Ink + Eco Seals)
+﻿/* ==========================================================================
+   RUTEA â€” Libreta de Sellos de Pasaporte (Vintage Rubber Ink + Eco Seals)
    ========================================================================== */
 
 .stamps-header {
@@ -8,7 +8,7 @@
   gap: 16px;
   padding-bottom: 18px;
   margin-bottom: 22px;
-  border-bottom: 1.5px dashed rgba(176, 137, 104, 0.45);
+  border-bottom: 1.5px dashed rgba(111, 147, 162, 0.45);
 }
 
 .stamps-header-top {
@@ -39,8 +39,8 @@
 }
 
 .stamps-stat-tile {
-  background: #FFF9F0;
-  border: 1.5px solid rgba(176, 137, 104, 0.38);
+  background: #FCFDFE;
+  border: 1.5px solid rgba(111, 147, 162, 0.38);
   border-radius: 14px;
   padding: 12px 14px;
   display: flex;
@@ -53,14 +53,14 @@
   font-weight: 800;
   letter-spacing: 0.09em;
   text-transform: uppercase;
-  color: var(--rutea-earth, #B08968);
+  color: var(--rutea-earth, #6F93A2);
 }
 
 .stamps-stat-tile strong {
   font-family: var(--font-display, 'Epilogue', sans-serif);
   font-size: 1.38rem;
   font-weight: 800;
-  color: var(--rutea-forest, #386641);
+  color: var(--rutea-forest, #2D6F61);
 }
 
 .stamps-filter-bar {
@@ -76,8 +76,8 @@
   gap: 6px;
   padding: 8px 14px;
   border-radius: 999px;
-  border: 1px solid rgba(176, 137, 104, 0.4);
-  background: #FFF9F0;
+  border: 1px solid rgba(111, 147, 162, 0.4);
+  background: #FCFDFE;
   color: var(--rutea-night, #173F4A);
   font-size: 0.82rem;
   font-weight: 700;
@@ -86,15 +86,15 @@
 }
 
 .stamps-filter-pill:hover {
-  border-color: var(--rutea-forest, #386641);
-  background: rgba(220, 232, 180, 0.36);
+  border-color: var(--rutea-forest, #2D6F61);
+  background: rgba(214, 238, 229, 0.36);
 }
 
 .stamps-filter-pill[aria-pressed='true'] {
-  background: var(--rutea-forest, #386641);
-  border-color: var(--rutea-forest, #386641);
-  color: #FFF9F0;
-  box-shadow: 0 4px 12px rgba(56, 102, 65, 0.24);
+  background: var(--rutea-forest, #2D6F61);
+  border-color: var(--rutea-forest, #2D6F61);
+  color: #FCFDFE;
+  box-shadow: 0 4px 12px rgba(45, 111, 97, 0.24);
 }
 
 /* Passport Stamp Grid */
@@ -114,8 +114,8 @@
   border-radius: 18px;
   background:
     radial-gradient(circle at 20% 15%, rgba(255, 255, 255, 0.7), transparent 60%),
-    #FFF9F0;
-  border: 1.5px solid rgba(176, 137, 104, 0.42);
+    #FCFDFE;
+  border: 1.5px solid rgba(111, 147, 162, 0.42);
   box-shadow: 0 8px 20px rgba(23, 63, 74, 0.06);
   transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
 }
@@ -123,11 +123,11 @@
 .stamp-card:hover {
   transform: translateY(-4px);
   box-shadow: 0 14px 28px rgba(23, 63, 74, 0.12);
-  border-color: rgba(56, 102, 65, 0.5);
+  border-color: rgba(45, 111, 97, 0.5);
 }
 
 .stamp-card.is-locked {
-  background: rgba(245, 235, 221, 0.65);
+  background: rgba(239, 246, 249, 0.65);
   border-style: dashed;
 }
 
@@ -147,15 +147,15 @@
 }
 
 .stamp-status-chip--earned {
-  background: rgba(220, 232, 180, 0.85);
-  color: var(--rutea-forest, #386641);
-  border: 1px solid rgba(56, 102, 65, 0.35);
+  background: rgba(214, 238, 229, 0.85);
+  color: var(--rutea-forest, #2D6F61);
+  border: 1px solid rgba(45, 111, 97, 0.35);
 }
 
 .stamp-status-chip--locked {
   background: rgba(232, 216, 190, 0.7);
   color: rgba(23, 63, 74, 0.68);
-  border: 1px solid rgba(176, 137, 104, 0.4);
+  border: 1px solid rgba(111, 147, 162, 0.4);
 }
 
 .stamp-visual-wrap {
@@ -197,7 +197,7 @@
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.09em;
-  color: var(--rutea-earth, #B08968);
+  color: var(--rutea-earth, #6F93A2);
 }
 
 .stamp-card-info h3 {
@@ -224,13 +224,13 @@
 .stamp-progress-wrap progress {
   flex: 1;
   height: 7px;
-  accent-color: var(--rutea-forest, #386641);
+  accent-color: var(--rutea-forest, #2D6F61);
 }
 
 .stamp-progress-wrap small {
   font-size: 0.74rem;
   font-weight: 800;
-  color: var(--rutea-forest, #386641);
+  color: var(--rutea-forest, #2D6F61);
 }
 
 .stamp-card-actions {
@@ -246,9 +246,9 @@
   gap: 6px;
   padding: 7px 12px;
   border-radius: 10px;
-  border: 1px solid rgba(56, 102, 65, 0.32);
-  background: #F5EBDD;
-  color: var(--rutea-forest, #386641);
+  border: 1px solid rgba(45, 111, 97, 0.32);
+  background: #EFF6F9;
+  color: var(--rutea-forest, #2D6F61);
   font-size: 0.78rem;
   font-weight: 700;
   cursor: pointer;
@@ -256,14 +256,14 @@
 }
 
 .stamp-action-btn:hover {
-  background: var(--rutea-forest, #386641);
-  color: #FFF9F0;
+  background: var(--rutea-forest, #2D6F61);
+  color: #FCFDFE;
 }
 
 .stamp-action-btn--primary {
-  background: var(--rutea-forest, #386641);
-  color: #FFF9F0;
-  border-color: var(--rutea-forest, #386641);
+  background: var(--rutea-forest, #2D6F61);
+  color: #FCFDFE;
+  border-color: var(--rutea-forest, #2D6F61);
 }
 
 .stamp-action-btn--primary:hover {
