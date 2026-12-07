@@ -42,7 +42,7 @@ function createPassportRouter(database, authenticate) {
     response.json(await getPassport(database, request.user.id));
   });
   router.post('/passport/visits', async (request, response) => {
-    const { placeSlug = null, cantonCode = null, provinceSlug = null, visitedOn } = request.body ?? {};
+    const { placeSlug = null, cantonCode = null, provinceSlug = null, visitedOn, proofPhoto = null } = request.body ?? {};
     const targets = [placeSlug, cantonCode, provinceSlug].filter((value) => value !== null);
     if (targets.length !== 1 || !isVisitDate(visitedOn)
       || (placeSlug !== null && !isSlug(placeSlug))
@@ -50,9 +50,25 @@ function createPassportRouter(database, authenticate) {
       || (provinceSlug !== null && !isSlug(provinceSlug))) {
       return response.status(400).json({ error: 'Indica un lugar, cantón o provincia y una fecha válida' });
     }
+    if (proofPhoto && (placeSlug === null || typeof proofPhoto !== 'object'
+      || !/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]{20,120000}$/.test(proofPhoto.imageUrl ?? '')
+      || typeof proofPhoto.caption !== 'string' || proofPhoto.caption.trim().length < 3 || proofPhoto.caption.length > 240
+      || !['private', 'friends', 'public'].includes(proofPhoto.visibility))) {
+      return response.status(400).json({ error: 'La foto debe ser JPG, PNG o WebP y solo se adjunta a una visita de lugar.' });
+    }
     try {
       const created = await addVisit(database, request.user.id, { placeSlug, cantonCode, provinceSlug, visitedOn });
-      return response.status(created ? 201 : 200).json(await getPassport(database, request.user.id));
+      let photo = null;
+      if (proofPhoto) {
+        const photoStatus = proofPhoto.visibility === 'public' ? 'pendiente' : 'aprobada';
+        const { rows: [savedPhoto] } = await database.query(`
+          insert into rutea.community_photos (user_id, place_slug, caption, image_url, visibility, status, visited_on)
+          select $1, slug, $3, $4, $5, $6, $7::date from rutea.places where slug = $2
+          returning id, visibility, status, visited_on
+        `, [request.user.id, placeSlug, proofPhoto.caption.trim(), proofPhoto.imageUrl, proofPhoto.visibility, photoStatus, visitedOn]);
+        photo = savedPhoto ?? null;
+      }
+      return response.status(created ? 201 : 200).json({ ...(await getPassport(database, request.user.id)), proofPhoto: photo });
     } catch (error) {
       if (error.code === '23503') return response.status(400).json({ error: 'Destino inválido' });
       throw error;

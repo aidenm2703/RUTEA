@@ -3,15 +3,19 @@ import {
   Building2,
   Camera,
   CheckCircle2,
+  Copy,
   Compass,
   Map as MapIcon,
   Plus,
   Route as RouteIcon,
   ShieldCheck,
   Sparkles,
+  UserRoundPlus,
+  Users,
 } from 'lucide-react'
 import { api } from './services/api'
 import { triggerDropletBurst } from './utils/burst'
+import { resizePhoto } from './utils/resizePhoto'
 
 const THEMES = [
   { id: '', label: 'Todas' },
@@ -38,6 +42,10 @@ export default function Community({ token, role, provinces = [], places = [] }) 
   const [claims, setClaims] = useState([])
   const [status, setStatus] = useState('')
   const [isError, setIsError] = useState(false)
+  const [friendData, setFriendData] = useState({ friendCode: '', friends: [], incoming: [], outgoing: [] })
+  const [friendQuery, setFriendQuery] = useState('')
+  const [friendResults, setFriendResults] = useState([])
+  const [friendNotice, setFriendNotice] = useState('')
 
   // Publicar ruta compartida
   const [routeForm, setRouteForm] = useState({
@@ -59,6 +67,35 @@ export default function Community({ token, role, provinces = [], places = [] }) 
     imageUrl: '',
     visibility: 'private',
   })
+
+  useEffect(() => {
+    if (!token) return
+    api('me/friends', { token }).then(setFriendData).catch(() => {})
+  }, [token])
+
+  async function searchFriends(event) {
+    event.preventDefault()
+    if (friendQuery.trim().length < 2) return
+    try {
+      const result = await api(`me/friends?q=${encodeURIComponent(friendQuery.trim())}`, { token })
+      setFriendResults(result.results ?? [])
+    } catch (failure) { setFriendNotice(failure.message || 'No se pudo buscar.') }
+  }
+
+  async function updateFriend(action, id) {
+    try {
+      await api(`me/friends/${id}${action === 'accept' ? '/accept' : ''}`, { method: 'POST', token })
+      const updated = await api('me/friends', { token })
+      setFriendData(updated)
+      setFriendResults([])
+      setFriendNotice(action === 'accept' ? 'Solicitud aceptada.' : 'Solicitud enviada.')
+    } catch (failure) { setFriendNotice(failure.message || 'No se pudo actualizar la amistad.') }
+  }
+
+  async function copyFriendCode() {
+    try { await navigator.clipboard.writeText(friendData.friendCode); setFriendNotice('Número de amistad copiado.') }
+    catch { setFriendNotice('No se pudo copiar el número en este navegador.') }
+  }
 
   // Reclamo de ficha de negocio (P11)
   const [claimForm, setClaimForm] = useState({
@@ -175,6 +212,15 @@ export default function Community({ token, role, provinces = [], places = [] }) 
     }
   }
 
+  async function selectCommunityPhoto(file) {
+    if (!file) return
+    try {
+      const imageUrl = await resizePhoto(file)
+      setPhotoForm((current) => ({ ...current, imageUrl }))
+      notify('Foto lista para guardar.')
+    } catch (failure) { notify(failure.message, true) }
+  }
+
   async function submitClaim(event) {
     event.preventDefault()
     if (!token) return
@@ -244,6 +290,21 @@ export default function Community({ token, role, provinces = [], places = [] }) 
           {status}
         </div>
       )}
+
+      <section className="tn-card com-friends-hub" aria-label="Amistades de RUTEA">
+        <div className="tn-section-head"><h3><Users size={18} /> Amistades</h3><span className="tn-badge tn-badge-ok">{friendData.friends?.length ?? 0} amigos</span></div>
+        <div className="com-friends-code"><div><small>Tu número para que te encuentren</small><strong>{friendData.friendCode || 'Cargando…'}</strong></div>
+          <button type="button" className="tn-btn tn-btn-lagoon" onClick={copyFriendCode} disabled={!friendData.friendCode}><Copy size={15} /> Copiar número</button></div>
+        <form className="com-friends-search" onSubmit={searchFriends}>
+          <label className="tn-field">Busca por nombre o número de amistad
+            <input value={friendQuery} onChange={(event) => setFriendQuery(event.target.value)} minLength={2} maxLength={80} placeholder="Nombre o número de 10 dígitos" />
+          </label><button className="tn-btn tn-btn-lagoon" type="submit"><UserRoundPlus size={15} /> Buscar</button>
+        </form>
+        {friendNotice && <p role="status" className="com-friend-notice">{friendNotice}</p>}
+        {friendResults.map((person) => <div className="com-friend-row" key={person.id}><span>{person.display_name} <small>#{person.friend_code}</small></span><button className="tn-btn tn-btn-lagoon" type="button" onClick={() => updateFriend('request', person.id)}>Agregar</button></div>)}
+        {friendData.incoming?.map((friend) => <div className="com-friend-row" key={friend.other_id}><span>{friend.other_name} te envió una solicitud</span><button className="tn-btn tn-btn-lagoon" type="button" onClick={() => updateFriend('accept', friend.other_id)}>Aceptar</button></div>)}
+        {friendData.friends?.length > 0 && <p className="com-friends-list">Amigos: {friendData.friends.map((friend) => friend.other_name).join(' · ')}</p>}
+      </section>
 
       {/* Filtros por tema */}
       <div className="tn-pill-strip" role="group" aria-label="Filtrar rutas por tema">
@@ -420,21 +481,17 @@ export default function Community({ token, role, provinces = [], places = [] }) 
                   value={photoForm.visibility}
                   onChange={(e) => setPhotoForm((p) => ({ ...p, visibility: e.target.value }))}
                 >
-                  <option value="private">Privada (solo mi pasaporte)</option>
+                  <option value="private">Solo yo</option>
+                  <option value="friends">Solo mis amigos</option>
                   <option value="public">Pública (requiere revisión)</option>
                 </select>
               </label>
             </div>
 
             <label className="tn-field" style={{ marginTop: 10 }}>
-              Enlace seguro de imagen (HTTPS)
-              <input
-                type="url"
-                placeholder="https://…"
-                value={photoForm.imageUrl}
-                onChange={(e) => setPhotoForm((p) => ({ ...p, imageUrl: e.target.value }))}
-                required
-              />
+              Sube una foto (JPG, PNG o WebP; máximo 8 MB)
+              <input key={photoForm.imageUrl ? 'photo-ready' : 'photo-empty'} type="file" accept="image/jpeg,image/png,image/webp" required={!photoForm.imageUrl} onChange={(event) => selectCommunityPhoto(event.target.files?.[0])} />
+              {photoForm.imageUrl && <img className="com-photo-upload-preview" src={photoForm.imageUrl} alt="Vista previa de la postal" />}
             </label>
 
             <label className="tn-field" style={{ marginTop: 10 }}>

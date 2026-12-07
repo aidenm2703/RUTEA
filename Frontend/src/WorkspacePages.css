@@ -1273,3 +1273,20 @@
     grid-template-columns: 1fr;
   }
 }
+.com-friends-hub { margin-block: 18px; }
+.com-friends-code { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; padding:14px; border:1px solid rgba(45,111,97,.28); border-radius:14px; background:linear-gradient(120deg,#edf5e4,#eef7f8); }
+.com-friends-code div { display:grid; gap:3px; }
+.com-friends-code strong { font-size:clamp(1.5rem,5vw,2rem); letter-spacing:.14em; color:#173f4a; }
+.com-friends-search { display:flex; flex-wrap:wrap; align-items:end; gap:10px; margin-top:14px; }
+.com-friends-search .tn-field { flex:1 1 240px; }
+.com-friend-row { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-top:8px; padding:10px 12px; border:1px solid #e5d7c2; border-radius:10px; }
+.com-friend-row small { color:#52717a; }
+.com-friend-notice,.com-friends-list { margin:10px 0 0; color:#315f3a; }
+.com-photo-upload-preview { display:block; width:min(100%,280px); max-height:190px; object-fit:cover; margin-top:8px; border-radius:10px; }
+
+@media (max-width: 560px) {
+  .com-friends-code { align-items:flex-start; }
+  .com-friends-code .tn-btn, .com-friends-search > button { width:100%; justify-content:center; }
+  .com-friend-row { align-items:flex-start; }
+  .p05-proof-photo { padding:10px; }
+}

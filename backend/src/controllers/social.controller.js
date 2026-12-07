@@ -50,8 +50,9 @@ function createSocialController(database, routing) {
     friends: async (request, response) => {
       const q = typeof request.query.q === 'string' ? request.query.q.trim().slice(0, 80) : '';
       if (q && q.length < 2) throw httpError(400, 'Escribe al menos dos caracteres para buscar viajeros.');
-      if (q) return response.json({ results: await model.findTravelers(database, request.user.id, q) });
-      return response.json(await model.listFriendships(database, request.user.id));
+      const friendCode = await model.getFriendCode(database, request.user.id);
+      if (q) return response.json({ friendCode, results: await model.findTravelers(database, request.user.id, q) });
+      return response.json({ friendCode, ...await model.listFriendships(database, request.user.id) });
     },
     requestFriend: async (request, response) => {
       const friendship = await model.requestFriendship(database, request.user.id, request.params.friendId);
