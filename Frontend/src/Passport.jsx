@@ -40,6 +40,30 @@ const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Costa_
 
 const DEFAULT_BIO = 'Coleccionando senderos y amaneceres ticos'
 
+const PREVIEW_POLAROIDS = [
+  {
+    id: 'preview-arenal',
+    src: photos.volcano.src,
+    place: 'Volcán Arenal · Alajuela',
+    date: 'Muestra',
+    caption: 'El coloso entre la neblina de la mañana y el bosque verde.',
+  },
+  {
+    id: 'preview-manuel-antonio',
+    src: photos.beach.src,
+    place: 'Manuel Antonio · Puntarenas',
+    date: 'Muestra',
+    caption: 'Monos cariblancos saludando desde las ramas sobre el mar.',
+  },
+  {
+    id: 'preview-tortuguero',
+    src: photos.forest.src,
+    place: 'Tortuguero · Limón',
+    date: 'Muestra',
+    caption: 'Navegando canales tranquilos rodeados de selva viva.',
+  },
+]
+
 function computeExplorerLevel(visitedProvincesCount, earnedStampsCount) {
   const score = visitedProvincesCount * 2 + earnedStampsCount
   if (score >= 18) return { level: 5, title: 'Cartógrafo Nacional' }
@@ -1120,18 +1144,35 @@ function PersonalPassport({ token, updateSession, catalog, catalogStatus, places
             )}
 
             {userPhotos.length === 0 ? (
-              <div className="sp-polaroid-empty">
-                <Camera size={28} aria-hidden="true" />
-                <div>
-                  <strong>Todavía no has publicado fotos de tus lugares</strong>
-                  <p>
-                    Cuando publiques una foto que hayas tomado en un parque, volcán, playa o soda, aparecerá aquí con su marco blanco de foto instantánea.
-                  </p>
+              <>
+                <div className="sp-polaroids-grid">
+                  {PREVIEW_POLAROIDS.map((item, idx) => (
+                    <article key={item.id} className={`sp-polaroid sp-polaroid--instant sp-polaroid--tilt-${idx % 3}`}>
+                      <div className="sp-polaroid-photo">
+                        <img src={item.src} alt={item.place} loading="lazy" />
+                        <span className="sp-polaroid-prov">Ejemplo</span>
+                      </div>
+                      <div className="sp-polaroid-meta">
+                        <strong>{item.place}</strong>
+                        <span>{item.date}</span>
+                      </div>
+                      <p className="sp-polaroid-quote">&ldquo;{item.caption}&rdquo;</p>
+                    </article>
+                  ))}
                 </div>
-                <button type="button" className="sp-btn-primary" onClick={() => setShowPublishPhoto(true)}>
-                  <PlusCircle size={15} aria-hidden="true" /> Publicar mi primera foto
-                </button>
-              </div>
+                <div className="sp-polaroid-empty">
+                  <Camera size={24} aria-hidden="true" />
+                  <div>
+                    <strong>Así lucirán tus fotos instantáneas con marco blanco</strong>
+                    <p>
+                      Publicá una foto que hayas tomado en un lugar de Costa Rica y reemplazará estas muestras en tu álbum.
+                    </p>
+                  </div>
+                  <button type="button" className="sp-btn-primary" onClick={() => setShowPublishPhoto(true)}>
+                    <PlusCircle size={15} aria-hidden="true" /> Publicar mi primera foto
+                  </button>
+                </div>
+              </>
             ) : (
               <div className="sp-polaroids-grid">
                 {userPhotos.slice(0, 3).map((item, idx) => (
