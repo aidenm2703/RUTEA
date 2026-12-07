@@ -2276,3 +2276,141 @@ html[data-theme='dark'] .sp-avatar {
   color: #204e2b;
   white-space: nowrap;
 }
+
+/* Side-by-side Visit Registration + Searchable Destination Picker */
+.sp-visit-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.sp-visit-map-side {
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(193, 201, 190, 0.58);
+  border-radius: 14px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sp-visit-map-hint {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: #414941;
+}
+
+.sp-dest-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sp-dest-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sp-dest-head label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #414941;
+}
+
+.sp-dest-clear-prov {
+  background: rgba(186, 238, 153, 0.6);
+  color: #204e2b;
+  border: 1px solid rgba(32, 78, 43, 0.25);
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.sp-dest-search-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sp-dest-selected-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  align-self: flex-start;
+  background: #baee99;
+  color: #204e2b;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+.sp-dest-auto-prov {
+  margin: 0;
+  font-size: 0.76rem;
+  color: #004c59;
+}
+
+.sp-dest-list {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 6px;
+  max-height: 210px;
+  overflow-y: auto;
+  background: #ffffff;
+  border: 1px solid rgba(114, 121, 112, 0.45);
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.sp-dest-option {
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  padding: 7px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.84rem;
+  color: #1f1b13;
+  cursor: pointer;
+}
+
+.sp-dest-option:hover {
+  background: rgba(247, 237, 222, 0.85);
+}
+
+.sp-dest-option.is-selected {
+  background: #204e2b;
+  color: #ffffff;
+}
+
+.sp-dest-option small {
+  font-size: 0.72rem;
+  opacity: 0.78;
+}
+
+.sp-dest-empty {
+  padding: 10px;
+  font-size: 0.8rem;
+  color: #5c645c;
+  text-align: center;
+}
+
+@media (max-width: 960px) {
+  .sp-visit-split {
+    grid-template-columns: 1fr;
+  }
+}

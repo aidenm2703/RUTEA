@@ -92,6 +92,9 @@ function PersonalPassport({ token, updateSession, catalog, catalogStatus, places
   const [newStamp, setNewStamp] = useState('')
   const [newBadges, setNewBadges] = useState([])
   const [target, setTarget] = useState(destination)
+  const [destQuery, setDestQuery] = useState('')
+  const [destProvinceFilter, setDestProvinceFilter] = useState('')
+  const [showDestList, setShowDestList] = useState(true)
   const [proofPhoto, setProofPhoto] = useState(null)
   const [proofCaption, setProofCaption] = useState('')
   const [proofVisibility, setProofVisibility] = useState('friends')
@@ -204,11 +207,54 @@ function PersonalPassport({ token, updateSession, catalog, catalogStatus, places
   const provinceNames = new Map(provinces.map((province) => [province.slug, province.name]))
   const placeNames = new Map(places.map((place) => [place.slug, place.name]))
 
-  const visitOptions = visitType === 'placeSlug'
-    ? places.map((place) => [place.slug, place.name])
+  const placeProvinceBySlug = new Map(places.map((place) => [place.slug, place.province_slug]))
+  const cantonProvinceByCode = new Map(catalog.cantons.map((canton) => [String(canton.code), canton.province_slug]))
+
+  const rawVisitOptions = visitType === 'placeSlug'
+    ? places.map((place) => ({
+        key: place.slug,
+        name: place.name,
+        provinceSlug: place.province_slug || '',
+        provinceName: provinceNames.get(place.province_slug) || '',
+      }))
     : visitType === 'cantonCode'
-      ? catalog.cantons.map((canton) => [canton.code, `${canton.name} · ${provinceNames.get(canton.province_slug)}`])
-      : provinces.map((province) => [province.slug, province.name])
+      ? catalog.cantons.map((canton) => ({
+          key: String(canton.code),
+          name: canton.name,
+          provinceSlug: canton.province_slug || '',
+          provinceName: provinceNames.get(canton.province_slug) || '',
+        }))
+      : provinces.map((province) => ({
+          key: province.slug,
+          name: province.name,
+          provinceSlug: province.slug,
+          provinceName: province.name,
+        }))
+
+  const normalizedQuery = destQuery
+    .trim()
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase()
+
+  const filteredVisitOptions = rawVisitOptions.filter((opt) => {
+    if (destProvinceFilter && opt.provinceSlug !== destProvinceFilter) return false
+    if (!normalizedQuery) return true
+    const haystack = `${opt.name} ${opt.provinceName}`
+      .normalize('NFD')
+      .replace(/\p{Diacritic}/gu, '')
+      .toLowerCase()
+    return haystack.includes(normalizedQuery)
+  })
+
+  const selectedOption = rawVisitOptions.find((opt) => opt.key === String(target))
+  const resolvedVisitProvince = target
+    ? (visitType === 'placeSlug'
+        ? placeProvinceBySlug.get(target)
+        : visitType === 'cantonCode'
+          ? cantonProvinceByCode.get(String(target))
+          : target) || ''
+    : destProvinceFilter
 
   const visitLabel = (visit) => placeNames.get(visit.place_slug)
     ?? cantonNames.get(visit.canton_code)
@@ -568,66 +614,150 @@ function PersonalPassport({ token, updateSession, catalog, catalogStatus, places
               <X size={18} />
             </button>
           </div>
-          <form
-            className="sp-inline-form"
-            onSubmit={(event) => {
-              prepareSound()
-              const submitBtn = event.currentTarget.querySelector('button[type="submit"]')
-              const visitedOn = new FormData(event.currentTarget).get('visitedOn')
-              save(
-                event,
-                'me/passport/visits',
-                'POST',
-                { visitedOn, [visitType]: visitType === 'cantonCode' ? Number(target) : target,
-                  ...(proofPhoto ? { proofPhoto: { imageUrl: proofPhoto, caption: proofCaption || 'Foto de prueba de mi visita', visibility: proofVisibility } } : {}) },
-                (updated) => {
-                  const previous = new Set(passport.badges.map(({ slug }) => slug))
-                  const unlocked = updated.badges.filter(({ slug }) => !previous.has(slug))
-                  const previousStamps = new Set(passport.stamps.map(({ place_slug }) => place_slug))
-                  const stamp = updated.stamps.find(({ place_slug }) => !previousStamps.has(place_slug))
-                  if (unlocked.length > 0) playSound('badge')
-                  else if (stamp) playSound('stamp')
-                  triggerDropletBurst(submitBtn, 'stamp', { count: 20, radius: 70 })
-                  setNewStamp(stamp?.place_slug ?? '')
-                  setNewBadges(unlocked)
-                  setData({ profile, passport: updated })
-                  clearDestination()
-                  setTarget('')
-                  setProofPhoto(null)
-                  setProofCaption('')
-                  setShowRegisterVisit(false)
-                  setStatus(updated.proofPhoto?.visibility === 'public'
-                    ? 'Visita guardada. La foto pública quedó pendiente de revisión.'
-                    : updated.proofPhoto
-                      ? 'Visita guardada con foto visible según la privacidad elegida.'
-                      : unlocked.length
-                        ? `Insignia desbloqueada · ${unlocked.map(({ name }) => name).join(', ')}`
-                        : 'Visita guardada y sellada en tu pasaporte.')
-                },
-              )
-            }}
-          >
-            <label>
-              Tipo de destino
-              <select value={visitType} onChange={(event) => { setVisitType(event.target.value); setTarget('') }}>
-                <option value="placeSlug">Lugar</option>
-                <option value="cantonCode">Cantón</option>
-                <option value="provinceSlug">Provincia</option>
-              </select>
-            </label>
-            <label>
-              Destino
-              <select required value={target} onChange={(event) => setTarget(event.target.value)}>
-                <option value="">Selecciona un destino</option>
-                {visitOptions.map(([key, name]) => <option key={key} value={key}>{name}</option>)}
-              </select>
-            </label>
-            <label>
-              Fecha de visita
-              <input name="visitedOn" type="date" required min="1900-01-01" max={today()} defaultValue={today()} />
-            </label>
-            {visitType === 'placeSlug' && target && <fieldset className="p05-proof-photo">
-              <legend>Foto de prueba (opcional)</legend>
+          <div className="sp-visit-split">
+            <form
+              className="sp-inline-form sp-visit-form"
+              onSubmit={(event) => {
+                if (!target) {
+                  event.preventDefault()
+                  setError('Seleccioná un destino de la lista antes de guardar.')
+                  setShowDestList(true)
+                  return
+                }
+                prepareSound()
+                const submitBtn = event.currentTarget.querySelector('button[type="submit"]')
+                const visitedOn = new FormData(event.currentTarget).get('visitedOn')
+                save(
+                  event,
+                  'me/passport/visits',
+                  'POST',
+                  { visitedOn, [visitType]: visitType === 'cantonCode' ? Number(target) : target,
+                    ...(proofPhoto ? { proofPhoto: { imageUrl: proofPhoto, caption: proofCaption || 'Foto de prueba de mi visita', visibility: proofVisibility } } : {}) },
+                  (updated) => {
+                    const previous = new Set(passport.badges.map(({ slug }) => slug))
+                    const unlocked = updated.badges.filter(({ slug }) => !previous.has(slug))
+                    const previousStamps = new Set(passport.stamps.map(({ place_slug }) => place_slug))
+                    const stamp = updated.stamps.find(({ place_slug }) => !previousStamps.has(place_slug))
+                    if (unlocked.length > 0) playSound('badge')
+                    else if (stamp) playSound('stamp')
+                    triggerDropletBurst(submitBtn, 'stamp', { count: 20, radius: 70 })
+                    setNewStamp(stamp?.place_slug ?? '')
+                    setNewBadges(unlocked)
+                    setData({ profile, passport: updated })
+                    clearDestination()
+                    setTarget('')
+                    setDestQuery('')
+                    setDestProvinceFilter('')
+                    setProofPhoto(null)
+                    setProofCaption('')
+                    setShowRegisterVisit(false)
+                    setStatus(updated.proofPhoto?.visibility === 'public'
+                      ? 'Visita guardada. La foto pública quedó pendiente de revisión.'
+                      : updated.proofPhoto
+                        ? 'Visita guardada con foto visible según la privacidad elegida.'
+                        : unlocked.length
+                          ? `Insignia desbloqueada · ${unlocked.map(({ name }) => name).join(', ')}`
+                          : 'Visita guardada y sellada en tu pasaporte.')
+                  },
+                )
+              }}
+            >
+              <label>
+                Tipo de destino *
+                <select
+                  required
+                  value={visitType}
+                  onChange={(event) => {
+                    setVisitType(event.target.value)
+                    setTarget('')
+                    setDestQuery('')
+                    setDestProvinceFilter('')
+                    setShowDestList(true)
+                  }}
+                >
+                  <option value="placeSlug">Lugar</option>
+                  <option value="cantonCode">Cantón</option>
+                  <option value="provinceSlug">Provincia</option>
+                </select>
+              </label>
+
+              <label>
+                Fecha de visita *
+                <input name="visitedOn" type="date" required min="1900-01-01" max={today()} defaultValue={today()} />
+              </label>
+
+              <div className="sp-dest-picker" style={{ gridColumn: '1 / -1' }}>
+                <div className="sp-dest-head">
+                  <label htmlFor="visit-dest-search">Destino * ({filteredVisitOptions.length} disponibles)</label>
+                  {destProvinceFilter && (
+                    <button
+                      type="button"
+                      className="sp-dest-clear-prov"
+                      onClick={() => { setDestProvinceFilter(''); setShowDestList(true) }}
+                    >
+                      Provincia: {provinceNames.get(destProvinceFilter)} · Ver todas ×
+                    </button>
+                  )}
+                </div>
+
+                <div className="sp-dest-search-row">
+                  <input
+                    id="visit-dest-search"
+                    type="search"
+                    placeholder="Buscar lugar, cantón o provincia…"
+                    value={destQuery}
+                    onFocus={() => setShowDestList(true)}
+                    onChange={(event) => {
+                      setDestQuery(event.target.value)
+                      setTarget('')
+                      setShowDestList(true)
+                    }}
+                    aria-label="Buscar destino"
+                  />
+                  {selectedOption && (
+                    <span className="sp-dest-selected-pill">
+                      <MapPin size={13} aria-hidden="true" />
+                      {selectedOption.name} · {selectedOption.provinceName}
+                    </span>
+                  )}
+                </div>
+
+                {resolvedVisitProvince && (
+                  <p className="sp-dest-auto-prov" role="status">
+                    Provincia marcada en el mapa: <strong>{provinceNames.get(resolvedVisitProvince) || resolvedVisitProvince}</strong>
+                  </p>
+                )}
+
+                {showDestList && (
+                  <ul className="sp-dest-list" role="listbox" aria-label="Lista de destinos">
+                    {filteredVisitOptions.length === 0 ? (
+                      <li className="sp-dest-empty">No hay destinos que coincidan con «{destQuery}».</li>
+                    ) : (
+                      filteredVisitOptions.slice(0, 80).map((opt) => (
+                        <li key={opt.key}>
+                          <button
+                            type="button"
+                            role="option"
+                            aria-selected={String(target) === opt.key}
+                            className={`sp-dest-option ${String(target) === opt.key ? 'is-selected' : ''}`}
+                            onClick={() => {
+                              setTarget(opt.key)
+                              setDestQuery(opt.name)
+                              setShowDestList(false)
+                            }}
+                          >
+                            <span>{opt.name}</span>
+                            {opt.provinceName && <small>{opt.provinceName}</small>}
+                          </button>
+                        </li>
+                      ))
+                    )}
+                  </ul>
+                )}
+              </div>
+
+              {visitType === 'placeSlug' && target && <fieldset className="p05-proof-photo" style={{ gridColumn: '1 / -1' }}>
+                <legend>Foto de prueba (opcional)</legend>
               <label>Sube una foto del lugar
                 <input type="file" accept="image/jpeg,image/png,image/webp" onChange={async (event) => {
                   setPhotoError('')
@@ -653,6 +783,35 @@ function PersonalPassport({ token, updateSession, catalog, catalogStatus, places
               <button type="button" className="sp-btn-outline" onClick={() => setShowRegisterVisit(false)}>Cancelar</button>
             </div>
           </form>
+
+            <aside className="sp-visit-map-side" aria-label="Mapa de provincia del destino">
+              <span className="sp-eyebrow">Mapa de referencia</span>
+              <p className="sp-visit-map-hint">
+                {resolvedVisitProvince
+                  ? `Destino ubicado en ${provinceNames.get(resolvedVisitProvince) || resolvedVisitProvince}. También podés tocar otra provincia para filtrar.`
+                  : 'Al elegir un destino se marca su provincia aquí, o tocá una provincia para filtrar.'}
+              </p>
+              <ProvinceMap
+                provinces={provinces}
+                visits={passport.visits}
+                formatVisit={visitLabel}
+                compact
+                selectedProvince={resolvedVisitProvince}
+                onSelectProvince={(provSlug) => {
+                  if (visitType === 'provinceSlug') {
+                    setTarget(provSlug)
+                    setDestQuery(provinceNames.get(provSlug) || provSlug)
+                    setShowDestList(false)
+                  } else {
+                    setDestProvinceFilter(provSlug)
+                    setTarget('')
+                    setDestQuery('')
+                    setShowDestList(true)
+                  }
+                }}
+              />
+            </aside>
+          </div>
         </section>
       ))}
 
