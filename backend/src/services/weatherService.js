@@ -1,8 +1,18 @@
 const { tracked } = require('./integrationLogs');
-const source = 'https://open-meteo.com/';
+const { cachedExternal } = require('./externalCache');
+const source = 'https://open-meteo.com/en/docs';
 const ttl = 30 * 60 * 1000;
 const fields = ['weather_code', 'temperature_2m_max', 'temperature_2m_min', 'precipitation_probability_max'];
 const airFields = ['pm10', 'pm2_5', 'us_aqi', 'uv_index'];
+
+function retryAfterMs(response) {
+  const value = response.headers.get('retry-after');
+  if (!value) return null;
+  const seconds = Number(value);
+  if (Number.isFinite(seconds) && seconds > 0) return seconds * 1000;
+  const date = Date.parse(value);
+  return Number.isFinite(date) ? Math.max(0, date - Date.now()) : null;
+}
 
 async function getForecast(lat, lon, days) {
   if (!Number.isFinite(lat) || Math.abs(lat) > 90 || !Number.isFinite(lon) || Math.abs(lon) > 180
@@ -10,7 +20,10 @@ async function getForecast(lat, lon, days) {
   const url = new URL(process.env.OPEN_METEO_URL || 'https://api.open-meteo.com/v1/forecast');
   url.search = new URLSearchParams({ latitude: lat, longitude: lon, timezone: 'America/Costa_Rica', forecast_days: days, daily: fields.join(',') });
   const response = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(8000) });
-  if (!response.ok) throw Object.assign(new Error('Open-Meteo no disponible'), { upstreamStatus: response.status });
+  if (!response.ok) throw Object.assign(new Error('Open-Meteo no disponible'), {
+    upstreamStatus: response.status,
+    retryAfterMs: retryAfterMs(response),
+  });
   const { daily } = await response.json();
   if (!Array.isArray(daily?.time) || !daily.time.length || !fields.every((f) => Array.isArray(daily[f]))) throw new Error('Pronóstico inválido');
   const number = (value) => Number.isFinite(value) ? value : null;
@@ -26,7 +39,10 @@ async function getAirQuality(lat, lon, days = 2) {
   const url = new URL(process.env.OPEN_METEO_AIR_URL || 'https://air-quality-api.open-meteo.com/v1/air-quality');
   url.search = new URLSearchParams({ latitude: lat, longitude: lon, timezone: 'America/Costa_Rica', forecast_days: days, hourly: airFields.join(',') });
   const response = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(8000) });
-  if (!response.ok) throw Object.assign(new Error('Open-Meteo Air Quality no disponible'), { upstreamStatus: response.status });
+  if (!response.ok) throw Object.assign(new Error('Open-Meteo Air Quality no disponible'), {
+    upstreamStatus: response.status,
+    retryAfterMs: retryAfterMs(response),
+  });
   const { hourly } = await response.json();
   if (!Array.isArray(hourly?.time) || !hourly.time.length) throw new Error('Calidad del aire inválida');
   const validValues = (arr) => (Array.isArray(arr) ? arr.filter((v) => Number.isFinite(v)) : []);
@@ -53,9 +69,34 @@ async function getAirQuality(lat, lon, days = 2) {
 }
 
 function createWeatherService(database) {
-  const cache = new Map();
-  const airCache = new Map();
   const requests = new Map();
+  const cooldowns = new Map();
+
+  async function cachedRequest(key, provider, endpoint, loader) {
+    if (requests.has(key)) return requests.get(key);
+
+    const pending = cachedExternal(database, key, provider, ttl, async () => {
+      const cooldownUntil = cooldowns.get(key) ?? 0;
+      if (cooldownUntil > Date.now()) {
+        throw Object.assign(new Error('Open-Meteo está temporalmente limitado'), { upstreamStatus: 429 });
+      }
+
+      try {
+        const result = await tracked(database, provider, endpoint, loader);
+        cooldowns.delete(key);
+        return result;
+      } catch (error) {
+        if (Number(error.upstreamStatus ?? error.status) === 429) {
+          const retryAfter = Number(error.retryAfterMs) || 60_000;
+          cooldowns.set(key, Date.now() + Math.max(30_000, Math.min(retryAfter, 15 * 60_000)));
+        }
+        throw error;
+      }
+    }).finally(() => requests.delete(key));
+
+    requests.set(key, pending);
+    return pending;
+  }
 
   async function lookupCantonCoords(code) {
     const { rows: [place] } = await database.query(`
@@ -71,34 +112,47 @@ function createWeatherService(database) {
   }
 
   async function forCanton(code, days) {
-    const prior = cache.get(code);
-    if (prior && Date.now() - prior.timestamp < ttl) return { ...prior.result, days: prior.result.days.slice(0, days) };
-    if (!requests.has(code)) requests.set(code, (async () => {
-      const place = await lookupCantonCoords(code);
-      if (place?.latitude == null || place.longitude == null) return null;
-      try {
-        const days = await tracked(database, 'Open-Meteo', '/v1/forecast', () => getForecast(place.latitude, place.longitude, 16));
-        const result = { place: place.name, provinceSlug: place.province_slug, days, source, fetchedAt: new Date().toISOString(), stale: false };
-        cache.set(code, { timestamp: Date.now(), result });
-        return result;
-      } catch { return prior ? { ...prior.result, stale: true } : null; }
-    })().finally(() => requests.delete(code)));
-    const result = await requests.get(code);
-    return result && { ...result, days: result.days.slice(0, days) };
+    try {
+      const cached = await cachedRequest(`weather:forecast:${code}`, 'Open-Meteo', '/v1/forecast', async () => {
+        const place = await lookupCantonCoords(code);
+        if (place?.latitude == null || place.longitude == null) return null;
+        return {
+          place: place.name,
+          provinceSlug: place.province_slug,
+          days: await getForecast(place.latitude, place.longitude, 16),
+        };
+      });
+      return cached.data && {
+        ...cached.data,
+        days: cached.data.days.slice(0, days),
+        source,
+        fetchedAt: cached.fetchedAt,
+        stale: Boolean(cached.stale),
+      };
+    } catch {
+      return null;
+    }
   }
 
   async function airQualityForCanton(code, days = 2) {
-    const prior = airCache.get(code);
-    if (prior && Date.now() - prior.timestamp < ttl) return prior.result;
-    const place = await lookupCantonCoords(code);
-    if (place?.latitude == null || place.longitude == null) return null;
     try {
-      const air = await tracked(database, 'Open-Meteo Air Quality', '/v1/air-quality', () => getAirQuality(place.latitude, place.longitude, Math.min(days, 5)));
-      const result = { place: place.name, provinceSlug: place.province_slug, ...air, source: 'https://open-meteo.com/en/docs/air-quality-api', fetchedAt: new Date().toISOString(), stale: false };
-      airCache.set(code, { timestamp: Date.now(), result });
-      return result;
+      const cached = await cachedRequest(`weather:air:${code}`, 'Open-Meteo Air Quality', '/v1/air-quality', async () => {
+        const place = await lookupCantonCoords(code);
+        if (place?.latitude == null || place.longitude == null) return null;
+        return {
+          place: place.name,
+          provinceSlug: place.province_slug,
+          ...(await getAirQuality(place.latitude, place.longitude, Math.min(days, 5))),
+        };
+      });
+      return cached.data && {
+        ...cached.data,
+        source: 'https://open-meteo.com/en/docs/air-quality-api',
+        fetchedAt: cached.fetchedAt,
+        stale: Boolean(cached.stale),
+      };
     } catch {
-      return prior ? { ...prior.result, stale: true } : null;
+      return null;
     }
   }
 

@@ -205,6 +205,8 @@ El servicio de eventos normaliza formatos distintos, elimina duplicados por tÃ�
 | Servicio | Variables | Uso dentro de RUTEA |
 |---|---|---|
 | Open-Meteo Forecast | `OPEN_METEO_URL` | PronÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â³stico por coordenadas/cantÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â³n para vistas y agentes de viaje. |
+
+Pronóstico y calidad del aire se guardan en `rutea.external_cache` con TTL de 30 minutos, se agrupan las solicitudes simultáneas por cantón y, si el proveedor responde HTTP 429, se reutiliza el último dato disponible y se aplica una pausa antes del siguiente intento. Los enlaces de atribución llevan a la documentación de Open-Meteo; una respuesta 429 no debe convertirse en solicitudes repetidas desde RUTEA.
 | Open-Meteo Air Quality | `OPEN_METEO_AIR_URL` | Calidad del aire que complementa el contexto de destino. |
 | Hacienda Costa Rica | `HACIENDA_TC_URL` | Tipo de cambio USD/CRC; valida la respuesta y puede conservar el ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Âºltimo dato correcto. |
 | RECOPE | `RECOPE_DATA_URL` | Precios de combustible para estimar presupuesto. |

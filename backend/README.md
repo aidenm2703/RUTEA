@@ -98,7 +98,7 @@ Para recomendar un lugar se exigen al menos dos visitantes, un favorito, dos res
 
 ### Integraciones Hacienda, Open-Meteo y Brevo
 
-`HACIENDA_TC_URL` y `OPEN_METEO_URL` pueden quedar vacías para usar las URLs oficiales. Las tasas se guardan por fecha y moneda. El clima usa un punto del catálogo en el cantón pedido y se reutiliza en memoria durante 30 minutos. Si no hay coordenadas verificadas en el catálogo, se muestra Desconocido.
+`HACIENDA_TC_URL` y `OPEN_METEO_URL` pueden quedar vacías para usar las URLs oficiales. Las tasas se guardan por fecha y moneda. El clima usa un punto del catálogo en el cantón pedido y se reutiliza en caché en memoria y PostgreSQL durante 30 minutos; si Open-Meteo limita una solicitud, usa el último dato guardado y pausa los nuevos intentos. Si no hay coordenadas verificadas en el catálogo, se muestra Desconocido.
 
 Configura `BREVO_SMTP_USER` con el login SMTP, `BREVO_SMTP_KEY` con la clave SMTP y `MAIL_FROM` con un remitente verificado. El host por defecto es `smtp-relay.brevo.com` y el puerto 587 negocia STARTTLS. Configura `PUBLIC_APP_URL` con la URL del frontend y habilita `REQUIRE_EMAIL_VERIFICATION=true` si quieres requerir la verificación para entrar. En desarrollo un fallo de correo muestra el enlace local en la consola de la API. Consulta [Brevo SMTP](https://help.brevo.com/hc/en-us/articles/7924908994450-Send-transactional-emails-using-Brevo-SMTP).
 
