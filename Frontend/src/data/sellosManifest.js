@@ -232,6 +232,20 @@ const EXACT_STAMP_BY_ID = {
   'sello-tiempo-viaje-3d': '/sellos/territorio-viaje/sello-07.png',
   'sello-semana-pura-vida': '/sellos/territorio-viaje/sello-08.png',
   'sello-voz-viajera': '/sellos/territorio-viaje/sello-09.png',
+
+  // Insignias (rutea.badges) convertidas a sellos
+  'primer-sello': '/sellos/destinos-territorio/sello-10.png',
+  'cinco-cantones': '/sellos/destinos-territorio/sello-05.png',
+  'tres-provincias': '/sellos/exploracion-fauna/sello-02.png',
+  'siete-provincias': '/sellos/territorio-viaje/sello-01.png',
+
+  // Retos / Logros (rutea.passport_challenges) convertidos a sellos
+  'coleccion-naturaleza-2': '/sellos/territorio-viaje/sello-02.png',
+  'coleccion-naturaleza-5': '/sellos/exploracion-ecosistemas/sello-10.png',
+  'coleccion-cultura-2': '/sellos/territorio-viaje/sello-04.png',
+  'coleccion-gastronomia-2': '/sellos/territorio-viaje/sello-06.png',
+  'coleccion-accesible-1': '/sellos/territorio-viaje/sello-03.png',
+  'coleccion-comunidad-1': '/sellos/territorio-viaje/sello-09.png',
 }
 
 const KEYWORD_TO_STAMP = [

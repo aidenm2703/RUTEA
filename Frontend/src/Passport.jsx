@@ -710,7 +710,7 @@ function PersonalPassport({ token, updateSession, catalog, catalogStatus, places
             onClick={() => setActiveTab('sellos')}
           >
             <Award size={17} aria-hidden="true" />
-            <span>Sellos y Logros</span>
+            <span>Mis Sellos</span>
           </button>
           <button
             type="button"
@@ -1066,37 +1066,62 @@ function PersonalPassport({ token, updateSession, catalog, catalogStatus, places
               <div className="sp-section-head">
                 <div>
                   <span className="sp-eyebrow">Méritos de campo</span>
-                  <h2>Logros de Expedición Consciente</h2>
+                  <h2>Sellos de Expedición Consciente</h2>
                 </div>
-                <span className="sp-pill-badge">{completedChallenges} de {passport.challenges?.length ?? 0} completados</span>
+                <span className="sp-pill-badge">{completedChallenges} de {passport.challenges?.length ?? 0} sellados</span>
               </div>
 
               {Boolean(passport.badges?.length) && (
-                <div className="passport-earned-seals" style={{ marginBottom: '18px' }}>
-                  {passport.badges.map((badge) => (
-                    <article className="passport-earned-seal" key={badge.slug}>
-                      <PassportStamp
-                        stampId={badge.slug}
-                        category="actividad"
-                        title={badge.name}
-                        actionText={badge.description || 'Logro completado'}
-                        earned
-                      />
-                      <strong>{badge.name}</strong>
+                <div className="sp-stamps-showcase sp-stamps-showcase--all" style={{ marginBottom: '18px' }}>
+                  {passport.badges.map((badge, idx) => (
+                    <article className="sp-stamp-tile is-earned" key={badge.slug}>
+                      <div className="sp-stamp-img-box">
+                        <PassportStamp
+                          stampId={badge.slug}
+                          category="territorio"
+                          title={badge.name}
+                          actionText={badge.description || 'Sello obtenido'}
+                          earned
+                          tilt={idx % 2 === 0 ? -2.4 : 2.1}
+                        />
+                      </div>
+                      <h3>{badge.name}</h3>
+                      <p>{badge.description || 'Sello de recorrido territorial'}</p>
+                      <span className="sp-status-pill is-unlocked">
+                        <CheckCircle2 size={12} aria-hidden="true" /> Sellado
+                      </span>
                     </article>
                   ))}
                 </div>
               )}
 
               {Boolean(passport.challenges?.length) && (
-                <div className="card-grid place-results-grid">
-                  {passport.challenges.map((ch) => (
-                    <article key={ch.slug} className={`panel ${ch.completed ? 'visited-challenge' : ''}`}>
-                      <p className="eyebrow">{ch.collection} · {ch.completed ? 'Completado' : 'En progreso'}</p>
+                <div className="sp-stamps-showcase sp-stamps-showcase--all">
+                  {passport.challenges.map((ch, idx) => (
+                    <article
+                      key={ch.slug}
+                      className={`sp-stamp-tile ${ch.completed ? 'is-earned' : 'is-locked'}`}
+                    >
+                      <div className="sp-stamp-img-box">
+                        <PassportStamp
+                          stampId={ch.slug}
+                          category="actividad"
+                          title={ch.title}
+                          actionText={ch.description}
+                          earned={ch.completed}
+                          tilt={idx % 2 === 0 ? -2.2 : 2.2}
+                        />
+                      </div>
                       <h3>{ch.title}</h3>
                       <p>{ch.description}</p>
-                      <progress max={ch.threshold} value={Math.min(ch.current_value, ch.threshold)} />
-                      <small>{ch.current_value} / {ch.threshold}</small>
+                      <div className="sp-stamp-progress">
+                        <progress max={ch.threshold} value={Math.min(ch.current_value, ch.threshold)} />
+                        <small>{ch.current_value} / {ch.threshold}</small>
+                      </div>
+                      <span className={`sp-status-pill ${ch.completed ? 'is-unlocked' : 'is-pending'}`}>
+                        {ch.completed ? <CheckCircle2 size={12} aria-hidden="true" /> : <Lock size={12} aria-hidden="true" />}
+                        {ch.completed ? 'Sellado' : 'Por sellar'}
+                      </span>
                     </article>
                   ))}
                 </div>

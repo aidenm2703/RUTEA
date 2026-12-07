@@ -2250,3 +2250,25 @@ html[data-theme='dark'] .sp-avatar {
   color: #414941;
   max-width: 560px;
 }
+
+.sp-stamp-progress {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.sp-stamp-progress progress {
+  flex: 1;
+  height: 7px;
+  border-radius: 999px;
+  accent-color: #204e2b;
+}
+
+.sp-stamp-progress small {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #204e2b;
+  white-space: nowrap;
+}

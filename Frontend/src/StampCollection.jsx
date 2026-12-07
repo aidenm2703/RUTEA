@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { Award, CheckCircle2, Compass, Download, Lock, MapPin, Navigation, Stamp, Utensils } from 'lucide-react'
 import { api } from './services/api'
 import PassportStamp from './PassportStamp'
-import AchievementBadge from './AchievementBadge'
 import { CUSTOM_STAMPS, STAMP_COLLECTIONS, resolveStampImage } from './data/sellosManifest'
 import { triggerDropletBurst } from './utils/burst'
 
@@ -218,13 +217,28 @@ export default function StampCollection({ token, onNavigate }) {
         <div className="stamps-gallery-section">
           <div className="stamps-gallery-head">
             <div>
-              <h2>Insignias desbloqueadas</h2>
-              <p>Reconocimientos de tu avance territorial en Costa Rica.</p>
+              <h2>Sellos territoriales obtenidos</h2>
+              <p>Sellos de tu avance por cantones y provincias de Costa Rica.</p>
             </div>
           </div>
-          <div className="achievement-badges-grid">
-            {passport.badges.map((badge) => (
-              <AchievementBadge key={badge.slug} badge={badge} />
+          <div className="stamps-album-grid">
+            {passport.badges.map((badge, idx) => (
+              <article key={badge.slug} className="stamp-card is-earned">
+                <div className="stamp-visual-wrap">
+                  <PassportStamp
+                    stampId={badge.slug}
+                    category="territorio"
+                    title={badge.name}
+                    actionText={badge.description || 'Sello obtenido'}
+                    earned
+                    tilt={TILTS[idx % TILTS.length]}
+                  />
+                </div>
+                <div className="stamp-card-info">
+                  <span className="stamp-card-cat">Sello territorial</span>
+                  <h3>{badge.name}</h3>
+                </div>
+              </article>
             ))}
           </div>
         </div>
