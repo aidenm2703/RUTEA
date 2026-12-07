@@ -20,7 +20,7 @@
   position: relative;
   width: min(1340px, 100%);
   margin-inline: auto;
-  border-radius: 20px 24px 24px 20px;
+  border-radius: 0 24px 24px 0;
   background-color: #FFFDF8;
   background-image:
     linear-gradient(90deg, rgba(148, 107, 73, 0.14) 0, rgba(148, 107, 73, 0.045) 18px, rgba(255, 253, 248, 0) 42px),
