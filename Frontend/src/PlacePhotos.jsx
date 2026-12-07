@@ -1,5 +1,6 @@
 ﻿import { useState } from 'react'
 import { api } from './services/api'
+import RuteaLoader from './RuteaLoader'
 
 export default function PlacePhotos({ id, name, token }) {
   const [photos, setPhotos] = useState(null)
@@ -34,7 +35,7 @@ export default function PlacePhotos({ id, name, token }) {
   }
 
   return <div className="place-photo-placeholder" aria-busy={busy}>
-    {busy && <div className="place-photo-skeleton" role="status">Cargando fotos…</div>}
+    {busy && <RuteaLoader variant="inline" title="Cargando fotografías del lugar…" />}
     {!busy && current && <figure className="place-photo">
       <img src={current.url} alt={`Foto ${current.index + 1} de ${name}`} referrerPolicy="no-referrer"
         onError={() => { setCurrent(null); setReason('Sin foto disponible') }} />

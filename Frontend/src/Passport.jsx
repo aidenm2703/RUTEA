@@ -34,6 +34,7 @@ import { api } from './services/api'
 import { playSound, prepareSound } from './services/sounds'
 import { triggerDropletBurst } from './utils/burst'
 import { resizePhoto } from './utils/resizePhoto'
+import RuteaLoader from './RuteaLoader'
 
 const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Costa_Rica' }).format(new Date())
 
@@ -198,7 +199,12 @@ function PersonalPassport({ token, updateSession, catalog, catalogStatus, places
         <button onClick={() => { setError(''); setRetry((value) => value + 1) }}>Reintentar</button>{' '}
         <button className="secondary" onClick={() => updateSession('')}>Volver al inicio de sesión</button>
       </div>
-    ) : <p role="status">Cargando tu perfil y pasaporte digital…</p>
+    ) : (
+      <RuteaLoader
+        title="Abriendo tu pasaporte digital…"
+        subtitle="Cargando sellos, postales y tu mapa de Costa Rica"
+      />
+    )
   }
 
   const { profile, passport } = data

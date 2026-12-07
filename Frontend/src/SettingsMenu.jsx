@@ -17,6 +17,7 @@ import {
   VolumeX,
 } from 'lucide-react'
 import { api } from './services/api'
+import RuteaLoader from './RuteaLoader'
 import { applyTheme, useTheme } from './utils/theme'
 import { useSettings } from './utils/settings'
 import './SettingsMenu.css'
@@ -341,7 +342,7 @@ export default function SettingsMenu({
           ) : (
             <form className="rutea-profile-form" onSubmit={handleSaveProfile}>
               {profileLoading ? (
-                <p className="rutea-profile-note">Cargando tu perfil…</p>
+                <RuteaLoader variant="inline" title="Cargando tu perfil…" />
               ) : (
                 <>
                   <div className="rutea-profile-badge">

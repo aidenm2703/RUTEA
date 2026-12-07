@@ -19,6 +19,7 @@ import {
 } from 'lucide-react'
 import ExchangeRate from './ExchangeRate'
 import { api } from './services/api'
+import RuteaLoader from './RuteaLoader'
 import { triggerDropletBurst } from './utils/burst'
 
 const AGENT_META = {
@@ -129,7 +130,12 @@ export default function Agents({ token, provinces, cantons, openPassport, launch
           <button onClick={() => { setError(''); setRetry((value) => value + 1) }}>Reintentar</button>
         </div>
       )}
-      {!catalog && !error && <p role="status">Cargando agentes de campo…</p>}
+      {!catalog && !error && (
+        <RuteaLoader
+          title="Convocando a los agentes de campo…"
+          subtitle="Preparando guías de ruta, clima y territorio tico"
+        />
+      )}
 
       {catalog && (
         <>

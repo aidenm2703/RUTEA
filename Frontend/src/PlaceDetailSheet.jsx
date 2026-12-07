@@ -16,6 +16,7 @@ import {
 } from 'lucide-react'
 import { accessibilityLabels, categories, cuisineLabel, menuLabels, serviceLabels } from './utils/catalog-filters'
 import { api } from './services/api'
+import RuteaLoader from './RuteaLoader'
 import WeatherCard from './WeatherCard'
 import ExchangeRate from './ExchangeRate'
 import Action from './Action'
@@ -277,7 +278,7 @@ export default function PlaceDetailSheet({ place, token, canton, onClose, onVisi
 
               <section className="p04-card" aria-label="Guía e información del destino">
                 <h3><BookOpen size={18} aria-hidden="true" /> Guía del destino</h3>
-                {!destinationGuide && <p role="status">Buscando una guía con fuente verificable…</p>}
+                {!destinationGuide && <RuteaLoader variant="inline" title="Buscando guía con fuente verificable…" />}
                 {destinationGuide?.extract && <><h4>{destinationGuide.title}</h4><p>{destinationGuide.extract}</p><p>Texto bajo licencia {destinationGuide.attribution} · <a href={destinationGuide.url} target="_blank" rel="noreferrer">Leer en {destinationGuide.source}</a></p></>}
                 {destinationGuide?.status === 'empty' && <p>No encontramos una guía disponible para este destino.</p>}
                 {destinationGuide?.status === 'error' && <p>La guía no está disponible en este momento.</p>}

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { api } from './services/api'
+import RuteaLoader from './RuteaLoader'
 
 export default function GoogleSignIn({ onLogin }) {
   const button = useRef(null)
@@ -61,7 +62,7 @@ export default function GoogleSignIn({ onLogin }) {
   return <section className="google-signin" aria-label="Inicio rápido con Google">
     <label className="auth-checkbox"><input type="checkbox" checked={acceptTerms} onChange={(event) => setAcceptTerms(event.target.checked)} /><span>Acepto los <a href="/terminos.html" target="_blank" rel="noreferrer">términos</a> y la <a href="/privacidad.html" target="_blank" rel="noreferrer">política de privacidad</a>.</span></label>
     <div ref={button} aria-label="Continuar o registrarse con Google" />
-    {busy && <p role="status">Verificando cuenta…</p>}
+    {busy && <RuteaLoader variant="inline" title="Verificando cuenta…" />}
     {message && <p role="alert">{message}</p>}
   </section>
 }

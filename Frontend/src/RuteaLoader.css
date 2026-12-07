@@ -1,0 +1,235 @@
+.rutea-loader-card {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 24px;
+  border-radius: 20px;
+  background: linear-gradient(135deg, #fffdf9 0%, #fcf2e4 56%, #edf7fa 100%);
+  border: 1.5px dashed rgba(32, 78, 43, 0.32);
+  box-shadow: 0 12px 28px rgba(23, 63, 74, 0.08);
+  color: #1f1b13;
+}
+
+.rutea-loader-top {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.rutea-loader-seal {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #e2f3fa 0%, #dff2d8 100%);
+  border: 2px dashed rgba(32, 78, 43, 0.45);
+  color: #204e2b;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 4px 12px rgba(32, 78, 43, 0.12);
+}
+
+.rutea-loader-seal--sm {
+  width: 30px;
+  height: 30px;
+  border-width: 1.5px;
+}
+
+.rutea-loader-seal svg {
+  animation: ruteaCompassSpin 3.2s linear infinite;
+}
+
+.rutea-loader-copy {
+  flex: 1;
+  min-width: 200px;
+}
+
+.rutea-loader-kicker {
+  display: block;
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #24728a;
+  margin-bottom: 2px;
+}
+
+.rutea-loader-copy strong {
+  display: block;
+  font-family: 'Epilogue', system-ui, sans-serif;
+  font-size: 1.04rem;
+  font-weight: 700;
+  color: #173f4a;
+}
+
+.rutea-loader-copy p {
+  margin: 2px 0 0;
+  font-size: 0.84rem;
+  color: #414941;
+}
+
+.rutea-loader-trail {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #204e2b;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.78);
+  border: 1px solid rgba(193, 201, 190, 0.6);
+}
+
+.rutea-trail-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #386641;
+  animation: ruteaDotPulse 1.2s ease-in-out infinite;
+}
+
+.rutea-trail-dot:nth-child(3) {
+  animation-delay: 0.2s;
+}
+
+.rutea-trail-dot:nth-child(4) {
+  animation-delay: 0.4s;
+}
+
+.rutea-loader-skeletons {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.rutea-skeleton-tile {
+  padding: 16px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.78);
+  border: 1px solid rgba(193, 201, 190, 0.5);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.rutea-skeleton-line {
+  display: block;
+  height: 11px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ebe1d3 25%, #f7edde 50%, #ebe1d3 75%);
+  background-size: 200% 100%;
+  animation: ruteaShimmerSlide 1.5s ease-in-out infinite;
+}
+
+.rutea-skeleton-line.is-short {
+  width: 42%;
+  height: 9px;
+}
+
+.rutea-skeleton-line.is-title {
+  width: 78%;
+  height: 14px;
+}
+
+.rutea-skeleton-line.is-body {
+  width: 92%;
+}
+
+/* Inline Notice */
+.rutea-loader-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(252, 242, 228, 0.88);
+  border: 1px dashed rgba(32, 78, 43, 0.35);
+  color: #173f4a;
+  font-size: 0.84rem;
+}
+
+.rutea-loader-inline-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.rutea-loader-inline-copy strong {
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.rutea-loader-inline-copy span {
+  font-size: 0.76rem;
+  opacity: 0.8;
+}
+
+/* Floating Route-Switch Pill */
+.rutea-loader-pill {
+  position: fixed;
+  top: 78px;
+  right: 22px;
+  z-index: 95;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 15px 8px 10px;
+  border-radius: 999px;
+  background: rgba(255, 253, 249, 0.96);
+  backdrop-filter: blur(8px);
+  border: 1.5px solid rgba(32, 78, 43, 0.35);
+  box-shadow: 0 10px 26px rgba(23, 63, 74, 0.16);
+  color: #173f4a;
+  font-family: 'Epilogue', system-ui, sans-serif;
+  font-size: 0.8rem;
+  font-weight: 700;
+  pointer-events: none;
+  animation: ruteaPillEnter 0.2s ease-out;
+}
+
+@keyframes ruteaCompassSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes ruteaDotPulse {
+  0%, 100% { opacity: 0.3; transform: scale(0.85); }
+  50% { opacity: 1; transform: scale(1.15); }
+}
+
+@keyframes ruteaShimmerSlide {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+@keyframes ruteaPillEnter {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (max-width: 720px) {
+  .rutea-loader-skeletons {
+    grid-template-columns: 1fr;
+  }
+  .rutea-loader-pill {
+    top: auto;
+    bottom: 18px;
+    right: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rutea-loader-seal svg,
+  .rutea-trail-dot,
+  .rutea-skeleton-line,
+  .rutea-loader-pill {
+    animation: none !important;
+  }
+}
+
+html[data-theme='dark'] .rutea-loader-pill {
+  background: rgba(23, 63, 74, 0.94);
+  border-color: rgba(157, 208, 226, 0.45);
+  color: #f5ebdd;
+}
