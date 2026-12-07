@@ -29,7 +29,7 @@ import {
 import { downloadPostcard } from './postcard'
 import PassportStamp from './PassportStamp'
 import ProvinceMap from './ProvinceMap'
-import { catalogPhoto } from './media'
+import { catalogPhoto, photos } from './media'
 import { api } from './services/api'
 import { playSound, prepareSound } from './services/sounds'
 import { triggerDropletBurst } from './utils/burst'
@@ -238,8 +238,7 @@ function PersonalPassport({ token, updateSession, catalog, catalogStatus, places
   // Panoramic cover photo: latest visited place photo or Volcán Arenal fallback
   const latestVisitWithPhoto = passport.visits.find((v) => v.place_slug && catalogPhoto(v.place_slug))
   const coverPhoto = (latestVisitWithPhoto && catalogPhoto(latestVisitWithPhoto.place_slug))
-    || catalogPhoto('volcan-arenal')
-    || catalogPhoto('parque-nacional-volcan-arenal')
+    || photos.volcano
     || catalogPhoto('manuel-antonio')
   const coverCaption = latestVisitWithPhoto
     ? `${visitLabel(latestVisitWithPhoto)} · ${provinceNames.get(latestVisitWithPhoto.province_slug) || 'Costa Rica'}`
