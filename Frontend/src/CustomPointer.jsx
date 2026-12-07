@@ -29,18 +29,23 @@ export default function CustomPointer() {
     const reducedQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
 
     const sync = () => {
-      const active = fineQuery.matches && !reducedQuery.matches
+      const root = document.documentElement
+      const cursorAllowed = root.getAttribute('data-custom-cursor') !== 'false'
+      const motionAllowed = root.getAttribute('data-reduced-motion') !== 'true'
+      const active = fineQuery.matches && !reducedQuery.matches && cursorAllowed && motionAllowed
       setEnabled(active)
-      document.documentElement.classList.toggle('rutea-custom-cursor', active)
+      root.classList.toggle('rutea-custom-cursor', active)
     }
 
     sync()
     fineQuery.addEventListener?.('change', sync)
     reducedQuery.addEventListener?.('change', sync)
+    window.addEventListener('rutea-settings-change', sync)
     return () => {
       document.documentElement.classList.remove('rutea-custom-cursor')
       fineQuery.removeEventListener?.('change', sync)
       reducedQuery.removeEventListener?.('change', sync)
+      window.removeEventListener('rutea-settings-change', sync)
     }
   }, [])
 

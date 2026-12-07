@@ -1,5 +1,6 @@
 import { ArrowLeft, Compass, Moon, ShieldCheck, Sun } from 'lucide-react'
 import Account from './Account'
+import SettingsMenu from './SettingsMenu'
 import logo from './assets/rutea-logo.svg'
 import { useTheme } from './utils/theme'
 import './AuthPage.css'
@@ -39,6 +40,7 @@ export default function AuthPage({ onLogin, register, setRegister, onBack }) {
             >
               {isDark ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}
             </button>
+            <SettingsMenu />
             <button type="button" className="auth-page-back" onClick={onBack}>
               <ArrowLeft size={15} aria-hidden="true" />
               Volver a la portada

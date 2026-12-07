@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ArrowLeft, Compass, ExternalLink, HelpCircle, Moon, ShieldCheck, Sun } from 'lucide-react'
 import logo from './assets/rutea-logo.svg'
+import SettingsMenu from './SettingsMenu'
 import { useTheme } from './utils/theme'
 import './AuthPage.css'
 
@@ -37,6 +38,7 @@ export default function HelpLegalPage({ initialTab = 'faq', onBack, onStartTrip 
             >
               {isDark ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}
             </button>
+            <SettingsMenu />
             {onStartTrip && (
               <button
                 type="button"
