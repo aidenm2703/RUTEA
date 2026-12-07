@@ -585,23 +585,21 @@ export default function Landing({ onLogin, onOpenAuth, onOpenHelpLegal, onExplor
               culturales o naturales y acumular días de viaje por Costa Rica.
             </p>
           </div>
-          <div className="postcard-filters" role="tablist" aria-label="Filtrar sellos">
-            {stampShowcaseTabs.map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                role="tab"
-                aria-selected={stampFilter === tab.id}
-                className={stampFilter === tab.id ? 'is-active' : ''}
-                onClick={() => {
-                  setStampFilter(tab.id)
-                  setStampLimit(12)
-                }}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
+          <label className="stamps-collection-select-wrap">
+            <span>Categoría:</span>
+            <select
+              aria-label="Filtrar sellos por categoría"
+              value={stampFilter}
+              onChange={(event) => {
+                setStampFilter(event.target.value)
+                setStampLimit(12)
+              }}
+            >
+              {stampShowcaseTabs.map((tab) => (
+                <option key={tab.id} value={tab.id}>{tab.label}</option>
+              ))}
+            </select>
+          </label>
         </div>
 
         <div className="stamps-album-grid">

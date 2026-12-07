@@ -18,6 +18,7 @@ import {
   Wallet,
 } from 'lucide-react'
 import { api } from './services/api'
+import RuteaLoader from './RuteaLoader'
 import ExchangeRate from './ExchangeRate'
 import WeatherCard from './WeatherCard'
 import InteractiveMap from './InteractiveMap'
@@ -722,7 +723,10 @@ export default function Trips({ token, role, provinces = [], cantons = [], place
       )}
 
       {loadingList && trips.length === 0 && (
-        <div className="tn-empty">Cargando tus cuadernos de viaje…</div>
+        <RuteaLoader
+          title="Abriendo tus cuadernos de viaje…"
+          subtitle="Cargando itinerarios, paradas y gastos compartidos"
+        />
       )}
 
       {!loadingList && trips.length === 0 && (

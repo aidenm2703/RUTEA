@@ -326,3 +326,163 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* Unified Toolbar & Category Dropdown */
+.stamps-unified-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.stamps-unified-toolbar .stamps-filter-bar {
+  margin-bottom: 0;
+}
+
+.stamps-collection-select-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #173F4A;
+}
+
+.stamps-collection-select-wrap select {
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(32, 78, 43, 0.35);
+  background: #ffffff;
+  color: #173F4A;
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Detail Modal (Fichita con sello a color) */
+.stamp-detail-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  background: rgba(16, 33, 39, 0.56);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.stamp-detail-modal {
+  position: relative;
+  width: min(560px, 100%);
+  background: linear-gradient(155deg, #fffdf9 0%, #fcf2e4 100%);
+  border: 1.5px solid rgba(32, 78, 43, 0.28);
+  border-radius: 22px;
+  padding: 26px;
+  box-shadow: 0 24px 54px rgba(16, 33, 39, 0.28);
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr);
+  gap: 22px;
+  align-items: center;
+  color: #1f1b13;
+}
+
+.stamp-detail-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  border: 1px solid rgba(23, 63, 74, 0.2);
+  background: #ffffff;
+  color: #173F4A;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.stamp-detail-visual {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 16px;
+  border-radius: 16px;
+  background: #ffffff;
+  border: 1px dashed rgba(32, 78, 43, 0.28);
+}
+
+.stamp-detail-visual .rutea-stamp-img {
+  max-width: 145px;
+  max-height: 145px;
+}
+
+.stamp-detail-color-tag {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #204e2b;
+  background: rgba(186, 238, 153, 0.6);
+  padding: 3px 10px;
+  border-radius: 999px;
+}
+
+.stamp-detail-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.stamp-detail-body h2 {
+  margin: 0;
+  font-size: 1.32rem;
+  color: #173F4A;
+}
+
+.stamp-detail-sub {
+  margin: 0;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: #204e2b;
+}
+
+.stamp-detail-how {
+  background: rgba(255, 255, 255, 0.8);
+  border-left: 3px solid #204e2b;
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+
+.stamp-detail-how strong {
+  display: block;
+  font-size: 0.78rem;
+  color: #173F4A;
+  margin-bottom: 3px;
+}
+
+.stamp-detail-how p {
+  margin: 0;
+  font-size: 0.83rem;
+  line-height: 1.45;
+  color: #414941;
+}
+
+.stamp-detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+@media (max-width: 600px) {
+  .stamp-detail-modal {
+    grid-template-columns: 1fr;
+    text-align: center;
+  }
+  .stamp-detail-actions {
+    justify-content: center;
+  }
+}

@@ -1,6 +1,7 @@
 ﻿import { useCallback, useEffect, useState } from 'react'
 import { Award, Flag, Heart, MessageSquare, Send, Stamp, Star } from 'lucide-react'
 import { api } from './services/api'
+import RuteaLoader from './RuteaLoader'
 import { GoogleReviews } from './GooglePlaces'
 import { triggerDropletBurst } from './utils/burst'
 
@@ -236,7 +237,7 @@ export default function PlaceReviews({ place, token, onVisit }) {
         </div>
       )}
 
-      {busy && <p className="p04-reviews-status" role="status">Actualizando…</p>}
+      {busy && <RuteaLoader variant="inline" title="Actualizando reseñas…" />}
       {message && <p className="p04-reviews-status" role="status">{message}</p>}
 
       {/* Google Maps optional opinions */}

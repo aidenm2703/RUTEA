@@ -138,8 +138,20 @@ function drawAtlasBackdrop(ctx) {
   ctx.restore()
 }
 
-export default function ProvinceMap({ provinces, visits, formatVisit, compact = false }) {
-  const [selected, setSelected] = useState(() => visits[0]?.province_slug ?? 'san-jose')
+export default function ProvinceMap({
+  provinces,
+  visits,
+  formatVisit,
+  compact = false,
+  selectedProvince,
+  onSelectProvince = null,
+}) {
+  const [internalSelected, setInternalSelected] = useState(() => visits[0]?.province_slug ?? 'san-jose')
+  const selected = selectedProvince !== undefined ? selectedProvince : internalSelected
+  const chooseProvince = (provSlug) => {
+    setInternalSelected(provSlug)
+    onSelectProvince?.(provSlug)
+  }
   const [hovered, setHovered] = useState('')
   const canvas = useRef(null)
   const paths = useRef([])
@@ -227,7 +239,7 @@ export default function ProvinceMap({ provinces, visits, formatVisit, compact = 
     const match = findProvinceAt(event)
     if (match) {
       triggerDropletBurst(event, 'compare', { count: 10, radius: 40 })
-      setSelected(match.id)
+      chooseProvince(match.id)
     }
   }
 
@@ -271,7 +283,7 @@ export default function ProvinceMap({ provinces, visits, formatVisit, compact = 
                 aria-pressed={isSelected}
                 onClick={(event) => {
                   triggerDropletBurst(event, 'compare', { count: 8, radius: 34 })
-                  setSelected(provSlug)
+                  chooseProvince(provSlug)
                 }}
               >
                 <span
@@ -358,7 +370,7 @@ export default function ProvinceMap({ provinces, visits, formatVisit, compact = 
                   aria-pressed={isSelected}
                   onClick={(event) => {
                     triggerDropletBurst(event, 'compare', { count: 9, radius: 38 })
-                    setSelected(provSlug)
+                    chooseProvince(provSlug)
                   }}
                   style={{
                     '--prov-color': theme.color,

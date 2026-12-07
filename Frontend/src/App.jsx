@@ -29,6 +29,7 @@ import Landing, { Carousel } from './Landing'
 import AuthPage from './AuthPage'
 import HelpLegalPage from './HelpLegalPage'
 import SmartNavbar from './SmartNavbar'
+import RuteaLoader from './RuteaLoader'
 import { accessibilityLabels, categories, cuisineLabel, filterPlaces, googlePriceLabels, serviceLabels } from './utils/catalog-filters'
 import { triggerDropletBurst } from './utils/burst'
 import { pulseRouteBar, runViewTransition } from './utils/view-transition'
@@ -93,6 +94,8 @@ export default function App() {
   const [selectedPlace, setSelectedPlace] = useState(null)
   const [weatherDestinations, setWeatherDestinations] = useState(null)
   const [mapFocus, setMapFocus] = useState(false)
+  const [routePill, setRoutePill] = useState('')
+  const routePillTimer = useRef(null)
   const [authView, setAuthView] = useState(() => {
     const h = window.location.hash
     if (h === '#registro') return 'register'
@@ -320,6 +323,9 @@ export default function App() {
     sessionStorage.setItem('rutea-view', next)
     if (!emailAction) window.history.pushState(null, '', `#vista=${next}`)
     pulseRouteBar()
+    if (routePillTimer.current) clearTimeout(routePillTimer.current)
+    setRoutePill('Abriendo página…')
+    routePillTimer.current = setTimeout(() => setRoutePill(''), 480)
     setView(next)
     if (!focusMap) window.scrollTo({ top: 0 })
   }
@@ -367,20 +373,10 @@ export default function App() {
     })
   }
   const catalogStatus = catalog.loading ? (
-    <div className="rutea-loader-shell" role="status" aria-live="polite">
-      <div className="rutea-loader-head">
-        <span className="rutea-loader-spinner" aria-hidden="true"><Compass size={19} /></span>
-        <div>
-          <strong>Preparando tu cuaderno de Costa Rica…</strong>
-          <div style={{ fontSize: '0.84rem', opacity: 0.78 }}>Sincronizando las 7 provincias, 84 cantones y lugares documentados</div>
-        </div>
-      </div>
-      <div className="rutea-loader-grid" aria-hidden="true">
-        <div className="rutea-shimmer-card" />
-        <div className="rutea-shimmer-card" />
-        <div className="rutea-shimmer-card" />
-      </div>
-    </div>
+    <RuteaLoader
+      title="Preparando tu cuaderno de Costa Rica…"
+      subtitle="Sincronizando las 7 provincias, 84 cantones y lugares documentados"
+    />
   ) : catalog.error ? (
     <div className="panel" role="alert"><p>{catalog.error}</p><button onClick={() => {
       setCatalog((previous) => ({ ...previous, loading: true, error: '' }))
@@ -421,7 +417,6 @@ export default function App() {
     { id: 'glosario', label: 'Glosario' },
     { id: 'viajes', label: 'Mis viajes' },
     { id: 'comunidad', label: 'Comunidad' },
-    { id: 'pasaporte', label: 'Mi pasaporte' },
     { id: 'year-review', label: 'Resumen anual' },
     { id: 'postales', label: 'Sellos' },
     ...(['admin', 'moderator'].includes(extra.role) ? [{ id: 'moderacion', label: 'Moderación' }] : []),
@@ -478,6 +473,7 @@ export default function App() {
         <AgentAssistant agentId="orquestador" token={token} role={extra.role} title="Pregunta libre" floating />
       </div>
       <div className="journal-desk">
+        {routePill && <RuteaLoader variant="pill" title={routePill} />}
         <main ref={notebookRef} className={`journal-notebook ${view === 'ayuda' ? 'journal-app-pages--landing' : 'journal-app-pages'}`}>
           <div className="journal-corner-ribbon" aria-hidden="true"><span>CR &apos;26</span></div>
           <div key={view} className="rutea-page-turn">
@@ -1027,7 +1023,6 @@ export default function App() {
             <PlaceDetailSheet
               place={selectedPlace}
               token={token}
-              role={extra.role}
               role={extra.role}
               canton={cantonNames.get(selectedPlace.canton_code)}
               compared={comparison.includes(selectedPlace.slug)}

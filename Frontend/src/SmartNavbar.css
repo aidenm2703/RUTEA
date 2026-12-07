@@ -577,3 +577,52 @@
     transition: none !important;
   }
 }
+
+/* Circular Mi Pasaporte Avatar Button in SmartNavbar */
+.rutea-nav-avatar-btn {
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border-radius: 999px;
+  border: 2px solid rgba(32, 78, 43, 0.35);
+  background: linear-gradient(135deg, #204e2b 0%, #226473 100%);
+  color: #fffdf9;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Epilogue', system-ui, sans-serif;
+  font-size: 0.95rem;
+  font-weight: 800;
+  overflow: hidden;
+  cursor: pointer;
+  flex-shrink: 0;
+  box-shadow: 0 3px 10px rgba(23, 63, 74, 0.14);
+  transition: transform 0.16s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.rutea-nav-avatar-btn:hover {
+  transform: translateY(-1px) scale(1.04);
+  border-color: #204e2b;
+  box-shadow: 0 6px 14px rgba(32, 78, 43, 0.22);
+}
+
+.rutea-nav-avatar-btn.is-active {
+  border-color: #204e2b;
+  box-shadow: 0 0 0 3px rgba(186, 238, 153, 0.75);
+}
+
+.rutea-nav-avatar-btn img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+html[data-theme='dark'] .rutea-nav-avatar-btn {
+  border-color: rgba(157, 208, 226, 0.5);
+}
+
+html[data-theme='dark'] .rutea-nav-avatar-btn.is-active {
+  border-color: #baee99;
+  box-shadow: 0 0 0 3px rgba(186, 238, 153, 0.35);
+}

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ArrowLeft, CalendarDays, Camera, Search, Share2, Users } from 'lucide-react'
 import { api } from './services/api'
+import RuteaLoader from './RuteaLoader'
 import './YearReview.css'
 
 const currentYear = new Date().getFullYear()
@@ -56,6 +57,12 @@ export default function YearReview({ token }) {
       <h1 id="year-review-title">Resumen del año en Costa Rica</h1>
       <p>Recorridos, cantones, provincias, sellos y recuerdos que guardaste en RUTEA.</p>
     </header>
+    {!review && !error && (
+      <RuteaLoader
+        title="Preparando tu resumen del año…"
+        subtitle="Calculando kilómetros, provincias y postales de Costa Rica"
+      />
+    )}
     {error && <p className="field-note" role="alert">{error}</p>}
     {status && <p className="field-note" role="status">{status}</p>}
     <div className="panel year-review-toolbar">
