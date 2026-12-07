@@ -1,16 +1,30 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
+  Accessibility,
+  ArrowRight,
   Award,
   BookOpen,
+  Camera,
+  CheckCircle2,
   Compass,
   Download,
+  Edit3,
   Eye,
+  Footprints,
+  Gavel,
+  Image as ImageIcon,
+  Lock,
   LockKeyhole,
+  Mail,
+  Map as MapIcon,
   MapPin,
-  ShieldCheck,
+  PlusCircle,
+  Share2,
+  Shield,
   Sparkles,
   Stamp,
   Users,
+  X,
 } from 'lucide-react'
 import { downloadPostcard } from './postcard'
 import PassportStamp from './PassportStamp'
@@ -21,6 +35,57 @@ import { playSound, prepareSound } from './services/sounds'
 import { triggerDropletBurst } from './utils/burst'
 
 const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Costa_Rica' }).format(new Date())
+
+const DEFAULT_BIO = 'Coleccionando senderos y amaneceres ticos'
+
+const SAMPLE_POLAROIDS = [
+  {
+    id: 'sample-rio-celeste',
+    slug: 'rio-celeste',
+    title: 'Río Celeste · Alajuela',
+    date: 'Por descubrir',
+    quote: '“El azul turquesa parece pintado a mano entre la neblina.”',
+  },
+  {
+    id: 'sample-manuel-antonio',
+    slug: 'manuel-antonio',
+    title: 'Manuel Antonio · Puntarenas',
+    date: 'Por descubrir',
+    quote: '“Monos cariblancos saludando desde las ramas sobre el mar.”',
+  },
+  {
+    id: 'sample-monteverde',
+    slug: 'monteverde',
+    title: 'Monteverde · Puntarenas',
+    date: 'Por descubrir',
+    quote: '“Caminando entre nubes y helechos gigantes al amanecer.”',
+  },
+]
+
+const POLAROID_QUOTES = [
+  '“Cada sendero deja una huella viva en la memoria.”',
+  '“Aroma a montaña fresca y café recién chorreado.”',
+  '“Un rincón de Costa Rica que siempre invita a volver.”',
+]
+
+function computeExplorerLevel(visitedProvincesCount, earnedStampsCount) {
+  const score = visitedProvincesCount * 2 + earnedStampsCount
+  if (score >= 18) return { level: 5, title: 'Cartógrafo Nacional' }
+  if (score >= 12) return { level: 4, title: 'Baquiano' }
+  if (score >= 7) return { level: 3, title: 'Rastreador Tico' }
+  if (score >= 3) return { level: 2, title: 'Caminante' }
+  return { level: 1, title: 'Explorador Inicial' }
+}
+
+function buildHandle(displayName = '') {
+  const cleaned = String(displayName)
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '')
+    .slice(0, 18)
+  return `@${cleaned || 'explorador'}`
+}
 
 export default function Passport(props) {
   return <PersonalPassport key={props.token} {...props} />
@@ -34,13 +99,19 @@ function PersonalPassport({ token, updateSession, catalog, catalogStatus, places
   const [error, setError] = useState('')
   const [retry, setRetry] = useState(0)
   const [busy, setBusy] = useState(false)
+
+  const [activeTab, setActiveTab] = useState('bitacora')
+  const [showEditProfile, setShowEditProfile] = useState(false)
+  const [showRegisterVisit, setShowRegisterVisit] = useState(Boolean(destination))
+
+  const [displayName, setDisplayName] = useState('')
+  const [bio, setBio] = useState(() => localStorage.getItem('rutea-profile-bio') || DEFAULT_BIO)
   const [homeProvince, setHomeProvince] = useState('')
   const [homeCanton, setHomeCanton] = useState('')
   const [visitType, setVisitType] = useState('placeSlug')
   const [newStamp, setNewStamp] = useState('')
   const [newBadges, setNewBadges] = useState([])
   const [target, setTarget] = useState(destination)
-  const prefsSectionRef = useRef(null)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -52,13 +123,16 @@ function PersonalPassport({ token, updateSession, catalog, catalogStatus, places
       api('me/recommendations', options).catch(() => ({ enabled: false, places: [] })),
     ]).then(([profile, passport, prefRes, recRes]) => {
       if (controller.signal.aborted) return
+      setDisplayName(profile.display_name ?? '')
       setHomeProvince(profile.home_province_slug ?? '')
       setHomeCanton(profile.home_canton_code ?? '')
       setPrefs(prefRes.preferences)
       setRecommendations(recRes)
       setData({ profile, passport })
     }).catch((failure) => {
-      if (!controller.signal.aborted) setError(failure.status === 401 ? 'La sesión venció. Inicia sesión de nuevo.' : failure.message)
+      if (!controller.signal.aborted) {
+        setError(failure.status === 401 ? 'La sesión venció. Inicia sesión de nuevo.' : failure.message)
+      }
     })
     return () => controller.abort()
   }, [token, retry])
@@ -97,7 +171,11 @@ function PersonalPassport({ token, updateSession, catalog, catalogStatus, places
       })
       setPrefs(updated.preferences)
       triggerDropletBurst(origin, 'nature', { count: 10, radius: 42 })
-      setStatus(`Visibilidad del pasaporte actualizada a: ${nextVisibility === 'private' ? 'Privado' : nextVisibility === 'friends' ? 'Solo amistades' : 'Público'}.`)
+      setStatus(
+        `Visibilidad del pasaporte actualizada a: ${
+          nextVisibility === 'private' ? 'Privado' : nextVisibility === 'friends' ? 'Solo amistades' : 'Público'
+        }.`,
+      )
     } catch (failure) {
       setError(failure.message)
     } finally {
@@ -105,115 +183,434 @@ function PersonalPassport({ token, updateSession, catalog, catalogStatus, places
     }
   }
 
-  if (!data) return error ? (
-    <div className="panel">
-      <p role="alert">{error}</p>
-      <button onClick={() => { setError(''); setRetry((value) => value + 1) }}>Reintentar</button>{' '}
-      <button className="secondary" onClick={() => updateSession('')}>Volver al inicio de sesión</button>
-    </div>
-  ) : <p role="status">Cargando tu pasaporte digital…</p>
+  function exportArcoData() {
+    if (!data) return
+    const payload = {
+      exportedAt: new Date().toISOString(),
+      legalBasis: 'Ley N.° 8968 · Protección de la Persona frente al tratamiento de sus datos personales (Costa Rica)',
+      profile: data.profile,
+      preferences: prefs,
+      passport: data.passport,
+    }
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `rutea-mis-datos-${today()}.json`
+    link.click()
+    URL.revokeObjectURL(url)
+    setStatus('Se descargó una copia en JSON de tu perfil y bitácora (Derecho de Acceso · Ley 8968).')
+  }
+
+  if (!data) {
+    return error ? (
+      <div className="panel">
+        <p role="alert">{error}</p>
+        <button onClick={() => { setError(''); setRetry((value) => value + 1) }}>Reintentar</button>{' '}
+        <button className="secondary" onClick={() => updateSession('')}>Volver al inicio de sesión</button>
+      </div>
+    ) : <p role="status">Cargando tu perfil y pasaporte digital…</p>
+  }
 
   const { profile, passport } = data
   const provinces = catalog.provinces
   const cantonNames = new Map(catalog.cantons.map((canton) => [canton.code, canton.name]))
   const provinceNames = new Map(provinces.map((province) => [province.slug, province.name]))
   const placeNames = new Map(places.map((place) => [place.slug, place.name]))
+
   const visitOptions = visitType === 'placeSlug'
     ? places.map((place) => [place.slug, place.name])
     : visitType === 'cantonCode'
       ? catalog.cantons.map((canton) => [canton.code, `${canton.name} · ${provinceNames.get(canton.province_slug)}`])
       : provinces.map((province) => [province.slug, province.name])
-  const visitLabel = (visit) => placeNames.get(visit.place_slug) ?? cantonNames.get(visit.canton_code)
-    ?? provinceNames.get(visit.province_slug) ?? visit.province_slug
+
+  const visitLabel = (visit) => placeNames.get(visit.place_slug)
+    ?? cantonNames.get(visit.canton_code)
+    ?? provinceNames.get(visit.province_slug)
+    ?? visit.province_slug
+
   const visitedProvinces = new Set(passport.visits.map((visit) => visit.province_slug).filter(Boolean))
   const totalProvinces = provinces.length || 7
   const coveragePct = Math.round((visitedProvinces.size / totalProvinces) * 100)
-  const pendingProvinces = provinces.filter((p) => !visitedProvinces.has(p.slug)).map((p) => p.name)
+  const pendingProvinces = provinces.filter((p) => !visitedProvinces.has(p.slug))
+
   const earnedStamps = passport.earnedStamps ?? []
-  const earnedCount = earnedStamps.filter((s) => s.earned).length
+  const unlockedStamps = earnedStamps.filter((s) => s.earned)
+  const lockedStamps = earnedStamps.filter((s) => !s.earned)
+  const earnedCount = unlockedStamps.length
   const completedChallenges = (passport.challenges ?? []).filter((c) => c.completed).length
   const visibility = prefs?.passport_visibility ?? 'private'
   const avatarInitial = String(profile.display_name || 'R').slice(0, 1).toUpperCase()
-  const originText = [cantonNames.get(profile.home_canton_code), provinceNames.get(profile.home_province_slug)].filter(Boolean).join(' · ') || 'Origen sin indicar'
+  const originText = [
+    cantonNames.get(profile.home_canton_code),
+    provinceNames.get(profile.home_province_slug),
+  ].filter(Boolean).join(', ') || 'Costa Rica'
+
+  const explorerRank = computeExplorerLevel(visitedProvinces.size, earnedCount)
+  const handle = buildHandle(profile.display_name)
+
+  // Panoramic cover photo: latest visited place photo or Volcán Arenal fallback
+  const latestVisitWithPhoto = passport.visits.find((v) => v.place_slug && catalogPhoto(v.place_slug))
+  const coverPhoto = (latestVisitWithPhoto && catalogPhoto(latestVisitWithPhoto.place_slug))
+    || catalogPhoto('volcan-arenal')
+    || catalogPhoto('parque-nacional-volcan-arenal')
+    || catalogPhoto('manuel-antonio')
+  const coverCaption = latestVisitWithPhoto
+    ? `${visitLabel(latestVisitWithPhoto)} · ${provinceNames.get(latestVisitWithPhoto.province_slug) || 'Costa Rica'}`
+    : 'P.N. Volcán Arenal · Alajuela'
+
+  // Next suggested destination
+  const topRecommendation = recommendations?.enabled && recommendations?.places?.[0]
+  const nextSuggestion = topRecommendation
+    ? {
+        name: topRecommendation.name,
+        detail: `Completa ${provinceNames.get(topRecommendation.province_slug) || topRecommendation.province_slug} · ${topRecommendation.reasons.slice(0, 2).join(', ')}.`,
+      }
+    : pendingProvinces.length > 0
+      ? {
+          name: `Explora ${pendingProvinces[0].name}`,
+          detail: `Completa ${pendingProvinces[0].name} y desbloquea su sello oficial de expedición en tu pasaporte.`,
+        }
+      : {
+          name: '¡Costa Rica al 100%!',
+          detail: 'Ya recorriste las 7 provincias. Seguí coleccionando sellos de cantones y destinos emblemáticos.',
+        }
+
+  // Vitrina de Sellos Recientes (4 cards: up to 3 unlocked + 1 locked)
+  const showcaseStamps = [
+    ...unlockedStamps.slice(0, 3).map((s) => ({
+      id: s.id,
+      stampId: s.id,
+      category: s.category || 'lugar',
+      title: s.title,
+      subtitle: s.actionText || s.bottomLabel || 'Desbloqueado',
+      earned: true,
+    })),
+    ...lockedStamps.slice(0, Math.max(1, 4 - Math.min(3, unlockedStamps.length))).map((s) => ({
+      id: s.id,
+      stampId: s.id,
+      category: s.category || 'lugar',
+      title: s.title,
+      subtitle: s.actionText || 'Pendiente',
+      earned: false,
+    })),
+  ].slice(0, 4)
+
+  // Fallback if backend returned 0 earnedStamps catalog items
+  const displayShowcase = showcaseStamps.length > 0
+    ? showcaseStamps
+    : provinces.slice(0, 4).map((prov) => {
+        const provVisits = passport.visits.filter((v) => v.province_slug === prov.slug)
+        return {
+          id: prov.slug,
+          stampId: prov.slug,
+          category: 'territorio',
+          title: prov.name,
+          subtitle: provVisits.length > 0 ? `${provVisits.length} visita(s)` : 'Pendiente',
+          earned: provVisits.length > 0,
+        }
+      })
+
+  // Recent Polaroids (up to 3 real visits, or 3 curated inspirations)
+  const recentPolaroids = passport.visits.length > 0
+    ? passport.visits.slice(0, 3).map((visit, idx) => ({
+        id: visit.id,
+        slug: visit.place_slug,
+        photo: visit.place_slug ? catalogPhoto(visit.place_slug) : coverPhoto,
+        title: `${visitLabel(visit)} · ${provinceNames.get(visit.province_slug) || 'Costa Rica'}`,
+        date: visit.visited_on,
+        quote: POLAROID_QUOTES[idx % POLAROID_QUOTES.length],
+        isReal: true,
+        rawVisit: visit,
+      }))
+    : SAMPLE_POLAROIDS.map((item) => ({
+        ...item,
+        photo: catalogPhoto(item.slug) || coverPhoto,
+        isReal: false,
+      }))
+
+  function handleShareSummary(event) {
+    triggerDropletBurst(event, 'nature', { count: 14, radius: 52 })
+    const latest = passport.visits[0]
+    if (latest) {
+      downloadPostcard({
+        label: visitLabel(latest),
+        date: latest.visited_on,
+        slug: latest.place_slug,
+      }).catch((failure) => setError(failure.message))
+      setStatus('Generando tu tarjeta postal PNG para compartir…')
+    } else {
+      downloadPostcard({
+        label: `${profile.display_name} · ${visitedProvinces.size}/${totalProvinces} Provincias`,
+        date: today(),
+        slug: 'volcan-arenal',
+      }).catch((failure) => setError(failure.message))
+      setStatus('Generando tu tarjeta postal de explorador PNG…')
+    }
+  }
 
   return (
-    <div className="p05-passport">
-      {/* 1. P05 Traveler Header + Custody & Privacy Card */}
-      <section className="p05-top-grid">
-        <article className="p05-doc-card">
-          <div className="p05-doc-meta">
-            <span className="p05-doc-badge">
-              <ShieldCheck size={13} aria-hidden="true" /> Documento oficial de campo · Pasaporte digital
-            </span>
-            <span className="p05-coords-mono">9.9281° N, 84.0907° W</span>
-          </div>
-          <h1>Mi pasaporte</h1>
-          <p className="p05-handwriting-sub">&ldquo;Cada lugar deja una historia, cada sendero una huella viva&rdquo;</p>
+    <div className="sp-profile">
+      {/* 1. CABECERA SOCIAL DEL EXPLORADOR + PASAPORTE */}
+      <section className="sp-hero" aria-label="Cabecera del perfil y pasaporte">
+        <div className="sp-passport-topstrip">
+          <span className="sp-passport-doc">
+            <Shield size={13} aria-hidden="true" />
+            REPÚBLICA DE COSTA RICA · PASAPORTE DIGITAL DE BITÁCORA
+          </span>
+          <span className="sp-passport-serial">N.° CR-{String(profile.id ?? '2026').slice(0, 6).toUpperCase()} · EXP. 2026</span>
+        </div>
 
-          <div className="p05-traveler-strip">
-            <span className="p05-avatar-badge" aria-hidden="true">{avatarInitial}</span>
-            <div className="p05-traveler-identity">
-              <strong>{profile.display_name}</strong>
-              <small>{originText}</small>
-            </div>
-            <div className="p05-traveler-metrics">
-              <div className="p05-mini-stat">
-                <span>Sellados</span>
-                <strong>{passport.progress.places} lugares</strong>
-              </div>
-              <div className="p05-mini-stat">
-                <span>Provincias</span>
-                <strong>{passport.progress.provinces} / {totalProvinces}</strong>
-              </div>
-              <div className="p05-mini-stat">
-                <span>Sellos</span>
-                <strong>{earnedCount} activos</strong>
-              </div>
-            </div>
+        <div className="sp-banner">
+          {coverPhoto && <img src={coverPhoto.src} alt={coverCaption} className="sp-banner-img" />}
+          <div className="sp-banner-scrim" aria-hidden="true" />
+          <div className="sp-banner-chip">
+            <Camera size={13} aria-hidden="true" />
+            <span>{coverCaption}</span>
           </div>
-        </article>
+        </div>
 
-        <aside className="p05-custody-card" aria-label="Custodia y privacidad">
-          <div className="p05-custody-head">
-            <LockKeyhole size={15} aria-hidden="true" /> Custodia y privacidad (Ley 8968)
-          </div>
-          <p>
-            Tu ubicación satelital en tiempo real nunca se expone públicamente. Tú decidís quién puede consultar tu pasaporte y si activás recomendaciones.
-          </p>
-          <div>
-            <span className="p05-visibility-label">Visibilidad del pasaporte</span>
-            <div className="p05-visibility-pills">
-              {[
-                ['private', 'Privado', LockKeyhole],
-                ['friends', 'Amistades', Users],
-                ['public', 'Público', Eye],
-              ].map(([val, lbl, Icon]) => (
-                <button
-                  key={val}
-                  type="button"
-                  disabled={busy}
-                  className={`p05-vis-btn ${visibility === val ? 'is-active' : ''}`}
-                  aria-pressed={visibility === val}
-                  onClick={(event) => quickUpdateVisibility(val, event)}
-                >
-                  <Icon size={12} aria-hidden="true" /> {lbl}
-                </button>
-              ))}
+        <div className="sp-identity-wrap">
+          <div className="sp-identity-row">
+            <div className="sp-identity-left">
+              <div className="sp-avatar" aria-hidden="true">
+                <span>{avatarInitial}</span>
+              </div>
+              <div className="sp-identity-copy">
+                <div className="sp-name-line">
+                  <h1>{profile.display_name}</h1>
+                  <span className="sp-level-pill">
+                    <Award size={14} aria-hidden="true" />
+                    Nivel {explorerRank.level} · {explorerRank.title}
+                  </span>
+                </div>
+                <div className="sp-meta-line">
+                  <span className="sp-handle">{handle}</span>
+                  <span className="sp-origin">
+                    <MapPin size={14} aria-hidden="true" />
+                    {originText}
+                  </span>
+                </div>
+                <p className="sp-bio-quote">&ldquo;{bio}&rdquo;</p>
+              </div>
+            </div>
+
+            <div className="sp-hero-actions">
+              <button
+                type="button"
+                className="sp-btn-outline"
+                aria-expanded={showEditProfile}
+                onClick={() => {
+                  setShowEditProfile((v) => !v)
+                  setShowRegisterVisit(false)
+                }}
+              >
+                <Edit3 size={16} aria-hidden="true" />
+                <span>Editar perfil</span>
+              </button>
+              <button
+                type="button"
+                className="sp-btn-primary"
+                aria-expanded={showRegisterVisit}
+                onClick={() => {
+                  setShowRegisterVisit((v) => !v)
+                  setShowEditProfile(false)
+                }}
+              >
+                <PlusCircle size={16} aria-hidden="true" />
+                <span>Registrar visita</span>
+              </button>
             </div>
           </div>
-          <div className="p05-custody-foot">
-            <span>Personalización: <strong>{prefs?.allow_personalization === false ? 'Pausada' : 'Activa'}</strong></span>
-            <button
-              type="button"
-              className="p05-custody-link"
-              onClick={() => prefsSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
-            >
-              Ajustes
-            </button>
+
+          {/* Barra de estadísticas compacta (4 columnas) */}
+          <div className="sp-stats-grid">
+            <div className="sp-stat-card">
+              <span className="sp-stat-icon is-forest"><Stamp size={20} aria-hidden="true" /></span>
+              <div>
+                <strong>{earnedCount}</strong>
+                <span>Sellos obtenidos</span>
+              </div>
+            </div>
+            <div className="sp-stat-card">
+              <span className="sp-stat-icon is-lagoon"><MapIcon size={20} aria-hidden="true" /></span>
+              <div>
+                <strong>{visitedProvinces.size}/{totalProvinces}</strong>
+                <span>Provincias visitadas</span>
+              </div>
+            </div>
+            <div className="sp-stat-card">
+              <span className="sp-stat-icon is-moss"><Footprints size={20} aria-hidden="true" /></span>
+              <div>
+                <strong>{passport.progress.cantons}/84</strong>
+                <span>Cantones recorridos</span>
+              </div>
+            </div>
+            <div className="sp-stat-card">
+              <span className="sp-stat-icon is-earth"><Mail size={20} aria-hidden="true" /></span>
+              <div>
+                <strong>{passport.visits.length}</strong>
+                <span>Postales compartidas</span>
+              </div>
+            </div>
           </div>
-        </aside>
+        </div>
       </section>
 
+      {/* Panel desplegable: Editar perfil */}
+      {showEditProfile && (
+        <section className="sp-drawer-card" aria-label="Editar perfil">
+          <div className="sp-drawer-head">
+            <div>
+              <span className="sp-eyebrow">Identidad del explorador</span>
+              <h2>Editar perfil y lugar de origen</h2>
+            </div>
+            <button type="button" className="sp-icon-close" aria-label="Cerrar" onClick={() => setShowEditProfile(false)}>
+              <X size={18} />
+            </button>
+          </div>
+          <form
+            className="sp-inline-form"
+            onSubmit={(event) => {
+              localStorage.setItem('rutea-profile-bio', bio.trim() || DEFAULT_BIO)
+              save(
+                event,
+                'me/profile',
+                'PATCH',
+                {
+                  displayName: displayName.trim() || profile.display_name,
+                  homeProvinceSlug: homeProvince || null,
+                  homeCantonCode: homeCanton ? Number(homeCanton) : null,
+                },
+                (updated) => {
+                  setData({ profile: updated, passport })
+                  setStatus('Perfil actualizado correctamente.')
+                  setShowEditProfile(false)
+                },
+              )
+            }}
+          >
+            <label>
+              Nombre visible
+              <input
+                type="text"
+                required
+                maxLength={80}
+                value={displayName}
+                onChange={(event) => setDisplayName(event.target.value)}
+              />
+            </label>
+            <label>
+              Frase de bitácora
+              <input
+                type="text"
+                maxLength={120}
+                value={bio}
+                onChange={(event) => setBio(event.target.value)}
+                placeholder={DEFAULT_BIO}
+              />
+            </label>
+            <label>
+              Provincia de origen
+              <select value={homeProvince} onChange={(event) => { setHomeProvince(event.target.value); setHomeCanton('') }}>
+                <option value="">Sin indicar</option>
+                {provinces.map((province) => (
+                  <option key={province.slug} value={province.slug}>{province.name}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Cantón de origen
+              <select value={homeCanton} disabled={!homeProvince} onChange={(event) => setHomeCanton(event.target.value)}>
+                <option value="">Sin indicar</option>
+                {catalog.cantons
+                  .filter((canton) => canton.province_slug === homeProvince)
+                  .map((canton) => (
+                    <option key={canton.code} value={canton.code}>{canton.name}</option>
+                  ))}
+              </select>
+            </label>
+            <div className="sp-form-actions">
+              <button type="submit" className="sp-btn-primary" disabled={busy}>Guardar cambios</button>
+              <button type="button" className="sp-btn-outline" onClick={() => setShowEditProfile(false)}>Cancelar</button>
+            </div>
+          </form>
+        </section>
+      )}
+
+      {/* Panel desplegable: Registrar visita */}
+      {showRegisterVisit && (catalogStatus ?? (
+        <section className="sp-drawer-card" aria-label="Registrar visita">
+          <div className="sp-drawer-head">
+            <div>
+              <span className="sp-eyebrow">Nuevo registro de campo</span>
+              <h2>Registrar visita y sellar pasaporte</h2>
+            </div>
+            <button type="button" className="sp-icon-close" aria-label="Cerrar" onClick={() => setShowRegisterVisit(false)}>
+              <X size={18} />
+            </button>
+          </div>
+          <form
+            className="sp-inline-form"
+            onSubmit={(event) => {
+              prepareSound()
+              const submitBtn = event.currentTarget.querySelector('button[type="submit"]')
+              const visitedOn = new FormData(event.currentTarget).get('visitedOn')
+              save(
+                event,
+                'me/passport/visits',
+                'POST',
+                { visitedOn, [visitType]: visitType === 'cantonCode' ? Number(target) : target },
+                (updated) => {
+                  const previous = new Set(passport.badges.map(({ slug }) => slug))
+                  const unlocked = updated.badges.filter(({ slug }) => !previous.has(slug))
+                  const previousStamps = new Set(passport.stamps.map(({ place_slug }) => place_slug))
+                  const stamp = updated.stamps.find(({ place_slug }) => !previousStamps.has(place_slug))
+                  if (unlocked.length > 0 || stamp) playSound('badge')
+                  triggerDropletBurst(submitBtn, 'stamp', { count: 20, radius: 70 })
+                  setNewStamp(stamp?.place_slug ?? '')
+                  setNewBadges(unlocked)
+                  setData({ profile, passport: updated })
+                  clearDestination()
+                  setTarget('')
+                  setShowRegisterVisit(false)
+                  setStatus(
+                    unlocked.length
+                      ? `Insignia desbloqueada · ${unlocked.map(({ name }) => name).join(', ')}`
+                      : 'Visita guardada y sellada en tu pasaporte.',
+                  )
+                },
+              )
+            }}
+          >
+            <label>
+              Tipo de destino
+              <select value={visitType} onChange={(event) => { setVisitType(event.target.value); setTarget('') }}>
+                <option value="placeSlug">Lugar</option>
+                <option value="cantonCode">Cantón</option>
+                <option value="provinceSlug">Provincia</option>
+              </select>
+            </label>
+            <label>
+              Destino
+              <select required value={target} onChange={(event) => setTarget(event.target.value)}>
+                <option value="">Selecciona un destino</option>
+                {visitOptions.map(([key, name]) => <option key={key} value={key}>{name}</option>)}
+              </select>
+            </label>
+            <label>
+              Fecha de visita
+              <input name="visitedOn" type="date" required min="1900-01-01" max={today()} defaultValue={today()} />
+            </label>
+            <div className="sp-form-actions">
+              <button type="submit" className="sp-btn-primary" disabled={busy}>Guardar visita y sellar</button>
+              <button type="button" className="sp-btn-outline" onClick={() => setShowRegisterVisit(false)}>Cancelar</button>
+            </div>
+          </form>
+        </section>
+      ))}
+
+      {/* Notificaciones de logros o estado */}
       {newStamp && (
         <div className="passport-new-stamp" role="status" key={newStamp}>
           <Award size={26} aria-hidden="true" />
@@ -223,11 +620,21 @@ function PersonalPassport({ token, updateSession, catalog, catalogStatus, places
       )}
       {newBadges.length > 0 && (
         <section className="passport-new-badges" role="status" aria-label="Insignias recién desbloqueadas">
-          <div><p className="p03-ledger-eyebrow">¡Nuevo logro!</p><h2>Insignia desbloqueada</h2><p>Se añadió un sello único a tu pasaporte.</p></div>
+          <div>
+            <p className="sp-eyebrow">¡Nuevo logro!</p>
+            <h2>Insignia desbloqueada</h2>
+            <p>Se añadió un sello único a tu pasaporte.</p>
+          </div>
           <div className="passport-earned-seals">
-            {newBadges.map((badge, index) => (
-              <PassportStamp key={badge.slug} shape="scalloped" tone={['forest', 'lagoon', 'terracotta', 'moss'][index % 4]}
-                title={badge.name} actionText={badge.description || 'Logro completado'} bottomLabel="INSIGNIA RUTEA" earned />
+            {newBadges.map((badge) => (
+              <PassportStamp
+                key={badge.slug}
+                stampId={badge.slug}
+                category="actividad"
+                title={badge.name}
+                actionText={badge.description || 'Logro completado'}
+                earned
+              />
             ))}
           </div>
         </section>
@@ -235,431 +642,553 @@ function PersonalPassport({ token, updateSession, catalog, catalogStatus, places
       {error && <p className="field-note" role="alert">{error}</p>}
       {status && <p className="field-note" role="status">{status}</p>}
 
-      {/* 2. Physical Dark Passport Cover + Territorial Coverage Spread */}
-      <section className="p05-spread-grid">
-        <aside className="p05-physical-cover" aria-label="Cubierta oficial del pasaporte RUTEA">
-          <div className="p05-cover-top">
-            <span>República de Costa Rica · Bitácora</span>
-            <Compass size={16} aria-hidden="true" />
-          </div>
-          <div className="p05-cover-emblem">
-            <div className="p05-emblem-ring">
-              <BookOpen size={34} strokeWidth={1.5} aria-hidden="true" />
-            </div>
-            <h2>PASAPORTE</h2>
-            <span>Costa Rica · Bitácora Viva</span>
-          </div>
-          <div className="p05-cover-bottom">
-            <div className="p05-cover-serial">
-              <small>Titular · Expedición 2026</small>
-              <strong>{profile.display_name.toUpperCase().slice(0, 22)}</strong>
-            </div>
-            <span className="p05-cover-official-pill">OFICIAL C.R.</span>
-          </div>
-        </aside>
+      {/* 2. NAVEGACIÓN POR PESTAÑAS DEL PERFIL */}
+      <nav className="sp-tabs-bar" aria-label="Secciones del perfil">
+        <div className="sp-tabs-primary" role="tablist">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'bitacora'}
+            className={`sp-tab-btn ${activeTab === 'bitacora' ? 'is-active' : ''}`}
+            onClick={() => setActiveTab('bitacora')}
+          >
+            <BookOpen size={17} aria-hidden="true" />
+            <span>Mi Bitácora</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'sellos'}
+            className={`sp-tab-btn ${activeTab === 'sellos' ? 'is-active' : ''}`}
+            onClick={() => setActiveTab('sellos')}
+          >
+            <Award size={17} aria-hidden="true" />
+            <span>Sellos y Logros</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'postales'}
+            className={`sp-tab-btn ${activeTab === 'postales' ? 'is-active' : ''}`}
+            onClick={() => setActiveTab('postales')}
+          >
+            <ImageIcon size={17} aria-hidden="true" />
+            <span>Postales y Reseñas</span>
+          </button>
+        </div>
 
-        <article className="p05-coverage-card">
-          <div className="p05-coverage-head">
-            <div>
-              <p className="p03-ledger-eyebrow" style={{ margin: '0 0 2px' }}>Travesía nacional consolidada</p>
-              <h2>Cobertura Territorial: {coveragePct}%</h2>
-            </div>
-            <span className="p05-prov-pill-counter">{visitedProvinces.size} de {totalProvinces} Provincias</span>
-          </div>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'preferencias'}
+          className={`sp-tab-secondary ${activeTab === 'preferencias' ? 'is-active' : ''}`}
+          onClick={() => setActiveTab('preferencias')}
+        >
+          <Shield size={15} aria-hidden="true" />
+          <span>Preferencias y Privacidad</span>
+        </button>
+      </nav>
 
-          <div className="p05-segments-wrap">
-            <div className="p05-segments-bar" aria-label="Progreso por provincia">
-              {provinces.map((prov) => (
-                <div key={prov.slug} className={`p05-segment-item ${visitedProvinces.has(prov.slug) ? 'is-visited' : ''}`}>
-                  <div className="p05-segment-track" />
-                  <span>{prov.name}</span>
+      {/* 3. PESTAÑA 1: MI BITÁCORA */}
+      {activeTab === 'bitacora' && (
+        <div className="sp-tab-panel">
+          <div className="sp-bitacora-top">
+            {/* Izquierda (60%): Mi Mapa de Costa Rica */}
+            <article className="sp-card sp-map-card">
+              <div className="sp-card-head">
+                <div>
+                  <span className="sp-eyebrow">Cartografía personal</span>
+                  <h2>Mi Mapa de Costa Rica</h2>
                 </div>
+                <span className="sp-pill-badge">
+                  <span className="sp-pill-dot" aria-hidden="true" />
+                  {visitedProvinces.size} de {totalProvinces} provincias
+                </span>
+              </div>
+
+              <ProvinceMap
+                provinces={provinces}
+                visits={passport.visits}
+                formatVisit={visitLabel}
+                compact
+              />
+
+              <div className="sp-progress-block">
+                <div className="sp-progress-labels">
+                  <span>Progreso territorial</span>
+                  <strong>{coveragePct}% · {visitedProvinces.size} de {totalProvinces} provincias</strong>
+                </div>
+                <div className="sp-progress-track" aria-hidden="true">
+                  <div className="sp-progress-fill" style={{ width: `${coveragePct}%` }} />
+                </div>
+              </div>
+            </article>
+
+            {/* Derecha (40%): Libreta Oficial de Pasaporte + Resumen de Explorador */}
+            <article className="sp-card sp-summary-card sp-passport-card">
+              <div className="sp-passport-crest">
+                <div className="sp-passport-crest-top">
+                  <span>República de Costa Rica</span>
+                  <span className="sp-passport-official-tag">OFICIAL C.R.</span>
+                </div>
+                <div className="sp-passport-crest-center">
+                  <div className="sp-passport-emblem" aria-hidden="true">
+                    <BookOpen size={24} strokeWidth={1.7} />
+                  </div>
+                  <div>
+                    <h2>PASAPORTE</h2>
+                    <small>TITULAR: {profile.display_name.toUpperCase().slice(0, 24)}</small>
+                  </div>
+                </div>
+                <div className="sp-passport-mrz" aria-hidden="true">
+                  P&lt;CRI{buildHandle(profile.display_name).replace('@', '').toUpperCase().padEnd(14, '<')}&lt;&lt;2026RUTEA&lt;&lt;{String(visitedProvinces.size).padStart(2, '0')}PROV
+                </div>
+              </div>
+
+              <div className="sp-passport-body">
+                <div className="sp-pct-highlight">
+                  <div>
+                    <span className="sp-pct-label">Costa Rica explorado</span>
+                    <strong className="sp-pct-value">{coveragePct}%</strong>
+                  </div>
+                  <div className="sp-pct-right">
+                    <span className="sp-cantons-pill">{passport.progress.cantons} cantones</span>
+                    <small>Meta anual: 100%</small>
+                  </div>
+                </div>
+
+                <div className="sp-suggestion-box">
+                  <Footprints size={19} className="sp-suggestion-icon" aria-hidden="true" />
+                  <div>
+                    <span className="sp-eyebrow">Próximo destino sugerido</span>
+                    <h3>{nextSuggestion.name}</h3>
+                    <p>{nextSuggestion.detail}</p>
+                  </div>
+                </div>
+
+                <button type="button" className="sp-share-btn" onClick={handleShareSummary}>
+                  <Share2 size={16} aria-hidden="true" />
+                  <span>Compartir tarjeta postal</span>
+                </button>
+              </div>
+            </article>
+          </div>
+
+          {/* Vitrina de Sellos Recientes (4 columnas) */}
+          <section className="sp-section" aria-label="Vitrina de Sellos Recientes">
+            <div className="sp-section-head">
+              <div>
+                <span className="sp-eyebrow">Pasaporte de campo</span>
+                <h2>Vitrina de Sellos Recientes</h2>
+              </div>
+              <button type="button" className="sp-link-btn" onClick={() => setActiveTab('sellos')}>
+                <span>Ver todos ({earnedCount})</span>
+                <ArrowRight size={15} aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className="sp-stamps-showcase">
+              {displayShowcase.map((item, idx) => (
+                <article key={item.id} className={`sp-stamp-tile ${item.earned ? 'is-earned' : 'is-locked'}`}>
+                  <div className="sp-stamp-img-box">
+                    <PassportStamp
+                      stampId={item.stampId}
+                      category={item.category}
+                      title={item.title}
+                      actionText={item.subtitle}
+                      earned={item.earned}
+                      tilt={idx % 2 === 0 ? -3 : 2.5}
+                    />
+                  </div>
+                  <h3>{item.title}</h3>
+                  <p>{item.subtitle}</p>
+                  <span className={`sp-status-pill ${item.earned ? 'is-unlocked' : 'is-pending'}`}>
+                    {item.earned ? <CheckCircle2 size={12} aria-hidden="true" /> : <Lock size={12} aria-hidden="true" />}
+                    {item.earned ? 'Desbloqueado' : 'Por descubrir'}
+                  </span>
+                </article>
               ))}
             </div>
-          </div>
+          </section>
 
-          <div className="p05-kpi-grid">
-            <div className="p05-kpi-tile">
-              <span className="p05-kpi-icon"><MapPin size={17} aria-hidden="true" /></span>
+          {/* Álbum de Campo · Últimas postales de viaje (3 Polaroids) */}
+          <section className="sp-section" aria-label="Últimas postales de viaje">
+            <div className="sp-section-head">
               <div>
-                <strong>{passport.progress.provinces} / {totalProvinces}</strong>
-                <span>Provincias visitadas</span>
-                <small>{passport.progress.cantons} cantones recorridos</small>
+                <span className="sp-eyebrow">Álbum de campo</span>
+                <h2>Últimas postales de viaje</h2>
+              </div>
+              {passport.visits.length > 0 && (
+                <button type="button" className="sp-link-btn" onClick={() => setActiveTab('postales')}>
+                  <span>Ver álbum ({passport.visits.length})</span>
+                  <ArrowRight size={15} aria-hidden="true" />
+                </button>
+              )}
+            </div>
+
+            <div className="sp-polaroids-grid">
+              {recentPolaroids.map((card, idx) => (
+                <article key={card.id} className={`sp-polaroid sp-polaroid--tilt-${idx}`}>
+                  <div className="sp-polaroid-photo">
+                    {card.photo && <img src={card.photo.src} alt={card.title} loading="lazy" />}
+                  </div>
+                  <div className="sp-polaroid-meta">
+                    <strong>{card.title}</strong>
+                    <span>{card.date}</span>
+                  </div>
+                  <p className="sp-polaroid-quote">{card.quote}</p>
+                </article>
+              ))}
+            </div>
+          </section>
+        </div>
+      )}
+
+      {/* 4. PESTAÑA 2: SELLOS Y LOGROS */}
+      {activeTab === 'sellos' && (
+        <div className="sp-tab-panel">
+          <section className="sp-section">
+            <div className="sp-section-head">
+              <div>
+                <span className="sp-eyebrow">Filatelia de montaña y costa</span>
+                <h2>Sellos Provinciales de Expedición</h2>
+              </div>
+              <span className="sp-pill-badge">{visitedProvinces.size} / {totalProvinces} selladas</span>
+            </div>
+
+            <div className="sp-stamps-showcase sp-stamps-showcase--all">
+              {provinces.map((prov, idx) => {
+                const provVisits = passport.visits.filter((v) => v.province_slug === prov.slug)
+                const isVisited = provVisits.length > 0
+                const sampleNames = [...new Set(provVisits.map((v) => visitLabel(v)))].slice(0, 2).join(', ')
+                return (
+                  <article key={prov.slug} className={`sp-stamp-tile ${isVisited ? 'is-earned' : 'is-locked'}`}>
+                    <div className="sp-stamp-img-box">
+                      <PassportStamp
+                        stampId={`prov-${prov.slug}`}
+                        category="territorio"
+                        title={prov.name}
+                        actionText={isVisited ? `${provVisits.length} visita(s) · ${sampleNames}` : 'Expedición por sellar'}
+                        earned={isVisited}
+                        tilt={idx % 2 === 0 ? -2.4 : 2.1}
+                      />
+                    </div>
+                    <h3>{prov.name}</h3>
+                    <p>{isVisited ? (sampleNames || `${provVisits.length} visita(s)`) : 'Expedición por sellar'}</p>
+                    <span className={`sp-status-pill ${isVisited ? 'is-unlocked' : 'is-pending'}`}>
+                      {isVisited ? <CheckCircle2 size={12} aria-hidden="true" /> : <Lock size={12} aria-hidden="true" />}
+                      {isVisited ? 'Estampa sellada' : 'Pendiente'}
+                    </span>
+                  </article>
+                )
+              })}
+            </div>
+          </section>
+
+          {earnedCount > 0 && (
+            <section className="sp-section">
+              <div className="sp-section-head">
+                <div>
+                  <span className="sp-eyebrow">Destinos emblemáticos y metas</span>
+                  <h2>Sellos desbloqueados ({earnedCount})</h2>
+                </div>
+              </div>
+              <div className="sp-stamps-showcase sp-stamps-showcase--all">
+                {unlockedStamps.map((stamp, idx) => (
+                  <article key={stamp.id} className="sp-stamp-tile is-earned">
+                    <div className="sp-stamp-img-box">
+                      <PassportStamp
+                        stampId={stamp.id}
+                        category={stamp.category}
+                        title={stamp.title}
+                        actionText={stamp.actionText}
+                        earned
+                        tilt={idx % 2 === 0 ? -2.5 : 2.2}
+                      />
+                    </div>
+                    <h3>{stamp.title}</h3>
+                    <p>{stamp.actionText}</p>
+                    <span className="sp-status-pill is-unlocked">
+                      <CheckCircle2 size={12} aria-hidden="true" /> Desbloqueado
+                    </span>
+                  </article>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {(Boolean(passport.challenges?.length) || Boolean(passport.badges?.length)) && (
+            <section className="sp-section">
+              <div className="sp-section-head">
+                <div>
+                  <span className="sp-eyebrow">Méritos de campo</span>
+                  <h2>Logros de Expedición Consciente</h2>
+                </div>
+                <span className="sp-pill-badge">{completedChallenges} de {passport.challenges?.length ?? 0} completados</span>
+              </div>
+
+              {Boolean(passport.badges?.length) && (
+                <div className="passport-earned-seals" style={{ marginBottom: '18px' }}>
+                  {passport.badges.map((badge) => (
+                    <article className="passport-earned-seal" key={badge.slug}>
+                      <PassportStamp
+                        stampId={badge.slug}
+                        category="actividad"
+                        title={badge.name}
+                        actionText={badge.description || 'Logro completado'}
+                        earned
+                      />
+                      <strong>{badge.name}</strong>
+                    </article>
+                  ))}
+                </div>
+              )}
+
+              {Boolean(passport.challenges?.length) && (
+                <div className="card-grid place-results-grid">
+                  {passport.challenges.map((ch) => (
+                    <article key={ch.slug} className={`panel ${ch.completed ? 'visited-challenge' : ''}`}>
+                      <p className="eyebrow">{ch.collection} · {ch.completed ? 'Completado' : 'En progreso'}</p>
+                      <h3>{ch.title}</h3>
+                      <p>{ch.description}</p>
+                      <progress max={ch.threshold} value={Math.min(ch.current_value, ch.threshold)} />
+                      <small>{ch.current_value} / {ch.threshold}</small>
+                    </article>
+                  ))}
+                </div>
+              )}
+            </section>
+          )}
+        </div>
+      )}
+
+      {/* 5. PESTAÑA 3: POSTALES Y RESEÑAS */}
+      {activeTab === 'postales' && (
+        <div className="sp-tab-panel">
+          <section className="sp-section">
+            <div className="sp-section-head">
+              <div>
+                <span className="sp-eyebrow">Galería de hitos confirmados</span>
+                <h2>Historial y Postales Selladas ({passport.visits.length})</h2>
+              </div>
+              <button
+                type="button"
+                className="sp-btn-primary"
+                onClick={() => { setShowRegisterVisit(true); setShowEditProfile(false) }}
+              >
+                <PlusCircle size={15} aria-hidden="true" />
+                <span>Nueva postal</span>
+              </button>
+            </div>
+
+            {passport.visits.length === 0 ? (
+              <div className="sp-card">
+                <p style={{ margin: 0 }}>
+                  Todavía no tenés visitas registradas. Tocá <strong>«Registrar visita»</strong> arriba para estrenar tus postales descargables en PNG.
+                </p>
+              </div>
+            ) : (
+              <div className="sp-polaroids-grid">
+                {passport.visits.map((visit, idx) => {
+                  const photo = visit.place_slug ? catalogPhoto(visit.place_slug) : coverPhoto
+                  const title = visitLabel(visit)
+                  return (
+                    <article key={visit.id} className={`sp-polaroid sp-polaroid--tilt-${idx % 3}`}>
+                      <div className="sp-polaroid-photo">
+                        {photo && <img src={photo.src} alt={title} loading="lazy" />}
+                        <span className="sp-polaroid-prov">
+                          {provinceNames.get(visit.province_slug) || 'Costa Rica'}
+                        </span>
+                      </div>
+                      <div className="sp-polaroid-meta">
+                        <strong>{title}</strong>
+                        <time dateTime={visit.visited_on}>{visit.visited_on}</time>
+                      </div>
+                      <button
+                        type="button"
+                        className="sp-btn-outline sp-polaroid-dl"
+                        onClick={(event) => {
+                          triggerDropletBurst(event, 'nature', { count: 12, radius: 48 })
+                          downloadPostcard({
+                            label: title,
+                            date: visit.visited_on,
+                            slug: visit.place_slug,
+                          }).catch((failure) => setError(failure.message))
+                        }}
+                      >
+                        <Download size={14} aria-hidden="true" /> Descargar postal PNG
+                      </button>
+                    </article>
+                  )
+                })}
+              </div>
+            )}
+          </section>
+
+          {recommendations?.enabled && recommendations?.places?.length > 0 && (
+            <section className="sp-card">
+              <div className="sp-card-head">
+                <div>
+                  <span className="sp-eyebrow">Sugerencias basadas en tu bitácora</span>
+                  <h2><Sparkles size={18} aria-hidden="true" /> Recomendaciones personalizadas</h2>
+                </div>
+              </div>
+              <ul className="sp-rec-list">
+                {recommendations.places.map((p) => (
+                  <li key={p.slug}>
+                    <strong>{p.name}</strong> ({provinceNames.get(p.province_slug) || p.province_slug}) · {p.reasons.join(', ')}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </div>
+      )}
+
+      {/* 6. PESTAÑA 4 (DISCRETA): PREFERENCIAS Y PRIVACIDAD */}
+      {activeTab === 'preferencias' && (
+        <div className="sp-tab-panel">
+          <div className="sp-card sp-prefs-shell">
+            <div className="sp-card-head">
+              <div>
+                <span className="sp-eyebrow">Configuración de cuenta</span>
+                <h2>Preferencias y Privacidad</h2>
               </div>
             </div>
-            <div className="p05-kpi-tile">
-              <span className="p05-kpi-icon"><Stamp size={17} aria-hidden="true" /></span>
-              <div>
-                <strong>{passport.progress.places} hitos</strong>
-                <span>Lugares sellados</span>
-                <small>{passport.stamps.length} con fecha registrada</small>
-              </div>
-            </div>
-            <div className="p05-kpi-tile">
-              <span className="p05-kpi-icon"><Award size={17} aria-hidden="true" /></span>
-              <div>
-                <strong>{earnedCount} sellos</strong>
-                <span>Emblemáticos y logros</span>
-                <small>{passport.badges.length} insignias activas</small>
-              </div>
-            </div>
-            <div className="p05-kpi-tile">
-              <span className="p05-kpi-icon"><Sparkles size={17} aria-hidden="true" /></span>
-              <div>
-                <strong>{completedChallenges} de {passport.challenges?.length ?? 6}</strong>
-                <span>Colecciones conscientes</span>
-                <small>{passport.travelStats?.tripDays ?? 0} días de viaje acumulados</small>
-              </div>
-            </div>
-          </div>
 
-          <div className="p05-ranger-note">
-            <strong>Nota de bitácora:</strong>{' '}
-            {pendingProvinces.length === 0
-              ? '¡Completaste las 7 provincias de Costa Rica! Tu pasaporte nacional tiene cobertura completa.'
-              : `Te faltan ${pendingProvinces.join(', ')} para completar el mapa nacional de las ${totalProvinces} provincias.`}
-          </div>
-        </article>
-      </section>
+            <div className="sp-prefs-grid">
+              {/* Visibilidad del pasaporte */}
+              <article className="sp-prefs-box">
+                <h3><Eye size={17} aria-hidden="true" /> Visibilidad del pasaporte</h3>
+                <p className="sp-prefs-desc">
+                  Tu ubicación satelital nunca se expone públicamente. Elegí quién puede consultar tu pasaporte digital.
+                </p>
+                <div className="p05-visibility-pills">
+                  {[
+                    ['private', 'Privado', LockKeyhole],
+                    ['friends', 'Amistades', Users],
+                    ['public', 'Público', Eye],
+                  ].map(([val, lbl, Icon]) => (
+                    <button
+                      key={val}
+                      type="button"
+                      disabled={busy}
+                      className={`p05-vis-btn ${visibility === val ? 'is-active' : ''}`}
+                      aria-pressed={visibility === val}
+                      onClick={(event) => quickUpdateVisibility(val, event)}
+                    >
+                      <Icon size={13} aria-hidden="true" /> {lbl}
+                    </button>
+                  ))}
+                </div>
+              </article>
 
-      {/* 3. Interactive Province Canvas Map */}
-      <ProvinceMap provinces={provinces} visits={passport.visits} formatVisit={visitLabel} />
+              {/* Derechos ARCO / Ley 8968 */}
+              <article className="sp-prefs-box">
+                <h3><Gavel size={17} aria-hidden="true" /> Derechos ARCO · Ley 8968</h3>
+                <p className="sp-prefs-desc">
+                  Protección de datos personales de Costa Rica. Podés descargar tu bitácora completa en JSON o ajustar el uso de personalización.
+                </p>
+                <div className="sp-arco-actions">
+                  <button type="button" className="sp-btn-outline" onClick={exportArcoData}>
+                    <Download size={14} aria-hidden="true" /> Exportar mis datos
+                  </button>
+                </div>
+              </article>
+            </div>
 
-      {/* 4. Register Visit + Home Origin Forms */}
-      {catalogStatus ?? (
-        <section className="p05-ledger-two-col">
-          <article className="p05-ledger-card">
-            <h2><Stamp size={20} aria-hidden="true" /> Registrar visita</h2>
+            {/* Formulario completo de preferencias e intereses + Ley 7600 */}
             <form
+              key={prefs?.updated_at || 'init'}
+              className="sp-prefs-form"
               onSubmit={(event) => {
-                prepareSound()
-                const submitBtn = event.currentTarget.querySelector('button')
-                const visitedOn = new FormData(event.currentTarget).get('visitedOn')
+                const fd = new FormData(event.currentTarget)
+                const btn = event.currentTarget.querySelector('button[type="submit"]')
                 save(
                   event,
-                  'me/passport/visits',
-                  'POST',
-                  { visitedOn, [visitType]: visitType === 'cantonCode' ? Number(target) : target },
+                  'me/preferences',
+                  'PUT',
+                  {
+                    interests: fd.getAll('interests'),
+                    dietaryPrefs: fd.getAll('dietaryPrefs'),
+                    accessibilityNeeds: fd.getAll('accessibilityNeeds'),
+                    travelStyle: fd.get('travelStyle'),
+                    passportVisibility: fd.get('passportVisibility'),
+                    allowPersonalization: fd.has('allowPersonalization'),
+                  },
                   (updated) => {
-                    const previous = new Set(passport.badges.map(({ slug }) => slug))
-                    const unlocked = updated.badges.filter(({ slug }) => !previous.has(slug))
-                    const previousStamps = new Set(passport.stamps.map(({ place_slug }) => place_slug))
-                    const stamp = updated.stamps.find(({ place_slug }) => !previousStamps.has(place_slug))
-                    if (unlocked.length > 0 || stamp) playSound('badge')
-                    triggerDropletBurst(submitBtn, 'stamp', { count: 20, radius: 70 })
-                    setNewStamp(stamp?.place_slug ?? '')
-                    setNewBadges(unlocked)
-                    setData({ profile, passport: updated })
-                    clearDestination()
-                    setTarget('')
-                    setStatus(
-                      unlocked.length
-                        ? `Insignia desbloqueada · ${unlocked.map(({ name }) => name).join(', ')}`
-                        : 'Visita guardada en tu pasaporte.',
-                    )
+                    setPrefs(updated.preferences)
+                    triggerDropletBurst(btn, 'nature', { count: 12, radius: 48 })
+                    setStatus('Preferencias y privacidad actualizadas.')
+                    api('me/recommendations', { token }).then(setRecommendations).catch(() => {})
                   },
                 )
               }}
             >
-              <label>Tipo de destino
-                <select value={visitType} onChange={(event) => { setVisitType(event.target.value); setTarget('') }}>
-                  <option value="placeSlug">Lugar</option>
-                  <option value="cantonCode">Cantón</option>
-                  <option value="provinceSlug">Provincia</option>
-                </select>
-              </label>
-              <label>Destino
-                <select required value={target} onChange={(event) => setTarget(event.target.value)}>
-                  <option value="">Selecciona un destino</option>
-                  {visitOptions.map(([key, name]) => <option key={key} value={key}>{name}</option>)}
-                </select>
-              </label>
-              <label>Fecha
-                <input name="visitedOn" type="date" required min="1900-01-01" max={today()} defaultValue={today()} />
-              </label>
-              <button disabled={busy}>Guardar visita y sellar</button>
-            </form>
-          </article>
+              <div className="sp-prefs-grid">
+                <article className="sp-prefs-box">
+                  <h3><Compass size={17} aria-hidden="true" /> Intereses de viaje</h3>
+                  <fieldset className="access-filters">
+                    <legend className="sr-only">Intereses</legend>
+                    {[['nature', 'Naturaleza'], ['culture', 'Cultura'], ['restaurant', 'Gastronomía'], ['free', 'Gratuitos']].map(([val, label]) => (
+                      <label key={val}>
+                        <input type="checkbox" name="interests" value={val} defaultChecked={prefs?.interests?.includes(val)} /> {label}
+                      </label>
+                    ))}
+                  </fieldset>
+                </article>
 
-          <article className="p05-ledger-card">
-            <h2><MapPin size={20} aria-hidden="true" /> Mi lugar de origen</h2>
-            <p style={{ margin: 0, fontSize: '0.84rem', color: 'rgba(23, 63, 74, 0.78)' }}>
-              Indica tu provincia y cantón de partida para personalizar recomendaciones y detectar turismo local.
-            </p>
-            <form
-              onSubmit={(event) => save(
-                event,
-                'me/profile',
-                'PATCH',
-                { homeProvinceSlug: homeProvince || null, homeCantonCode: homeCanton ? Number(homeCanton) : null },
-                (updated) => { setData({ profile: updated, passport }); setStatus('Origen actualizado.') },
-              )}
-            >
-              <label>Provincia
-                <select value={homeProvince} onChange={(event) => { setHomeProvince(event.target.value); setHomeCanton('') }}>
-                  <option value="">Sin indicar</option>
-                  {provinces.map((province) => <option key={province.slug} value={province.slug}>{province.name}</option>)}
-                </select>
-              </label>
-              <label>Cantón
-                <select value={homeCanton} disabled={!homeProvince} onChange={(event) => setHomeCanton(event.target.value)}>
-                  <option value="">Sin indicar</option>
-                  {catalog.cantons.filter((canton) => canton.province_slug === homeProvince).map((canton) => (
-                    <option key={canton.code} value={canton.code}>{canton.name}</option>
-                  ))}
-                </select>
-              </label>
-              <button className="secondary" disabled={busy}>Guardar origen</button>
-            </form>
-          </article>
-        </section>
-      )}
-
-      {/* 5. Provincial Expedition Stamps (7 Provinces + Collectible Stamps) */}
-      <section>
-        <div className="p05-sec-head">
-          <div>
-            <p className="p03-ledger-eyebrow" style={{ margin: '0 0 2px' }}>Filatelia de montaña y costa</p>
-            <h2>Sellos Provinciales de Expedición</h2>
-          </div>
-          <span className="p03-coords-mono">Tinta estampada sobre papel marfil</span>
-        </div>
-
-        <div className="p05-prov-stamps-grid">
-          {provinces.map((prov, idx) => {
-            const provVisits = passport.visits.filter((v) => v.province_slug === prov.slug)
-            const isVisited = provVisits.length > 0
-            const shapes = ['circle', 'postage', 'scalloped', 'customs', 'triangle', 'circle', 'scalloped']
-            const tones = ['forest', 'terracotta', 'lagoon', 'moss', 'earth', 'night', 'forest']
-            const sampleNames = [...new Set(provVisits.map((v) => visitLabel(v)))].slice(0, 2).join(', ')
-            return (
-              <article key={prov.slug} className={`p05-prov-stamp-card ${isVisited ? 'is-earned' : 'is-pending'}`}>
-                <div className="stamp-visual-wrap">
-                  <PassportStamp
-                    shape={shapes[idx % shapes.length]}
-                    tone={tones[idx % tones.length]}
-                    topLabel="COSTA RICA"
-                    title={prov.name.toUpperCase()}
-                    actionText={isVisited ? `${provVisits.length} ${provVisits.length === 1 ? 'visita' : 'visitas'} · ${sampleNames}` : 'Expedición por sellar'}
-                    bottomLabel={isVisited ? provVisits[0].visited_on : 'PENDIENTE'}
-                    earned={isVisited}
-                    tilt={idx % 2 === 0 ? -2.4 : 2.1}
-                  />
-                </div>
-                <div className="p05-prov-stamp-tag">
-                  {isVisited ? 'Estampa oficial sellada' : 'Sello pendiente'}
-                </div>
-              </article>
-            )
-          })}
-        </div>
-      </section>
-
-      {/* 6. Earned Emblematic & Achievement Stamps Shelf */}
-      {earnedCount > 0 && (
-        <section className="p05-ledger-card">
-          <div className="p05-sec-head" style={{ marginBottom: 0 }}>
-            <div>
-              <p className="p03-ledger-eyebrow" style={{ margin: '0 0 2px' }}>Destinos emblemáticos y metas</p>
-              <h2>Sellos desbloqueados ({earnedCount})</h2>
-            </div>
-          </div>
-          <div className="passport-stamps-grid">
-            {earnedStamps.filter((s) => s.earned).map((stamp, idx) => (
-              <div key={stamp.id} className="stamp-card is-earned" style={{ padding: '12px 10px' }}>
-                <div className="stamp-visual-wrap">
-                  <PassportStamp
-                    shape={stamp.shape}
-                    tone={stamp.tone}
-                    topLabel={stamp.topLabel}
-                    title={stamp.title}
-                    actionText={stamp.actionText}
-                    bottomLabel={stamp.bottomLabel}
-                    earned
-                    tilt={idx % 2 === 0 ? -2.5 : 2.2}
-                  />
-                </div>
-                <small style={{ fontWeight: 700, color: '#173F4A' }}>{stamp.actionText}</small>
+                <article className="sp-prefs-box">
+                  <h3><Accessibility size={17} aria-hidden="true" /> Accesibilidad (Ley 7600) y dieta</h3>
+                  <fieldset className="access-filters">
+                    <legend className="sr-only">Accesibilidad y dieta</legend>
+                    {[['ramp', 'Rampa'], ['wheelchair', 'Silla de ruedas'], ['accessible_toilet', 'Baño adaptado']].map(([val, label]) => (
+                      <label key={val}>
+                        <input type="checkbox" name="accessibilityNeeds" value={val} defaultChecked={prefs?.accessibility_needs?.includes(val)} /> {label}
+                      </label>
+                    ))}
+                    {[['vegetarian', 'Vegetariano'], ['fully_vegan', 'Vegano'], ['pet_friendly', 'Mascotas']].map(([val, label]) => (
+                      <label key={val}>
+                        <input type="checkbox" name="dietaryPrefs" value={val} defaultChecked={prefs?.dietary_prefs?.includes(val)} /> {label}
+                      </label>
+                    ))}
+                  </fieldset>
+                </article>
               </div>
-            ))}
-          </div>
-        </section>
-      )}
 
-      {/* 7. Challenges & Badges */}
-      {(Boolean(passport.challenges?.length) || Boolean(passport.badges?.length)) && (
-        <section>
-          <div className="p05-sec-head">
-            <div>
-              <p className="p03-ledger-eyebrow" style={{ margin: '0 0 2px' }}>Méritos de campo</p>
-              <h2>Logros de Expedición Consciente</h2>
-            </div>
-            <span className="p05-prov-pill-counter">{completedChallenges} de {passport.challenges?.length ?? 0} completados</span>
-          </div>
+              <div className="sp-prefs-row">
+                <label>
+                  Estilo de viaje
+                  <select name="travelStyle" defaultValue={prefs?.travel_style ?? 'balanced'}>
+                    <option value="balanced">Equilibrado</option>
+                    <option value="relaxed">Tranquilo</option>
+                    <option value="active">Aventura</option>
+                    <option value="family">Familiar</option>
+                    <option value="accessible">Accesible</option>
+                  </select>
+                </label>
+                <label>
+                  Visibilidad del pasaporte
+                  <select name="passportVisibility" defaultValue={prefs?.passport_visibility ?? 'private'}>
+                    <option value="private">Privado</option>
+                    <option value="friends">Solo amistades</option>
+                    <option value="public">Público</option>
+                  </select>
+                </label>
+              </div>
 
-          {Boolean(passport.badges?.length) && (
-            <div className="passport-earned-seals">
-              {passport.badges.map((badge, index) => (
-                <article className="passport-earned-seal" key={badge.slug}>
-                  <PassportStamp shape="scalloped" tone={['forest', 'lagoon', 'terracotta', 'moss'][index % 4]}
-                    title={badge.name} actionText={badge.description || 'Logro completado'} bottomLabel="INSIGNIA RUTEA" earned />
-                  <strong>{badge.name}</strong>
-                </article>
-              ))}
-            </div>
-          )}
+              <label className="sp-prefs-toggle">
+                <input type="checkbox" name="allowPersonalization" defaultChecked={prefs?.allow_personalization !== false} />
+                <span>Usar mis preferencias e historial para recomendarme destinos personalizados</span>
+              </label>
 
-          {Boolean(passport.challenges?.length) && (
-            <div className="card-grid place-results-grid">
-              {passport.challenges.map((ch) => (
-                <article key={ch.slug} className={`panel ${ch.completed ? 'visited-challenge' : ''}`}>
-                  <p className="eyebrow">{ch.collection} · {ch.completed ? 'Completado' : 'En progreso'}</p>
-                  <h3>{ch.title}</h3>
-                  <p>{ch.description}</p>
-                  <progress max={ch.threshold} value={Math.min(ch.current_value, ch.threshold)} />
-                  <small>{ch.current_value} / {ch.threshold}</small>
-                </article>
-              ))}
-            </div>
-          )}
-        </section>
-      )}
-
-      {/* 8. Visited Postcards Gallery & PNG Download */}
-      <section>
-        <div className="p05-sec-head">
-          <div>
-            <p className="p03-ledger-eyebrow" style={{ margin: '0 0 2px' }}>Galería de hitos confirmados</p>
-            <h2>Historial y Postales Selladas ({passport.visits.length})</h2>
+              <div>
+                <button type="submit" className="sp-btn-primary" disabled={busy}>Guardar preferencias</button>
+              </div>
+            </form>
           </div>
         </div>
-
-        {passport.visits.length === 0 ? (
-          <div className="p05-ledger-card">
-            <p style={{ margin: 0 }}>Todavía no tenés visitas registradas. Registrá tu primer destino arriba para estrenar tus postales descargables.</p>
-          </div>
-        ) : (
-          <div className="p05-postcards-grid">
-            {passport.visits.map((visit) => {
-              const photo = visit.place_slug ? catalogPhoto(visit.place_slug) : null
-              const title = visitLabel(visit)
-              return (
-                <article key={visit.id} className="p05-visit-postcard">
-                  <div className="p05-visit-media">
-                    {photo && <img src={photo.src} alt={title} loading="lazy" />}
-                    <span className="p05-visit-badge">
-                      {provinceNames.get(visit.province_slug) || 'Costa Rica'}
-                    </span>
-                  </div>
-                  <div className="p05-visit-body">
-                    <h3>{title}</h3>
-                    <time className="p05-visit-date" dateTime={visit.visited_on}>Sellado el {visit.visited_on}</time>
-                    <button
-                      type="button"
-                      className="secondary"
-                      onClick={(event) => {
-                        triggerDropletBurst(event, 'nature', { count: 12, radius: 48 })
-                        downloadPostcard({
-                          label: title, date: visit.visited_on, slug: visit.place_slug,
-                        }).catch((failure) => setError(failure.message))
-                      }}
-                    >
-                      <Download size={14} aria-hidden="true" /> Descargar postal PNG
-                    </button>
-                  </div>
-                </article>
-              )
-            })}
-          </div>
-        )}
-      </section>
-
-      {/* 9. Preferences, Privacy & Personalized Recommendations */}
-      <section ref={prefsSectionRef} className="p05-ledger-two-col">
-        <article className="p05-ledger-card">
-          <h2>Preferencias y privacidad</h2>
-          <form
-            key={prefs?.updated_at || 'init'}
-            onSubmit={(event) => {
-              const fd = new FormData(event.currentTarget)
-              const btn = event.currentTarget.querySelector('button')
-              save(
-                event,
-                'me/preferences',
-                'PUT',
-                {
-                  interests: fd.getAll('interests'),
-                  dietaryPrefs: fd.getAll('dietaryPrefs'),
-                  accessibilityNeeds: fd.getAll('accessibilityNeeds'),
-                  travelStyle: fd.get('travelStyle'),
-                  passportVisibility: fd.get('passportVisibility'),
-                  allowPersonalization: fd.has('allowPersonalization'),
-                },
-                (updated) => {
-                  setPrefs(updated.preferences)
-                  triggerDropletBurst(btn, 'nature', { count: 12, radius: 48 })
-                  setStatus('Preferencias y privacidad actualizadas.')
-                  api('me/recommendations', { token }).then(setRecommendations).catch(() => {})
-                },
-              )
-            }}
-          >
-            <fieldset className="access-filters"><legend>Intereses</legend>
-              {[['nature', 'Naturaleza'], ['culture', 'Cultura'], ['restaurant', 'Gastronomía'], ['free', 'Gratuitos']].map(([val, label]) => (
-                <label key={val}><input type="checkbox" name="interests" value={val} defaultChecked={prefs?.interests?.includes(val)} /> {label}</label>
-              ))}
-            </fieldset>
-            <fieldset className="access-filters"><legend>Accesibilidad y dieta</legend>
-              {[['ramp', 'Rampa'], ['wheelchair', 'Silla de ruedas'], ['accessible_toilet', 'Baño adaptado']].map(([val, label]) => (
-                <label key={val}><input type="checkbox" name="accessibilityNeeds" value={val} defaultChecked={prefs?.accessibility_needs?.includes(val)} /> {label}</label>
-              ))}
-              {[['vegetarian', 'Vegetariano'], ['fully_vegan', 'Vegano'], ['pet_friendly', 'Mascotas']].map(([val, label]) => (
-                <label key={val}><input type="checkbox" name="dietaryPrefs" value={val} defaultChecked={prefs?.dietary_prefs?.includes(val)} /> {label}</label>
-              ))}
-            </fieldset>
-            <div className="place-actions">
-              <label>Estilo de viaje
-                <select name="travelStyle" defaultValue={prefs?.travel_style ?? 'balanced'}>
-                  <option value="balanced">Equilibrado</option>
-                  <option value="relaxed">Tranquilo</option>
-                  <option value="active">Aventura</option>
-                  <option value="family">Familiar</option>
-                  <option value="accessible">Accesible</option>
-                </select>
-              </label>
-              <label>Visibilidad del pasaporte
-                <select name="passportVisibility" defaultValue={prefs?.passport_visibility ?? 'private'}>
-                  <option value="private">Privado</option>
-                  <option value="friends">Solo amistades</option>
-                  <option value="public">Público</option>
-                </select>
-              </label>
-            </div>
-            <label>
-              <input type="checkbox" name="allowPersonalization" defaultChecked={prefs?.allow_personalization !== false} />
-              {' '}Usar mis preferencias e historial para recomendarme destinos
-            </label>
-            <button className="secondary" disabled={busy}>Guardar preferencias</button>
-          </form>
-        </article>
-
-        <article className="p05-ledger-card">
-          <h2><Sparkles size={20} aria-hidden="true" /> Recomendaciones personalizadas</h2>
-          {!recommendations?.enabled ? (
-            <p>{recommendations?.message || 'Activá la personalización en tus preferencias para recibir sugerencias.'}</p>
-          ) : recommendations.places.length === 0 ? (
-            <p>No hay nuevas recomendaciones por ahora.</p>
-          ) : (
-            <ul style={{ margin: 0, paddingLeft: '18px', display: 'grid', gap: '8px' }}>
-              {recommendations.places.map((p) => (
-                <li key={p.slug}>
-                  <strong>{p.name}</strong> ({provinceNames.get(p.province_slug) || p.province_slug}) · {p.reasons.join(', ')}
-                </li>
-              ))}
-            </ul>
-          )}
-        </article>
-      </section>
+      )}
     </div>
   )
 }
