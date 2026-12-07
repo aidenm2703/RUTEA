@@ -33,6 +33,7 @@ import { catalogPhoto } from './media'
 import { api } from './services/api'
 import { playSound, prepareSound } from './services/sounds'
 import { triggerDropletBurst } from './utils/burst'
+import { resizePhoto } from './utils/resizePhoto'
 
 const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Costa_Rica' }).format(new Date())
 
@@ -112,6 +113,10 @@ function PersonalPassport({ token, updateSession, catalog, catalogStatus, places
   const [newStamp, setNewStamp] = useState('')
   const [newBadges, setNewBadges] = useState([])
   const [target, setTarget] = useState(destination)
+  const [proofPhoto, setProofPhoto] = useState(null)
+  const [proofCaption, setProofCaption] = useState('')
+  const [proofVisibility, setProofVisibility] = useState('friends')
+  const [photoError, setPhotoError] = useState('')
 
   useEffect(() => {
     const controller = new AbortController()
@@ -560,25 +565,31 @@ function PersonalPassport({ token, updateSession, catalog, catalogStatus, places
                 event,
                 'me/passport/visits',
                 'POST',
-                { visitedOn, [visitType]: visitType === 'cantonCode' ? Number(target) : target },
+                { visitedOn, [visitType]: visitType === 'cantonCode' ? Number(target) : target,
+                  ...(proofPhoto ? { proofPhoto: { imageUrl: proofPhoto, caption: proofCaption || 'Foto de prueba de mi visita', visibility: proofVisibility } } : {}) },
                 (updated) => {
                   const previous = new Set(passport.badges.map(({ slug }) => slug))
                   const unlocked = updated.badges.filter(({ slug }) => !previous.has(slug))
                   const previousStamps = new Set(passport.stamps.map(({ place_slug }) => place_slug))
                   const stamp = updated.stamps.find(({ place_slug }) => !previousStamps.has(place_slug))
-                  if (unlocked.length > 0 || stamp) playSound('badge')
+                  if (unlocked.length > 0) playSound('badge')
+                  else if (stamp) playSound('stamp')
                   triggerDropletBurst(submitBtn, 'stamp', { count: 20, radius: 70 })
                   setNewStamp(stamp?.place_slug ?? '')
                   setNewBadges(unlocked)
                   setData({ profile, passport: updated })
                   clearDestination()
                   setTarget('')
+                  setProofPhoto(null)
+                  setProofCaption('')
                   setShowRegisterVisit(false)
-                  setStatus(
-                    unlocked.length
-                      ? `Insignia desbloqueada · ${unlocked.map(({ name }) => name).join(', ')}`
-                      : 'Visita guardada y sellada en tu pasaporte.',
-                  )
+                  setStatus(updated.proofPhoto?.visibility === 'public'
+                    ? 'Visita guardada. La foto pública quedó pendiente de revisión.'
+                    : updated.proofPhoto
+                      ? 'Visita guardada con foto visible según la privacidad elegida.'
+                      : unlocked.length
+                        ? `Insignia desbloqueada · ${unlocked.map(({ name }) => name).join(', ')}`
+                        : 'Visita guardada y sellada en tu pasaporte.')
                 },
               )
             }}
@@ -602,6 +613,28 @@ function PersonalPassport({ token, updateSession, catalog, catalogStatus, places
               Fecha de visita
               <input name="visitedOn" type="date" required min="1900-01-01" max={today()} defaultValue={today()} />
             </label>
+            {visitType === 'placeSlug' && target && <fieldset className="p05-proof-photo">
+              <legend>Foto de prueba (opcional)</legend>
+              <label>Sube una foto del lugar
+                <input type="file" accept="image/jpeg,image/png,image/webp" onChange={async (event) => {
+                  setPhotoError('')
+                  const input = event.currentTarget
+                  const file = event.target.files?.[0]
+                  if (!file) { setProofPhoto(null); return }
+                  try { setProofPhoto(await resizePhoto(file)) } catch (failure) { setProofPhoto(null); setPhotoError(failure.message) } finally { input.value = '' }
+                }} />
+              </label>
+              <label>Privacidad
+                <select value={proofVisibility} onChange={(event) => setProofVisibility(event.target.value)}>
+                  <option value="private">Solo yo</option><option value="friends">Solo mis amigos</option><option value="public">Todos (requiere revisión)</option>
+                </select>
+              </label>
+              <label>Descripción de la foto
+                <input maxLength={240} value={proofCaption} onChange={(event) => setProofCaption(event.target.value)} placeholder="Ej. Llegada al mirador" />
+              </label>
+              {proofPhoto && <img className="p05-proof-preview" src={proofPhoto} alt="Vista previa de la foto de prueba" />}
+              {photoError && <small role="alert">{photoError}</small>}
+            </fieldset>}
             <div className="sp-form-actions">
               <button type="submit" className="sp-btn-primary" disabled={busy}>Guardar visita y sellar</button>
               <button type="button" className="sp-btn-outline" onClick={() => setShowRegisterVisit(false)}>Cancelar</button>

@@ -205,6 +205,8 @@ El servicio de eventos normaliza formatos distintos, elimina duplicados por tÃ�
 | Servicio | Variables | Uso dentro de RUTEA |
 |---|---|---|
 | Open-Meteo Forecast | `OPEN_METEO_URL` | PronÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â³stico por coordenadas/cantÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â³n para vistas y agentes de viaje. |
+
+Pronóstico y calidad del aire se guardan en `rutea.external_cache` con TTL de 30 minutos, se agrupan las solicitudes simultáneas por cantón y, si el proveedor responde HTTP 429, se reutiliza el último dato disponible y se aplica una pausa antes del siguiente intento. Los enlaces de atribución llevan a la documentación de Open-Meteo; una respuesta 429 no debe convertirse en solicitudes repetidas desde RUTEA.
 | Open-Meteo Air Quality | `OPEN_METEO_AIR_URL` | Calidad del aire que complementa el contexto de destino. |
 | Hacienda Costa Rica | `HACIENDA_TC_URL` | Tipo de cambio USD/CRC; valida la respuesta y puede conservar el ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Âºltimo dato correcto. |
 | RECOPE | `RECOPE_DATA_URL` | Precios de combustible para estimar presupuesto. |
@@ -301,6 +303,16 @@ Comandos de verificaciÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â³n: `npm test` en
 7. Cerrar con arquitectura, roles, seguridad y automatizaciones n8n.
 
 **Frase de cierre:** RUTEA conecta datos, planificaciÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â³n y memoria personal para convertir la exploraciÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â³n de Costa Rica en un recorrido que se descubre, organiza y recuerda.
+
+## Amistades, evidencias de visita y adaptación visual
+
+- La sección **Comunidad** incluye un espacio visible de amistades: muestra un número estable de 10 dígitos, permite copiarlo y buscar viajeros por nombre o número. Las solicitudes entrantes se pueden aceptar desde la misma sección. El número se deriva del identificador interno del usuario en el backend y no expone su correo.
+- Al registrar una visita a un lugar, se puede adjuntar una foto opcional, comprimida en el navegador y guardada junto con la visita en `community_photos`. El viajero elige **solo yo**, **solo mis amigos** o **todos**. Las fotos públicas quedan pendientes de moderación; las privadas y de amistades respetan los controles de privacidad existentes. Se admiten JPG, PNG y WebP, hasta 8 MB de origen; la imagen se reduce para el límite JSON.
+- El álbum comunitario acepta carga directa de fotos y ofrece los mismos tres niveles de visibilidad. Las fotos se recodifican a JPEG antes de enviarlas; no se guardan archivos temporales en el servidor.
+- Las insignias y sellos disparan tonos distintos con Web Audio cuando el usuario mantiene el sonido activado. El primer gesto de guardar visita prepara el audio, como requieren los navegadores.
+- En ventanas de hasta 1240 px la navegación cambia al menú adaptable; las cuadrículas del espacio comunitario y del pasaporte se apilan con reglas responsive para reducir desbordamientos en tabletas y móviles. Conviene revisar también el catálogo y los mapas con los anchos de dispositivo objetivo antes de publicar.
+
+**Límites conocidos:** las fotos se transmiten como data URL compacta en JSON, por lo que se comprimen a menos de 110 KB de texto; no reemplaza almacenamiento de objetos para galerías de alta resolución. El número de amistad tiene 10 dígitos y se calcula de manera estable a partir del UUID; ante una colisión extremadamente improbable podrían aparecer perfiles con el mismo número.
 
 ## Documentos relacionados
 

@@ -30,6 +30,6 @@ export default function WeatherCard({ canton, token, rainAlternatives = [], onAl
           onClick={() => onAlternative(name)}>{name}</button></li>)}</ul>
       </section>}
     </> : <p>{data || !canton ? 'Desconocido' : 'Consultando…'}</p>}
-    <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Weather data by Open-Meteo.com</a>
+    <a href="https://open-meteo.com/en/docs" target="_blank" rel="noopener noreferrer">Weather data by Open-Meteo.com</a>
   </aside>
 }

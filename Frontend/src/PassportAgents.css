@@ -570,6 +570,10 @@
   gap: 12px;
 }
 
+.p05-proof-photo { display: grid; gap: 10px; min-width: 0; margin: 4px 0 12px; padding: 12px; border: 1px solid rgba(111,147,162,.4); border-radius: 12px; }
+.p05-proof-photo legend { padding-inline: 6px; font-weight: 800; }
+.p05-proof-preview { width: min(100%, 260px); max-height: 190px; object-fit: cover; border-radius: 10px; }
+
 .p05-ledger-card h2,
 .p05-ledger-card h3 {
   margin: 0;

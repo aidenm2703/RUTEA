@@ -1,15 +1,23 @@
 async function findTravelers(database, userId, query) {
   const { rows } = await database.query(`
-    select u.id, u.display_name
+    select u.id, u.display_name, right('0000000000' || ((('x' || substr(md5(u.id::text), 1, 12))::bit(48)::bigint % 10000000000)::text), 10) as friend_code
     from rutea.users u
-    where u.id <> $1 and u.role = 'traveler' and u.display_name ilike $2
+    where u.id <> $1 and u.role = 'traveler' and (u.display_name ilike $2 or right('0000000000' || ((('x' || substr(md5(u.id::text), 1, 12))::bit(48)::bigint % 10000000000)::text), 10) = $3)
       and not exists (
         select 1 from rutea.friendships f
         where (f.user_id = $1 and f.friend_id = u.id) or (f.user_id = u.id and f.friend_id = $1)
       )
     order by u.display_name limit 20
-  `, [userId, `%${query}%`]);
+  `, [userId, `%${query}%`, query]);
   return rows;
+}
+
+async function getFriendCode(database, userId) {
+  const { rows: [user] } = await database.query(`
+    select right('0000000000' || ((('x' || substr(md5(id::text), 1, 12))::bit(48)::bigint % 10000000000)::text), 10) as friend_code
+    from rutea.users where id = $1
+  `, [userId]);
+  return user?.friend_code ?? null;
 }
 
 async function listFriendships(database, userId) {
@@ -135,7 +143,7 @@ async function updatePhotoVisibility(database, userId, photoId, visibility) {
 }
 
 module.exports = {
-  findTravelers, listFriendships, requestFriendship, acceptFriendship, areFriends,
+  findTravelers, getFriendCode, listFriendships, requestFriendship, acceptFriendship, areFriends,
   setYearReviewShare, getYearReviewShare, getYearVisits, getYearPhotos,
   isYearReviewSharedWithFriends, updatePhotoVisibility,
 };
