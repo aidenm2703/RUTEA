@@ -1,22 +1,19 @@
 const { Router } = require('express');
-const { listProvinces, findProvince, listGlossary, listCantons } = require('../repositories/catalog.repository');
+const { rateLimit } = require('express-rate-limit');
+const { createCatalogController } = require('../controllers/catalog.controller');
+const { asyncHandler } = require('../middlewares/asyncHandler');
+const { validate } = require('../middlewares/validate');
 
 function createCatalogRouter(database) {
   const router = Router();
-  router.get('/cantons', async (_request, response) => response.json(await listCantons(database)));
-  router.get('/provinces', async (_request, response) => {
-    response.json(await listProvinces(database));
-  });
-
-  router.get('/provinces/:slug', async (request, response) => {
-    const province = await findProvince(database, request.params.slug);
-    if (!province) return response.status(404).json({ error: 'Provincia no encontrada' });
-    response.json(province);
-  });
-
-  router.get('/glossary', async (_request, response) => {
-    response.json(await listGlossary(database));
-  });
+  const controller = createCatalogController(database);
+  const analyticsLimit = rateLimit({ windowMs: 60000, limit: 45, message: { error: 'Demasiadas consultas.' } });
+  router.get('/cantons', asyncHandler(controller.listCantons));
+  router.get('/provinces', asyncHandler(controller.listProvinces));
+  router.get('/provinces/:slug', validate(({ params }) => /^[a-z0-9-]{1,100}$/.test(params.slug) || 'Identificador de provincia inválido'), asyncHandler(controller.findProvince));
+  router.get('/glossary', asyncHandler(controller.listGlossary));
+  router.post('/analytics/search', analyticsLimit, validate(({ body }) => typeof body?.query === 'string' && body.query.length <= 200 || 'Consulta invÃ¡lida'), asyncHandler(controller.trackSearch));
+  router.post('/analytics/place-view', analyticsLimit, validate(({ body }) => typeof body?.slug === 'string' && /^[a-z0-9](?:[a-z0-9-]{0,98}[a-z0-9])?$/.test(body.slug) || 'Lugar invÃ¡lido'), asyncHandler(controller.trackPlaceView));
   return router;
 }
 

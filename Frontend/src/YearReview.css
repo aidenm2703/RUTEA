@@ -1,0 +1,11 @@
+.year-review-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 14px 0; }
+.year-review-toolbar label { display: flex; align-items: center; gap: 8px; }
+.year-review-toolbar input { width: 7rem; }
+.year-review-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 12px; margin: 16px 0; }
+.year-review-stats article { display: grid; gap: 8px; }
+.year-review-stats strong { font-size: 1.55rem; color: var(--rutea-forest, #386641); }
+.year-review-photos { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+.year-review-photos figure { margin: 0; display: grid; gap: 8px; }
+.year-review-photos img { width: 100%; aspect-ratio: 4/3; object-fit: cover; border-radius: 10px; }
+.year-review-photos label { display: grid; gap: 4px; }
+.year-review-share, .year-review-friends { margin-top: 16px; }

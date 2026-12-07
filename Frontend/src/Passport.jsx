@@ -38,6 +38,7 @@ function PersonalPassport({ token, updateSession, catalog, catalogStatus, places
   const [homeCanton, setHomeCanton] = useState('')
   const [visitType, setVisitType] = useState('placeSlug')
   const [newStamp, setNewStamp] = useState('')
+  const [newBadges, setNewBadges] = useState([])
   const [target, setTarget] = useState(destination)
   const prefsSectionRef = useRef(null)
 
@@ -220,6 +221,17 @@ function PersonalPassport({ token, updateSession, catalog, catalogStatus, places
           <span>{placeNames.get(newStamp) ?? newStamp}</span>
         </div>
       )}
+      {newBadges.length > 0 && (
+        <section className="passport-new-badges" role="status" aria-label="Insignias recién desbloqueadas">
+          <div><p className="p03-ledger-eyebrow">¡Nuevo logro!</p><h2>Insignia desbloqueada</h2><p>Se añadió un sello único a tu pasaporte.</p></div>
+          <div className="passport-earned-seals">
+            {newBadges.map((badge, index) => (
+              <PassportStamp key={badge.slug} shape="scalloped" tone={['forest', 'lagoon', 'terracotta', 'moss'][index % 4]}
+                title={badge.name} actionText={badge.description || 'Logro completado'} bottomLabel="INSIGNIA RUTEA" earned />
+            ))}
+          </div>
+        </section>
+      )}
       {error && <p className="field-note" role="alert">{error}</p>}
       {status && <p className="field-note" role="status">{status}</p>}
 
@@ -336,6 +348,7 @@ function PersonalPassport({ token, updateSession, catalog, catalogStatus, places
                     if (unlocked.length > 0 || stamp) playSound('badge')
                     triggerDropletBurst(submitBtn, 'stamp', { count: 20, radius: 70 })
                     setNewStamp(stamp?.place_slug ?? '')
+                    setNewBadges(unlocked)
                     setData({ profile, passport: updated })
                     clearDestination()
                     setTarget('')
@@ -485,11 +498,13 @@ function PersonalPassport({ token, updateSession, catalog, catalogStatus, places
           </div>
 
           {Boolean(passport.badges?.length) && (
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: '12px' }}>
-              {passport.badges.map((badge) => (
-                <span key={badge.slug} className="p04-pill p04-pill--access">
-                  <Award size={13} aria-hidden="true" /> Insignia: {badge.name}
-                </span>
+            <div className="passport-earned-seals">
+              {passport.badges.map((badge, index) => (
+                <article className="passport-earned-seal" key={badge.slug}>
+                  <PassportStamp shape="scalloped" tone={['forest', 'lagoon', 'terracotta', 'moss'][index % 4]}
+                    title={badge.name} actionText={badge.description || 'Logro completado'} bottomLabel="INSIGNIA RUTEA" earned />
+                  <strong>{badge.name}</strong>
+                </article>
               ))}
             </div>
           )}

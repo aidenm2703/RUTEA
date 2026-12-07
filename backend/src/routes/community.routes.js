@@ -1,6 +1,8 @@
 const { Router } = require('express');
 const { rateLimit } = require('express-rate-limit');
 const { agents, generate } = require('../services/agents');
+const { minimizeSensitiveText } = require('../services/agents/privacy');
+const { privacyScanner } = require('../middlewares/privacyScanner');
 
 const moderationAgent = agents.find(({ id }) => id === 'moderacion');
 const staff = new Set(['admin', 'moderator']);
@@ -42,7 +44,7 @@ function createCommunityRouter(database, gemini) {
     return response.json({ routes: rows });
   });
 
-  router.post('/routes', writing, async (request, response) => {
+  router.post('/routes', privacyScanner, writing, async (request, response) => {
     const { title, provinceSlug = null, theme = 'general', durationDays = 1, summary, stops = [] } = request.body ?? {};
     if (typeof title !== 'string' || title.trim().length < 3 || title.length > 120
       || !['gastronomy', 'nature', 'culture', 'accessible', 'rural', 'free', 'general'].includes(theme)
@@ -57,7 +59,7 @@ function createCommunityRouter(database, gemini) {
       try {
         moderationNote = (await generate(gemini, moderationAgent,
           'Revisa esta ruta compartida en busca de spam, publicidad encubierta o datos personales.',
-          { title: title.trim(), summary: summary.trim() }, database)).slice(0, 1500);
+          { title: minimizeSensitiveText(title.trim()), summary: minimizeSensitiveText(summary.trim()) }, database)).slice(0, 1500);
       } catch {
         moderationNote = null;
       }
@@ -89,33 +91,40 @@ function createCommunityRouter(database, gemini) {
       from rutea.community_photos ph
       join rutea.places p on p.slug = ph.place_slug
       join rutea.users u on u.id = ph.user_id
-      where ((ph.visibility = 'public' and ph.status = 'aprobada') or ph.user_id = $1)
+      where (ph.user_id = $1
+        or (ph.status = 'aprobada' and ph.visibility = 'public')
+        or (ph.status = 'aprobada' and ph.visibility = 'friends' and exists (
+          select 1 from rutea.friendships f where f.status = 'accepted'
+            and ((f.user_id = ph.user_id and f.friend_id = $1) or (f.user_id = $1 and f.friend_id = ph.user_id))
+        )))
         and ($2::text is null or ph.place_slug = $2)
       order by ph.created_at desc limit 40
     `, [request.user.id, placeSlug || null]);
     return response.json({ photos: rows });
   });
 
-  router.post('/photos', writing, async (request, response) => {
-    const { placeSlug, caption, imageUrl, visibility = 'private' } = request.body ?? {};
+  router.post('/photos', privacyScanner, writing, async (request, response) => {
+    const { placeSlug, caption, imageUrl, visibility = 'private', visitedOn = null } = request.body ?? {};
     if (!placeSlug || !/^[a-z0-9-]{1,130}$/.test(String(placeSlug))
       || typeof caption !== 'string' || caption.trim().length < 3 || caption.length > 240
       || !isSafeImage(imageUrl)
-      || !['private', 'public'].includes(visibility)) {
+      || !['private', 'friends', 'public'].includes(visibility)
+      || (visitedOn != null && (typeof visitedOn !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(visitedOn)))) {
       return response.status(400).json({ error: 'Indica lugar, descripción y una imagen válida (HTTPS o PNG/JPEG/WebP).' });
     }
-    const status = visibility === 'private' ? 'aprobada' : 'pendiente';
+    const status = visibility === 'public' ? 'pendiente' : 'aprobada';
     const { rows: [photo] } = await database.query(
-      `insert into rutea.community_photos (user_id, place_slug, caption, image_url, visibility, status)
-       select $1, slug, $2, $3, $4, $5 from rutea.places where slug = $6 returning id, status, visibility`,
-      [request.user.id, caption.trim(), imageUrl, visibility, status, placeSlug],
+      `insert into rutea.community_photos (user_id, place_slug, caption, image_url, visibility, status, visited_on)
+       select $1, slug, $2, $3, $4, $5, coalesce($6::date, current_date)
+       from rutea.places where slug = $7 returning id, status, visibility, visited_on`,
+      [request.user.id, caption.trim(), imageUrl, visibility, status, visitedOn, placeSlug],
     );
     if (!photo) return response.status(404).json({ error: 'Lugar no encontrado.' });
     return response.status(201).json(photo);
   });
 
   // Factual & accessibility corrections
-  router.post('/corrections', writing, async (request, response) => {
+  router.post('/corrections', privacyScanner, writing, async (request, response) => {
     const { placeSlug, fieldArea, details, sourceUrl = null } = request.body ?? {};
     if (!placeSlug || !['accessibility', 'hours', 'prices', 'location', 'menu', 'rural_community', 'other'].includes(fieldArea)
       || typeof details !== 'string' || details.trim().length < 5 || details.length > 1000

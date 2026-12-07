@@ -6,12 +6,13 @@ const { packingRules } = require('../services/weatherService');
 const { findProvince, listProvinces, listCantons } = require('../repositories/catalog.repository');
 const { getPassport } = require('../repositories/passport.repository');
 const { requestGoogle } = require('./google-places.routes');
+const { minimizeSensitiveText } = require('../services/agents/privacy');
 
 function createAgentsRouter(database, gemini, exchange, forecastService, services = {}) {
   const router = Router();
   const credentials = loadGeminiCredentials(gemini);
   const available = Boolean(credentials.length || (gemini?.key && gemini?.model));
-  const { recope, events, biodiversity, geoExplore, routing, googlePlacesKey } = services;
+  const { recope, events, biodiversity, geoExplore, routing, googlePlacesKey, elevation, earthquakes, semanticCatalog, exploreData } = services;
 
   async function lookupGooglePlacesContext(textQuery) {
     const key = googlePlacesKey || process.env.GOOGLE_PLACES_API_KEY?.trim();
@@ -42,8 +43,8 @@ function createAgentsRouter(database, gemini, exchange, forecastService, service
   router.get('/', (_request, response) => response.json({
     available,
     credentialsConfigured: credentials.length,
-    agents: agents.map(({ id, name, audience, kind, specialist, complexity, description }) => ({
-      id, name, audience, kind, specialist, complexity, description, example: examples[id],
+    agents: agents.map(({ id, name, audience, kind, specialist, complexity, description, inputs, outputs }) => ({
+      id, name, audience, kind, specialist, complexity, description, inputs, outputs, example: examples[id],
     })),
   }));
 
@@ -51,7 +52,7 @@ function createAgentsRouter(database, gemini, exchange, forecastService, service
     response.json({ allowed: agents.filter((agent) => canRun(agent, request.user.role)).map(({ id }) => id) });
   });
 
-  async function buildCatalogContext(prompt, provinceSlug, sources) {
+  async function buildCatalogContext(agentId, prompt, provinceSlug, sources) {
     const province = provinceSlug ? await findProvince(database, provinceSlug) : null;
     if (provinceSlug && !province) throw Object.assign(new Error('Provincia inválida'), { httpStatus: 400 });
     const regions = province ? [province] : await Promise.all((await listProvinces(database))
@@ -60,16 +61,29 @@ function createAgentsRouter(database, gemini, exchange, forecastService, service
     const terms = new Map();
     const words = prompt.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '').match(/[a-z]{4,}/g) ?? [];
     const placeMatches = [];
+    const termMatches = [];
     const regionSummary = regions.map((region) => {
       if (province) sources.push({ label: `Información de ${region.name}`, url: region.source_url });
-      region.glossary.forEach(({ slug, expression, usage_notes }) => terms.set(slug, { expression, usage_notes }));
+      region.glossary.forEach(({ slug, expression, usage_notes }) => {
+        const term = { slug, expression, usage_notes };
+        terms.set(slug, term);
+        termMatches.push({ key: `glossary:${slug}`, type: 'glossary', content: `${expression}. ${usage_notes}`, term });
+      });
       for (const place of region.places) {
         const searchable = `${place.name} ${region.name} ${place.visit_notes} ${place.subtype ?? ''}`.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '');
-        placeMatches.push({ place, region: region.name, score: words.filter((word) => searchable.includes(word)).length });
+        placeMatches.push({ key: `place:${place.slug}`, type: 'place', content: `${place.name}. ${region.name}. ${place.visit_notes}. ${place.subtype ?? ''}. ${place.category ?? ''}. ${place.accessibility_features?.join(' ') ?? ''}`, place, region: region.name, score: words.filter((word) => searchable.includes(word)).length });
       }
       return { name: region.name, curiosity: region.curiosity };
     });
-    const topPlaces = placeMatches.sort((left, right) => right.score - left.score).slice(0, 12);
+    let topPlaces;
+    let selectedTerms;
+    if (agentId === 'preguntale' && semanticCatalog) {
+      topPlaces = await semanticCatalog.rankDocuments(prompt, placeMatches, 5);
+      selectedTerms = (await semanticCatalog.rankDocuments(prompt, termMatches, 5)).map(({ term }) => term);
+    } else {
+      topPlaces = placeMatches.sort((left, right) => right.score - left.score).slice(0, 12);
+      selectedTerms = [...terms.values()].slice(0, 15);
+    }
     const firstWithCoords = topPlaces.find(({ place }) => place.latitude != null && place.longitude != null)?.place;
     const places = topPlaces.map(({ place: { slug, name, visit_notes, category, subtype, vegan_menu, canton_code, links, cuisine_codes,
       vegetarian_options, accessibility_features, services: placeServices, latitude, longitude, evidence_kind }, region }) => {
@@ -81,7 +95,7 @@ function createAgentsRouter(database, gemini, exchange, forecastService, service
     return {
       regions: regionSummary,
       places,
-      glossary: [...terms.values()].slice(0, 15),
+      glossary: selectedTerms,
       focusPoint: firstWithCoords ? { lat: Number(firstWithCoords.latitude), lon: Number(firstWithCoords.longitude) } : { lat: 9.9333, lon: -84.0833 },
     };
   }
@@ -93,7 +107,7 @@ function createAgentsRouter(database, gemini, exchange, forecastService, service
     let focusPoint = { lat: 9.9333, lon: -84.0833 };
 
     if (needsCatalog) {
-      const cat = await buildCatalogContext(prompt, provinceSlug, sources);
+      const cat = await buildCatalogContext(agentId, prompt, provinceSlug, sources);
       context.regions = cat.regions;
       context.places = cat.places;
       context.glossary = cat.glossary;
@@ -123,7 +137,48 @@ function createAgentsRouter(database, gemini, exchange, forecastService, service
           const air = await forecastService.airQualityForCanton(resolvedCanton, 2).catch(() => null);
           context.calidadAire = air ?? 'Desconocido';
         }
+        if (elevation) {
+          const highlandPlace = context.places?.find((place) => Number(place.canton_code) === resolvedCanton
+            && place.latitude != null && place.longitude != null);
+          if (highlandPlace) {
+            const altitude = await elevation.lookup([{ lat: Number(highlandPlace.latitude), lon: Number(highlandPlace.longitude) }]).catch(() => null);
+            context.altitudDestinoMsnm = altitude?.points?.[0]?.elevationMeters ?? null;
+            if (altitude?.points?.[0]) sources.push({ label: 'Open-Elevation', url: altitude.source });
+          }
+        }
       }
+    }
+
+    if (['planificador', 'itinerario'].includes(agentId) && earthquakes) {
+      const recent = await earthquakes.recent().catch(() => null);
+      context.sismosRecientesCostaRica = recent?.earthquakes?.slice(0, 10) ?? [];
+      if (recent?.earthquakes?.length) sources.push({ label: 'USGS Earthquake Hazards Program', url: recent.source });
+    }
+
+    if (exploreData && ['itinerario', 'planificador'].includes(agentId)) {
+      const year = Number((prompt.match(/\b20\d{2}\b/) || [])[0] || new Date().getFullYear());
+      const [holidayData, eventData] = await Promise.all([
+        exploreData.holidays(year).catch(() => ({ holidays: [] })),
+        exploreData.naturalEvents(30).catch(() => ({ events: [] })),
+      ]);
+      context.feriadosCostaRica = holidayData.holidays?.slice(0, 20) ?? [];
+      context.eventosNaturalesInformativos = eventData.events?.slice(0, 10) ?? [];
+      if (context.feriadosCostaRica.length) sources.push({ label: 'Nager.Date — feriados de Costa Rica', url: 'https://date.nager.at/' });
+      if (context.eventosNaturalesInformativos.length) sources.push({ label: 'NASA EONET (información, no pronóstico)', url: 'https://eonet.gsfc.nasa.gov/' });
+    }
+
+    if (exploreData && agentId === 'preguntale') {
+      const guide = await exploreData.destinationGuide(prompt).catch(() => null);
+      if (guide?.extract) {
+        context.guiaDestino = { title: guide.title, extract: guide.extract.slice(0, 1800), license: guide.attribution, source: guide.url };
+        sources.push({ label: `${guide.source} (CC BY-SA)`, url: guide.url });
+      }
+    }
+
+    if (exploreData && ['maleta', 'itinerario', 'planificador'].includes(agentId) && context.places?.some((p) => p.latitude && p.longitude)) {
+      const place = context.places.find((p) => p.latitude && p.longitude);
+      const solar = exploreData.sun({ lat: Number(place.latitude), lng: Number(place.longitude), date: new Date().toISOString().slice(0, 10) });
+      context.luzSolarDestino = solar.status === 'active' ? { fecha: new Date().toISOString().slice(0, 10), amanecer: solar.sunrise, atardecer: solar.sunset, zonaHoraria: solar.timezone } : null;
     }
 
     if (['explorador', 'eventos', 'planificador'].includes(agentId)) {
@@ -160,6 +215,16 @@ function createAgentsRouter(database, gemini, exchange, forecastService, service
           sources.push({ label: 'iNaturalist Costa Rica', url: 'https://www.inaturalist.org/' });
           if (bio.gbif?.records?.length) sources.push({ label: 'GBIF Costa Rica', url: 'https://www.gbif.org/' });
           if (bio.ebird?.birds?.length) sources.push({ label: 'eBird Costa Rica', url: 'https://ebird.org/' });
+          if (exploreData) {
+            const names = [...new Set([...(bio.inaturalist || []).map((r) => r.scientificName), ...(bio.ebird?.birds || []).map((r) => r.scientificName), ...(bio.gbif?.records || []).map((r) => r.scientificName)].filter((name) => typeof name === 'string' && name.trim().split(/\s+/).length === 2))].slice(0, 3);
+            const enrichment = await Promise.all(names.map(async (name) => {
+              const [conservation, sounds] = await Promise.all([exploreData.conservationStatus(name).catch(() => null), exploreData.birdSounds(name).catch(() => null)]);
+              return { scientificName: name, conservation, recordings: sounds?.recordings || [] };
+            }));
+            context.estadoConservacionYCantos = enrichment;
+            if (enrichment.some((item) => item.conservation?.status === 'active')) sources.push({ label: 'IUCN Red List', url: 'https://www.iucnredlist.org/' });
+            if (enrichment.some((item) => item.recordings.length)) sources.push({ label: 'Xeno-canto', url: 'https://xeno-canto.org/' });
+          }
         }
       }
     }
@@ -240,6 +305,7 @@ function createAgentsRouter(database, gemini, exchange, forecastService, service
     }
 
     const sources = [];
+    const providerPrompt = ['privacidad', 'moderacion'].includes(agent.id) ? minimizeSensitiveText(prompt.trim()) : prompt.trim();
     const dedupeSources = (items) => {
       const seen = new Set();
       return items.filter((s) => {
@@ -268,7 +334,7 @@ function createAgentsRouter(database, gemini, exchange, forecastService, service
           let specRes;
           let specErr;
           try {
-            specRes = await generateDetailed(gemini, specAgent, prompt.trim(), context, database, { specialistSlug: specSlug });
+          specRes = await generateDetailed(gemini, specAgent, providerPrompt, context, database, { specialistSlug: specSlug });
             specialistReports.push({ specialist: specSlug, name: specAgent.name, model: specRes.model, summary: specRes.answer });
             specialistsUsed.push(specSlug);
           } catch (error) {
@@ -332,7 +398,7 @@ function createAgentsRouter(database, gemini, exchange, forecastService, service
       let res;
       let failure;
       try {
-        res = await generateDetailed(gemini, agent, prompt.trim(), context, database, { specialistSlug: agent.specialist });
+        res = await generateDetailed(gemini, agent, providerPrompt, context, database, { specialistSlug: agent.specialist });
       } catch (error) {
         failure = error;
       }

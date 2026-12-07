@@ -5,7 +5,7 @@ const { join, resolve } = require('node:path');
 const { PGlite } = require('@electric-sql/pglite');
 const { createApp } = require('./app');
 
-require('dotenv').config({ path: resolve(__dirname, '../.env'), quiet: true });
+require('./config/loadEnv').loadEnv();
 
 process.env.NODE_ENV ??= 'development';
 
@@ -36,11 +36,17 @@ const migrations = [
   ['catalogo-el-avion.sql', "exists (select 1 from rutea.places where slug = 'el-avion-manuel-antonio')"],
   ['catalogo-platillos.sql', "exists (select 1 from rutea.places where slug = 'casona-laly-escazu')"],
   ['glosario-viaje.sql', "exists (select 1 from rutea.glossary where slug = 'chorreada')"],
+  ['glosario-ampliado.sql', "exists (select 1 from rutea.glossary where slug = 'al-chile')"],
   ['catalogo-jardines.sql', "exists (select 1 from rutea.places where slug = 'jardin-botanico-lankester')"],
   ['resenas.sql', "to_regclass('rutea.reviews') is not null"],
   ['catalogo-actualizacion.sql', "to_regclass('rutea.visits_user_date_idx') is not null"],
   ['expansion-v2.sql', "to_regclass('rutea.trips') is not null"],
+  ['social-year-review.sql', "to_regclass('rutea.friendships') is not null and to_regclass('rutea.catalog_embeddings') is not null and exists (select 1 from information_schema.columns where table_schema = 'rutea' and table_name = 'community_photos' and column_name = 'visited_on')"],
+  ['google-oauth.sql', "exists (select 1 from information_schema.columns where table_schema = 'rutea' and table_name = 'users' and column_name = 'google_sub')"],
+  ['push-subscriptions.sql', "to_regclass('rutea.push_subscriptions') is not null"],
   ['sellos-pasaporte.sql', "to_regclass('rutea.user_activity_logs') is not null"],
+  ['admin-action-logs.sql', "to_regclass('rutea.admin_action_logs') is not null"],
+  ['admin-search-analytics.sql', "to_regclass('rutea.admin_search_analytics') is not null"],
 ];
 
 async function openDatabase() {

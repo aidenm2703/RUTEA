@@ -118,7 +118,7 @@ function buildPopupHtml(place) {
   `
 }
 
-export default function InteractiveMap({ token, places = [], routeGeometry = [], onSelectPlace, onOpenDetail }) {
+export default function InteractiveMap({ token, places = [], routeGeometry = [], onSelectPlace, onOpenDetail, showSnitLayers = false }) {
   const mapNodeRef = useRef(null)
   const mapRef = useRef(null)
   const markersLayerRef = useRef(null)
@@ -166,15 +166,35 @@ export default function InteractiveMap({ token, places = [], routeGeometry = [],
     }
     map.on('moveend zoomend', syncView)
     mapRef.current = map
+    let cancelled = false
+    if (showSnitLayers && token) {
+      const layersControl = L.control.layers(null, {}, { collapsed: true, position: 'topright' }).addTo(map)
+      map.attributionControl.addAttribution('Capas GeoJSON: SNIT Costa Rica')
+      api('explore/snit-layers', { token }).then(async ({ layers = [] }) => {
+        for (const [index, layer] of layers.entries()) {
+          const result = await api(`explore/snit-layers/${encodeURIComponent(layer.id)}`, { token })
+          if (cancelled || !result.geojson) return
+          const overlay = L.geoJSON(result.geojson, {
+            style: { color: ['#386641', '#b08968', '#1b4965', '#bc4749'][index % 4], weight: 2, fillOpacity: 0.12 },
+            onEachFeature: (feature, featureLayer) => {
+              const label = feature.properties?.name ?? feature.properties?.NOMBRE ?? layer.name
+              featureLayer.bindPopup(`<strong>${escapeHtml(label)}</strong><br><small>Fuente: SNIT Costa Rica</small>`)
+            },
+          })
+          layersControl.addOverlay(overlay, escapeHtml(layer.name))
+        }
+      }).catch(() => {})
+    }
 
     return () => {
+      cancelled = true
       map.off('moveend zoomend', syncView)
       map.remove()
       mapRef.current = null
       markersLayerRef.current = null
       routeLayerRef.current = null
     }
-  }, [token])
+  }, [token, showSnitLayers])
 
   // Render markers whenever mappable places or selection changes
   useEffect(() => {

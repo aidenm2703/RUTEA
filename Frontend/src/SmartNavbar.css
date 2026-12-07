@@ -100,6 +100,24 @@
   color: #173F4A;
 }
 
+.rutea-nav-admin {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 12px;
+  border: 1px solid #315f3a;
+  border-radius: 10px;
+  background: #315f3a;
+  color: #fff;
+  font: inherit;
+  font-weight: 750;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.rutea-nav-admin:hover, .rutea-nav-admin[aria-current='page'] { background: #204d31; color: #fff; }
+.rutea-mobile-admin { width: 100%; margin-block: 8px; }
+
 .rutea-nav-brand img {
   width: 36px;
   height: 36px;

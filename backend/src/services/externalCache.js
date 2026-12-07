@@ -4,7 +4,9 @@ const memoryCache = new Map();
  * Retrieves cached external API data from memory or PostgreSQL `rutea.external_cache`,
  * or invokes `loader()` and stores the JSON result for `ttlMs`.
  */
-async function cachedExternal(database, cacheKey, provider, ttlMs, loader) {
+async function cachedExternal(database, cacheKey, provider, ttlMs, loader, options = {}) {
+  const ttlForData = options.ttlForData ?? (() => ttlMs);
+  const ttl = (data) => Math.max(1000, Number(ttlForData(data)) || ttlMs);
   const now = Date.now();
   const mem = memoryCache.get(cacheKey);
   if (mem && mem.expiresAt > now) {
@@ -19,7 +21,7 @@ async function cachedExternal(database, cacheKey, provider, ttlMs, loader) {
       );
       if (row) {
         const fetchedAt = new Date(row.fetched_at).toISOString();
-        memoryCache.set(cacheKey, { data: row.payload, fetchedAt, expiresAt: now + Math.min(ttlMs, 300000) });
+        memoryCache.set(cacheKey, { data: row.payload, fetchedAt, expiresAt: now + Math.min(ttl(row.payload), 300000) });
         return { data: row.payload, cached: true, fetchedAt };
       }
     } catch {
@@ -30,9 +32,10 @@ async function cachedExternal(database, cacheKey, provider, ttlMs, loader) {
   try {
     const data = await loader();
     const fetchedAt = new Date().toISOString();
-    memoryCache.set(cacheKey, { data, fetchedAt, expiresAt: now + ttlMs });
+    const dataTtlMs = ttl(data);
+    memoryCache.set(cacheKey, { data, fetchedAt, expiresAt: now + dataTtlMs });
     if (database && data != null) {
-      const expiresAt = new Date(now + ttlMs).toISOString();
+      const expiresAt = new Date(now + dataTtlMs).toISOString();
       await database.query(
         `insert into rutea.external_cache (cache_key, provider, payload, fetched_at, expires_at)
          values ($1, $2, $3::jsonb, now(), $4)

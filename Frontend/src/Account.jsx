@@ -20,6 +20,7 @@ import {
 import { api } from './services/api'
 import { photos } from './media'
 import { playSound, prepareSound } from './services/sounds'
+import GoogleSignIn from './GoogleSignIn'
 
 export default function Account({ onLogin, register, setRegister }) {
   const [recovering, setRecovering] = useState(false)
@@ -225,6 +226,8 @@ export default function Account({ onLogin, register, setRegister }) {
                 </button>
               </form>
 
+              <GoogleSignIn onLogin={onLogin} />
+
               <p className="auth-switch-hint">
                 ¿Aún no tienes libreta?{' '}
                 <button type="button" className="auth-link-btn" onClick={() => switchTab('register')}>
@@ -332,6 +335,8 @@ export default function Account({ onLogin, register, setRegister }) {
                   <ArrowRight size={17} aria-hidden="true" />
                 </button>
               </form>
+
+              <GoogleSignIn onLogin={onLogin} />
             </>
           )}
 

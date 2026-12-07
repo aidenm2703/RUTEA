@@ -45,18 +45,20 @@ Envía el token en `Authorization: Bearer <accessToken>` para usar `/api/me`. El
 
 ## Agentes Gemini
 
-Configura `GEMINI_API_KEY` y `GEMINI_MODEL` con un modelo que tenga habilitado `generateContent` en tu proyecto de Google AI Studio. `GET /api/agents` lista los ocho agentes con ejemplos e indica si el entorno está configurado. `GET /api/agents/permissions` devuelve los agentes habilitados para el titular de la sesión. `POST /api/agents/:id` requiere una sesión JWT y recibe `prompt` y `provinceSlug` opcional. El backend conserva estado, autor y duración en `rutea.ai_agent_runs`. Las consultas y respuestas quedan fuera de la bitácora.
+Configura `GEMINI_API_KEY` y `GEMINI_MODEL` con un modelo que tenga habilitado `generateContent` en tu proyecto de Google AI Studio. `GET /api/agents` lista los ocho agentes requeridos más los especialistas y el orquestador, con ejemplos y disponibilidad del proveedor. `GET /api/agents/permissions` devuelve los agentes habilitados para el titular de la sesión. `POST /api/agents/:id` requiere JWT y recibe `prompt`, `provinceSlug` y `cantonCode` opcionales. Las definiciones de los ocho agentes requeridos están separadas en `src/services/agents/`; el servicio común ejecuta Gemini y guarda autor, estado, duración y metadatos de uso en `rutea.ai_agent_runs`. Las consultas y respuestas quedan fuera de la bitácora.
 
 | Agente | ID | Comportamiento actual |
 | --- | --- | --- |
 | Pregúntale a RUTEA | `preguntale` | Consulta el catálogo y el glosario de la provincia elegida. |
-| Planificador | `itinerario` | Propone paradas por cantón. Queda pendiente calcular distancias con PostGIS. |
+| Planificador | `itinerario` | Propone paradas del catálogo y agrega estimaciones de ruta cuando existen coordenadas y un proveedor de rutas disponible. El cálculo espacial con PostGIS sigue pendiente. |
 | Accesibilidad | `accesibilidad` | Resume la evidencia disponible e identifica información pendiente. |
 | Maleta y clima | `maleta` | Con `cantonCode` usa el punto de una ficha del catálogo en ese cantón y consulta [Open-Meteo](https://open-meteo.com/). El backend calcula las recomendaciones de equipaje. |
 | Presupuesto | `presupuesto` | Organiza gastos y recibe la tasa de referencia vigente o el último dato guardado de Hacienda. |
-| Moderación | `moderacion` | Sugiere una revisión para moderadores y administradores. |
+| Moderación | `moderacion` | Sugiere revisión humana; también clasifica reseñas y rutas compartidas si Gemini está configurado. La decisión final es del personal moderador. |
 | Recuerdos | `recuerdos` | Redacta un diario con notas y visitas del titular. |
-| Privacidad | `privacidad` | Revisa textos de ejemplo para auditores y administradores. |
+| Privacidad | `privacidad` | Revisa texto enviado por auditores/administradores, redactando patrones comunes de correo, teléfono e identificación antes de llamar al proveedor. No escanea automáticamente todas las publicaciones. |
+
+Los permisos se validan en el backend: viajeros usan los seis asistentes de viaje, moderadores y administradores usan moderación, y auditores y administradores usan privacidad. El mapa completo de entradas, contexto, integraciones y límites está en [proyecto.md](../proyecto.md#los-ocho-agentes-requeridos).
 
 ## Búsqueda en Google Maps
 
@@ -120,13 +122,18 @@ Verificación en la demo del 1 de diciembre de 2026. Hacienda devolvió HTTP 200
 
 ## Expansión v2 (`database/expansion-v2.sql`)
 
-Aplica `database/expansion-v2.sql` después de `integraciones.sql` (la demo local la aplica automáticamente). Agrega en 3FN las tablas `external_api_cache`, `fuel_prices`, `events`, `trips`, `trip_stops`, `trip_expenses`, `trip_packing_items`, `user_preferences`, `passport_challenges`, `shared_routes`, `shared_route_stops`, `community_photos` y `business_claims`, además de columnas de trazabilidad en `ai_agent_runs` (`specialist_slug`, `purpose`, `model_used`, `prompt_tokens`, `output_tokens`, `error_code`).
+Aplica `database/expansion-v2.sql` después de `integraciones.sql`, luego `database/social-year-review.sql` y `database/glosario-ampliado.sql` (la demo local los aplica automáticamente). La migración social agrega amistades, privacidad de fotos, fecha de visita, compartición anual y embeddings JSONB; la del glosario añade entradas temáticas idempotentes.
 
 | Grupo de rutas | Endpoints principales |
 | --- | --- |
-| Exploración y APIs | `GET /api/explore/status`, `GET /api/explore/events`, `GET /api/explore/biodiversity`, `GET /api/explore/nearby`, `GET /api/explore/geocode`, `GET /api/explore/tiles/:z/:x/:y`, `GET /api/explore/safety`, `GET /api/explore/weather-destinations` |
-| Viajes y costos | `GET /api/trips/fuel-prices`, `POST /api/trips/route-estimate`, `GET/POST /api/trips`, `GET/PATCH/DELETE /api/trips/:id`, `POST/PATCH /api/trips/:id/stops`, `POST/DELETE /api/trips/:id/expenses`, `PATCH /api/trips/:id/packing/:itemId` |
-| Comunidad | `GET/POST /api/community/routes`, `GET/POST /api/community/photos`, `GET/POST /api/community/business-claims` |
-| Pasaporte y preferencias | `GET/PATCH /api/me/preferences`, `GET /api/me/recommendations` |
-| Orquestación IA | `POST /api/agents/orquestador`, `POST /api/agents/explorador`, `POST /api/agents/eventos`, `POST /api/agents/planificador` |
+| Exploración y APIs | `GET /api/explore/status`, `/events`, `/biodiversity`, `/nearby`, `/proximity`, `/earthquakes`, `/snit-layers`, `/snit-layers/:id`, `/geocode`, `/tiles/:z/:x/:y`, `/safety`, `/weather-destinations` |
+| Viajes y costos | `GET /api/trips/fuel-prices`, `POST /api/trips/route-estimate`, `GET/POST /api/trips`, `GET/PATCH/DELETE /api/trips/:id`, `POST/PATCH /api/trips/:id/stops`, `POST /api/trips/:id/optimize`, `POST/DELETE /api/trips/:id/expenses`, `PATCH /api/trips/:id/packing/:itemId` |
+| Comunidad | `GET/POST /api/community/routes`, `GET/POST /api/community/photos`, `GET/POST /api/community/business-claims`; las fotos aceptan `visitedOn` y `visibility` (`private`, `friends`, `public`). |
+| Amistades y resumen anual | `GET /api/me/friends?q=...`, `POST /api/me/friends/:friendId`, `POST /api/me/friends/:friendId/accept`, `GET /api/me/year-in-review?year=YYYY&preview=true`, `GET /api/me/friends/:friendId/year-in-review?year=YYYY`, `POST /api/me/year-in-review/share`, `PATCH /api/me/community-photos/:photoId/visibility` |
+| Pasaporte y preferencias | `GET/PATCH /api/me/preferences`, `GET /api/me/recommendations`, `GET /api/me/passport` |
+| Orquestación IA | `POST /api/agents/orquestador`, `POST /api/agents/explorador`, `POST /api/agents/eventos`, `POST /api/agents/planificador` y `POST /api/agents/:id` para los ocho agentes registrados. |
+
+La expansión también añade `privacyScanner` a reseñas y escritura comunitaria, embeddings JSONB con Transformers.js para Pregúntale, elevación Open-Elevation para Maleta, rutas OSRM como respaldo y fotos de Wikipedia cuando Google no devuelve imagen. Las capas SNIT se configuran como JSON en `SNIT_GEOJSON_LAYERS`; cada fuente debe ser HTTPS y entregar GeoJSON público.
+
+El backend carga `backend/.env` y completa las variables ausentes desde el archivo local ignorado `backend/env/claves.env`. Google Places busca fotos por ID o por nombre/provincia. Sus URI de foto son temporales, por lo que se solicitan al mostrar la ficha y no se guardan en caché. Para fotos de Maps, habilita Places API (New) y Place Photos en Google Cloud. Las agendas `CHEPETOWN_EVENTS_API`, `CHEPETOWN_TRIBE_API` y `CULTURACR_EVENTS_API` aceptan endpoints HTTPS con respuesta JSON; Eventos y el agente correspondiente usan sus resultados junto con MCJ, Ticketmaster y el catálogo local.
 

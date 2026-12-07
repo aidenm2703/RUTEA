@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { HelpCircle, Menu, Moon, Sun, Volume2, VolumeX, X } from 'lucide-react'
+import { HelpCircle, Menu, Moon, ShieldCheck, Sun, Volume2, VolumeX, X } from 'lucide-react'
 import logo from './assets/rutea-logo.svg'
 import { useTheme } from './utils/theme'
 import './SmartNavbar.css'
@@ -21,6 +21,8 @@ export default function SmartNavbar({
   soundEnabled,
   onToggleSound,
   onLogout,
+  adminMode = false,
+  onOpenAdmin,
   ctaLabel = 'Planificar viaje',
   withSpacer = true,
 }) {
@@ -165,6 +167,7 @@ export default function SmartNavbar({
 
           {/* Acciones derecha + CTA + Botón de Ayuda (?) + Botón hamburguesa móvil */}
           <div className="rutea-nav-actions">
+            {adminMode && <button type="button" className="rutea-nav-admin" aria-current={activeKey === 'admin' ? 'page' : undefined} onClick={() => { setMobileOpen(false); setMoreOpen(false); onOpenAdmin?.() }}><ShieldCheck size={16} />Administración</button>}
             <button type="button" className="rutea-nav-cta" onClick={handlePlan}>
               <span className="rutea-nav-cta-dot" aria-hidden="true" />
               {ctaLabel}
@@ -272,6 +275,8 @@ export default function SmartNavbar({
             </button>
           ))}
         </div>
+
+        {adminMode && <button type="button" className="rutea-nav-admin rutea-mobile-admin" tabIndex={mobileOpen ? 0 : -1} onClick={() => { setMobileOpen(false); onOpenAdmin?.() }}><ShieldCheck size={16} />Panel de administración</button>}
 
         <button
           type="button"

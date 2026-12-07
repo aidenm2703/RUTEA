@@ -1,37 +1,100 @@
 const { Router } = require('express');
 const { rateLimit } = require('express-rate-limit');
 const { loadGeminiCredentials } = require('../services/geminiService');
+const { placesWithinRadius } = require('../services/proximityService');
+const { integrationStatus } = require('../config/integrationStatus');
 
 function createExploreRouter(database, services) {
   const router = Router();
-  const { events, biodiversity, geoExplore, routing, recope, weather, exchange } = services;
+  const { events, biodiversity, geoExplore, routing, recope, weather, exchange, earthquakes, snitLayers, exploreData, push } = services;
+  const integrationStatusFor = (name) => ({ ...integrationStatus(name), status: integrationStatus(name).configured ? 'configured' : 'not_configured' });
 
-  router.get('/status', (_request, response) => {
+  router.get('/status', async (_request, response) => {
     const geminiCreds = loadGeminiCredentials();
+    const snitLayersConfigured = await snitLayers.list().then((layers) => layers.length > 0).catch(() => false);
     response.json({
       apis: {
-        gemini: { configured: geminiCreds.length > 0, credentialsCount: geminiCreds.length },
-        hacienda: { configured: true },
-        openMeteo: { configured: true },
-        openMeteoAirQuality: { configured: true },
-        recope: { configured: true },
-        mcj: { configured: true },
-        bomberos: { configured: true },
-        inaturalist: { configured: true },
-        gbif: { configured: true },
-        wikidata: { configured: true },
-        overpass: { configured: true },
-        ebird: { configured: Boolean(process.env.EBIRD_API_KEY?.trim()) },
-        openRouteService: { configured: Boolean(process.env.OPENROUTESERVICE_API_KEY?.trim()) },
-        openTripMap: { configured: Boolean(process.env.OPENTRIPMAP_API_KEY?.trim()) },
-        mapTiler: { configured: Boolean(process.env.MAPTILER_API_KEY?.trim()) },
-        googlePlaces: { configured: Boolean(process.env.GOOGLE_PLACES_API_KEY?.trim()) },
-        googleRoutes: { configured: Boolean(process.env.GOOGLE_ROUTES_API_KEY?.trim()) },
-        ticketmaster: { configured: Boolean(process.env.TICKETMASTER_API_KEY?.trim()) },
-        flickr: { configured: Boolean(process.env.FLICKR_API_KEY?.trim()) },
-        brevoSmtp: { configured: Boolean(process.env.BREVO_SMTP_KEY?.trim() && process.env.BREVO_SMTP_USER?.trim() && process.env.MAIL_FROM?.trim()) },
+        gemini: { configured: geminiCreds.length > 0, credentialsCount: geminiCreds.length, missing: geminiCreds.length ? [] : ['GEMINI_API_KEY'] },
+        hacienda: integrationStatus('hacienda'),
+        openMeteo: integrationStatus('openMeteo'),
+        openMeteoAirQuality: integrationStatus('openMeteoAirQuality'),
+        recope: integrationStatus('recope'),
+        mcj: integrationStatus('mcj'),
+        bomberos: integrationStatus('bomberos'),
+        inaturalist: integrationStatus('inaturalist'),
+        gbif: integrationStatus('gbif'),
+        wikidata: integrationStatus('wikidata'),
+        overpass: integrationStatus('overpass'),
+        ebird: integrationStatus('ebird'),
+        openRouteService: integrationStatus('openRouteService'),
+        openTripMap: integrationStatus('openTripMap'),
+        mapTiler: integrationStatus('mapTiler'),
+        googlePlaces: integrationStatus('googlePlaces'),
+        googleRoutes: integrationStatus('googleRoutes'),
+        osrm: { configured: true },
+        openElevation: { configured: true },
+        usgs: { configured: true },
+        snitGeoJsonLayers: { configured: snitLayersConfigured },
+        ticketmaster: integrationStatus('ticketmaster'),
+        chepetownEvents: integrationStatus('chepetownEvents'),
+        chepetownTribe: integrationStatus('chepetownTribe'),
+        culturaCrEvents: integrationStatus('culturaCrEvents'),
+        flickr: integrationStatus('flickr'),
+        brevoSmtp: integrationStatus('brevoSmtp'),
+        nagerDate: integrationStatusFor('nagerDate'), nasaEonet: integrationStatusFor('nasaEonet'),
+        wikimedia: integrationStatusFor('wikimedia'), iucn: integrationStatusFor('iucn'),
+        protectedPlanet: integrationStatusFor('protectedPlanet'), xenoCanto: integrationStatusFor('xenoCanto'),
+        unsplash: integrationStatusFor('unsplash'), pexels: integrationStatusFor('pexels'),
+        googleOAuth: { ...integrationStatusFor('googleOAuth'), active: false },
+        webPush: { ...integrationStatusFor('webPush'), active: Boolean(push?.configured), remindersActive: false },
       },
     });
+  });
+
+  const { createExploreDataController } = require('../controllers/exploreData.controller');
+  const dataController = createExploreDataController(exploreData);
+  router.get('/holidays', rateLimit({ windowMs: 60000, limit: 30 }), async (req, res) => {
+    const year = Number(req.query.year || new Date().getFullYear());
+    const datePattern = /^\d{4}-\d{2}-\d{2}$/;
+    if (!Number.isInteger(year) || year < 2000 || year > 2100 || (req.query.from && !datePattern.test(String(req.query.from))) || (req.query.to && !datePattern.test(String(req.query.to))) || (req.query.from && req.query.to && req.query.from > req.query.to)) return res.status(400).json({ status: 'error', error: 'Año o rango inválido.' });
+    return dataController.holidays(req, res);
+  });
+  router.get('/natural-events', rateLimit({ windowMs: 60000, limit: 30 }), async (req, res) => {
+    if (req.query.status && req.query.status !== 'open') return res.status(400).json({ status: 'error', error: 'Solo se admite status=open.' });
+    if (req.query.days && (!/^\d{1,3}$/.test(String(req.query.days)) || Number(req.query.days) < 1 || Number(req.query.days) > 365)) return res.status(400).json({ status: 'error', error: 'days debe estar entre 1 y 365.' });
+    return dataController.naturalEvents(req, res);
+  });
+  router.get('/destination-guide', rateLimit({ windowMs: 60000, limit: 20 }), async (req, res) => {
+    if (typeof req.query.q !== 'string' || req.query.q.trim().length < 2 || req.query.q.length > 120) return res.status(400).json({ status: 'error', error: 'q debe tener entre 2 y 120 caracteres.' });
+    return dataController.destinationGuide(req, res);
+  });
+  router.get('/nearby-services', rateLimit({ windowMs: 60000, limit: 20 }), async (req, res) => {
+    const lat = Number(req.query.lat); const lng = Number(req.query.lng); const radius = Number(req.query.radius || 1000);
+    const types = String(req.query.types || '').split(',');
+    const allowed = new Set(['fuel','pharmacy','hospital','clinic','atm','bank','bus_stop','drinking_water','toilets','supermarket','police']);
+    if (!Number.isFinite(lat) || lat < 7 || lat > 12 || !Number.isFinite(lng) || lng < -87 || lng > -82 || !Number.isFinite(radius) || radius < 100 || radius > 5000 || types.some((t) => t && !allowed.has(t))) return res.status(400).json({ status: 'error', error: 'Coordenadas, radio o tipos inválidos.' });
+    const mapped = types.map((t) => ({ clinic: 'hospital', bank: 'atm' })[t] || t);
+    req.query.types = mapped.join(',');
+    return dataController.nearbyServices(req, res);
+  });
+  router.get('/sun', rateLimit({ windowMs: 60000, limit: 30 }), async (req, res) => {
+    const lat = Number(req.query.lat); const lng = Number(req.query.lng);
+    if (!Number.isFinite(lat) || lat < 7 || lat > 12 || !Number.isFinite(lng) || lng < -87 || lng > -82 || !/^\d{4}-\d{2}-\d{2}$/.test(String(req.query.date || ''))) return res.status(400).json({ status: 'error', error: 'Coordenadas o fecha inválidas.' });
+    return dataController.sun(req, res);
+  });
+  router.get('/conservation-status', rateLimit({ windowMs: 60000, limit: 10 }), async (req, res) => {
+    if (typeof req.query.taxon !== 'string' || req.query.taxon.trim().length < 3 || req.query.taxon.length > 120) return res.status(400).json({ status: 'error', error: 'taxon inválido.' });
+    return dataController.conservationStatus(req, res);
+  });
+  router.get('/protected-areas', rateLimit({ windowMs: 60000, limit: 10 }), async (req, res) => {
+    const q = String(req.query.q || '');
+    if (q.length > 120) return res.status(400).json({ status: 'error', error: 'q demasiado largo.' });
+    if ((req.query.lat || req.query.lng) && (!Number.isFinite(Number(req.query.lat)) || !Number.isFinite(Number(req.query.lng)))) return res.status(400).json({ status: 'error', error: 'Coordenadas inválidas.' });
+    return dataController.protectedAreas(req, res);
+  });
+  router.get('/bird-sounds', rateLimit({ windowMs: 60000, limit: 10 }), async (req, res) => {
+    if (typeof req.query.species !== 'string' || req.query.species.trim().length < 2 || req.query.species.length > 100) return res.status(400).json({ status: 'error', error: 'species inválida.' });
+    return dataController.birdSounds(req, res);
   });
 
   router.get('/events', async (request, response) => {
@@ -78,6 +141,21 @@ function createExploreRouter(database, services) {
     }
     const q = typeof request.query.q === 'string' ? request.query.q.trim().slice(0, 80) : '';
     return response.json(await geoExplore.discoverNearby({ lat, lon, query: q }));
+  });
+
+  router.get('/proximity', rateLimit({ windowMs: 60000, limit: 30 }), async (request, response) => {
+    const lat = Number(request.query.lat);
+    const lon = Number(request.query.lon);
+    const radiusKm = Number(request.query.radiusKm ?? 25);
+    if (!Number.isFinite(lat) || lat < 7 || lat > 12 || !Number.isFinite(lon) || lon < -87 || lon > -82
+      || !Number.isFinite(radiusKm) || radiusKm <= 0 || radiusKm > 500) {
+      return response.status(400).json({ error: 'Indica coordenadas válidas de Costa Rica y un radio entre 0 y 500 km.' });
+    }
+    const { rows } = await database.query(`
+      select slug, name, province_slug, canton_code, category, latitude::float8, longitude::float8
+      from rutea.places where latitude is not null and longitude is not null
+    `);
+    return response.json({ places: placesWithinRadius({ lat, lon }, rows, radiusKm), radiusKm });
   });
 
   router.get('/geocode', rateLimit({ windowMs: 60000, limit: 20 }), async (request, response) => {
@@ -128,6 +206,14 @@ function createExploreRouter(database, services) {
 
   router.get('/safety', async (_request, response) => {
     return response.json(await routing.getSafetyInfo());
+  });
+
+  router.get('/earthquakes', async (_request, response) => response.json(await earthquakes.recent()));
+  router.get('/snit-layers', async (_request, response) => response.json({ layers: await snitLayers.list() }));
+  router.get('/snit-layers/:id', async (request, response) => {
+    const layer = await snitLayers.get(request.params.id);
+    if (!layer) return response.status(404).json({ error: 'Capa SNIT no configurada.' });
+    return response.json(layer);
   });
 
   router.get('/weather-destinations', async (_request, response) => {

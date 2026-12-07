@@ -1009,3 +1009,12 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
+.p06-agent-page { display: grid; gap: 16px; max-width: 1040px; margin: 0 auto; }
+.p06-agent-page-form { scroll-margin-top: 24px; }
+.p06-agent-page-form:focus { outline: 3px solid #2f6f7e; outline-offset: 5px; }
+.passport-earned-seals { display: flex; flex-wrap: wrap; gap: 18px; align-items: start; }
+.passport-earned-seal { display: grid; justify-items: center; gap: 8px; width: min(180px, 42vw); text-align: center; }
+.passport-earned-seal .rutea-stamp-svg, .passport-earned-seals > .rutea-stamp-svg { width: 100%; max-width: 180px; height: auto; }
+.passport-new-badges { display: grid; grid-template-columns: minmax(200px, 1fr) 2fr; gap: 16px; align-items: center; padding: 18px; margin: 16px 0; border: 1px solid #d7b994; border-radius: 18px; background: #fff9f0; }
+.passport-new-badges h2, .passport-new-badges p { margin-top: 0; }
+@media (max-width: 620px) { .passport-new-badges { grid-template-columns: 1fr; } }

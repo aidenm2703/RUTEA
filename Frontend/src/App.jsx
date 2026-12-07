@@ -16,12 +16,14 @@ import PlaceComparison from './PlaceComparison'
 import DishResults from './DishResults'
 import { findDish } from './media'
 import Audit from './Audit'
+import YearReview from './YearReview'
 import AccountRemoval from './AccountRemoval'
 import Moderation from './Moderation'
 import PlaceCard from './PlaceCard'
 import PlaceDetailSheet from './PlaceDetailSheet'
 import StampCollection from './StampCollection'
 import AboutRutea from './AboutRutea'
+import AdminPanel from './AdminPanel'
 import Landing, { Carousel } from './Landing'
 import AuthPage from './AuthPage'
 import HelpLegalPage from './HelpLegalPage'
@@ -52,7 +54,7 @@ const emptyCatalog = { loading: true, provinces: [], cantons: [], glossary: [] }
 const categoryIcons = { '': Compass, nature: Trees, culture: Landmark, restaurant: Utensils, lodging: BedDouble }
 const validViews = new Set([
   'inicio', 'explorar', 'biodiversidad', 'glosario', 'agentes', 'viajes',
-  'comunidad', 'pasaporte', 'postales', 'ayuda', 'moderacion', 'auditoria',
+  'comunidad', 'pasaporte', 'postales', 'year-review', 'ayuda', 'moderacion', 'auditoria', 'admin',
 ])
 
 function readInitialView(hasEmailAction) {
@@ -188,13 +190,34 @@ export default function App() {
     }
     loadCatalog()
     api('me/profile', options).then((profile) => {
-      if (!controller.signal.aborted) setExtra((previous) => ({ ...previous, role: profile.role }))
+      if (!controller.signal.aborted) {
+        setExtra((previous) => ({ ...previous, role: profile.role }))
+        if (profile.role === 'admin') {
+          sessionStorage.setItem('rutea-view', 'admin')
+          window.history.replaceState(null, '', '#vista=admin')
+          runViewTransition(() => setView('admin'))
+        }
+      }
     }).catch(() => { })
     api('reviews/recommendations', options).then(({ places }) => {
       if (!controller.signal.aborted) setExtra((previous) => ({ ...previous, places }))
     }).catch(() => { })
     return () => controller.abort()
   }, [token, retry])
+
+  useEffect(() => {
+    const query = filters.search.trim()
+    if (!token || query.length < 3) return undefined
+    const timer = window.setTimeout(() => {
+      api('catalog/analytics/search', { token, method: 'POST', body: { query } }).catch(() => {})
+    }, 900)
+    return () => window.clearTimeout(timer)
+  }, [filters.search, token])
+
+  useEffect(() => {
+    if (!token || !selectedPlace?.slug) return
+    api('catalog/analytics/place-view', { token, method: 'POST', body: { slug: selectedPlace.slug } }).catch(() => {})
+  }, [selectedPlace?.slug, token])
 
   function updateSession(value) {
     if (value) sessionStorage.setItem('rutea-session', value)
@@ -385,6 +408,7 @@ export default function App() {
     { id: 'viajes', label: 'Mis viajes' },
     { id: 'comunidad', label: 'Comunidad' },
     { id: 'pasaporte', label: 'Mi pasaporte' },
+    { id: 'year-review', label: 'Resumen anual' },
     { id: 'postales', label: 'Sellos' },
     ...(['admin', 'moderator'].includes(extra.role) ? [{ id: 'moderacion', label: 'Moderación' }] : []),
     ...(['admin', 'auditor'].includes(extra.role) ? [{ id: 'auditoria', label: 'Auditoría' }] : []),
@@ -410,6 +434,8 @@ export default function App() {
         onPlanTrip={() => navigate('viajes')}
         secondaryItems={[{ id: 'ayuda', label: 'Ayuda y privacidad (Ley 8968)' }]}
         onSelectSecondary={(key) => navigate(key)}
+        adminMode={extra.role === 'admin'}
+        onOpenAdmin={() => navigate('admin')}
         soundEnabled={soundEnabled}
         onToggleSound={() => {
           localStorage.setItem('rutea-sounds', soundEnabled ? 'off' : 'on')
@@ -444,6 +470,8 @@ export default function App() {
             if (preset && Object.keys(preset).length > 0) changeFilters({ ...emptyFilters, ...preset })
             navigate(nextView)
           }} />}
+          {view === 'year-review' && <YearReview token={token} />}
+          {view === 'admin' && extra.role === 'admin' && <AdminPanel token={token} onNavigate={navigate} />}
           {view === 'auditoria' && <Audit token={token} />}
           {view === 'moderacion' && <Moderation token={token} />}
           {view === 'explorar' && <>

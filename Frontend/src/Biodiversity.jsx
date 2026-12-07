@@ -22,7 +22,9 @@ export default function Biodiversity({ token, places = [] }) {
   const [taxon, setTaxon] = useState('')
   const [query, setQuery] = useState('')
   const [submittedQuery, setSubmittedQuery] = useState('')
+  const [retry, setRetry] = useState(0)
   const [state, setState] = useState({ key: '', data: null, error: '' })
+  const [speciesDetails, setSpeciesDetails] = useState({})
 
   const selectedPark = useMemo(() => parks.find((p) => p.slug === selectedSlug) ?? null, [parks, selectedSlug])
 
@@ -53,10 +55,34 @@ export default function Biodiversity({ token, places = [] }) {
         }
       })
     return () => controller.abort()
-  }, [token, selectedPark, taxon, submittedQuery, requestKey])
+  }, [token, selectedPark, taxon, submittedQuery, requestKey, retry])
 
   const busy = Boolean(token) && state.key !== requestKey
   const data = state.data
+
+  useEffect(() => {
+    if (!token || !data) return undefined
+    const names = [...new Set([
+      ...(data.inaturalist || []).map((item) => item.scientificName),
+      ...(data.ebird?.birds || []).map((item) => item.scientificName),
+      ...(data.gbif?.records || []).map((item) => item.scientificName),
+    ].filter((name) => typeof name === 'string' && name.trim().split(/\s+/).length >= 2))].slice(0, 8)
+    const missing = names.filter((name) => !speciesDetails[name])
+    if (!missing.length) return undefined
+    let cancelled = false
+    Promise.all(missing.map(async (name) => {
+      const taxonParams = new URLSearchParams({ taxon: name })
+      const soundParams = new URLSearchParams({ species: name, country: 'Costa Rica' })
+      const [conservation, birdSounds] = await Promise.all([
+        api(`explore/conservation-status?${taxonParams}`, { token }).catch(() => ({ status: 'error' })),
+        api(`explore/bird-sounds?${soundParams}`, { token }).catch(() => ({ status: 'error', recordings: [] })),
+      ])
+      return [name, { conservation, birdSounds }]
+    })).then((results) => {
+      if (!cancelled) setSpeciesDetails((current) => ({ ...current, ...Object.fromEntries(results) }))
+    })
+    return () => { cancelled = true }
+  }, [data, token, speciesDetails])
 
   if (!token) {
     return (
@@ -156,6 +182,13 @@ export default function Biodiversity({ token, places = [] }) {
       {busy && <div className="tn-status-toast">Consultando bases de biodiversidad científica…</div>}
 
       {data && (
+        <>
+        {Object.values(data.sources ?? {}).some((source) => source.status === 'error') && (
+          <div className="tn-status-toast is-error" role="status">
+            Una o más fuentes científicas no respondieron. Los ceros no significan que no haya biodiversidad: revisa la conexión del servidor y vuelve a intentar.
+            <button type="button" className="tn-btn tn-btn-secondary" onClick={() => setRetry((value) => value + 1)}>Volver a consultar</button>
+          </div>
+        )}
         <div className="bio-columns">
           {/* iNaturalist */}
           <section className="tn-card bio-source-card" aria-label="Registros iNaturalist">
@@ -182,7 +215,7 @@ export default function Biodiversity({ token, places = [] }) {
                 ))}
               </div>
             ) : (
-              <div className="tn-empty">Sin observaciones para este filtro.</div>
+              <div className="tn-empty">{data.sources?.inaturalist?.status === 'error' ? 'iNaturalist no respondió; intenta de nuevo cuando el servidor tenga conexión.' : 'Sin observaciones para este filtro.'}</div>
             )}
           </section>
 
@@ -216,7 +249,7 @@ export default function Biodiversity({ token, places = [] }) {
                 ))}
               </div>
             ) : (
-              <div className="tn-empty">Sin reportes recientes de aves en esta área.</div>
+              <div className="tn-empty">{data.sources?.ebird?.status === 'error' ? 'eBird no respondió; revisa la conexión del servidor.' : 'Sin reportes recientes de aves en esta área.'}</div>
             )}
           </section>
 
@@ -248,10 +281,35 @@ export default function Biodiversity({ token, places = [] }) {
                 ))}
               </div>
             ) : (
-              <div className="tn-empty">Sin ocurrencias registradas para esta búsqueda.</div>
+              <div className="tn-empty">{data.sources?.gbif?.status === 'error' ? 'GBIF no respondió; revisa la conexión del servidor.' : 'Sin ocurrencias registradas para esta búsqueda.'}</div>
             )}
           </section>
         </div>
+        <section className="tn-card" aria-label="Estado de conservación y sonidos de aves">
+          <div className="tn-section-head">
+            <h3>Conservación y cantos de aves</h3>
+            <span className="tn-folio-tag">IUCN Red List · Xeno-canto</span>
+          </div>
+          <p>Las evaluaciones de conservación y grabaciones se consultan para las especies que aparecen arriba.</p>
+          <div className="bio-columns">
+            {Object.entries(speciesDetails).map(([name, detail]) => (
+              <article className="tn-card bio-source-card" key={name}>
+                <h4><em>{name}</em></h4>
+                {detail.conservation.status === 'not_configured'
+                  ? <p>Estado IUCN no configurado en el servidor.</p>
+                  : <p>Estado de conservación: {detail.conservation.assessments?.[0]?.category?.code || detail.conservation.assessments?.[0]?.category || (detail.conservation.status === 'empty' ? 'Sin evaluación disponible' : 'No disponible')} · <a href="https://www.iucnredlist.org/" target="_blank" rel="noreferrer">IUCN</a></p>}
+                {detail.birdSounds.status === 'not_configured' ? <p>Cantos no configurados en el servidor.</p>
+                  : detail.birdSounds.recordings?.length ? detail.birdSounds.recordings.map((recording) => (
+                    <div key={recording.id}>
+                      <audio controls preload="none" aria-label={`Grabación de ${name} por ${recording.author}`} src={recording.audioUrl}>Tu navegador no admite audio.</audio>
+                      <p>{recording.author} · Licencia {recording.license || 'ver fuente'} · <a href={recording.sourceUrl} target="_blank" rel="noreferrer">Xeno-canto</a></p>
+                    </div>
+                  )) : <p>No hay grabaciones disponibles para esta especie.</p>}
+              </article>
+            ))}
+          </div>
+        </section>
+        </>
       )}
     </section>
   )

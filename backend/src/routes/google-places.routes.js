@@ -2,6 +2,7 @@ const { Router } = require('express');
 const { rateLimit } = require('express-rate-limit');
 
 const { tracked } = require('../services/integrationLogs');
+const { cachedExternal } = require('../services/externalCache');
 const base = 'https://places.googleapis.com/v1';
 const searchFields = 'places.id,places.displayName,places.formattedAddress,places.googleMapsUri,places.rating,places.userRatingCount,places.photos,places.attributions,places.priceLevel,places.priceRange,places.currentOpeningHours.openNow';
 const priceLevels = ['PRICE_LEVEL_FREE', 'PRICE_LEVEL_INEXPENSIVE', 'PRICE_LEVEL_MODERATE', 'PRICE_LEVEL_EXPENSIVE', 'PRICE_LEVEL_VERY_EXPENSIVE'];
@@ -56,13 +57,38 @@ async function getPhoto(key, id, photos, timeout, database) {
     && name.startsWith(`places/${id}/photos/`)).slice(0, 2);
   for (const photo of candidates) {
     try {
-      const { photoUri } = await requestGoogle(key, `${photo.name}/media?maxWidthPx=720&skipHttpRedirect=true`, { timeout, database });
-      return { url: safePhotoUrl(photoUri, key), authors: photo.authorAttributions ?? [] };
+      const { photoUri } = await requestGoogle(key, `${photo.name}/media?maxWidthPx=800&skipHttpRedirect=true`, { timeout, database });
+      const url = safePhotoUrl(photoUri, key);
+      return { url, photoUri: url, authors: photo.authorAttributions ?? [], source: 'Google Places' };
     } catch (error) {
       if (![400, 404].includes(error.upstreamStatus)) throw error;
     }
   }
   return null;
+}
+
+async function wikipediaPhoto(database, name) {
+  const title = String(name ?? '').trim().slice(0, 120);
+  if (!title) return null;
+  const key = `wikipedia-place-photo:${title.toLocaleLowerCase('es')}`;
+  try {
+    const cached = await cachedExternal(database, key, 'Wikipedia', 7 * 24 * 60 * 60 * 1000, async () => {
+      const endpoint = `https://es.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`;
+      const response = await fetch(endpoint, {
+        signal: AbortSignal.timeout(5000),
+        headers: { Accept: 'application/json', 'User-Agent': 'RUTEA-CostaRica/1.0' },
+      });
+      if (!response.ok) return null;
+      const page = await response.json();
+      const photoUri = page.thumbnail?.source;
+      if (!photoUri || new URL(photoUri).protocol !== 'https:') return null;
+      return { url: photoUri, photoUri, source: 'Wikipedia', sourceUrl: page.content_urls?.desktop?.page ?? endpoint,
+        authors: [{ displayName: 'Wikipedia', uri: page.content_urls?.desktop?.page ?? endpoint }] };
+    });
+    return cached.data ?? null;
+  } catch {
+    return null;
+  }
 }
 
 function createGooglePlacesRouter(key, database) {
@@ -112,16 +138,16 @@ function createGooglePlacesRouter(key, database) {
         && (!openNow || place.currentOpeningHours?.openNow === true));
       const previews = await Promise.all(filtered.map(async ({ photos = [], ...place }) => {
         let references = photos;
-        try {
-          if (!references.length && (checkDetailPhotos || withPhotos) && placeIdPattern.test(place.id ?? '')) {
+        if (!references.length && (checkDetailPhotos || withPhotos) && placeIdPattern.test(place.id ?? '')) {
+          try {
             const details = await requestGoogle(key, `places/${place.id}`, { fields: 'photos', timeout: 3500, database });
             references = details.photos ?? [];
-          }
-          const photo = references.length ? await getPhoto(key, place.id, references, 3500, database) : null;
-          return { place: photo ? { ...place, photo } : place, hasReferences: references.length > 0 };
-        } catch {
-          return { place, hasReferences: references.length > 0, failed: true };
+          } catch { /* Continue to the free fallback when Google has no photo references. */ }
         }
+        let photo = null;
+        if (references.length) photo = await getPhoto(key, place.id, references, 3500, database).catch(() => null);
+        if (!photo && (withPhotos || checkDetailPhotos)) photo = await wikipediaPhoto(database, place.displayName?.text ?? query.trim());
+        return { place: photo ? { ...place, photo } : place, hasReferences: references.length > 0, failed: !photo && (withPhotos || checkDetailPhotos) };
       }));
       const places = previews.map(({ place }) => place);
       return response.json({
@@ -147,4 +173,4 @@ function createGooglePlacesRouter(key, database) {
   return router;
 }
 
-module.exports = { createGooglePlacesRouter, requestGoogle, photoNamePattern, placeIdPattern, safePhotoUrl };
+module.exports = { createGooglePlacesRouter, requestGoogle, photoNamePattern, placeIdPattern, safePhotoUrl, wikipediaPhoto };

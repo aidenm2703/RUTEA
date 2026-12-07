@@ -38,7 +38,7 @@ const AGENT_META = {
 
 export default function Agents({ token, provinces, cantons, openPassport, launch }) {
   const [catalog, setCatalog] = useState(null)
-  const [selection, setSelection] = useState(launch?.id ?? 'orquestador')
+  const [selection, setSelection] = useState(launch?.id ?? '')
   const [error, setError] = useState('')
   const [retry, setRetry] = useState(0)
   const [allowed, setAllowed] = useState(null)
@@ -137,7 +137,26 @@ export default function Agents({ token, provinces, cantons, openPassport, launch
             <p className="field-note" role="status">Gemini todavía no está configurado en este entorno.</p>
           )}
 
-          <div className="p06-workbench">
+          {selected ? (
+            <div className="p06-agent-page">
+              <button type="button" className="tn-btn tn-btn-secondary" onClick={() => setSelection('')}>
+                <ArrowRight size={15} aria-hidden="true" style={{ transform: 'rotate(180deg)' }} /> Volver al equipo de agentes
+              </button>
+              <div ref={panel} tabIndex={-1} id="consulta-agente" className="p06-agent-page-form">
+                <AgentForm
+                  key={selected.id}
+                  agent={selected}
+                  available={catalog.available}
+                  token={token}
+                  restricted={Boolean(allowed?.token === token && !allowed.ids.includes(selected.id))}
+                  provinces={provinces}
+                  cantons={cantons}
+                  openPassport={openPassport}
+                  context={selected.id === launch?.id ? launch : null}
+                />
+              </div>
+            </div>
+          ) : <div className="p06-workbench">
             <div className="p06-roster-col">
               <div>
                 <div className="p06-group-head">
@@ -168,22 +187,7 @@ export default function Agents({ token, provinces, cantons, openPassport, launch
               </aside>
             </div>
 
-            {selected && (
-              <div className="agent-selection" tabIndex={-1} ref={panel} id="consulta-agente">
-                <AgentForm
-                  key={selected.id}
-                  agent={selected}
-                  available={catalog.available}
-                  token={token}
-                  restricted={Boolean(allowed?.token === token && !allowed.ids.includes(selected.id))}
-                  provinces={provinces}
-                  cantons={cantons}
-                  openPassport={openPassport}
-                  context={selected.id === launch?.id ? launch : null}
-                />
-              </div>
-            )}
-          </div>
+          </div>}
         </>
       )}
     </section>

@@ -8,10 +8,12 @@ const TTL_SAFETY_MS = 6 * 60 * 60 * 1000;
 
 function resolveOrsBase() {
   const configured = process.env.OPENROUTESERVICE_API_URL?.trim();
-  if (!configured || configured.includes('api.openrouteservice.org')) {
-    return DEFAULT_ORS_BASE;
-  }
-  return configured.replace(/\/+$/, '');
+  if (!configured) return DEFAULT_ORS_BASE;
+  try {
+    const url = new URL(configured);
+    if (url.protocol === 'https:' && !url.username && !url.password) return url.href.replace(/\/+$/, '');
+  } catch { /* Use the free public ORS mirror for malformed local configuration. */ }
+  return DEFAULT_ORS_BASE;
 }
 
 function haversineKm(a, b) {
@@ -83,8 +85,38 @@ async function fetchGoogleRoute(origin, destination) {
   };
 }
 
+async function fetchOsrmRoute(points, profile = 'driving-car') {
+  const coordinates = points.map(({ lat, lon }) => `${Number(lon)},${Number(lat)}`).join(';');
+  const url = `https://router.project-osrm.org/route/v1/driving/${coordinates}?overview=full&geometries=geojson&steps=false`;
+  const response = await fetch(url, { signal: AbortSignal.timeout(9000), headers: { Accept: 'application/json' } });
+  if (!response.ok) throw Object.assign(new Error('OSRM no disponible'), { upstreamStatus: response.status });
+  const payload = await response.json();
+  const route = payload.routes?.[0];
+  if (payload.code !== 'Ok' || !route) return null;
+  return {
+    provider: 'OSRM', profile,
+    distanceKm: Number((route.distance / 1000).toFixed(2)),
+    durationMinutes: Math.round(route.duration / 60),
+    geometry: route.geometry?.coordinates ?? [],
+    isEstimate: false,
+    sourceUrl: 'https://project-osrm.org/',
+  };
+}
+
 async function fetchBomberosNotices() {
-  const response = await fetch(BOMBEROS_WP_URL, {
+  const configured = process.env.BOMBEROS_DATA_URL?.trim();
+  let sourceUrl = BOMBEROS_WP_URL;
+  if (configured) {
+    try {
+      const base = new URL(configured);
+      if (base.protocol === 'https:' && !base.username && !base.password) {
+        sourceUrl = base.pathname.includes('/wp-json/wp/v2/posts')
+          ? base.href
+          : new URL('wp-json/wp/v2/posts?per_page=5', `${base.href.replace(/\/+$/, '')}/`).href;
+      }
+    } catch { /* Use the official default URL for malformed local configuration. */ }
+  }
+  const response = await fetch(sourceUrl, {
     signal: AbortSignal.timeout(8000),
     headers: { Accept: 'application/json' },
   });
@@ -110,7 +142,7 @@ function createRoutingService(database) {
 
     // Try Google Routes only for 2-point driving when configured & working, otherwise OpenRouteService, then Haversine fallback.
     try {
-      const cached = await cachedExternal(database, key, 'OpenRouteService', TTL_ROUTE_MS, async () => {
+      const cached = await cachedExternal(database, key, 'Routing providers', TTL_ROUTE_MS, async () => {
         if (points.length === 2 && profile === 'driving-car' && process.env.GOOGLE_ROUTES_API_KEY?.trim()) {
           try {
             const gRoute = await tracked(database, 'Google Routes', '/directions/v2:computeRoutes', () => fetchGoogleRoute(points[0], points[1]));
@@ -121,6 +153,10 @@ function createRoutingService(database) {
         }
         const ors = await tracked(database, 'OpenRouteService', `/v2/directions/${profile}`, () => fetchOrsRoute(coords, profile));
         if (ors) return ors;
+        const osrm = profile === 'driving-car'
+          ? await tracked(database, 'OSRM', '/route/v1/driving', () => fetchOsrmRoute(points, profile))
+          : null;
+        if (osrm) return osrm;
         throw new Error('Sin proveedor de rutas activo');
       });
       return cached.data;
@@ -174,6 +210,7 @@ module.exports = {
   haversineKm,
   fetchOrsRoute,
   fetchGoogleRoute,
+  fetchOsrmRoute,
   fetchBomberosNotices,
   createRoutingService,
 };
