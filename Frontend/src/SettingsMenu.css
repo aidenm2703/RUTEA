@@ -183,6 +183,35 @@
   color: #FFFDF8;
 }
 
+.rutea-settings-foot {
+  padding-top: 8px;
+  border-top: 1px dashed rgba(148, 107, 73, 0.34);
+}
+
+.rutea-settings-logout {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(184, 92, 56, 0.42);
+  background: rgba(184, 92, 56, 0.1);
+  color: #8F3D1C;
+  font-family: var(--font-display, 'Epilogue', sans-serif);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease;
+}
+
+.rutea-settings-logout:hover:not(:disabled) {
+  background: #B85C38;
+  border-color: #B85C38;
+  color: #FFFDF8;
+}
+
 /* Preferencias globales aplicadas en <html> */
 html[data-font-scale='large'] {
   font-size: 109%;
@@ -255,6 +284,18 @@ html[data-theme='dark'] .rutea-font-seg button {
 
 html[data-theme='dark'] .rutea-font-seg button.is-active {
   background: #386641;
+  color: #FFF9F0;
+}
+
+html[data-theme='dark'] .rutea-settings-logout {
+  background: rgba(184, 92, 56, 0.24);
+  border-color: rgba(216, 132, 98, 0.52);
+  color: #FAD8CB;
+}
+
+html[data-theme='dark'] .rutea-settings-logout:hover:not(:disabled) {
+  background: #B85C38;
+  border-color: #B85C38;
   color: #FFF9F0;
 }
 

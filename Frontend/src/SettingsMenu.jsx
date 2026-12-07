@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Moon, MousePointer2, RotateCcw, Settings, Sparkles, Sun, Type, Volume2, VolumeX } from 'lucide-react'
+import { LogOut, Moon, MousePointer2, RotateCcw, Settings, Sparkles, Sun, Type, Volume2, VolumeX } from 'lucide-react'
 import { applyTheme, useTheme } from './utils/theme'
 import { useSettings } from './utils/settings'
 import './SettingsMenu.css'
@@ -10,7 +10,7 @@ const FONT_OPTIONS = [
   { id: 'xlarge', label: 'Extra' },
 ]
 
-export default function SettingsMenu({ soundEnabled, onToggleSound, onOpenChange }) {
+export default function SettingsMenu({ soundEnabled, onToggleSound, onLogout, onOpenChange }) {
   const [open, setOpen] = useState(false)
   const wrapRef = useRef(null)
   const { isDark, toggleTheme } = useTheme()
@@ -186,6 +186,22 @@ export default function SettingsMenu({ soundEnabled, onToggleSound, onOpenChange
               <span />
             </button>
           </div>
+
+          {onLogout && (
+            <div className="rutea-settings-foot">
+              <button
+                type="button"
+                className="rutea-settings-logout"
+                onClick={() => {
+                  setOpen(false)
+                  onLogout()
+                }}
+              >
+                <LogOut size={15} aria-hidden="true" />
+                Cerrar sesión
+              </button>
+            </div>
+          )}
         </div>
       )}
     </div>

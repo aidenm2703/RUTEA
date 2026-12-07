@@ -209,40 +209,12 @@ export default function SmartNavbar({
               </div>
             )}
 
-            {typeof soundEnabled === 'boolean' && onToggleSound && (
-              <button
-                type="button"
-                className="rutea-nav-icon-btn"
-                aria-label={soundEnabled ? 'Silenciar sonidos' : 'Activar sonidos'}
-                onClick={onToggleSound}
-              >
-                {soundEnabled ? <Volume2 size={17} aria-hidden="true" /> : <VolumeX size={17} aria-hidden="true" />}
-              </button>
-            )}
-
-            <button
-              type="button"
-              className="rutea-nav-icon-btn"
-              style={{ borderRadius: '999px' }}
-              aria-label={isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
-              title={isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
-              aria-pressed={isDark}
-              onClick={toggleTheme}
-            >
-              {isDark ? <Sun size={17} aria-hidden="true" /> : <Moon size={17} aria-hidden="true" />}
-            </button>
-
             <SettingsMenu
               soundEnabled={soundEnabled}
               onToggleSound={onToggleSound}
+              onLogout={onLogout}
               onOpenChange={setSettingsOpen}
             />
-
-            {onLogout && (
-              <button type="button" className="rutea-nav-logout" onClick={onLogout}>
-                Salir
-              </button>
-            )}
 
             <button
               type="button"
