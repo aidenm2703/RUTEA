@@ -34,6 +34,8 @@ export default function SmartNavbar({
   const [mobileOpen, setMobileOpen] = useState(false)
   const [moreOpen, setMoreOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [avatarUrl, setAvatarUrl] = useState(() => localStorage.getItem('rutea-profile-avatar') || '')
+  const [avatarInitial, setAvatarInitial] = useState(() => localStorage.getItem('rutea-profile-initial') || 'R')
   const { isDark, toggleTheme } = useTheme()
 
   const headerRef = useRef(null)
@@ -84,6 +86,21 @@ export default function SmartNavbar({
 
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => window.removeEventListener('scroll', onScroll)
+  }, [])
+
+  useEffect(() => {
+    const syncAvatar = (event) => {
+      if (event?.detail && 'avatarUrl' in event.detail) setAvatarUrl(event.detail.avatarUrl || '')
+      else setAvatarUrl(localStorage.getItem('rutea-profile-avatar') || '')
+      if (event?.detail?.initial) setAvatarInitial(event.detail.initial)
+      else setAvatarInitial(localStorage.getItem('rutea-profile-initial') || 'R')
+    }
+    window.addEventListener('rutea-profile-avatar-updated', syncAvatar)
+    window.addEventListener('storage', syncAvatar)
+    return () => {
+      window.removeEventListener('rutea-profile-avatar-updated', syncAvatar)
+      window.removeEventListener('storage', syncAvatar)
+    }
   }, [])
 
   // Cerrar menús con Escape o clic fuera
@@ -209,6 +226,27 @@ export default function SmartNavbar({
                   </div>
                 )}
               </div>
+            )}
+
+            {onOpenProfile && (
+              <button
+                type="button"
+                className={`rutea-nav-avatar-btn ${activeKey === 'pasaporte' ? 'is-active' : ''}`}
+                aria-label="Ir a Mi pasaporte"
+                title="Mi pasaporte"
+                aria-current={activeKey === 'pasaporte' ? 'page' : undefined}
+                onClick={() => {
+                  setMobileOpen(false)
+                  setMoreOpen(false)
+                  onOpenProfile()
+                }}
+              >
+                {avatarUrl ? (
+                  <img src={avatarUrl} alt="Mi pasaporte" />
+                ) : (
+                  <span>{avatarInitial}</span>
+                )}
+              </button>
             )}
 
             <SettingsMenu

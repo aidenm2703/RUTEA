@@ -403,7 +403,6 @@ export default function App() {
     { id: 'agentes', label: 'Agentes RUTEA' },
     { id: 'viajes', label: 'Mis viajes' },
     { id: 'comunidad', label: 'Comunidad' },
-    { id: 'pasaporte', label: 'Mi pasaporte' },
     { id: 'year-review', label: 'Resumen anual' },
     { id: 'postales', label: 'Sellos' },
     ...(['admin', 'moderator'].includes(extra.role) ? [{ id: 'moderacion', label: 'Moderación' }] : []),

@@ -111,6 +111,7 @@ function PersonalPassport({ token, updateSession, catalog, catalogStatus, places
 
   const [displayName, setDisplayName] = useState('')
   const [bio, setBio] = useState(() => localStorage.getItem('rutea-profile-bio') || DEFAULT_BIO)
+  const [avatarUrl, setAvatarUrl] = useState(() => localStorage.getItem('rutea-profile-avatar') || '')
   const [homeProvince, setHomeProvince] = useState('')
   const [homeCanton, setHomeCanton] = useState('')
   const [visitType, setVisitType] = useState('placeSlug')
@@ -137,6 +138,9 @@ function PersonalPassport({ token, updateSession, catalog, catalogStatus, places
     ]).then(([profile, passport, prefRes, recRes, photosRes]) => {
       if (controller.signal.aborted) return
       setDisplayName(profile.display_name ?? '')
+      const initial = String(profile.display_name || 'R').slice(0, 1).toUpperCase()
+      localStorage.setItem('rutea-profile-initial', initial)
+      window.dispatchEvent(new CustomEvent('rutea-profile-avatar-updated', { detail: { initial } }))
       setHomeProvince(profile.home_province_slug ?? '')
       setHomeCanton(profile.home_canton_code ?? '')
       setPrefs(prefRes.preferences)
@@ -423,6 +427,28 @@ function PersonalPassport({ token, updateSession, catalog, catalogStatus, places
     }
   }
 
+  async function handleAvatarFileChange(event) {
+    const file = event.target.files?.[0]
+    if (!file) return
+    setError('')
+    try {
+      const dataUrl = await resizePhoto(file, 65000)
+      localStorage.setItem('rutea-profile-avatar', dataUrl)
+      setAvatarUrl(dataUrl)
+      window.dispatchEvent(new CustomEvent('rutea-profile-avatar-updated', { detail: { avatarUrl: dataUrl } }))
+      setStatus('Foto de perfil actualizada en tu pasaporte y barra superior.')
+    } catch (failure) {
+      setError(failure.message)
+    }
+  }
+
+  function handleRemoveAvatar() {
+    localStorage.removeItem('rutea-profile-avatar')
+    setAvatarUrl('')
+    window.dispatchEvent(new CustomEvent('rutea-profile-avatar-updated', { detail: { avatarUrl: '' } }))
+    setStatus('Foto de perfil restablecida a tu inicial.')
+  }
+
   function handleShareSummary(event) {
     triggerDropletBurst(event, 'nature', { count: 14, radius: 52 })
     const latest = passport.visits[0]
@@ -467,9 +493,22 @@ function PersonalPassport({ token, updateSession, catalog, catalogStatus, places
         <div className="sp-identity-wrap">
           <div className="sp-identity-row">
             <div className="sp-identity-left">
-              <div className="sp-avatar" aria-hidden="true">
-                <span>{avatarInitial}</span>
-              </div>
+              <button
+                type="button"
+                className="sp-avatar sp-avatar--interactive"
+                title="Cambiar foto de perfil"
+                aria-label="Cambiar foto de perfil"
+                onClick={() => { setShowEditProfile(true); setShowRegisterVisit(false) }}
+              >
+                {avatarUrl ? (
+                  <img src={avatarUrl} alt={profile.display_name} className="sp-avatar-img" />
+                ) : (
+                  <span>{avatarInitial}</span>
+                )}
+                <span className="sp-avatar-cam" aria-hidden="true">
+                  <Camera size={13} />
+                </span>
+              </button>
               <div className="sp-identity-copy">
                 <div className="sp-name-line">
                   <h1>{profile.display_name}</h1>
@@ -577,6 +616,9 @@ function PersonalPassport({ token, updateSession, catalog, catalogStatus, places
                   homeCantonCode: homeCanton ? Number(homeCanton) : null,
                 },
                 (updated) => {
+                  const nextInitial = String(updated.display_name || 'R').slice(0, 1).toUpperCase()
+                  localStorage.setItem('rutea-profile-initial', nextInitial)
+                  window.dispatchEvent(new CustomEvent('rutea-profile-avatar-updated', { detail: { initial: nextInitial } }))
                   setData({ profile: updated, passport })
                   setStatus('Perfil actualizado correctamente.')
                   setShowEditProfile(false)
@@ -584,6 +626,17 @@ function PersonalPassport({ token, updateSession, catalog, catalogStatus, places
               )
             }}
           >
+            <label>
+              Foto de perfil (JPG, PNG o WebP)
+              <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handleAvatarFileChange} />
+            </label>
+            {avatarUrl && (
+              <div style={{ display: 'flex', alignItems: 'flex-end' }}>
+                <button type="button" className="sp-btn-outline" onClick={handleRemoveAvatar}>
+                  Quitar foto
+                </button>
+              </div>
+            )}
             <label>
               Nombre visible
               <input
