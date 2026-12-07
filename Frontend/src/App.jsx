@@ -442,6 +442,8 @@ export default function App() {
           setSoundEnabled(!soundEnabled)
         }}
         onLogout={() => updateSession('')}
+        token={token}
+        onOpenProfile={() => navigate('pasaporte')}
       />
       <div className="journal-desk">
         <main ref={notebookRef} className={`journal-notebook ${view === 'ayuda' ? 'journal-app-pages--landing' : 'journal-app-pages'}`}>

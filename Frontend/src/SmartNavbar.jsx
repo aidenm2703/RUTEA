@@ -22,6 +22,8 @@ export default function SmartNavbar({
   soundEnabled,
   onToggleSound,
   onLogout,
+  token = '',
+  onOpenProfile,
   adminMode = false,
   onOpenAdmin,
   ctaLabel = 'Planificar viaje',
@@ -210,9 +212,11 @@ export default function SmartNavbar({
             )}
 
             <SettingsMenu
+              token={token}
               soundEnabled={soundEnabled}
               onToggleSound={onToggleSound}
               onLogout={onLogout}
+              onOpenProfile={onOpenProfile}
               onOpenChange={setSettingsOpen}
             />
 

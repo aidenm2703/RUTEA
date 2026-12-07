@@ -22,16 +22,30 @@ function createPassportRouter(database, authenticate) {
   router.use(authenticate);
   router.get('/profile', (request, response) => response.json(request.user));
   router.patch('/profile', async (request, response) => {
-    const { homeProvinceSlug, homeCantonCode = null } = request.body ?? {};
+    const body = request.body ?? {};
+    const hasDisplayName = Object.hasOwn(body, 'displayName');
+    const cleanName = hasDisplayName && typeof body.displayName === 'string' ? body.displayName.trim() : null;
+    if (hasDisplayName && (!cleanName || cleanName.length < 2 || cleanName.length > 80)) {
+      return response.status(400).json({ error: 'El nombre de explorador debe tener entre 2 y 80 caracteres' });
+    }
+    const hasProvince = Object.hasOwn(body, 'homeProvinceSlug');
+    const homeProvinceSlug = hasProvince ? body.homeProvinceSlug : (request.user.home_province_slug ?? null);
+    const homeCantonCode = hasProvince
+      ? (body.homeCantonCode ?? null)
+      : (Object.hasOwn(body, 'homeCantonCode') ? body.homeCantonCode : (request.user.home_canton_code ?? null));
     if (!(isSlug(homeProvinceSlug) || homeProvinceSlug === null)
       || !(homeCantonCode === null || (isSlug(homeProvinceSlug) && isCanton(homeCantonCode)))) {
       return response.status(400).json({ error: 'Indica una provincia y, opcionalmente, su cantón' });
     }
     try {
       const { rows: [profile] } = await database.query(`
-        update rutea.users set home_province_slug = $2, home_canton_code = $3 where id = $1
+        update rutea.users
+        set home_province_slug = $2,
+            home_canton_code = $3,
+            display_name = coalesce($4, display_name)
+        where id = $1
         returning id, display_name, role, home_province_slug, home_canton_code
-      `, [request.user.id, homeProvinceSlug, homeCantonCode]);
+      `, [request.user.id, homeProvinceSlug, homeCantonCode, cleanName]);
       return response.json(profile);
     } catch (error) {
       if (error.code === '23503') return response.status(400).json({ error: 'Provincia o cantón inválido' });

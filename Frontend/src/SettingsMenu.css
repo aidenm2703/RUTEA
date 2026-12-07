@@ -30,7 +30,7 @@
   position: absolute;
   top: calc(100% + 10px);
   right: 0;
-  width: min(296px, calc(100vw - 24px));
+  width: min(312px, calc(100vw - 24px));
   padding: 12px 14px;
   border-radius: 16px;
   background: rgba(255, 253, 248, 0.98);
@@ -183,6 +183,171 @@
   color: #FFFDF8;
 }
 
+.rutea-settings-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 3px;
+  border-radius: 10px;
+  background: #EDF5F1;
+  border: 1px solid rgba(148, 107, 73, 0.3);
+}
+
+.rutea-settings-tabs button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #173F4A;
+  font-family: var(--font-display, 'Epilogue', sans-serif);
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.rutea-settings-tabs button.is-active {
+  background: #2F6E49;
+  color: #FFFDF8;
+}
+
+.rutea-profile-form {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.rutea-profile-badge {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 9px;
+  border-radius: 10px;
+  background: #F4F9F6;
+  border: 1px solid rgba(148, 107, 73, 0.28);
+}
+
+.rutea-profile-avatar {
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  background: #2F6E49;
+  color: #FFFDF8;
+  font-family: var(--font-display, 'Epilogue', sans-serif);
+  font-size: 0.82rem;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.rutea-profile-badge > div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.2;
+}
+
+.rutea-profile-badge strong {
+  font-size: 0.8rem;
+  color: #173F4A;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rutea-profile-badge small {
+  font-size: 0.68rem;
+  color: #46616A;
+}
+
+.rutea-profile-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.rutea-profile-field > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-display, 'Epilogue', sans-serif);
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #2F6E49;
+}
+
+.rutea-profile-field input,
+.rutea-profile-field select {
+  width: 100%;
+  padding: 7px 9px;
+  border-radius: 8px;
+  border: 1px solid rgba(148, 107, 73, 0.42);
+  background: #FFFDF9;
+  color: #173F4A;
+  font-size: 0.8rem;
+}
+
+.rutea-profile-save {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  border: 0;
+  background: #2F6E49;
+  color: #FFFDF8;
+  font-family: var(--font-display, 'Epilogue', sans-serif);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.rutea-profile-save:hover:not(:disabled) {
+  background: #215236;
+}
+
+.rutea-profile-link {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(148, 107, 73, 0.34);
+  background: transparent;
+  color: #2A7992;
+  font-size: 0.73rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.rutea-profile-link:hover:not(:disabled) {
+  background: #EAF5EE;
+  color: #2F6E49;
+}
+
+.rutea-profile-msg,
+.rutea-profile-note {
+  margin: 0;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.rutea-profile-msg.is-ok {
+  color: #2F6E49;
+}
+
+.rutea-profile-msg.is-error {
+  color: #BA1A1A;
+}
+
 .rutea-settings-foot {
   padding-top: 8px;
   border-top: 1px dashed rgba(148, 107, 73, 0.34);
@@ -297,6 +462,50 @@ html[data-theme='dark'] .rutea-settings-logout:hover:not(:disabled) {
   background: #B85C38;
   border-color: #B85C38;
   color: #FFF9F0;
+}
+
+html[data-theme='dark'] .rutea-settings-tabs {
+  background: rgba(14, 38, 45, 0.9);
+  border-color: rgba(176, 137, 104, 0.35);
+}
+
+html[data-theme='dark'] .rutea-settings-tabs button {
+  color: #E2EEF0;
+}
+
+html[data-theme='dark'] .rutea-settings-tabs button.is-active {
+  background: #386641;
+  color: #FFF9F0;
+}
+
+html[data-theme='dark'] .rutea-profile-badge {
+  background: rgba(23, 59, 69, 0.75);
+  border-color: rgba(176, 137, 104, 0.38);
+}
+
+html[data-theme='dark'] .rutea-profile-badge strong {
+  color: #FFF9F0;
+}
+
+html[data-theme='dark'] .rutea-profile-badge small {
+  color: #C7DCDF;
+}
+
+html[data-theme='dark'] .rutea-profile-field > span,
+html[data-theme='dark'] .rutea-profile-msg.is-ok {
+  color: #A7C957;
+}
+
+html[data-theme='dark'] .rutea-profile-field input,
+html[data-theme='dark'] .rutea-profile-field select {
+  background: #102B33;
+  border-color: rgba(176, 137, 104, 0.44);
+  color: #FFF9F0;
+}
+
+html[data-theme='dark'] .rutea-profile-link {
+  border-color: rgba(176, 137, 104, 0.4);
+  color: #A7C957;
 }
 
 @media (max-width: 980px) {
