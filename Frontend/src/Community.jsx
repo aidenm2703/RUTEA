@@ -16,6 +16,7 @@ import {
 import { api } from './services/api'
 import { triggerDropletBurst } from './utils/burst'
 import { resizePhoto } from './utils/resizePhoto'
+import AgentAssistant from './AgentAssistant'
 
 const THEMES = [
   { id: '', label: 'Todas' },
@@ -460,6 +461,7 @@ export default function Community({ token, role, provinces = [], places = [] }) 
             <span className="tn-badge tn-badge-lagoon">{photosList.length} imagen(es)</span>
           </div>
 
+          <AgentAssistant agentId="privacidad" role={role} token={token} compact title="Revisar privacidad del aporte" context={{ tipo: 'postal comunitaria', lugar: photoForm.placeSlug, descripción: photoForm.caption, visibilidad: photoForm.visibility }} />
           <form onSubmit={submitPhoto}>
             <div className="tn-field-grid">
               <label className="tn-field">

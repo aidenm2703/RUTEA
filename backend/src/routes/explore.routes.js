@@ -169,9 +169,17 @@ function createExploreRouter(database, services) {
     const slug = typeof request.query.slug === 'string' ? request.query.slug.trim().slice(0, 120) : '';
     const name = typeof request.query.name === 'string' ? request.query.name.trim().slice(0, 120) : '';
     const province = typeof request.query.province === 'string' ? request.query.province.trim().slice(0, 60) : '';
-    const googlePlaceId = typeof request.query.googlePlaceId === 'string' ? request.query.googlePlaceId.trim().slice(0, 255) : '';
     if (!slug && !name) return response.status(400).json({ error: 'Indica un lugar para buscar fotografía.' });
-    const data = await geoExplore.resolvePlacePhoto({ slug, name, province, googlePlaceId });
+    let place = { slug, name, province };
+    if (slug) {
+      const { rows: [record] } = await database.query(`
+        select p.slug, p.name, v.name as province, p.google_place_id, p.latitude::float8 as latitude, p.longitude::float8 as longitude
+        from rutea.places p join rutea.provinces v on v.slug = p.province_slug where p.slug = $1
+      `, [slug]);
+      if (!record) return response.json({ photo: null, photos: [], status: 'not_found' });
+      place = record;
+    }
+    const data = await geoExplore.resolvePlacePhoto(place);
     response.set('Cache-Control', 'no-store');
     return response.json(data);
   });

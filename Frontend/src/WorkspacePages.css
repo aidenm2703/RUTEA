@@ -1274,6 +1274,9 @@
   }
 }
 .com-friends-hub { margin-block: 18px; }
+.assistant-directory { margin-block:18px; }
+.assistant-directory-links { display:flex; flex-wrap:wrap; gap:8px; }
+.assistant-directory-links button { flex:1 1 130px; }
 .com-friends-code { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; padding:14px; border:1px solid rgba(45,111,97,.28); border-radius:14px; background:linear-gradient(120deg,#edf5e4,#eef7f8); }
 .com-friends-code div { display:grid; gap:3px; }
 .com-friends-code strong { font-size:clamp(1.5rem,5vw,2rem); letter-spacing:.14em; color:#173f4a; }

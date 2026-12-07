@@ -48,13 +48,6 @@ export function catalogPhoto(slug) {
   return Object.hasOwn(catalogPhotos, slug) ? catalogPhotos[slug] : null
 }
 
-export function referencePhotoForPlace(place) {
-  const photo = place?.category === 'culture' ? photos.national
-    : place?.category === 'restaurant' ? photos.ginger
-      : place?.category === 'lodging' ? photos.beach : photos.forest
-  return { ...photo, isReference: true }
-}
-
 const normalize = (text) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '')
   .toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
 

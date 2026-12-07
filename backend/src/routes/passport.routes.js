@@ -102,6 +102,7 @@ function createPassportRouter(database, authenticate) {
         travel_style: 'balanced',
         allow_personalization: true,
         passport_visibility: 'private',
+        sound_enabled: true,
       },
     });
   });
@@ -114,10 +115,11 @@ function createPassportRouter(database, authenticate) {
       travelStyle = 'balanced',
       allowPersonalization = true,
       passportVisibility = 'private',
+      soundEnabled = true,
     } = request.body ?? {};
     if (!['relaxed', 'balanced', 'active', 'family', 'accessible'].includes(travelStyle)
       || !['private', 'friends', 'public'].includes(passportVisibility)
-      || typeof allowPersonalization !== 'boolean') {
+      || typeof allowPersonalization !== 'boolean' || typeof soundEnabled !== 'boolean') {
       return response.status(400).json({ error: 'Preferencias o nivel de privacidad inválido.' });
     }
     const cleanArr = (arr, allowed) => (Array.isArray(arr) ? arr.filter((v) => allowed.includes(v)).slice(0, 8) : []);
@@ -126,8 +128,8 @@ function createPassportRouter(database, authenticate) {
     const cleanAccess = cleanArr(accessibilityNeeds, ['ramp', 'wheelchair', 'accessible_toilet', 'elevator', 'braille']);
 
     const { rows: [saved] } = await database.query(
-      `insert into rutea.user_preferences (user_id, interests, dietary_prefs, accessibility_needs, travel_style, allow_personalization, passport_visibility, updated_at)
-       values ($1, $2, $3, $4, $5, $6, $7, now())
+      `insert into rutea.user_preferences (user_id, interests, dietary_prefs, accessibility_needs, travel_style, allow_personalization, passport_visibility, sound_enabled, updated_at)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, now())
        on conflict (user_id) do update set
          interests = excluded.interests,
          dietary_prefs = excluded.dietary_prefs,
@@ -135,9 +137,10 @@ function createPassportRouter(database, authenticate) {
          travel_style = excluded.travel_style,
          allow_personalization = excluded.allow_personalization,
          passport_visibility = excluded.passport_visibility,
+         sound_enabled = excluded.sound_enabled,
          updated_at = now()
        returning *`,
-      [request.user.id, cleanInterests, cleanDiet, cleanAccess, travelStyle, allowPersonalization, passportVisibility],
+      [request.user.id, cleanInterests, cleanDiet, cleanAccess, travelStyle, allowPersonalization, passportVisibility, soundEnabled],
     );
     return response.json({ preferences: saved });
   });

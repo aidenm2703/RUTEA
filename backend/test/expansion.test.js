@@ -41,7 +41,7 @@ beforeAll(async () => {
     'pasaporte.sql', 'catalogo-filtros-agentes.sql', 'catalogo-atributos.sql',
     'catalogo-detalles.sql', 'catalogo-entradas.sql', 'catalogo-mascotas-menu.sql',
     'catalogo-google-id.sql', 'resenas.sql', 'gobernanza.sql', 'tipo-cambio.sql',
-    'integraciones.sql', 'expansion-v2.sql', 'social-year-review.sql',
+    'integraciones.sql', 'expansion-v2.sql', 'social-year-review.sql', 'sound-place-photos.sql',
   ];
   for (const file of files) {
     await db.exec(readFileSync(resolve(sqlDir, file), 'utf8'));

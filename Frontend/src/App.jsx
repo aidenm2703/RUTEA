@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { Accessibility, ArrowUpRight, BedDouble, CalendarDays, Camera, Clock3, Compass, Landmark, Leaf, Map as MapIcon, MapPin, PawPrint, Search, SlidersHorizontal, Sun, Trees, Utensils, X } from 'lucide-react'
 import { api } from './services/api'
+import { setAchievementSoundsEnabled } from './lib/sounds'
 import { ConfirmEmail } from './Account'
 import Passport from './Passport'
-import Agents from './Agents'
+import AgentAssistant from './AgentAssistant'
 import GooglePlaces from './GooglePlaces'
 import Glossary from './Glossary'
 import Events from './Events'
@@ -53,7 +54,7 @@ const pageSize = 24
 const emptyCatalog = { loading: true, provinces: [], cantons: [], glossary: [] }
 const categoryIcons = { '': Compass, nature: Trees, culture: Landmark, restaurant: Utensils, lodging: BedDouble }
 const validViews = new Set([
-  'inicio', 'explorar', 'biodiversidad', 'glosario', 'agentes', 'viajes',
+  'inicio', 'explorar', 'biodiversidad', 'glosario', 'viajes',
   'comunidad', 'pasaporte', 'postales', 'year-review', 'ayuda', 'moderacion', 'auditoria', 'admin',
 ])
 
@@ -61,6 +62,7 @@ function readInitialView(hasEmailAction) {
   if (!hasEmailAction) {
     const hashParams = new URLSearchParams(window.location.hash.slice(1))
     const hashView = hashParams.get('vista')
+    if (hashView === 'agentes') return 'explorar'
     if (hashView && validViews.has(hashView)) return hashView
   }
   const saved = sessionStorage.getItem('rutea-view')
@@ -79,7 +81,6 @@ export default function App() {
     ['verify', 'reset'].includes(new URLSearchParams(window.location.hash.slice(1)).get('accion')),
   )))
   const [exhibition, setExhibition] = useState(false)
-  const [agentLaunch, setAgentLaunch] = useState(null)
   const [comparison, setComparison] = useState([])
   const [token, setToken] = useState(() => sessionStorage.getItem('rutea-session') ?? '')
   const [catalog, setCatalog] = useState(emptyCatalog)
@@ -103,6 +104,15 @@ export default function App() {
   const [soundEnabled, setSoundEnabled] = useState(() => localStorage.getItem('rutea-sounds') !== 'off')
   const notebookRef = useRef(null)
   const filterDrawer = useRef(null)
+
+  useEffect(() => {
+    if (!token) return
+    api('me/preferences', { token }).then(({ preferences }) => {
+      const enabled = preferences?.sound_enabled !== false
+      setAchievementSoundsEnabled(enabled)
+      setSoundEnabled(enabled)
+    }).catch(() => {})
+  }, [token])
 
   useEffect(() => {
     const root = notebookRef.current
@@ -256,6 +266,12 @@ export default function App() {
     }
     const onHashChange = () => {
       const hashView = new URLSearchParams(window.location.hash.slice(1)).get('vista')
+      if (hashView === 'agentes') {
+        sessionStorage.setItem('rutea-view', 'explorar')
+        window.history.replaceState(null, '', '#vista=explorar')
+        setView('explorar')
+        return
+      }
       if (hashView && validViews.has(hashView)) {
         sessionStorage.setItem('rutea-view', hashView)
         setView(hashView)
@@ -300,7 +316,6 @@ export default function App() {
   }, [token, emailAction])
 
   function navigate(next, { focusMap = false } = {}) {
-    if (next !== 'agentes') setAgentLaunch(null)
     setMapFocus(focusMap)
     sessionStorage.setItem('rutea-view', next)
     if (!emailAction) window.history.pushState(null, '', `#vista=${next}`)
@@ -404,7 +419,6 @@ export default function App() {
     { id: 'mapa', label: 'Mapa vivo' },
     { id: 'biodiversidad', label: 'Biodiversidad' },
     { id: 'glosario', label: 'Glosario' },
-    { id: 'agentes', label: 'Agentes RUTEA' },
     { id: 'viajes', label: 'Mis viajes' },
     { id: 'comunidad', label: 'Comunidad' },
     { id: 'pasaporte', label: 'Mi pasaporte' },
@@ -438,13 +452,31 @@ export default function App() {
         onOpenAdmin={() => navigate('admin')}
         soundEnabled={soundEnabled}
         onToggleSound={() => {
-          localStorage.setItem('rutea-sounds', soundEnabled ? 'off' : 'on')
-          setSoundEnabled(!soundEnabled)
+          const enabled = !soundEnabled
+          setAchievementSoundsEnabled(enabled)
+          setSoundEnabled(enabled)
+          if (token) api('me/preferences', { token }).then(({ preferences }) => api('me/preferences', {
+            token,
+            method: 'PUT',
+            body: {
+              interests: preferences?.interests ?? [],
+              dietaryPrefs: preferences?.dietary_prefs ?? [],
+              accessibilityNeeds: preferences?.accessibility_needs ?? [],
+              travelStyle: preferences?.travel_style ?? 'balanced',
+              passportVisibility: preferences?.passport_visibility ?? 'private',
+              allowPersonalization: preferences?.allow_personalization !== false,
+              soundEnabled: enabled,
+            },
+          })).catch(() => {})
         }}
         onLogout={() => updateSession('')}
         token={token}
         onOpenProfile={() => navigate('pasaporte')}
       />
+      <div className="agent-assistant-floating-stack" aria-label="Asistentes globales">
+        <AgentAssistant agentId="preguntale" token={token} role={extra.role} title="Pregúntale a RUTEA" floating />
+        <AgentAssistant agentId="orquestador" token={token} role={extra.role} title="Pregunta libre" floating />
+      </div>
       <div className="journal-desk">
         <main ref={notebookRef} className={`journal-notebook ${view === 'ayuda' ? 'journal-app-pages--landing' : 'journal-app-pages'}`}>
           <div className="journal-corner-ribbon" aria-hidden="true"><span>CR &apos;26</span></div>
@@ -468,14 +500,35 @@ export default function App() {
             places={places}
             token={token}
             section="ayuda-rutea" />}
+          {view === 'ayuda' && <section className="tn-card assistant-directory" aria-labelledby="assistant-directory-title">
+            <h2 id="assistant-directory-title">Dónde encontrar cada asistente</h2>
+            <ul>
+              <li><strong>Pregúntale:</strong> botón flotante y ficha del destino.</li>
+              <li><strong>Itinerario, Maleta y Presupuesto:</strong> Mis viajes, junto a paradas, equipaje y gastos.</li>
+              <li><strong>Accesibilidad:</strong> filtros de Explorar y ficha del destino.</li>
+              <li><strong>Recuerdos:</strong> Mi pasaporte y Resumen anual.</li>
+              <li><strong>Moderación:</strong> reseñas de la mesa de moderación (roles autorizados).</li>
+              <li><strong>Privacidad:</strong> aportes comunitarios y Auditoría (roles autorizados).</li>
+              <li><strong>Explorador y Eventos:</strong> Explorar, Biodiversidad y Eventos.</li>
+              <li><strong>Orquestador:</strong> botón flotante «Pregunta libre» para peticiones generales.</li>
+            </ul>
+            <div className="assistant-directory-links">
+              <button type="button" onClick={() => navigate('explorar')}>Explorar</button>
+              <button type="button" onClick={() => navigate('viajes')}>Mis viajes</button>
+              <button type="button" onClick={() => navigate('pasaporte')}>Mi pasaporte</button>
+              <button type="button" onClick={() => navigate('year-review')}>Resumen anual</button>
+              {['admin', 'moderator'].includes(extra.role) && <button type="button" onClick={() => navigate('moderacion')}>Moderación</button>}
+              {['admin', 'auditor'].includes(extra.role) && <button type="button" onClick={() => navigate('auditoria')}>Auditoría</button>}
+            </div>
+          </section>}
           {view === 'postales' && <StampCollection token={token} onNavigate={(nextView, preset) => {
             if (preset && Object.keys(preset).length > 0) changeFilters({ ...emptyFilters, ...preset })
             navigate(nextView)
           }} />}
-          {view === 'year-review' && <YearReview token={token} />}
-          {view === 'admin' && extra.role === 'admin' && <AdminPanel token={token} onNavigate={navigate} />}
-          {view === 'auditoria' && <Audit token={token} />}
-          {view === 'moderacion' && <Moderation token={token} />}
+          {view === 'year-review' && <><AgentAssistant agentId="recuerdos" token={token} role={extra.role} context={{ pantalla: 'resumen anual' }} title="Asistente de recuerdos" /><YearReview token={token} /></>}
+          {view === 'admin' && extra.role === 'admin' && <><AgentAssistant agentId="privacidad" token={token} role={extra.role} context={{ pantalla: 'panel administrativo' }} title="Asistente de privacidad" /><AdminPanel token={token} onNavigate={navigate} /></>}
+          {view === 'auditoria' && <><AgentAssistant agentId="privacidad" token={token} role={extra.role} context={{ pantalla: 'auditoría de integraciones' }} title="Asistente de privacidad" /><Audit token={token} /></>}
+          {view === 'moderacion' && <><AgentAssistant agentId="moderacion" token={token} role={extra.role} context={{ pantalla: 'moderación' }} title="Asistente de moderación" /><Moderation token={token} role={extra.role} /></>}
           {view === 'explorar' && <>
             <header className="p03-masthead">
               <div className="p03-crumb-row">
@@ -646,7 +699,9 @@ export default function App() {
                 <p>{currentProvince.curiosity}</p><a href={currentProvince.source_url} target="_blank" rel="noreferrer">Consultar fuente <ArrowUpRight size={14} /></a>
               </aside>}
 
-              {events ? <Events token={token} province={province} canton={canton} search={search} /> : <>
+              {events ? <><AgentAssistant agentId="eventos" token={token} role={extra.role} context={{ provinceSlug: province, cantonCode: canton, search }} title="Asistente de eventos" /><Events token={token} province={province} canton={canton} search={search} /></> : <>
+                <AgentAssistant agentId="explorador" token={token} role={extra.role} context={{ pantalla: 'explorar', provinceSlug: province, cantonCode: canton, search, filtros: { category, accessibleOnly, ruralOnly } }} title="Explorador de destinos" />
+                <AgentAssistant agentId="accesibilidad" token={token} role={extra.role} context={{ pantalla: 'filtros de accesibilidad', provincia: province, requisitos: filters.accessibility }} title="Asistente de accesibilidad" compact />
                 {/* P03 2-Column Split Workspace: Map Left + "Afina tu ruta" Filter Ledger Right */}
                 <div id="mapa-vivo-panel" className={`p03-workspace ${showMap ? '' : 'p03-workspace--map-hidden'}`}>
                   {showMap && (
@@ -959,13 +1014,12 @@ export default function App() {
               </>}
             </>}
           </>}
-          {view === 'viajes' && (catalogStatus ?? <Trips token={token} provinces={catalog.provinces} cantons={catalog.cantons} places={places}
+          {view === 'viajes' && (catalogStatus ?? <Trips token={token} role={extra.role} provinces={catalog.provinces} cantons={catalog.cantons} places={places}
             onVisitCatalog={(name) => { changeFilters({ ...emptyFilters, search: name }); navigate('explorar') }} />)}
-          {view === 'biodiversidad' && (catalogStatus ?? <Biodiversity token={token} places={places} />)}
+          {view === 'biodiversidad' && (catalogStatus ?? <><AgentAssistant agentId="explorador" token={token} role={extra.role} context={{ pantalla: 'biodiversidad', places: places.slice(0, 8).map(({ name, slug }) => ({ name, slug })) }} title="Explorador de biodiversidad" /><Biodiversity token={token} places={places} /></>)}
           {view === 'comunidad' && (catalogStatus ?? <Community token={token} role={extra.role} provinces={catalog.provinces} places={places} />)}
-          {view === 'agentes' && <Agents launch={agentLaunch} token={token} provinces={catalog.provinces} cantons={catalog.cantons} openPassport={() => navigate('pasaporte')} />}
           {view === 'glosario' && (catalogStatus ?? <Glossary terms={catalog.glossary} provinces={catalog.provinces} />)}
-          {view === 'pasaporte' && <Passport token={token} updateSession={updateSession} catalog={catalog}
+          {view === 'pasaporte' && <Passport token={token} role={extra.role} updateSession={updateSession} catalog={catalog}
             catalogStatus={catalogStatus} places={places} destination={destination} clearDestination={() => setDestination('')} />}
           {view === 'pasaporte' && <AccountRemoval token={token} onRemoved={() => updateSession('')} />}
           </div>
@@ -973,15 +1027,13 @@ export default function App() {
             <PlaceDetailSheet
               place={selectedPlace}
               token={token}
+              role={extra.role}
+              role={extra.role}
               canton={cantonNames.get(selectedPlace.canton_code)}
               compared={comparison.includes(selectedPlace.slug)}
               onClose={() => setSelectedPlace(null)}
               onCompare={() => setComparison((selected) =>
                 selected.includes(selectedPlace.slug) ? selected.filter((slug) => slug !== selectedPlace.slug) : [...selected.slice(-1), selectedPlace.slug])}
-              onAgent={(id, prompt) => {
-                setAgentLaunch({ id, prompt, province: selectedPlace.province_slug, canton: selectedPlace.canton_code })
-                navigate('agentes')
-              }}
               onVisit={() => { setDestination(selectedPlace.slug); navigate('pasaporte') }}
             />
           )}

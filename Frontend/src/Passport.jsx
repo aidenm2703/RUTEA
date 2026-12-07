@@ -31,9 +31,11 @@ import PassportStamp from './PassportStamp'
 import ProvinceMap from './ProvinceMap'
 import { catalogPhoto } from './media'
 import { api } from './services/api'
-import { playSound, prepareSound } from './services/sounds'
+import { prepareSound } from './services/sounds'
+import { playAchievement, setAchievementSoundsEnabled } from './lib/sounds'
 import { triggerDropletBurst } from './utils/burst'
 import { resizePhoto } from './utils/resizePhoto'
+import AgentAssistant from './AgentAssistant'
 
 const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Costa_Rica' }).format(new Date())
 
@@ -92,7 +94,7 @@ export default function Passport(props) {
   return <PersonalPassport key={props.token} {...props} />
 }
 
-function PersonalPassport({ token, updateSession, catalog, catalogStatus, places, destination, clearDestination }) {
+function PersonalPassport({ token, role, updateSession, catalog, catalogStatus, places, destination, clearDestination }) {
   const [data, setData] = useState(null)
   const [prefs, setPrefs] = useState(null)
   const [recommendations, setRecommendations] = useState(null)
@@ -132,6 +134,7 @@ function PersonalPassport({ token, updateSession, catalog, catalogStatus, places
       setHomeProvince(profile.home_province_slug ?? '')
       setHomeCanton(profile.home_canton_code ?? '')
       setPrefs(prefRes.preferences)
+      setAchievementSoundsEnabled(prefRes.preferences?.sound_enabled !== false)
       setRecommendations(recRes)
       setData({ profile, passport })
     }).catch((failure) => {
@@ -572,8 +575,8 @@ function PersonalPassport({ token, updateSession, catalog, catalogStatus, places
                   const unlocked = updated.badges.filter(({ slug }) => !previous.has(slug))
                   const previousStamps = new Set(passport.stamps.map(({ place_slug }) => place_slug))
                   const stamp = updated.stamps.find(({ place_slug }) => !previousStamps.has(place_slug))
-                  if (unlocked.length > 0) playSound('badge')
-                  else if (stamp) playSound('stamp')
+                  if (unlocked.length > 0) void playAchievement(`badges:${unlocked.map(({ slug }) => slug).join(',')}`)
+                  if (stamp) window.setTimeout(() => { void playAchievement(`stamp:${stamp.place_slug}`) }, unlocked.length ? 500 : 0)
                   triggerDropletBurst(submitBtn, 'stamp', { count: 20, radius: 70 })
                   setNewStamp(stamp?.place_slug ?? '')
                   setNewBadges(unlocked)
@@ -613,6 +616,7 @@ function PersonalPassport({ token, updateSession, catalog, catalogStatus, places
               Fecha de visita
               <input name="visitedOn" type="date" required min="1900-01-01" max={today()} defaultValue={today()} />
             </label>
+            <AgentAssistant agentId="recuerdos" token={token} role={role} title="Ayúdame a escribir mi recuerdo" context={{ lugar: visitOptions.find(([slug]) => slug === target)?.[1], fecha: today(), visitasRecientes: passport.visits.slice(0, 3).map(({ place_name, visited_on }) => ({ lugar: place_name, fecha: visited_on })) }} />
             {visitType === 'placeSlug' && target && <fieldset className="p05-proof-photo">
               <legend>Foto de prueba (opcional)</legend>
               <label>Sube una foto del lugar
@@ -1148,9 +1152,11 @@ function PersonalPassport({ token, updateSession, catalog, catalogStatus, places
                     travelStyle: fd.get('travelStyle'),
                     passportVisibility: fd.get('passportVisibility'),
                     allowPersonalization: fd.has('allowPersonalization'),
+                    soundEnabled: fd.has('soundEnabled'),
                   },
                   (updated) => {
                     setPrefs(updated.preferences)
+                    setAchievementSoundsEnabled(updated.preferences.sound_enabled)
                     triggerDropletBurst(btn, 'nature', { count: 12, radius: 48 })
                     setStatus('Preferencias y privacidad actualizadas.')
                     api('me/recommendations', { token }).then(setRecommendations).catch(() => {})
@@ -1213,6 +1219,11 @@ function PersonalPassport({ token, updateSession, catalog, catalogStatus, places
               <label className="sp-prefs-toggle">
                 <input type="checkbox" name="allowPersonalization" defaultChecked={prefs?.allow_personalization !== false} />
                 <span>Usar mis preferencias e historial para recomendarme destinos personalizados</span>
+              </label>
+
+              <label className="sp-prefs-toggle">
+                <input type="checkbox" name="soundEnabled" defaultChecked={prefs?.sound_enabled !== false} />
+                <span>Sonidos de logro (insignias y sellos)</span>
               </label>
 
               <div>

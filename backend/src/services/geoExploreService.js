@@ -1,5 +1,6 @@
 const { tracked } = require('./integrationLogs');
 const { cachedExternal } = require('./externalCache');
+const { matchesPlacePhoto, isVerifiableSource } = require('./photoIntegrity');
 
 const TTL_MS = 12 * 60 * 60 * 1000;
 
@@ -316,16 +317,17 @@ function createGeoExploreService(database) {
       .filter(Boolean);
   }
 
-  async function fetchGooglePlacePhotosList(googlePlaceId) {
+  async function fetchGooglePlacePhotosList(googlePlaceId, expectedPlace) {
     const key = process.env.GOOGLE_PLACES_API_KEY?.trim();
     if (!key || !googlePlaceId || !/^[A-Za-z0-9_-]{1,255}$/.test(googlePlaceId)) return [];
     try {
       const detailRes = await fetch(`https://places.googleapis.com/v1/places/${encodeURIComponent(googlePlaceId)}`, {
         signal: AbortSignal.timeout(5000),
-        headers: { 'x-goog-api-key': key, 'x-goog-fieldmask': 'photos,googleMapsUri' },
+        headers: { 'x-goog-api-key': key, 'x-goog-fieldmask': 'photos,googleMapsUri,displayName,location' },
       });
       if (!detailRes.ok) return [];
-      const { photos = [], googleMapsUri } = await detailRes.json();
+      const { photos = [], googleMapsUri, displayName, location } = await detailRes.json();
+      if (!matchesPlacePhoto(expectedPlace, { name: displayName?.text, location }).matches) return [];
       const candidates = photos.filter((p) => typeof p?.name === 'string').slice(0, 5);
       const resolved = await Promise.all(candidates.map(async (p) => {
         try {
@@ -357,41 +359,38 @@ function createGeoExploreService(database) {
     }
   }
 
-  async function findGooglePlaceIdForPhoto(name, province) {
+  async function findGooglePlaceIdForPhoto(place) {
     const key = process.env.GOOGLE_PLACES_API_KEY?.trim();
-    if (!key || !name) return null;
+    if (!key || !place?.name || place.latitude == null || place.longitude == null) return null;
     try {
-      const response = await fetch('https://places.googleapis.com/v1/places:searchText', {
-        method: 'POST',
-        signal: AbortSignal.timeout(5000),
-        headers: {
-          'Content-Type': 'application/json',
-          'x-goog-api-key': key,
-          'x-goog-fieldmask': 'places.id,places.displayName,places.formattedAddress',
-        },
-        body: JSON.stringify({
-          textQuery: `${name}${province ? `, ${province}` : ''}, Costa Rica`,
-          languageCode: 'es', regionCode: 'CR', pageSize: 5,
-          locationRestriction: { rectangle: {
-            low: { latitude: 8, longitude: -86 }, high: { latitude: 11.3, longitude: -82.45 },
-          } },
-        }),
-      });
-      if (!response.ok) return null;
-      const places = (await response.json()).places ?? [];
-      const normalize = (value) => String(value ?? '').normalize('NFD').replace(/\p{Diacritic}/gu, '')
-        .toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-      const stop = new Set(['parque', 'nacional', 'reserva', 'biologica', 'refugio', 'museo', 'centro', 'de', 'del', 'la', 'el', 'costa', 'rica']);
-      const wanted = normalize(name).split(' ').filter((word) => word.length > 2 && !stop.has(word));
-      if (!wanted.length) return null;
-      const ranked = places.map((place) => {
-        const candidate = normalize(`${place.displayName?.text ?? ''} ${place.formattedAddress ?? ''}`);
-        const matched = wanted.filter((word) => candidate.includes(word)).length;
-        const provinceOk = !province || normalize(place.formattedAddress).includes(normalize(province));
-        return { place, score: matched / wanted.length, provinceOk };
-      }).filter(({ place, score, provinceOk }) => place.id && score >= 0.6 && provinceOk)
-        .sort((a, b) => b.score - a.score);
-      return ranked[0]?.place.id ?? null;
+      const cacheKey = `verified-google-place-id:v1:${encodeURIComponent(String(place.slug || place.name).toLowerCase().replace(/[^a-z0-9-]+/g, '-').slice(0, 120))}`;
+      const cached = await cachedExternal(database, cacheKey, 'Google Places', 24 * 60 * 60 * 1000, () => tracked(database, 'Google Places', 'places:searchText verified place', async () => {
+        const response = await fetch('https://places.googleapis.com/v1/places:searchText', {
+          method: 'POST',
+          signal: AbortSignal.timeout(5000),
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': key,
+            'x-goog-fieldmask': 'places.id,places.displayName,places.formattedAddress,places.location',
+          },
+          body: JSON.stringify({
+            textQuery: `${place.name}${place.province ? `, ${place.province}` : ''}, Costa Rica`,
+            languageCode: 'es', regionCode: 'CR', pageSize: 5,
+            locationRestriction: { rectangle: {
+              low: { latitude: 8, longitude: -86 }, high: { latitude: 11.3, longitude: -82.45 },
+            } },
+          }),
+        });
+        if (!response.ok) throw Object.assign(new Error('Google Places no disponible'), { upstreamStatus: response.status });
+        const places = (await response.json()).places ?? [];
+        const ranked = places.map((candidate) => ({
+          candidate,
+          match: matchesPlacePhoto(place, { name: candidate.displayName?.text, location: candidate.location }),
+        })).filter(({ candidate, match }) => candidate.id && match.matches)
+          .sort((a, b) => b.match.similarity - a.match.similarity || (a.match.distanceKm ?? 0) - (b.match.distanceKm ?? 0));
+        return ranked[0]?.candidate.id ?? null;
+      }), { ttlForData: (data) => data ? 24 * 60 * 60 * 1000 : 15 * 60 * 1000 });
+      return cached.data ?? null;
     } catch {
       return null;
     }
@@ -419,95 +418,51 @@ function createGeoExploreService(database) {
     };
   }
 
-  async function resolvePlacePhoto({ slug = '', name = '', province = '', googlePlaceId = '' } = {}) {
-    const cleanSlug = String(slug || name).toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 90) || 'cr';
+  async function resolvePlacePhoto({ slug = '', name = '', province = '', googlePlaceId = '', latitude = null, longitude = null } = {}) {
     const PHOTO_TTL_MS = 7 * 24 * 60 * 60 * 1000;
-    const googleId = googlePlaceId || await findGooglePlaceIdForPhoto(name, province);
-    if (googleId && process.env.GOOGLE_PLACES_API_KEY?.trim()) {
-      const googlePhotos = await fetchGooglePlacePhotosList(googleId);
-      if (googlePhotos.length) return { photo: googlePhotos[0], photos: googlePhotos, cached: false, noStore: true };
+    const place = { slug, name, province, latitude, longitude };
+    if (!slug || !name) return { photo: null, photos: [], status: 'not_found' };
+    const { rows: [catalogPhoto] } = await database.query(`select photo_url, photo_source, photo_credit, photo_license, photo_verified from rutea.places where slug = $1`, [slug]).catch(() => ({ rows: [] }));
+    if (catalogPhoto?.photo_url && catalogPhoto.photo_verified && isVerifiableSource(catalogPhoto.photo_source)) {
+      const photo = { url: catalogPhoto.photo_url, source: catalogPhoto.photo_source, author: catalogPhoto.photo_credit, license: catalogPhoto.photo_license, sourceUrl: catalogPhoto.photo_url };
+      return { photo, photos: [photo], cached: true, status: 'cached' };
     }
-
-    // Google photo URIs are temporary and cannot be cached. Cache only freely licensed lookup results.
-    const cached = await cachedExternal(database, `place-photos-exact:v4:${cleanSlug}`, 'Exact Place Photos', PHOTO_TTL_MS, async () => {
-      const collected = [];
-      const seenUrls = new Set();
-      const addPhoto = (item) => {
-        if (!item?.url || seenUrls.has(item.url)) return;
-        seenUrls.add(item.url);
-        collected.push(item);
-      };
-
-        // Free, keyless fallback when Google Places is not configured or has no photo.
-      if (!collected.length && name) {
-        const wikipedia = await tracked(database, 'Wikipedia', '/api/rest_v1/page/summary', () => fetchWikipediaPhoto(name)).catch(() => null);
-        if (wikipedia) addPhoto(wikipedia);
+    const community = async () => {
+      const { rows } = await database.query(`select ph.image_url as url, ph.caption as title, u.display_name as author from rutea.community_photos ph join rutea.users u on u.id = ph.user_id where ph.place_slug = $1 and ph.visibility = 'public' and ph.status = 'aprobada' order by ph.created_at desc limit 6`, [slug]).catch(() => ({ rows: [] }));
+      return rows.map((photo) => ({ ...photo, source: 'Comunidad', sourceUrl: '#vista=comunidad', license: 'Aporte comunitario' }));
+    };
+    const id = googlePlaceId || await findGooglePlaceIdForPhoto(place);
+    if (id && process.env.GOOGLE_PLACES_API_KEY?.trim()) {
+      const cachedGoogle = await cachedExternal(database, `verified-google-photo:v1:${encodeURIComponent(id)}`, 'Google Places', 5 * 60 * 1000,
+        () => tracked(database, 'Google Places', 'places photos:verified', () => fetchGooglePlacePhotosList(id, place)),
+        { ttlForData: (data) => data?.length ? 5 * 60 * 1000 : 2 * 60 * 1000 }).catch(() => ({ data: [] }));
+      const googlePhotos = cachedGoogle.data ?? [];
+      if (googlePhotos.length) {
+        await database.query(`update rutea.places set photo_url = null, photo_source = 'Google Places', photo_credit = $2, photo_license = 'Google Places', photo_verified = true where slug = $1`, [slug, googlePhotos[0].author]).catch(() => {});
+        return { photo: googlePhotos[0], photos: googlePhotos, cached: false, noStore: true, status: 'active' };
       }
-
-      // 3. Wikimedia Commons STRICT exact-place photos (no generic canton/province fallback!)
-      if (collected.length < 6 && name) {
-        const commons = await tracked(database, 'Wikimedia Commons', '/w/api.php:exact-place', () =>
-          searchCommonsExactPhotos(name, province, 12)).catch(() => []);
-        commons.forEach(addPhoto);
+    }
+    const cached = await cachedExternal(database, `verified-place-photos:v1:${slug}`, 'Verified Place Photos', PHOTO_TTL_MS, async () => {
+      const candidates = await tracked(database, 'Wikimedia Commons', '/w/api.php:exact-place', () => searchCommonsExactPhotos(name, province, 12)).catch(() => []);
+      const photos = [];
+      const urls = new Set();
+      for (const photo of candidates) {
+        if (!photo?.url || urls.has(photo.url)) continue;
+        const { rows: [assigned] } = await database.query('select slug from rutea.places where photo_url = $1 and slug <> $2 limit 1', [photo.url, slug]).catch(() => ({ rows: [] }));
+        if (assigned) continue;
+        urls.add(photo.url);
+        photos.push(photo);
       }
-
-      if (collected.length < 6 && process.env.UNSPLASH_ACCESS_KEY?.trim() && name) {
-        const unsplash = await tracked(database, 'Unsplash', '/search/photos', async () => {
-          const params = new URLSearchParams({ query: `${name} ${province} Costa Rica`, per_page: '6', content_filter: 'high' });
-          const base = (process.env.UNSPLASH_API_URL || 'https://api.unsplash.com').replace(/\/$/, '');
-          const response = await fetch(`${base}/search/photos?${params}`, { signal: AbortSignal.timeout(7000), headers: { Authorization: `Client-ID ${process.env.UNSPLASH_ACCESS_KEY.trim()}`, Accept: 'application/json' } });
-          if (!response.ok) throw Object.assign(new Error('Unsplash no disponible'), { upstreamStatus: response.status });
-          const payload = await response.json();
-          return (payload.results || []).map((photo) => ({
-            id: photo.id,
-            url: photo.urls?.regular,
-            title: photo.alt_description || name,
-            author: photo.user?.name || 'Fotógrafo de Unsplash',
-            authorUrl: photo.user?.links?.html || 'https://unsplash.com/',
-            license: 'Unsplash License', source: 'Unsplash', sourceUrl: photo.links?.html || 'https://unsplash.com/',
-          }));
-        }).catch(() => []);
-        unsplash.forEach(addPhoto);
-      }
-
-      if (collected.length < 6 && process.env.PEXELS_API_KEY?.trim() && name) {
-        const pexels = await tracked(database, 'Pexels', '/v1/search', async () => {
-          const params = new URLSearchParams({ query: `${name} ${province} Costa Rica`, per_page: '6', locale: 'es-ES' });
-          const base = (process.env.PEXELS_API_URL || 'https://api.pexels.com').replace(/\/$/, '');
-          const response = await fetch(`${base}/v1/search?${params}`, { signal: AbortSignal.timeout(7000), headers: { Authorization: process.env.PEXELS_API_KEY.trim(), Accept: 'application/json' } });
-          if (!response.ok) throw Object.assign(new Error('Pexels no disponible'), { upstreamStatus: response.status });
-          const payload = await response.json();
-          return (payload.photos || []).map((photo) => ({ url: photo.src?.large, title: photo.alt || name, author: photo.photographer || 'Fotógrafo de Pexels', authorUrl: photo.photographer_url || 'https://www.pexels.com/', license: 'Pexels License', source: 'Pexels', sourceUrl: photo.url || 'https://www.pexels.com/' }));
-        }).catch(() => []);
-        pexels.forEach(addPhoto);
-      }
-
-      // 4. Flickr Creative Commons STRICT exact-place photos (if FLICKR_API_KEY is configured)
-      if (collected.length < 6 && process.env.FLICKR_API_KEY?.trim() && name) {
-        try {
-          const flickr = await tracked(database, 'Flickr', 'flickr.photos.search', () =>
-            fetchFlickrPhotos(`"${name}"`));
-          (flickr?.photos ?? [])
-            .filter((p) => matchesStrictTitle(p.title || '', name))
-            .forEach((p) => addPhoto({
-              url: p.url,
-              title: p.title || name,
-              author: p.author || 'Flickr',
-              license: 'Creative Commons',
-              source: 'Flickr',
-              sourceUrl: p.sourcePage || 'https://www.flickr.com/',
-            }));
-        } catch {
-          // Ignore optional Flickr failure
-        }
-      }
-
-      const photos = collected.slice(0, 6);
       return { photo: photos[0] ?? null, photos };
     }, { ttlForData: (data) => data?.photos?.length ? PHOTO_TTL_MS : 15 * 60 * 1000 });
-
-    const data = cached.data ?? { photo: null, photos: [] };
-    return { photo: data.photo ?? data.photos?.[0] ?? null, photos: data.photos ?? [] };
+    const photos = cached.data?.photos ?? [];
+    if (photos.length) {
+      const photo = photos[0];
+      if (isVerifiableSource(photo.source)) await database.query(`update rutea.places set photo_url = $2, photo_source = $3, photo_credit = $4, photo_license = $5, photo_verified = true where slug = $1 and not exists (select 1 from rutea.places other where other.photo_url = $2 and other.slug <> $1)`, [slug, photo.url, photo.source, photo.author ?? null, photo.license ?? null]).catch(() => {});
+      return { photo, photos, cached: Boolean(cached.cached), status: cached.cached ? 'cached' : 'active' };
+    }
+    const communityPhotos = await community();
+    return { photo: communityPhotos[0] ?? null, photos: communityPhotos, status: communityPhotos.length ? 'active' : 'not_found' };
   }
 
   return { discoverNearby, geocode, resolvePlacePhoto };
