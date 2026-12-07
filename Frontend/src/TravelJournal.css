@@ -545,13 +545,10 @@ input[type='radio'] {
 
 .landing-hero {
   min-height: clamp(440px, 56vw, 640px);
-  background: var(--rutea-night);
 }
 
-.landing-hero::before {
-  background:
-    linear-gradient(88deg, rgba(23, 63, 74, 0.92), rgba(45, 111, 97, 0.68) 54%, rgba(23, 63, 74, 0.32)),
-    linear-gradient(0deg, rgba(23, 63, 74, 0.78), transparent 55%);
+.landing-hero.landing-hero--public {
+  background: transparent;
 }
 
 .landing-hero h1 {
