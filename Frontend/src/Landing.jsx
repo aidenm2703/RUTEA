@@ -18,6 +18,7 @@ import {
 } from 'lucide-react'
 import LiveMapSection from './LiveMapSection'
 import PassportStamp from './PassportStamp'
+import { CUSTOM_STAMPS, STAMP_COLLECTIONS } from './data/sellosManifest'
 import { triggerDropletBurst } from './utils/burst'
 import { catalogPhoto, photos } from './media'
 import SmartNavbar from './SmartNavbar'
@@ -240,100 +241,24 @@ const frequentQueries = [
   { label: 'Olla de carne', preset: { search: 'olla de carne' }, photo: '/media/olla-de-carne.jpg', sub: 'Gastronomía tica' },
 ]
 
-const showcaseStamps = [
-  {
-    id: 'volcan-arenal',
-    category: 'lugar',
-    shape: 'circle',
-    tone: 'forest',
-    topLabel: 'ALAJUELA · COSTA RICA',
-    title: 'VOLCÁN ARENAL',
-    actionText: 'Visitó Parque Nacional Volcán Arenal',
-    bottomLabel: 'LUGAR VISITADO',
-    howToEarn: 'Registrá tu visita a un parque o destino verificado en el catálogo.',
-    preset: { search: 'Arenal' },
-  },
-  {
-    id: 'comida-tipica',
-    category: 'gastronomia',
-    shape: 'postage',
-    tone: 'terracotta',
-    topLabel: 'SABOR TICO · CR',
-    title: 'COMIDA TÍPICA',
-    actionText: 'Probó gallo pinto, casado o café local',
-    bottomLabel: 'GASTRONOMÍA',
-    howToEarn: 'Visitá una soda, cafetería o restaurante típico documentado.',
-    preset: { category: 'restaurant' },
-  },
-  {
-    id: 'sendero-tortuguero',
-    category: 'actividad',
-    shape: 'scalloped',
-    tone: 'moss',
-    topLabel: 'NATURALEZA VIVA',
-    title: 'SENDERO Y BOSQUE',
-    actionText: 'Completó 2 recorridos de naturaleza',
-    bottomLabel: 'ACTIVIDAD VERDE',
-    howToEarn: 'Explorá 2 parques nacionales, reservas o jardines botánicos.',
-    preset: { category: 'nature' },
-  },
-  {
-    id: 'tiempo-viaje',
-    category: 'viaje',
-    shape: 'customs',
-    tone: 'night',
-    topLabel: 'TIEMPO EN RUTA',
-    title: '3 DÍAS DE VIAJE',
-    actionText: 'Acumuló 3+ días de expedición',
-    bottomLabel: 'EXPEDICIÓN CR',
-    howToEarn: 'Planificá rutas y sumá días reales de viaje en Mis Viajes.',
-    preset: {},
-  },
-  {
-    id: 'memoria-cultural',
-    category: 'actividad',
-    shape: 'triangle',
-    tone: 'lagoon',
-    topLabel: 'PATRIMONIO CR',
-    title: 'MEMORIA VIVA',
-    actionText: 'Recorrió 2 museos o sitios históricos',
-    bottomLabel: 'CULTURA TICA',
-    howToEarn: 'Registrá visitas en museos, teatros o monumentos históricos.',
-    preset: { category: 'culture' },
-  },
-  {
-    id: 'ruta-accesible',
-    category: 'lugar',
-    shape: 'scalloped',
-    tone: 'earth',
-    topLabel: 'LEY 7600 · CR',
-    title: 'RUTA ACCESIBLE',
-    actionText: 'Visitó un destino accesible verificado',
-    bottomLabel: 'TURISMO INCLUSIVO',
-    howToEarn: 'Visitá lugares con pasarelas, rampas o servicios accesibles.',
-    preset: { accessibleOnly: true },
-  },
-]
-
 const stampShowcaseTabs = [
-  { id: 'todos', label: 'Todos los sellos' },
-  { id: 'lugar', label: 'Lugares' },
-  { id: 'gastronomia', label: 'Comida típica' },
-  { id: 'actividad', label: 'Actividades' },
-  { id: 'viaje', label: 'Tiempos de viaje' },
+  { id: 'todos', label: `Todos (${CUSTOM_STAMPS.length})` },
+  ...STAMP_COLLECTIONS.map((col) => ({ id: col.slug, label: col.label })),
 ]
 
 export default function Landing({ onLogin, onOpenAuth, onOpenHelpLegal, onExplore, section, places = [], token = '' }) {
   const [quickSearch, setQuickSearch] = useState('')
   const [quickProvince, setQuickProvince] = useState('')
   const [stampFilter, setStampFilter] = useState('todos')
+  const [stampLimit, setStampLimit] = useState(12)
   const [dailyPick] = useState(() => getDailyRecommendation())
   const rootRef = useRef(null)
 
-  const visibleStamps =
+  const filteredStamps =
     stampFilter === 'todos'
-      ? showcaseStamps
-      : showcaseStamps.filter((stamp) => stamp.category === stampFilter)
+      ? CUSTOM_STAMPS
+      : CUSTOM_STAMPS.filter((stamp) => stamp.collection === stampFilter)
+  const visibleStamps = filteredStamps.slice(0, stampLimit)
 
   useEffect(() => {
     if (section) document.getElementById(section)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
@@ -668,7 +593,10 @@ export default function Landing({ onLogin, onOpenAuth, onOpenHelpLegal, onExplor
                 role="tab"
                 aria-selected={stampFilter === tab.id}
                 className={stampFilter === tab.id ? 'is-active' : ''}
-                onClick={() => setStampFilter(tab.id)}
+                onClick={() => {
+                  setStampFilter(tab.id)
+                  setStampLimit(12)
+                }}
               >
                 {tab.label}
               </button>
@@ -681,24 +609,21 @@ export default function Landing({ onLogin, onOpenAuth, onOpenHelpLegal, onExplor
             <article key={stamp.id} className="stamp-card is-earned">
               <div className="stamp-visual-wrap">
                 <PassportStamp
-                  shape={stamp.shape}
-                  tone={stamp.tone}
-                  topLabel={stamp.topLabel}
+                  imageSrc={stamp.src}
                   title={stamp.title}
-                  actionText={stamp.actionText}
-                  bottomLabel={stamp.bottomLabel}
+                  actionText={stamp.collectionLabel}
                   earned
-                  tilt={idx % 2 === 0 ? -2.8 : 2.3}
+                  tilt={idx % 2 === 0 ? -2.4 : 2.1}
                 />
               </div>
               <div className="stamp-card-info">
-                <h3>{stamp.actionText}</h3>
-                <p>{stamp.howToEarn}</p>
+                <span className="stamp-card-cat">{stamp.collectionLabel}</span>
+                <h3>{stamp.title}</h3>
                 <div className="stamp-card-actions">
                   <button
                     type="button"
                     className="stamp-action-btn stamp-action-btn--primary"
-                    onClick={() => launchDiscovery(stamp.preset)}
+                    onClick={() => launchDiscovery(stamp.group === 'gastronomia' ? { category: 'restaurant' } : stamp.group === 'actividad' ? { category: 'nature' } : {})}
                   >
                     Explorar para conseguirlo
                   </button>
@@ -707,6 +632,18 @@ export default function Landing({ onLogin, onOpenAuth, onOpenHelpLegal, onExplor
             </article>
           ))}
         </div>
+
+        {filteredStamps.length > stampLimit && (
+          <div className="stamps-more-wrap">
+            <button
+              type="button"
+              className="stamp-action-btn"
+              onClick={() => setStampLimit((count) => count + 12)}
+            >
+              Ver más sellos ({filteredStamps.length - stampLimit} restantes)
+            </button>
+          </div>
+        )}
 
         <div className="notebook-carousel-block">
           <Carousel />

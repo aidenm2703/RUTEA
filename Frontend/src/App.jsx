@@ -30,7 +30,7 @@ import HelpLegalPage from './HelpLegalPage'
 import SmartNavbar from './SmartNavbar'
 import { accessibilityLabels, categories, cuisineLabel, filterPlaces, googlePriceLabels, serviceLabels } from './utils/catalog-filters'
 import { triggerDropletBurst } from './utils/burst'
-import { runViewTransition } from './utils/view-transition'
+import { pulseRouteBar, runViewTransition } from './utils/view-transition'
 import './App.css'
 import './Landing.css'
 import './TravelJournal.css'
@@ -304,7 +304,8 @@ export default function App() {
     setMapFocus(focusMap)
     sessionStorage.setItem('rutea-view', next)
     if (!emailAction) window.history.pushState(null, '', `#vista=${next}`)
-    runViewTransition(() => setView(next))
+    pulseRouteBar()
+    setView(next)
     if (!focusMap) window.scrollTo({ top: 0 })
   }
 
@@ -441,6 +442,8 @@ export default function App() {
           setSoundEnabled(!soundEnabled)
         }}
         onLogout={() => updateSession('')}
+        token={token}
+        onOpenProfile={() => navigate('pasaporte')}
       />
       <div className="journal-desk">
         <main ref={notebookRef} className={`journal-notebook ${view === 'ayuda' ? 'journal-app-pages--landing' : 'journal-app-pages'}`}>

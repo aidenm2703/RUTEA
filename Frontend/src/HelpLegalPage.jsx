@@ -1,12 +1,11 @@
 import { useState } from 'react'
-import { ArrowLeft, Compass, ExternalLink, HelpCircle, Moon, ShieldCheck, Sun } from 'lucide-react'
+import { ArrowLeft, Compass, ExternalLink, HelpCircle, ShieldCheck } from 'lucide-react'
 import logo from './assets/rutea-logo.svg'
-import { useTheme } from './utils/theme'
+import SettingsMenu from './SettingsMenu'
 import './AuthPage.css'
 
 export default function HelpLegalPage({ initialTab = 'faq', onBack, onStartTrip }) {
   const [tab, setTab] = useState(initialTab === 'legal' ? 'legal' : 'faq')
-  const { isDark, toggleTheme } = useTheme()
 
   return (
     <div className="help-page-shell">
@@ -26,17 +25,7 @@ export default function HelpLegalPage({ initialTab = 'faq', onBack, onStartTrip 
           </button>
 
           <div className="auth-page-top-actions">
-            <button
-              type="button"
-              className="rutea-nav-icon-btn"
-              style={{ borderRadius: '999px' }}
-              aria-label={isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
-              title={isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
-              aria-pressed={isDark}
-              onClick={toggleTheme}
-            >
-              {isDark ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}
-            </button>
+            <SettingsMenu />
             {onStartTrip && (
               <button
                 type="button"

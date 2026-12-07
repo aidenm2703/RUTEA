@@ -138,7 +138,7 @@ function drawAtlasBackdrop(ctx) {
   ctx.restore()
 }
 
-export default function ProvinceMap({ provinces, visits, formatVisit }) {
+export default function ProvinceMap({ provinces, visits, formatVisit, compact = false }) {
   const [selected, setSelected] = useState(() => visits[0]?.province_slug ?? 'san-jose')
   const [hovered, setHovered] = useState('')
   const canvas = useRef(null)
@@ -238,6 +238,69 @@ export default function ProvinceMap({ provinces, visits, formatVisit }) {
 
   const selectedTheme = PROVINCE_THEMES[selected] || DEFAULT_THEME
   const selectedProvinceName = provinces.find(({ slug: provSlug }) => provSlug === selected)?.name
+
+  if (compact) {
+    return (
+      <div className="sp-province-map-compact">
+        <div className="sp-map-canvas-frame">
+          <canvas
+            ref={canvas}
+            width={width}
+            height={height}
+            onClick={selectAt}
+            onMouseMove={hoverAt}
+            onMouseLeave={() => setHovered('')}
+            aria-label="Mapa continental de las provincias de Costa Rica"
+          />
+          <small className="province-attribution">
+            geoBoundaries · ODbL 1.0
+          </small>
+        </div>
+
+        <div className="sp-map-legend" role="list" aria-label="Provincias de Costa Rica">
+          {provinces.map(({ slug: provSlug, name }) => {
+            const theme = PROVINCE_THEMES[provSlug] || DEFAULT_THEME
+            const isVisited = visited.has(provSlug)
+            const isSelected = selected === provSlug
+            return (
+              <button
+                key={provSlug}
+                type="button"
+                role="listitem"
+                className={`sp-map-chip ${isVisited ? 'is-visited' : 'is-pending'} ${isSelected ? 'is-selected' : ''}`}
+                aria-pressed={isSelected}
+                onClick={(event) => {
+                  triggerDropletBurst(event, 'compare', { count: 8, radius: 34 })
+                  setSelected(provSlug)
+                }}
+              >
+                <span
+                  className="sp-map-dot"
+                  style={{
+                    backgroundColor: isVisited ? theme.color : 'transparent',
+                    borderColor: theme.color,
+                  }}
+                  aria-hidden="true"
+                />
+                <span>{name}{isVisited ? ' ✓' : ' (Pendiente)'}</span>
+              </button>
+            )
+          })}
+        </div>
+
+        {selected && (
+          <div className="sp-map-selected-bar" style={{ borderLeftColor: selectedTheme.color }} role="status">
+            <strong>{selectedProvinceName}</strong>
+            <span>
+              {selectedVisits.length > 0
+                ? `${selectedVisits.length} ${selectedVisits.length === 1 ? 'visita' : 'visitas'}: ${selectedVisits.slice(0, 2).map(formatVisit).join(', ')}`
+                : `${selectedTheme.shortTag} · Aún por explorar`}
+            </span>
+          </div>
+        )}
+      </div>
+    )
+  }
 
   return (
     <section className="panel province-map" aria-label="Mapa de tu recorrido">

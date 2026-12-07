@@ -1,11 +1,10 @@
-import { ArrowLeft, Compass, Moon, ShieldCheck, Sun } from 'lucide-react'
+import { ArrowLeft, Compass, ShieldCheck } from 'lucide-react'
 import Account from './Account'
+import SettingsMenu from './SettingsMenu'
 import logo from './assets/rutea-logo.svg'
-import { useTheme } from './utils/theme'
 import './AuthPage.css'
 
 export default function AuthPage({ onLogin, register, setRegister, onBack }) {
-  const { isDark, toggleTheme } = useTheme()
   return (
     <div className="auth-page-shell">
       <header className="auth-page-topbar">
@@ -28,17 +27,7 @@ export default function AuthPage({ onLogin, register, setRegister, onBack }) {
               <a href="/privacidad.html">Privacidad Ley 8968</a>
               <a href="/terminos.html">Términos</a>
             </nav>
-            <button
-              type="button"
-              className="rutea-nav-icon-btn"
-              style={{ borderRadius: '999px' }}
-              aria-label={isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
-              title={isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
-              aria-pressed={isDark}
-              onClick={toggleTheme}
-            >
-              {isDark ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}
-            </button>
+            <SettingsMenu />
             <button type="button" className="auth-page-back" onClick={onBack}>
               <ArrowLeft size={15} aria-hidden="true" />
               Volver a la portada

@@ -35,41 +35,45 @@
   width: 30px;
   height: 30px;
   border-radius: 999px;
-  border: 1.5px solid rgba(47, 110, 73, 0.72);
-  background: rgba(255, 253, 249, 0.14);
-  box-shadow: 0 2px 10px rgba(23, 63, 74, 0.14);
+  border: 2px solid #2F6E49;
+  background: rgba(255, 253, 249, 0.16);
+  box-shadow:
+    0 0 0 1.5px rgba(255, 253, 248, 0.9),
+    0 3px 12px rgba(12, 34, 42, 0.28);
   transition:
     width 180ms cubic-bezier(0.22, 1, 0.36, 1),
     height 180ms cubic-bezier(0.22, 1, 0.36, 1),
     border-color 180ms ease,
     background-color 180ms ease,
+    box-shadow 180ms ease,
     opacity 160ms ease;
 }
 
 .rutea-cursor-tick {
   position: absolute;
-  background: rgba(148, 107, 73, 0.78);
+  background: #946B49;
   border-radius: 999px;
-  transition: opacity 160ms ease, transform 180ms ease;
+  box-shadow: 0 0 0 1px rgba(255, 253, 248, 0.78);
+  transition: opacity 160ms ease, transform 180ms ease, background-color 180ms ease;
 }
 
-.rutea-cursor-tick.tick-n { width: 1.5px; height: 4px; top: -3px; left: 50%; transform: translateX(-50%); }
-.rutea-cursor-tick.tick-s { width: 1.5px; height: 4px; bottom: -3px; left: 50%; transform: translateX(-50%); }
-.rutea-cursor-tick.tick-e { width: 4px; height: 1.5px; right: -3px; top: 50%; transform: translateY(-50%); }
-.rutea-cursor-tick.tick-w { width: 4px; height: 1.5px; left: -3px; top: 50%; transform: translateY(-50%); }
+.rutea-cursor-tick.tick-n { width: 2px; height: 5px; top: -4px; left: 50%; transform: translateX(-50%); }
+.rutea-cursor-tick.tick-s { width: 2px; height: 5px; bottom: -4px; left: 50%; transform: translateX(-50%); }
+.rutea-cursor-tick.tick-e { width: 5px; height: 2px; right: -4px; top: 50%; transform: translateY(-50%); }
+.rutea-cursor-tick.tick-w { width: 5px; height: 2px; left: -4px; top: 50%; transform: translateY(-50%); }
 
 .rutea-cursor-ring.is-interactive {
   width: 42px;
   height: 42px;
   border-color: #2A7992;
-  background: rgba(140, 196, 125, 0.16);
+  background: rgba(140, 196, 125, 0.18);
 }
 
 .rutea-cursor-ring.has-photo {
   width: 36px;
   height: 36px;
   border-color: #946B49;
-  background: rgba(255, 253, 249, 0.25);
+  background: rgba(255, 253, 249, 0.26);
 }
 
 .rutea-cursor-ring.is-pressed {
@@ -81,15 +85,18 @@
   position: fixed;
   top: 0;
   left: 0;
-  width: 7px;
-  height: 7px;
+  width: 8px;
+  height: 8px;
   border-radius: 999px;
   background: #2F6E49;
-  box-shadow: 0 0 0 2px rgba(255, 253, 249, 0.85);
+  box-shadow:
+    0 0 0 2px #FFFDF8,
+    0 0 0 3.5px rgba(16, 44, 52, 0.42);
   transition:
     width 140ms ease,
     height 140ms ease,
     background-color 140ms ease,
+    box-shadow 140ms ease,
     opacity 140ms ease;
 }
 
@@ -103,6 +110,36 @@
   width: 11px;
   height: 11px;
   background: #B8603C;
+}
+
+/* Alto contraste automático sobre fondos oscuros (hero, botones oscuros, modo nocturno) */
+.rutea-cursor-ring.is-on-dark {
+  border-color: #FFFDF8;
+  background: rgba(167, 201, 87, 0.16);
+  box-shadow:
+    0 0 0 1.5px rgba(10, 28, 34, 0.72),
+    0 0 12px rgba(255, 253, 248, 0.42);
+}
+
+.rutea-cursor-ring.is-on-dark.is-interactive {
+  border-color: #A7F29E;
+  background: rgba(136, 232, 255, 0.2);
+}
+
+.rutea-cursor-ring.is-on-dark .rutea-cursor-tick {
+  background: #A7F29E;
+  box-shadow: 0 0 0 1px rgba(10, 28, 34, 0.72);
+}
+
+.rutea-cursor-dot.is-on-dark {
+  background: #FFFDF8;
+  box-shadow:
+    0 0 0 2px rgba(10, 28, 34, 0.8),
+    0 0 10px rgba(167, 242, 158, 0.65);
+}
+
+.rutea-cursor-dot.is-on-dark.is-interactive {
+  background: #88E8FF;
 }
 
 .rutea-cursor-ring.is-hidden,

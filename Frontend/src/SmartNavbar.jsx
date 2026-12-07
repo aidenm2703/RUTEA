@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { HelpCircle, Menu, Moon, ShieldCheck, Sun, Volume2, VolumeX, X } from 'lucide-react'
 import logo from './assets/rutea-logo.svg'
+import SettingsMenu from './SettingsMenu'
 import { useTheme } from './utils/theme'
 import './SmartNavbar.css'
 
@@ -21,6 +22,8 @@ export default function SmartNavbar({
   soundEnabled,
   onToggleSound,
   onLogout,
+  token = '',
+  onOpenProfile,
   adminMode = false,
   onOpenAdmin,
   ctaLabel = 'Planificar viaje',
@@ -30,17 +33,18 @@ export default function SmartNavbar({
   const [scrolled, setScrolled] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
   const [moreOpen, setMoreOpen] = useState(false)
+  const [settingsOpen, setSettingsOpen] = useState(false)
   const { isDark, toggleTheme } = useTheme()
 
   const headerRef = useRef(null)
   const moreWrapRef = useRef(null)
   const lastScrollY = useRef(0)
   const tickRef = useRef(false)
-  const stateLockRef = useRef({ mobileOpen: false, moreOpen: false })
+  const stateLockRef = useRef({ mobileOpen: false, moreOpen: false, settingsOpen: false })
 
   useEffect(() => {
-    stateLockRef.current = { mobileOpen, moreOpen }
-  }, [mobileOpen, moreOpen])
+    stateLockRef.current = { mobileOpen, moreOpen, settingsOpen }
+  }, [mobileOpen, moreOpen, settingsOpen])
 
   // Smart Hide-on-Scroll-Down / Reveal-on-Scroll-Up with jitter tolerance
   useEffect(() => {
@@ -57,7 +61,7 @@ export default function SmartNavbar({
 
         const navEl = headerRef.current
         const focusInside = navEl && navEl.contains(document.activeElement)
-        const locked = stateLockRef.current.mobileOpen || stateLockRef.current.moreOpen || focusInside
+        const locked = stateLockRef.current.mobileOpen || stateLockRef.current.moreOpen || stateLockRef.current.settingsOpen || focusInside
 
         if (locked || currentY < 52) {
           setHidden(false)
@@ -129,7 +133,7 @@ export default function SmartNavbar({
 
       <header
         ref={headerRef}
-        className={`rutea-smart-nav ${items.length > 5 ? 'is-dense' : ''} ${scrolled ? 'is-scrolled' : ''} ${hidden && !mobileOpen && !moreOpen ? 'is-hidden' : ''}`}
+        className={`rutea-smart-nav ${items.length > 5 ? 'is-dense' : ''} ${scrolled ? 'is-scrolled' : ''} ${hidden && !mobileOpen && !moreOpen && !settingsOpen ? 'is-hidden' : ''}`}
       >
         <div className="rutea-nav-inner">
           {/* Isotipo oficial intacto + nombre RUTEA (siempre visible) */}
@@ -207,34 +211,14 @@ export default function SmartNavbar({
               </div>
             )}
 
-            {typeof soundEnabled === 'boolean' && onToggleSound && (
-              <button
-                type="button"
-                className="rutea-nav-icon-btn"
-                aria-label={soundEnabled ? 'Silenciar sonidos' : 'Activar sonidos'}
-                onClick={onToggleSound}
-              >
-                {soundEnabled ? <Volume2 size={17} aria-hidden="true" /> : <VolumeX size={17} aria-hidden="true" />}
-              </button>
-            )}
-
-            <button
-              type="button"
-              className="rutea-nav-icon-btn"
-              style={{ borderRadius: '999px' }}
-              aria-label={isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
-              title={isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
-              aria-pressed={isDark}
-              onClick={toggleTheme}
-            >
-              {isDark ? <Sun size={17} aria-hidden="true" /> : <Moon size={17} aria-hidden="true" />}
-            </button>
-
-            {onLogout && (
-              <button type="button" className="rutea-nav-logout" onClick={onLogout}>
-                Salir
-              </button>
-            )}
+            <SettingsMenu
+              token={token}
+              soundEnabled={soundEnabled}
+              onToggleSound={onToggleSound}
+              onLogout={onLogout}
+              onOpenProfile={onOpenProfile}
+              onOpenChange={setSettingsOpen}
+            />
 
             <button
               type="button"

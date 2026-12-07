@@ -335,7 +335,7 @@
   color: var(--rutea-ivory);
 }
 
-.landing-hero--public {
+.landing-hero.landing-hero--public {
   padding-bottom: 156px;
   background: transparent;
   border-bottom: 0;

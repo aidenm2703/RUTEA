@@ -5,6 +5,7 @@ export default function CustomPointer() {
   const [enabled, setEnabled] = useState(false)
   const [visible, setVisible] = useState(false)
   const [hoverKind, setHoverKind] = useState('default')
+  const [onDark, setOnDark] = useState(false)
   const [pressed, setPressed] = useState(false)
   const [photoPreview, setPhotoPreview] = useState(null)
 
@@ -29,18 +30,23 @@ export default function CustomPointer() {
     const reducedQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
 
     const sync = () => {
-      const active = fineQuery.matches && !reducedQuery.matches
+      const root = document.documentElement
+      const cursorAllowed = root.getAttribute('data-custom-cursor') !== 'false'
+      const motionAllowed = root.getAttribute('data-reduced-motion') !== 'true'
+      const active = fineQuery.matches && !reducedQuery.matches && cursorAllowed && motionAllowed
       setEnabled(active)
-      document.documentElement.classList.toggle('rutea-custom-cursor', active)
+      root.classList.toggle('rutea-custom-cursor', active)
     }
 
     sync()
     fineQuery.addEventListener?.('change', sync)
     reducedQuery.addEventListener?.('change', sync)
+    window.addEventListener('rutea-settings-change', sync)
     return () => {
       document.documentElement.classList.remove('rutea-custom-cursor')
       fineQuery.removeEventListener?.('change', sync)
       reducedQuery.removeEventListener?.('change', sync)
+      window.removeEventListener('rutea-settings-change', sync)
     }
   }, [])
 
@@ -114,6 +120,18 @@ export default function CustomPointer() {
         activeTiltRef.current = tiltCard
       }
 
+      const isDarkTheme = document.documentElement.getAttribute('data-theme') === 'dark'
+      const inLightPaper = Boolean(target.closest('.journal-notebook, .hero-postcard, .hero-glass-dock, .rutea-settings-panel, .rutea-nav-dropdown'))
+      const inDarkControl = Boolean(
+        target.closest(
+          '.specimen-surprise, .rutea-nav-cta, .hero-dock-submit, .auth-submit-btn, .tn-btn-primary, .live-map-toolbar, .p05-physical-cover',
+        ),
+      )
+      const inHeroBg = Boolean(target.closest('.landing-hero')) && !target.closest('.hero-postcard, .hero-glass-dock')
+      const inDarkNavbarOrFooter = isDarkTheme && Boolean(target.closest('.rutea-smart-nav, .auth-page-topbar, .site-footer, .rutea-settings-panel, .rutea-nav-dropdown'))
+      const darkSurface = inDarkControl || inHeroBg || inDarkNavbarOrFooter || (isDarkTheme && !inLightPaper)
+      setOnDark(darkSurface)
+
       const interactive = target.closest('button, a, summary, [role="tab"], [role="button"], .specimen-card, .collectible-card, .live-point-btn')
       setHoverKind(interactive ? 'interactive' : 'default')
     }
@@ -153,7 +171,7 @@ export default function CustomPointer() {
     <div className="rutea-pointer-layer" aria-hidden="true">
       <div
         ref={ringRef}
-        className={`rutea-cursor-ring ${hoverKind === 'interactive' ? 'is-interactive' : ''} ${pressed ? 'is-pressed' : ''} ${photoPreview ? 'has-photo' : ''} ${hideReticle ? 'is-hidden' : ''}`}
+        className={`rutea-cursor-ring ${hoverKind === 'interactive' ? 'is-interactive' : ''} ${onDark ? 'is-on-dark' : ''} ${pressed ? 'is-pressed' : ''} ${photoPreview ? 'has-photo' : ''} ${hideReticle ? 'is-hidden' : ''}`}
       >
         <span className="rutea-cursor-tick tick-n" />
         <span className="rutea-cursor-tick tick-e" />
@@ -163,7 +181,7 @@ export default function CustomPointer() {
 
       <div
         ref={dotRef}
-        className={`rutea-cursor-dot ${hoverKind === 'interactive' ? 'is-interactive' : ''} ${pressed ? 'is-pressed' : ''} ${hideReticle ? 'is-hidden' : ''}`}
+        className={`rutea-cursor-dot ${hoverKind === 'interactive' ? 'is-interactive' : ''} ${onDark ? 'is-on-dark' : ''} ${pressed ? 'is-pressed' : ''} ${hideReticle ? 'is-hidden' : ''}`}
       />
 
       {photoPreview && visible && (

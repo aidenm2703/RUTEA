@@ -2,7 +2,7 @@ import { flushSync } from 'react-dom'
 
 let barTimer = 0
 
-function pulseRouteBar() {
+export function pulseRouteBar() {
   if (typeof document === 'undefined') return
   const root = document.documentElement
   root.classList.remove('is-rutea-routing')
@@ -11,7 +11,7 @@ function pulseRouteBar() {
   window.clearTimeout(barTimer)
   barTimer = window.setTimeout(() => {
     root.classList.remove('is-rutea-routing')
-  }, 560)
+  }, 440)
 }
 
 export function runViewTransition(updateFn) {
