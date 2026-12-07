@@ -39,36 +39,6 @@ const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Costa_
 
 const DEFAULT_BIO = 'Coleccionando senderos y amaneceres ticos'
 
-const SAMPLE_POLAROIDS = [
-  {
-    id: 'sample-rio-celeste',
-    slug: 'rio-celeste',
-    title: 'Río Celeste · Alajuela',
-    date: 'Por descubrir',
-    quote: '“El azul turquesa parece pintado a mano entre la neblina.”',
-  },
-  {
-    id: 'sample-manuel-antonio',
-    slug: 'manuel-antonio',
-    title: 'Manuel Antonio · Puntarenas',
-    date: 'Por descubrir',
-    quote: '“Monos cariblancos saludando desde las ramas sobre el mar.”',
-  },
-  {
-    id: 'sample-monteverde',
-    slug: 'monteverde',
-    title: 'Monteverde · Puntarenas',
-    date: 'Por descubrir',
-    quote: '“Caminando entre nubes y helechos gigantes al amanecer.”',
-  },
-]
-
-const POLAROID_QUOTES = [
-  '“Cada sendero deja una huella viva en la memoria.”',
-  '“Aroma a montaña fresca y café recién chorreado.”',
-  '“Un rincón de Costa Rica que siempre invita a volver.”',
-]
-
 function computeExplorerLevel(visitedProvincesCount, earnedStampsCount) {
   const score = visitedProvincesCount * 2 + earnedStampsCount
   if (score >= 18) return { level: 5, title: 'Cartógrafo Nacional' }
@@ -96,6 +66,7 @@ function PersonalPassport({ token, updateSession, catalog, catalogStatus, places
   const [data, setData] = useState(null)
   const [prefs, setPrefs] = useState(null)
   const [recommendations, setRecommendations] = useState(null)
+  const [userPhotos, setUserPhotos] = useState([])
   const [status, setStatus] = useState('')
   const [error, setError] = useState('')
   const [retry, setRetry] = useState(0)
@@ -104,6 +75,14 @@ function PersonalPassport({ token, updateSession, catalog, catalogStatus, places
   const [activeTab, setActiveTab] = useState('bitacora')
   const [showEditProfile, setShowEditProfile] = useState(false)
   const [showRegisterVisit, setShowRegisterVisit] = useState(Boolean(destination))
+  const [showPublishPhoto, setShowPublishPhoto] = useState(false)
+  const [photoForm, setPhotoForm] = useState({
+    placeSlug: '',
+    caption: '',
+    imageUrl: '',
+    visibility: 'private',
+    visitedOn: today(),
+  })
 
   const [displayName, setDisplayName] = useState('')
   const [bio, setBio] = useState(() => localStorage.getItem('rutea-profile-bio') || DEFAULT_BIO)
@@ -126,13 +105,15 @@ function PersonalPassport({ token, updateSession, catalog, catalogStatus, places
       api('me/passport', options),
       api('me/preferences', options).catch(() => ({ preferences: null })),
       api('me/recommendations', options).catch(() => ({ enabled: false, places: [] })),
-    ]).then(([profile, passport, prefRes, recRes]) => {
+      api('community/photos', options).catch(() => ({ photos: [] })),
+    ]).then(([profile, passport, prefRes, recRes, photosRes]) => {
       if (controller.signal.aborted) return
       setDisplayName(profile.display_name ?? '')
       setHomeProvince(profile.home_province_slug ?? '')
       setHomeCanton(profile.home_canton_code ?? '')
       setPrefs(prefRes.preferences)
       setRecommendations(recRes)
+      setUserPhotos((photosRes?.photos ?? []).filter((photo) => photo.is_owner))
       setData({ profile, passport })
     }).catch((failure) => {
       if (!controller.signal.aborted) {
@@ -316,23 +297,56 @@ function PersonalPassport({ token, updateSession, catalog, catalogStatus, places
         }
       })
 
-  // Recent Polaroids (up to 3 real visits, or 3 curated inspirations)
-  const recentPolaroids = passport.visits.length > 0
-    ? passport.visits.slice(0, 3).map((visit, idx) => ({
-        id: visit.id,
-        slug: visit.place_slug,
-        photo: visit.place_slug ? catalogPhoto(visit.place_slug) : coverPhoto,
-        title: `${visitLabel(visit)} · ${provinceNames.get(visit.province_slug) || 'Costa Rica'}`,
-        date: visit.visited_on,
-        quote: POLAROID_QUOTES[idx % POLAROID_QUOTES.length],
-        isReal: true,
-        rawVisit: visit,
-      }))
-    : SAMPLE_POLAROIDS.map((item) => ({
-        ...item,
-        photo: catalogPhoto(item.slug) || coverPhoto,
-        isReal: false,
-      }))
+  const formatPhotoDate = (item) => {
+    const raw = item.visited_on || item.created_at
+    if (!raw) return 'Reciente'
+    return String(raw).slice(0, 10)
+  }
+
+  async function handlePhotoFileChange(event) {
+    const file = event.target.files?.[0]
+    if (!file) return
+    setError('')
+    try {
+      const dataUrl = await resizePhoto(file)
+      setPhotoForm((prev) => ({ ...prev, imageUrl: dataUrl }))
+    } catch (failure) {
+      setError(failure.message)
+    }
+  }
+
+  async function handlePublishPhoto(event) {
+    event.preventDefault()
+    if (!photoForm.imageUrl) {
+      setError('Elegí una foto JPG, PNG o WebP antes de publicar.')
+      return
+    }
+    setBusy(true)
+    setError('')
+    setStatus('')
+    try {
+      await api('community/photos', {
+        token,
+        method: 'POST',
+        body: {
+          placeSlug: photoForm.placeSlug,
+          caption: photoForm.caption.trim(),
+          imageUrl: photoForm.imageUrl,
+          visibility: photoForm.visibility,
+          visitedOn: photoForm.visitedOn || today(),
+        },
+      })
+      const photosRes = await api('community/photos', { token }).catch(() => ({ photos: [] }))
+      setUserPhotos((photosRes?.photos ?? []).filter((photo) => photo.is_owner))
+      setPhotoForm({ placeSlug: '', caption: '', imageUrl: '', visibility: 'private', visitedOn: today() })
+      setShowPublishPhoto(false)
+      setStatus('¡Foto instantánea publicada en tu álbum de campo!')
+    } catch (failure) {
+      setError(failure.message)
+    } finally {
+      setBusy(false)
+    }
+  }
 
   function handleShareSummary(event) {
     triggerDropletBurst(event, 'nature', { count: 14, radius: 52 })
@@ -454,8 +468,8 @@ function PersonalPassport({ token, updateSession, catalog, catalogStatus, places
             <div className="sp-stat-card">
               <span className="sp-stat-icon is-earth"><Mail size={20} aria-hidden="true" /></span>
               <div>
-                <strong>{passport.visits.length}</strong>
-                <span>Postales compartidas</span>
+                <strong>{userPhotos.length}</strong>
+                <span>Fotos publicadas</span>
               </div>
             </div>
           </div>
@@ -844,35 +858,132 @@ function PersonalPassport({ token, updateSession, catalog, catalogStatus, places
             </div>
           </section>
 
-          {/* Álbum de Campo · Últimas postales de viaje (3 Polaroids) */}
+          {/* Álbum de Campo · Publicaciones de fotos instantáneas del usuario */}
           <section className="sp-section" aria-label="Últimas postales de viaje">
             <div className="sp-section-head">
               <div>
                 <span className="sp-eyebrow">Álbum de campo</span>
                 <h2>Últimas postales de viaje</h2>
               </div>
-              {passport.visits.length > 0 && (
-                <button type="button" className="sp-link-btn" onClick={() => setActiveTab('postales')}>
-                  <span>Ver álbum ({passport.visits.length})</span>
-                  <ArrowRight size={15} aria-hidden="true" />
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  className="sp-btn-outline"
+                  onClick={() => setShowPublishPhoto((v) => !v)}
+                >
+                  <Camera size={15} aria-hidden="true" />
+                  <span>{showPublishPhoto ? 'Cerrar' : 'Publicar foto'}</span>
                 </button>
-              )}
+                {userPhotos.length > 0 && (
+                  <button type="button" className="sp-link-btn" onClick={() => setActiveTab('postales')}>
+                    <span>Ver todas ({userPhotos.length})</span>
+                    <ArrowRight size={15} aria-hidden="true" />
+                  </button>
+                )}
+              </div>
             </div>
 
-            <div className="sp-polaroids-grid">
-              {recentPolaroids.map((card, idx) => (
-                <article key={card.id} className={`sp-polaroid sp-polaroid--tilt-${idx}`}>
-                  <div className="sp-polaroid-photo">
-                    {card.photo && <img src={card.photo.src} alt={card.title} loading="lazy" />}
+            {showPublishPhoto && (
+              <form className="sp-drawer-card sp-inline-form" onSubmit={handlePublishPhoto}>
+                <label>
+                  Lugar fotografiado
+                  <select
+                    required
+                    value={photoForm.placeSlug}
+                    onChange={(event) => setPhotoForm((prev) => ({ ...prev, placeSlug: event.target.value }))}
+                  >
+                    <option value="">Selecciona un lugar</option>
+                    {places.map((place) => (
+                      <option key={place.slug} value={place.slug}>{place.name}</option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Foto tomada (JPG, PNG o WebP)
+                  <input type="file" accept="image/jpeg,image/png,image/webp" required={!photoForm.imageUrl} onChange={handlePhotoFileChange} />
+                </label>
+                <label>
+                  Fecha de la foto
+                  <input
+                    type="date"
+                    max={today()}
+                    value={photoForm.visitedOn}
+                    onChange={(event) => setPhotoForm((prev) => ({ ...prev, visitedOn: event.target.value }))}
+                  />
+                </label>
+                <label>
+                  Visibilidad
+                  <select
+                    value={photoForm.visibility}
+                    onChange={(event) => setPhotoForm((prev) => ({ ...prev, visibility: event.target.value }))}
+                  >
+                    <option value="private">Privada (solo en mi perfil)</option>
+                    <option value="friends">Amistades</option>
+                    <option value="public">Pública (comunidad)</option>
+                  </select>
+                </label>
+                <label style={{ gridColumn: '1 / -1' }}>
+                  Nota o recuerdo de la postal
+                  <input
+                    type="text"
+                    required
+                    minLength={3}
+                    maxLength={240}
+                    placeholder="Ej. Amanecer frente al cráter con neblina…"
+                    value={photoForm.caption}
+                    onChange={(event) => setPhotoForm((prev) => ({ ...prev, caption: event.target.value }))}
+                  />
+                </label>
+                {photoForm.imageUrl && (
+                  <div className="sp-polaroid-preview-wrap">
+                    <div className="sp-polaroid sp-polaroid--instant sp-polaroid--preview">
+                      <div className="sp-polaroid-photo">
+                        <img src={photoForm.imageUrl} alt="Vista previa instantánea" />
+                      </div>
+                      <div className="sp-polaroid-meta">
+                        <strong>{placeNames.get(photoForm.placeSlug) || 'Tu destino'}</strong>
+                        <span>{photoForm.visitedOn}</span>
+                      </div>
+                      <p className="sp-polaroid-quote">&ldquo;{photoForm.caption || 'Tu recuerdo aparecerá con este marco blanco instantáneo'}&rdquo;</p>
+                    </div>
                   </div>
-                  <div className="sp-polaroid-meta">
-                    <strong>{card.title}</strong>
-                    <span>{card.date}</span>
-                  </div>
-                  <p className="sp-polaroid-quote">{card.quote}</p>
-                </article>
-              ))}
-            </div>
+                )}
+                <div className="sp-form-actions">
+                  <button type="submit" className="sp-btn-primary" disabled={busy}>Publicar postal instantánea</button>
+                  <button type="button" className="sp-btn-outline" onClick={() => setShowPublishPhoto(false)}>Cancelar</button>
+                </div>
+              </form>
+            )}
+
+            {userPhotos.length === 0 ? (
+              <div className="sp-polaroid-empty">
+                <Camera size={28} aria-hidden="true" />
+                <div>
+                  <strong>Todavía no has publicado fotos de tus lugares</strong>
+                  <p>
+                    Cuando publiques una foto que hayas tomado en un parque, volcán, playa o soda, aparecerá aquí con su marco blanco de foto instantánea.
+                  </p>
+                </div>
+                <button type="button" className="sp-btn-primary" onClick={() => setShowPublishPhoto(true)}>
+                  <PlusCircle size={15} aria-hidden="true" /> Publicar mi primera foto
+                </button>
+              </div>
+            ) : (
+              <div className="sp-polaroids-grid">
+                {userPhotos.slice(0, 3).map((item, idx) => (
+                  <article key={item.id} className={`sp-polaroid sp-polaroid--instant sp-polaroid--tilt-${idx % 3}`}>
+                    <div className="sp-polaroid-photo">
+                      <img src={item.image_url} alt={item.place_name || item.place_slug} loading="lazy" />
+                    </div>
+                    <div className="sp-polaroid-meta">
+                      <strong>{item.place_name || placeNames.get(item.place_slug) || item.place_slug}</strong>
+                      <span>{formatPhotoDate(item)}</span>
+                    </div>
+                    <p className="sp-polaroid-quote">&ldquo;{item.caption}&rdquo;</p>
+                  </article>
+                ))}
+              </div>
+            )}
           </section>
         </div>
       )}
@@ -1001,16 +1112,117 @@ function PersonalPassport({ token, updateSession, catalog, catalogStatus, places
           <section className="sp-section">
             <div className="sp-section-head">
               <div>
+                <span className="sp-eyebrow">Álbum de campo</span>
+                <h2>Mis fotos publicadas ({userPhotos.length})</h2>
+              </div>
+              <button
+                type="button"
+                className="sp-btn-primary"
+                onClick={() => setShowPublishPhoto((v) => !v)}
+              >
+                <Camera size={15} aria-hidden="true" />
+                <span>{showPublishPhoto ? 'Cerrar formulario' : 'Publicar foto'}</span>
+              </button>
+            </div>
+
+            {showPublishPhoto && (
+              <form className="sp-drawer-card sp-inline-form" onSubmit={handlePublishPhoto}>
+                <label>
+                  Lugar fotografiado
+                  <select
+                    required
+                    value={photoForm.placeSlug}
+                    onChange={(event) => setPhotoForm((prev) => ({ ...prev, placeSlug: event.target.value }))}
+                  >
+                    <option value="">Selecciona un lugar</option>
+                    {places.map((place) => (
+                      <option key={place.slug} value={place.slug}>{place.name}</option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Foto tomada (JPG, PNG o WebP)
+                  <input type="file" accept="image/jpeg,image/png,image/webp" required={!photoForm.imageUrl} onChange={handlePhotoFileChange} />
+                </label>
+                <label>
+                  Fecha de la foto
+                  <input
+                    type="date"
+                    max={today()}
+                    value={photoForm.visitedOn}
+                    onChange={(event) => setPhotoForm((prev) => ({ ...prev, visitedOn: event.target.value }))}
+                  />
+                </label>
+                <label>
+                  Visibilidad
+                  <select
+                    value={photoForm.visibility}
+                    onChange={(event) => setPhotoForm((prev) => ({ ...prev, visibility: event.target.value }))}
+                  >
+                    <option value="private">Privada</option>
+                    <option value="friends">Amistades</option>
+                    <option value="public">Pública</option>
+                  </select>
+                </label>
+                <label style={{ gridColumn: '1 / -1' }}>
+                  Nota o recuerdo de la postal
+                  <input
+                    type="text"
+                    required
+                    minLength={3}
+                    maxLength={240}
+                    placeholder="Ej. Amanecer frente al cráter con neblina…"
+                    value={photoForm.caption}
+                    onChange={(event) => setPhotoForm((prev) => ({ ...prev, caption: event.target.value }))}
+                  />
+                </label>
+                <div className="sp-form-actions">
+                  <button type="submit" className="sp-btn-primary" disabled={busy}>Publicar postal instantánea</button>
+                  <button type="button" className="sp-btn-outline" onClick={() => setShowPublishPhoto(false)}>Cancelar</button>
+                </div>
+              </form>
+            )}
+
+            {userPhotos.length === 0 ? (
+              <div className="sp-card">
+                <p style={{ margin: 0 }}>
+                  Aún no has publicado fotos en lugares visitados. Tocá <strong>«Publicar foto»</strong> para guardar tu primera instantánea con marco blanco.
+                </p>
+              </div>
+            ) : (
+              <div className="sp-polaroids-grid">
+                {userPhotos.map((item, idx) => (
+                  <article key={item.id} className={`sp-polaroid sp-polaroid--instant sp-polaroid--tilt-${idx % 3}`}>
+                    <div className="sp-polaroid-photo">
+                      <img src={item.image_url} alt={item.place_name || item.place_slug} loading="lazy" />
+                      <span className="sp-polaroid-prov">
+                        {item.visibility === 'public' ? 'Pública' : item.visibility === 'friends' ? 'Amistades' : 'Privada'}
+                      </span>
+                    </div>
+                    <div className="sp-polaroid-meta">
+                      <strong>{item.place_name || placeNames.get(item.place_slug) || item.place_slug}</strong>
+                      <span>{formatPhotoDate(item)}</span>
+                    </div>
+                    <p className="sp-polaroid-quote">&ldquo;{item.caption}&rdquo;</p>
+                  </article>
+                ))}
+              </div>
+            )}
+          </section>
+
+          <section className="sp-section">
+            <div className="sp-section-head">
+              <div>
                 <span className="sp-eyebrow">Galería de hitos confirmados</span>
                 <h2>Historial y Postales Selladas ({passport.visits.length})</h2>
               </div>
               <button
                 type="button"
-                className="sp-btn-primary"
+                className="sp-btn-outline"
                 onClick={() => { setShowRegisterVisit(true); setShowEditProfile(false) }}
               >
                 <PlusCircle size={15} aria-hidden="true" />
-                <span>Nueva postal</span>
+                <span>Registrar visita</span>
               </button>
             </div>
 
@@ -1026,7 +1238,7 @@ function PersonalPassport({ token, updateSession, catalog, catalogStatus, places
                   const photo = visit.place_slug ? catalogPhoto(visit.place_slug) : coverPhoto
                   const title = visitLabel(visit)
                   return (
-                    <article key={visit.id} className={`sp-polaroid sp-polaroid--tilt-${idx % 3}`}>
+                    <article key={visit.id} className={`sp-polaroid sp-polaroid--instant sp-polaroid--tilt-${idx % 3}`}>
                       <div className="sp-polaroid-photo">
                         {photo && <img src={photo.src} alt={title} loading="lazy" />}
                         <span className="sp-polaroid-prov">
