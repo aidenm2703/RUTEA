@@ -1,4 +1,4 @@
-﻿/* ==========================================================================
+/* ==========================================================================
    RUTEA â€” Libreta de Sellos de Pasaporte (Vintage Rubber Ink + Eco Seals)
    ========================================================================== */
 
@@ -167,21 +167,58 @@
   margin: 6px auto 10px;
 }
 
-.rutea-stamp-svg {
+.rutea-stamp-svg,
+.rutea-stamp-img {
   width: 100%;
   height: 100%;
+  object-fit: contain;
+  display: block;
   transform: rotate(var(--stamp-tilt, 0deg));
-  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), filter 0.2s ease;
-  filter: drop-shadow(0 3px 6px rgba(23, 63, 74, 0.1));
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), filter 0.2s ease, opacity 0.2s ease;
+  filter: drop-shadow(0 4px 10px rgba(23, 63, 74, 0.14));
 }
 
-.stamp-card:hover .rutea-stamp-svg {
-  transform: rotate(0deg) scale(1.04);
+.stamp-card:hover .rutea-stamp-svg,
+.stamp-card:hover .rutea-stamp-img {
+  transform: rotate(0deg) scale(1.06);
 }
 
-.rutea-stamp-svg.is-locked {
-  opacity: 0.44;
-  filter: grayscale(0.75);
+.rutea-stamp-svg.is-locked,
+.rutea-stamp-img.is-locked {
+  opacity: 0.42;
+  filter: grayscale(0.85);
+}
+
+.stamps-more-wrap {
+  display: flex;
+  justify-content: center;
+  margin-top: 20px;
+}
+
+.stamps-gallery-section {
+  margin-top: 34px;
+  padding-top: 26px;
+  border-top: 1.5px dashed rgba(148, 107, 73, 0.36);
+}
+
+.stamps-gallery-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.stamps-gallery-head h2 {
+  margin: 0 0 4px;
+  font-size: clamp(1.25rem, 2.2vw, 1.65rem);
+}
+
+.stamps-gallery-head p {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--rutea-ink-muted, #46616A);
 }
 
 .stamp-card-info {

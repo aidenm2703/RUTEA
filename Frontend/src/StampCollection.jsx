@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Award, CheckCircle2, Compass, Download, Lock, MapPin, Navigation, Stamp, Utensils } from 'lucide-react'
 import { api } from './services/api'
 import PassportStamp from './PassportStamp'
 import AchievementBadge from './AchievementBadge'
-import { downloadStampPng } from './postcard'
+import { CUSTOM_STAMPS, STAMP_COLLECTIONS, resolveStampImage } from './data/sellosManifest'
 import { triggerDropletBurst } from './utils/burst'
 
 const CATEGORY_TABS = [
@@ -25,13 +25,27 @@ const CATEGORY_LABELS = {
   comunidad: 'Comunidad',
 }
 
-const TILTS = [-3.2, 2.4, -1.8, 3.1, -2.5, 1.9]
+const TILTS = [-2.6, 2.1, -1.6, 2.5, -2.1, 1.8]
+
+function downloadImageFile(src, filename) {
+  const link = document.createElement('a')
+  link.href = src
+  link.download = `${filename}.png`
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+}
 
 function StampCardItem({ stamp, index, onAction }) {
-  const svgRef = useRef(null)
   const tilt = TILTS[index % TILTS.length]
   const pctTarget = Math.max(1, stamp.threshold || 1)
   const pctVal = Math.min(pctTarget, stamp.current || 0)
+  const imgSrc = resolveStampImage({
+    stampId: stamp.id,
+    category: stamp.category,
+    title: stamp.title,
+    actionText: stamp.actionText,
+  })
 
   return (
     <article className={`stamp-card ${stamp.earned ? 'is-earned' : 'is-locked'}`}>
@@ -41,13 +55,11 @@ function StampCardItem({ stamp, index, onAction }) {
 
       <div className="stamp-visual-wrap">
         <PassportStamp
-          svgRef={svgRef}
-          shape={stamp.shape}
-          tone={stamp.tone}
-          topLabel={stamp.topLabel}
+          imageSrc={imgSrc}
+          stampId={stamp.id}
+          category={stamp.category}
           title={stamp.title}
           actionText={stamp.actionText}
-          bottomLabel={stamp.bottomLabel}
           earned={stamp.earned}
           tilt={tilt}
         />
@@ -72,7 +84,7 @@ function StampCardItem({ stamp, index, onAction }) {
               className="stamp-action-btn"
               onClick={(event) => {
                 triggerDropletBurst(event, 'stamp', { count: 16, radius: 58 })
-                downloadStampPng(svgRef.current, `sello-${stamp.id}`)
+                downloadImageFile(imgSrc, `sello-${stamp.id}`)
               }}
             >
               <Download size={14} aria-hidden="true" /> Descargar PNG
@@ -95,6 +107,8 @@ function StampCardItem({ stamp, index, onAction }) {
 export default function StampCollection({ token, onNavigate }) {
   const [passport, setPassport] = useState(null)
   const [filter, setFilter] = useState('todos')
+  const [galleryCollection, setGalleryCollection] = useState('todos')
+  const [galleryLimit, setGalleryLimit] = useState(24)
   const [error, setError] = useState('')
 
   useEffect(() => {
@@ -114,6 +128,12 @@ export default function StampCollection({ token, onNavigate }) {
     if (filter === 'conseguidos') return stamp.earned
     return stamp.category === filter
   })
+
+  const filteredGallery =
+    galleryCollection === 'todos'
+      ? CUSTOM_STAMPS
+      : CUSTOM_STAMPS.filter((s) => s.collection === galleryCollection)
+  const visibleGallery = filteredGallery.slice(0, galleryLimit)
 
   function handleUnlockRoute(stamp) {
     if (!onNavigate) return
@@ -138,73 +158,161 @@ export default function StampCollection({ token, onNavigate }) {
             </p>
           </div>
           <button type="button" className="stamp-action-btn stamp-action-btn--primary" onClick={() => onNavigate?.('pasaporte')}>
-            <Stamp size={15} aria-hidden="true" /> Registrar nueva visita
+            Registrar nueva visita
           </button>
         </div>
 
-        <div className="stamps-stats-bar">
-          <div className="stamps-stat-tile">
-            <span>Sellos conseguidos</span>
-            <strong>{earnedCount} / {allStamps.length || 11}</strong>
+        {passport && (
+          <div className="stamps-stats-bar">
+            <div className="stamps-stat-tile">
+              <strong>{earnedCount} / {allStamps.length}</strong>
+              <span>Logros sellados</span>
+            </div>
+            <div className="stamps-stat-tile">
+              <strong>{CUSTOM_STAMPS.length}</strong>
+              <span>Sellos ilustrados</span>
+            </div>
+            <div className="stamps-stat-tile">
+              <strong>{passport.progress?.provinces ?? 0} / 7</strong>
+              <span>Provincias</span>
+            </div>
+            <div className="stamps-stat-tile">
+              <strong>{passport.travelStats?.tripDays ?? 0}</strong>
+              <span>Días de viaje</span>
+            </div>
           </div>
-          <div className="stamps-stat-tile">
-            <span>Lugares visitados</span>
-            <strong>{passport?.progress?.places ?? 0}</strong>
-          </div>
-          <div className="stamps-stat-tile">
-            <span>Días de viaje</span>
-            <strong>{passport?.travelStats?.tripDays ?? 0} días</strong>
-          </div>
-          <div className="stamps-stat-tile">
-            <span>Provincias selladas</span>
-            <strong>{passport?.progress?.provinces ?? 0} / 7</strong>
-          </div>
-        </div>
+        )}
       </header>
 
-      {error && <p className="field-note" role="alert">{error}</p>}
-      {!passport && !error && <p role="status">Cargando tu libreta de sellos…</p>}
+      {error && <p className="panel" role="alert">{error}</p>}
 
-      {passport?.badges?.length > 0 && <section className="panel" aria-labelledby="earned-badges-title" style={{ margin: '16px 0' }}>
-        <h2 id="earned-badges-title">Insignias desbloqueadas</h2>
-        <p>Cada insignia tiene su propia marca gráfica y queda guardada en tu pasaporte.</p>
-        <div className="achievement-badge-grid">{passport.badges.map((badge) => <AchievementBadge key={badge.slug} badge={badge} />)}</div>
-      </section>}
-
-      {passport && (
+      {allStamps.length > 0 && (
         <>
-          <div className="stamps-filter-bar" role="group" aria-label="Filtrar sellos">
-            {CATEGORY_TABS.map(({ id, label, icon: Icon }) => (
-              <button
-                key={id}
-                type="button"
-                className="stamps-filter-pill"
-                aria-pressed={filter === id}
-                onClick={() => setFilter(id)}
-              >
-                <Icon size={14} aria-hidden="true" /> {label}
-              </button>
-            ))}
+          <div className="stamps-filter-bar" role="tablist" aria-label="Filtrar logros del pasaporte">
+            {CATEGORY_TABS.map((tab) => {
+              const Icon = tab.icon
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={filter === tab.id}
+                  className={`stamps-filter-pill ${filter === tab.id ? 'is-active' : ''}`}
+                  onClick={() => setFilter(tab.id)}
+                >
+                  <Icon size={14} aria-hidden="true" /> {tab.label}
+                </button>
+              )
+            })}
           </div>
 
-          {visible.length === 0 ? (
-            <div className="panel">
-              <p>
-                {filter === 'conseguidos'
-                  ? 'Todavía no tenés sellos desbloqueados. Registrá tu primera visita o planificá un viaje para estrenar tinta en tu pasaporte.'
-                  : 'Aún no tenés sellos en esta categoría. ¡Visitá un lugar o completá una actividad para conseguir el primero!'}
-              </p>
-              <button type="button" onClick={() => onNavigate?.('explorar')}>Explorar destinos</button>
-            </div>
-          ) : (
-            <div className="stamps-album-grid">
-              {visible.map((stamp, idx) => (
-                <StampCardItem key={stamp.id} stamp={stamp} index={idx} onAction={handleUnlockRoute} />
-              ))}
-            </div>
-          )}
+          <div className="stamps-album-grid">
+            {visible.map((stamp, index) => (
+              <StampCardItem key={stamp.id} stamp={stamp} index={index} onAction={handleUnlockRoute} />
+            ))}
+          </div>
         </>
       )}
+
+      {passport?.badges?.length > 0 && (
+        <div className="stamps-gallery-section">
+          <div className="stamps-gallery-head">
+            <div>
+              <h2>Insignias desbloqueadas</h2>
+              <p>Reconocimientos de tu avance territorial en Costa Rica.</p>
+            </div>
+          </div>
+          <div className="achievement-badges-grid">
+            {passport.badges.map((badge) => (
+              <AchievementBadge key={badge.slug} badge={badge} />
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Galería completa de los 126 sellos ilustrados de la carpeta Sellos/ */}
+      <div className="stamps-gallery-section">
+        <div className="stamps-gallery-head">
+          <div>
+            <h2>Catálogo completo de sellos RUTEA ({CUSTOM_STAMPS.length})</h2>
+            <p>Explora las 11 colecciones filatélicas ilustradas y descarga tus favoritos en PNG.</p>
+          </div>
+        </div>
+
+        <div className="stamps-filter-bar" role="tablist" aria-label="Filtrar colecciones de sellos">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={galleryCollection === 'todos'}
+            className={`stamps-filter-pill ${galleryCollection === 'todos' ? 'is-active' : ''}`}
+            onClick={() => {
+              setGalleryCollection('todos')
+              setGalleryLimit(24)
+            }}
+          >
+            Todos ({CUSTOM_STAMPS.length})
+          </button>
+          {STAMP_COLLECTIONS.map((col) => (
+            <button
+              key={col.slug}
+              type="button"
+              role="tab"
+              aria-selected={galleryCollection === col.slug}
+              className={`stamps-filter-pill ${galleryCollection === col.slug ? 'is-active' : ''}`}
+              onClick={() => {
+                setGalleryCollection(col.slug)
+                setGalleryLimit(24)
+              }}
+            >
+              {col.label} ({col.count})
+            </button>
+          ))}
+        </div>
+
+        <div className="stamps-album-grid">
+          {visibleGallery.map((item, idx) => (
+            <article key={item.id} className="stamp-card is-earned">
+              <div className="stamp-visual-wrap">
+                <PassportStamp
+                  imageSrc={item.src}
+                  title={item.title}
+                  actionText={item.collectionLabel}
+                  earned
+                  tilt={TILTS[idx % TILTS.length]}
+                />
+              </div>
+              <div className="stamp-card-info">
+                <span className="stamp-card-cat">{item.collectionLabel}</span>
+                <h3>{item.title}</h3>
+                <div className="stamp-card-actions">
+                  <button
+                    type="button"
+                    className="stamp-action-btn"
+                    onClick={(event) => {
+                      triggerDropletBurst(event, 'stamp', { count: 14, radius: 52 })
+                      downloadImageFile(item.src, item.id)
+                    }}
+                  >
+                    <Download size={14} aria-hidden="true" /> Descargar PNG
+                  </button>
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+
+        {filteredGallery.length > galleryLimit && (
+          <div className="stamps-more-wrap">
+            <button
+              type="button"
+              className="stamp-action-btn"
+              onClick={() => setGalleryLimit((count) => count + 24)}
+            >
+              Ver más sellos ({filteredGallery.length - galleryLimit} restantes)
+            </button>
+          </div>
+        )}
+      </div>
     </section>
   )
 }
