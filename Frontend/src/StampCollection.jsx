@@ -284,6 +284,7 @@ export default function StampCollection({ token, onNavigate }) {
               <div className="stamp-card-info">
                 <span className="stamp-card-cat">{item.collectionLabel}</span>
                 <h3>{item.title}</h3>
+                {item.subtitle && <p className="stamp-card-how">{item.subtitle}</p>}
                 <div className="stamp-card-actions">
                   <button
                     type="button"
