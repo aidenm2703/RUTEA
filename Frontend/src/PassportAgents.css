@@ -2978,15 +2978,15 @@ html[data-theme='dark'] .sp-avatar {
   text-overflow: ellipsis;
 }
 
-/* Foto de perfil al pie de tarjeta izquierda */
+/* Foto de perfil arriba de la sección de banner */
 .sp-edit-avatar-footer {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding-top: 16px;
-  border-top: 1px solid rgba(176, 137, 104, 0.22);
+  padding-bottom: 16px;
+  border-bottom: 1px solid rgba(176, 137, 104, 0.22);
 }
 
 .sp-edit-avatar-info {

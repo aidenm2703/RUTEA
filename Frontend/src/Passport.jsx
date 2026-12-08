@@ -640,6 +640,35 @@ function PersonalPassport({
               </div>
             </div>
 
+            {/* Foto de perfil (arriba de la edición de banner) */}
+            <div className="sp-edit-avatar-footer">
+              <div className="sp-edit-avatar-info">
+                <div className="sp-edit-mini-avatar">
+                  {avatarUrl ? (
+                    <img src={avatarUrl} alt={displayName || profile.display_name} />
+                  ) : (
+                    <span>{String(displayName || profile.display_name || 'R').slice(0, 1).toUpperCase()}</span>
+                  )}
+                </div>
+                <div>
+                  <strong>Foto de perfil</strong>
+                  <small>JPG, PNG o WebP · Máx. 15 MB</small>
+                </div>
+              </div>
+              <div className="sp-edit-avatar-btns">
+                <label className="sp-edit-warm-btn">
+                  <Camera size={14} aria-hidden="true" />
+                  <span>Cambiar foto</span>
+                  <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handleAvatarFileChange} hidden />
+                </label>
+                {avatarUrl && (
+                  <button type="button" className="sp-edit-outline-btn" onClick={handleRemoveAvatar}>
+                    Quitar foto
+                  </button>
+                )}
+              </div>
+            </div>
+
             {/* Subir / restablecer banner */}
             <div className="sp-edit-upload-row">
               <label className="sp-edit-dropbtn">
@@ -682,35 +711,6 @@ function PersonalPassport({
                     </button>
                   )
                 })}
-              </div>
-            </div>
-
-            {/* Foto de perfil */}
-            <div className="sp-edit-avatar-footer">
-              <div className="sp-edit-avatar-info">
-                <div className="sp-edit-mini-avatar">
-                  {avatarUrl ? (
-                    <img src={avatarUrl} alt={displayName || profile.display_name} />
-                  ) : (
-                    <span>{String(displayName || profile.display_name || 'R').slice(0, 1).toUpperCase()}</span>
-                  )}
-                </div>
-                <div>
-                  <strong>Foto de perfil</strong>
-                  <small>JPG, PNG o WebP · Máx. 15 MB</small>
-                </div>
-              </div>
-              <div className="sp-edit-avatar-btns">
-                <label className="sp-edit-warm-btn">
-                  <Camera size={14} aria-hidden="true" />
-                  <span>Cambiar foto</span>
-                  <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handleAvatarFileChange} hidden />
-                </label>
-                {avatarUrl && (
-                  <button type="button" className="sp-edit-outline-btn" onClick={handleRemoveAvatar}>
-                    Quitar foto
-                  </button>
-                )}
               </div>
             </div>
           </section>
