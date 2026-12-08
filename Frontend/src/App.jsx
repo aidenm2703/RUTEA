@@ -537,16 +537,32 @@ export default function App() {
                 <p className="p03-handwritten-tag">Bitácora territorial · 7 provincias</p>
               </div>
 
-              {/* Mapa vivo arriba del buscador para que el catálogo salga justo debajo al buscar */}
-              {!catalogStatus && !events && showMap && (
+              {/* Mapa vivo arriba del buscador; al ocultarlo conserva la cabecera con «Ver mapa» en la misma posición exacta que «Ocultar mapa» */}
+              {!catalogStatus && !events && (
                 <div id="mapa-vivo-panel" className="p03-workspace p03-workspace--map-hidden" style={{ marginBottom: '16px' }}>
-                  <InteractiveMap
-                    token={token}
-                    places={visiblePlaces}
-                    onSelectPlace={(place) => changeFilters({ ...emptyFilters, search: place.name })}
-                    onOpenDetail={(place) => setSelectedPlace(place)}
-                    onHideMap={() => setShowMap(false)}
-                  />
+                  {showMap ? (
+                    <InteractiveMap
+                      token={token}
+                      places={visiblePlaces}
+                      onSelectPlace={(place) => changeFilters({ ...emptyFilters, search: place.name })}
+                      onOpenDetail={(place) => setSelectedPlace(place)}
+                      onHideMap={() => setShowMap(false)}
+                    />
+                  ) : (
+                    <section className="p03-map-shell p03-map-shell--collapsed" aria-label="Mapa interactivo de Costa Rica oculto">
+                      <div className="p03-map-header">
+                        <div className="p03-map-heading">
+                          <span className="p03-map-eyebrow"><Compass size={14} aria-hidden="true" /> Carta Náutica &amp; Continental</span>
+                          <h2>Mapa vivo de destinos ({visiblePlaces.length})</h2>
+                        </div>
+                        <div className="p03-map-toolbar">
+                          <button type="button" className="p03-map-tool-btn p03-map-tool-btn--show" onClick={() => setShowMap(true)}>
+                            <MapIcon size={15} aria-hidden="true" /> Ver mapa
+                          </button>
+                        </div>
+                      </div>
+                    </section>
+                  )}
                 </div>
               )}
 
@@ -570,11 +586,6 @@ export default function App() {
                 <div className="p03-dock-actions">
                   {!events && (
                     <>
-                      {!showMap && (
-                        <button type="button" className="p03-btn-pill" aria-pressed={false} onClick={() => setShowMap(true)}>
-                          <MapIcon size={16} aria-hidden="true" /> Ver mapa
-                        </button>
-                      )}
                       <button
                         type="button"
                         className="p03-btn-pill"

@@ -282,6 +282,23 @@
   gap: 12px;
 }
 
+.p03-map-shell--collapsed {
+  padding: 16px;
+  box-shadow: 0 8px 20px rgba(23, 63, 74, 0.05);
+}
+
+.p03-map-tool-btn--show {
+  background: #2D6F61;
+  border-color: #2D6F61;
+  color: #ffffff;
+}
+
+.p03-map-tool-btn--show:hover {
+  background: #204E2B;
+  border-color: #204E2B;
+  color: #ffffff;
+}
+
 .p03-map-header {
   display: flex;
   flex-wrap: wrap;
