@@ -584,118 +584,49 @@ export default function App() {
             </header>
 
             {catalogStatus ?? <>
-              {/* Advanced filter drawer modal (preserved 100%) */}
-              <dialog className="filter-drawer" ref={filterDrawer} aria-labelledby="filter-drawer-title">
-                <div className="filter-drawer-header">
-                  <h2 id="filter-drawer-title">Filtros avanzados de búsqueda</h2>
-                  <button type="button" className="search-clear" aria-label="Cerrar filtros" onClick={() => filterDrawer.current?.close()}><X size={22} /></button>
-                </div>
-                <div className="filter-drawer-body">
-                  <div className="filter-quick">
-                    <label className="province-field">Estrellas
-                      <select value={minRating} onChange={(event) => changeFilters({ minRating: event.target.value })}>
-                        <option value="">Cualquier calificación</option>
-                        {[3, 3.5, 4, 4.5, 5].map((value) => <option key={value} value={value}>{value.toLocaleString('es-CR')} de 5 o más</option>)}
-                      </select>
-                    </label>
-                    <label className="province-field">Nivel de precios
-                      <select value={priceLevel} onChange={(event) => changeFilters({ priceLevel: event.target.value })}>
-                        <option value="">Cualquier precio</option>
-                        {Object.entries(googlePriceLabels).map(([key, name]) => <option key={key} value={key}>{name}</option>)}
-                      </select>
-                    </label>
-                    <label className="province-field">Entrada
-                      <select value={entrance} onChange={(event) => changeFilters({ entrance: event.target.value })}>
-                        <option value="">Cualquier entrada</option>
-                        <option value="free">Entrada gratuita</option>
-                        <option value="paid">Entrada de pago</option>
-                      </select>
-                    </label>
-                  </div>
-                  <div className="filter-bar filter-advanced-inputs">
-                    <label className="province-field">Subtipo
-                      <select value={subtype} onChange={(event) => changeFilters({ subtype: event.target.value })}>
-                        <option value="">Todos los subtipos</option>
-                        {subtypes.map((item) => <option key={item} value={item}>{item}</option>)}
-                      </select>
-                    </label>
-                    {(!category || category === 'restaurant') && <>
-                      <label className="province-field">Menú
-                        <select value={diet} onChange={(event) => changeFilters({ diet: event.target.value })}>
-                          <option value="">Cualquier menú</option>
-                          <option value="fully_vegan">Solo 100 % vegano</option>
-                          <option value="vegan_options">Con opciones veganas</option>
-                          <option value="any_vegan">Cualquier opción vegana</option>
-                          <option value="vegetarian">Con opciones vegetarianas</option>
-                          <option value="mixed">Con carne y opciones veganas o vegetarianas</option>
-                        </select>
-                      </label>
-                      <label className="province-field">Cocina
-                        <select value={cuisine} onChange={(event) => changeFilters({ cuisine: event.target.value })}>
-                          <option value="">Todas las cocinas</option>
-                          {cuisines.map((code) => <option key={code} value={code}>{cuisineLabel(code)}</option>)}
-                        </select>
-                      </label>
-                    </>}
-                  </div>
-                  <fieldset className="access-filters"><legend>Accesibilidad (Ley 7600)</legend>
-                    {Object.entries(accessibilityLabels).map(([key, label]) => <label key={key}>
-                      <input type="checkbox" checked={accessibility.includes(key)} onChange={(event) => changeFilters({
-                        accessibility: event.target.checked ? [...accessibility, key] : accessibility.filter((feature) => feature !== key),
-                      })} /> {label}
-                    </label>)}
-                  </fieldset>
-                  {(validServices.size > 0 || places.some((place) => place.hours)) && <fieldset className="access-filters"><legend>Servicios y horarios</legend>
-                    {Object.entries(serviceLabels).filter(([value]) => validServices.has(value) && value !== 'free' && value !== 'paid').map(([value, label]) => <label key={value}>
-                      <input type="checkbox" checked={services.includes(value)} onChange={(event) => changeFilters({
-                        services: event.target.checked ? [...services, value] : services.filter((service) => value !== service),
-                      })} /> {label}
-                    </label>)}
-                    <label><input type="checkbox" checked={hasHours} onChange={(event) => changeFilters({ hasHours: event.target.checked })} /> Con horario registrado</label>
-                    <label><input type="checkbox" checked={hasMenu} onChange={(event) => changeFilters({ hasMenu: event.target.checked })} /> Con menú disponible</label>
-                    <label className="source-filter">Fuente
-                      <select value={evidence} onChange={(event) => changeFilters({ evidence: event.target.value })}>
-                        <option value="">Todas las fuentes</option>
-                        <option value="editorial">Catálogo editorial</option>
-                        <option value="openstreetmap">OpenStreetMap</option>
-                      </select>
-                    </label>
-                  </fieldset>}
-                </div>
-                <div className="filter-drawer-actions">
-                  <button className="filter-reset" onClick={() => changeFilters(emptyFilters)}>Limpiar filtros</button>
-                  <button onClick={() => filterDrawer.current?.close()}>Ver resultados</button>
-                </div>
-              </dialog>
-
-              {currentProvince && <aside className="field-note" style={{ marginBottom: '18px' }}><strong>Dato de {currentProvince.name}</strong>
-                <p>{currentProvince.curiosity}</p><a href={currentProvince.source_url} target="_blank" rel="noreferrer">Consultar fuente <ArrowUpRight size={14} /></a>
-              </aside>}
-
-              {events ? <Events token={token} province={province} canton={canton} search={search} /> : <>
-                {/* P03 2-Column Split Workspace: Map Left + "Afina tu ruta" Filter Ledger Right */}
-                <div id="mapa-vivo-panel" className={`p03-workspace ${showMap ? '' : 'p03-workspace--map-hidden'}`}>
-                  {showMap && (
-                    <InteractiveMap
-                      token={token}
-                      places={visiblePlaces}
-                      onSelectPlace={(place) => changeFilters({ ...emptyFilters, search: place.name })}
-                      onOpenDetail={(place) => setSelectedPlace(place)}
-                    />
-                  )}
-
-                  <aside className="p03-filter-ledger" aria-label="Afina tu ruta">
-                    <div className="p03-ledger-head">
-                      <div>
-                        <p className="p03-ledger-eyebrow">Cartografía personalizada</p>
-                        <h2>Afina tu ruta</h2>
+              {/* Modal unificado: Cartografía personalizada + Filtros avanzados */}
+              <dialog
+                className="filter-drawer p03-filters-modal"
+                ref={filterDrawer}
+                aria-labelledby="filter-drawer-title"
+                onClick={(event) => {
+                  if (event.target === filterDrawer.current) filterDrawer.current?.close()
+                }}
+              >
+                <div className="p03-fm-shell">
+                  <header className="p03-fm-header">
+                    <div className="p03-fm-heading">
+                      <span className="p03-fm-eyebrow">
+                        <Compass size={13} aria-hidden="true" /> Cartografía personalizada
+                      </span>
+                      <div className="p03-fm-title-row">
+                        <h2 id="filter-drawer-title">Afina tu ruta y filtros</h2>
+                        <span className="p03-count-pill">{visiblePlaces.length} listos</span>
                       </div>
-                      <span className="p03-count-pill">{visiblePlaces.length} listos</span>
                     </div>
+                    <button
+                      type="button"
+                      className="p03-fm-close"
+                      aria-label="Cerrar filtros"
+                      onClick={() => filterDrawer.current?.close()}
+                    >
+                      <X size={20} />
+                    </button>
+                  </header>
 
+                  <div className="p03-fm-body">
                     {filtered && (
-                      <div className="p03-active-chips">
-                        <span className="p03-active-chips-label">Filtros activos</span>
+                      <section className="p03-fm-active-bar" aria-label="Filtros activos">
+                        <div className="p03-fm-active-head">
+                          <span className="p03-active-chips-label">Filtros activos</span>
+                          <button
+                            type="button"
+                            className="p03-fm-inline-clear"
+                            onClick={() => changeFilters(emptyFilters)}
+                          >
+                            Limpiar todo
+                          </button>
+                        </div>
                         <div className="p03-chip-list">
                           {currentProvince && (
                             <button type="button" className="p03-active-chip" onClick={() => changeFilters({ province: '', canton: '' })}>
@@ -763,12 +694,15 @@ export default function App() {
                             </button>
                           )}
                         </div>
-                      </div>
+                      </section>
                     )}
 
-                    {/* 1. Provincia y Cantón */}
-                    <div className="p03-ledger-group">
-                      <h3 className="p03-ledger-group-title"><MapPin size={14} aria-hidden="true" /> 1. Provincia de Costa Rica</h3>
+                    {/* 1. Provincia, Cantón y Orden */}
+                    <section className="p03-fm-card">
+                      <div className="p03-fm-card-head">
+                        <h3><MapPin size={15} aria-hidden="true" /> 1. Provincia de Costa Rica</h3>
+                        <span>Elegí región o cantón</span>
+                      </div>
                       <div className="p03-province-grid">
                         <button
                           type="button"
@@ -790,75 +724,147 @@ export default function App() {
                           </button>
                         ))}
                       </div>
-                      <label className="p03-canton-select">
-                        <span>Cantón</span>
-                        <select value={canton} disabled={!province} onChange={(event) => changeFilters({ canton: event.target.value })}>
-                          <option value="">Todos los cantones</option>
-                          {catalog.cantons.filter((item) => item.province_slug === province).map((item) => (
-                            <option key={item.code} value={item.code}>{item.name}</option>
-                          ))}
-                        </select>
-                      </label>
-                    </div>
+                      <div className="p03-fm-select-row p03-fm-select-row--two">
+                        <label className="p03-fm-field">
+                          <span>Cantón</span>
+                          <select value={canton} disabled={!province} onChange={(event) => changeFilters({ canton: event.target.value })}>
+                            <option value="">Todos los cantones</option>
+                            {catalog.cantons.filter((item) => item.province_slug === province).map((item) => (
+                              <option key={item.code} value={item.code}>{item.name}</option>
+                            ))}
+                          </select>
+                        </label>
+                        <label className="p03-fm-field">
+                          <span>Ordenar resultados</span>
+                          <select value={order} onChange={(event) => changeFilters({ order: event.target.value })}>
+                            <option value="">Por relevancia</option>
+                            <option value="recommended">Más recomendados</option>
+                            <option value="rating">Mayor calificación</option>
+                            <option value="reviews">Más valoraciones</option>
+                          </select>
+                        </label>
+                      </div>
+                    </section>
 
-                    {/* 2. Accesibilidad Universal Ley 7600 */}
-                    <div className="p03-ley7600-box">
+                    {/* 2. Entrada, calificación, precio y cocina */}
+                    <section className="p03-fm-card">
+                      <div className="p03-fm-card-head">
+                        <h3><SlidersHorizontal size={15} aria-hidden="true" /> 2. Entrada, calificación y estilo</h3>
+                        <span>Presupuesto y tipo de lugar</span>
+                      </div>
+
+                      <div className="p03-fm-entrance-row">
+                        <span className="p03-fm-sublabel">Tipo de entrada</span>
+                        <div className="p03-entrance-pills">
+                          {[['', 'Todas'], ['free', 'Gratuita'], ['paid', 'De pago']].map(([val, lbl]) => (
+                            <button
+                              key={val || 'all'}
+                              type="button"
+                              className="p03-prov-pill"
+                              aria-pressed={entrance === val}
+                              onClick={() => changeFilters({ entrance: val })}
+                            >
+                              {lbl}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="p03-fm-select-row">
+                        <label className="p03-fm-field">
+                          <span>Estrellas</span>
+                          <select value={minRating} onChange={(event) => changeFilters({ minRating: event.target.value })}>
+                            <option value="">Cualquier calificación</option>
+                            {[3, 3.5, 4, 4.5, 5].map((value) => <option key={value} value={value}>{value.toLocaleString('es-CR')} de 5 o más</option>)}
+                          </select>
+                        </label>
+                        <label className="p03-fm-field">
+                          <span>Nivel de precios</span>
+                          <select value={priceLevel} onChange={(event) => changeFilters({ priceLevel: event.target.value })}>
+                            <option value="">Cualquier precio</option>
+                            {Object.entries(googlePriceLabels).map(([key, name]) => <option key={key} value={key}>{name}</option>)}
+                          </select>
+                        </label>
+                        <label className="p03-fm-field">
+                          <span>Subtipo</span>
+                          <select value={subtype} onChange={(event) => changeFilters({ subtype: event.target.value })}>
+                            <option value="">Todos los subtipos</option>
+                            {subtypes.map((item) => <option key={item} value={item}>{item}</option>)}
+                          </select>
+                        </label>
+                        {(!category || category === 'restaurant') && (
+                          <>
+                            <label className="p03-fm-field">
+                              <span>Menú</span>
+                              <select value={diet} onChange={(event) => changeFilters({ diet: event.target.value })}>
+                                <option value="">Cualquier menú</option>
+                                <option value="fully_vegan">Solo 100 % vegano</option>
+                                <option value="vegan_options">Con opciones veganas</option>
+                                <option value="any_vegan">Cualquier opción vegana</option>
+                                <option value="vegetarian">Con opciones vegetarianas</option>
+                                <option value="mixed">Con carne y opciones veganas o vegetarianas</option>
+                              </select>
+                            </label>
+                            <label className="p03-fm-field">
+                              <span>Cocina</span>
+                              <select value={cuisine} onChange={(event) => changeFilters({ cuisine: event.target.value })}>
+                                <option value="">Todas las cocinas</option>
+                                {cuisines.map((code) => <option key={code} value={code}>{cuisineLabel(code)}</option>)}
+                              </select>
+                            </label>
+                          </>
+                        )}
+                      </div>
+                    </section>
+
+                    {/* 3. Accesibilidad Universal Ley 7600 */}
+                    <section className="p03-fm-card p03-fm-card--ley7600">
                       <div className="p03-ley7600-head">
-                        <strong><Accessibility size={16} aria-hidden="true" /> Accesibilidad Universal</strong>
+                        <strong><Accessibility size={16} aria-hidden="true" /> 3. Accesibilidad Universal</strong>
                         <span className="p03-ley7600-tag">Ley 7600</span>
                       </div>
                       <p className="p03-ley7600-ethics">
                         <strong>Compromiso ético RUTEA:</strong> cuando no existe información verificada sobre rampas, baños o parqueos, la mostramos honestamente como «Desconocido».
                       </p>
-                      <div className="p03-check-list">
-                        <label className="p03-check-row">
-                          <input
-                            type="checkbox"
-                            checked={accessibleOnly}
-                            onChange={(event) => changeFilters({ accessibleOnly: event.target.checked })}
-                          />
-                          Solo lugares con accesibilidad documentada
-                        </label>
-                        {Object.entries(accessibilityLabels).slice(0, 4).map(([key, label]) => (
-                          <label key={key} className="p03-check-row">
-                            <input
-                              type="checkbox"
-                              checked={accessibility.includes(key)}
-                              onChange={(event) => changeFilters({
-                                accessibility: event.target.checked ? [...accessibility, key] : accessibility.filter((f) => f !== key),
-                              })}
-                            />
-                            {label}
-                          </label>
-                        ))}
-                      </div>
-                    </div>
-
-                    {/* 3. Entrada y presupuesto */}
-                    <div className="p03-ledger-group">
-                      <h3 className="p03-ledger-group-title">3. Entrada y presupuesto</h3>
-                      <div className="p03-entrance-pills">
-                        {[['', 'Todas'], ['free', 'Gratuita'], ['paid', 'De pago']].map(([val, lbl]) => (
-                          <button
-                            key={val || 'all'}
-                            type="button"
-                            className="p03-prov-pill"
-                            aria-pressed={entrance === val}
-                            onClick={() => changeFilters({ entrance: val })}
-                          >
-                            {lbl}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-
-                    {/* 4. Atributos de campo y orden */}
-                    <div className="p03-ledger-group">
-                      <h3 className="p03-ledger-group-title">4. Atributos de campo</h3>
-                      <div className="p03-toggle-grid">
+                      <div className="p03-fm-chips-wrap">
                         <button
                           type="button"
-                          className="p03-toggle-chip"
+                          className="p03-fm-toggle-pill"
+                          aria-pressed={accessibleOnly}
+                          onClick={() => changeFilters({ accessibleOnly: !accessibleOnly })}
+                        >
+                          Solo lugares con accesibilidad documentada
+                        </button>
+                        {Object.entries(accessibilityLabels).map(([key, label]) => {
+                          const active = accessibility.includes(key)
+                          return (
+                            <button
+                              key={key}
+                              type="button"
+                              className="p03-fm-toggle-pill"
+                              aria-pressed={active}
+                              onClick={() => changeFilters({
+                                accessibility: active ? accessibility.filter((f) => f !== key) : [...accessibility, key],
+                              })}
+                            >
+                              {label}
+                            </button>
+                          )
+                        })}
+                      </div>
+                    </section>
+
+                    {/* 4. Atributos de campo, servicios y horarios */}
+                    <section className="p03-fm-card">
+                      <div className="p03-fm-card-head">
+                        <h3><Leaf size={15} aria-hidden="true" /> 4. Atributos de campo y servicios</h3>
+                        <span>Comodidades y horarios</span>
+                      </div>
+
+                      <div className="p03-fm-chips-wrap">
+                        <button
+                          type="button"
+                          className="p03-fm-toggle-pill"
                           aria-pressed={plants}
                           onClick={(event) => {
                             if (!plants) triggerDropletBurst(event, 'nature', { count: 8, radius: 34 })
@@ -872,7 +878,7 @@ export default function App() {
                         </button>
                         <button
                           type="button"
-                          className="p03-toggle-chip"
+                          className="p03-fm-toggle-pill"
                           aria-pressed={ruralOnly}
                           onClick={(event) => {
                             if (!ruralOnly) triggerDropletBurst(event, 'stamp', { count: 8, radius: 34 })
@@ -883,7 +889,7 @@ export default function App() {
                         </button>
                         <button
                           type="button"
-                          className="p03-toggle-chip"
+                          className="p03-fm-toggle-pill"
                           aria-pressed={petFriendly}
                           onClick={(event) => {
                             if (!petFriendly) triggerDropletBurst(event, 'favorite', { count: 8, radius: 34 })
@@ -894,7 +900,7 @@ export default function App() {
                         </button>
                         <button
                           type="button"
-                          className="p03-toggle-chip"
+                          className="p03-fm-toggle-pill"
                           aria-pressed={withPhotos}
                           onClick={(event) => {
                             if (!withPhotos) triggerDropletBurst(event, 'compare', { count: 8, radius: 34 })
@@ -905,7 +911,7 @@ export default function App() {
                         </button>
                         <button
                           type="button"
-                          className="p03-toggle-chip"
+                          className="p03-fm-toggle-pill"
                           aria-pressed={openNow}
                           onClick={(event) => {
                             if (!openNow) triggerDropletBurst(event, 'star', { count: 8, radius: 34 })
@@ -914,31 +920,94 @@ export default function App() {
                         >
                           <Clock3 size={13} aria-hidden="true" /> Abierto ahora
                         </button>
+                        {(validServices.size > 0 || places.some((place) => place.hours)) && (
+                          <>
+                            {Object.entries(serviceLabels)
+                              .filter(([value]) => validServices.has(value) && value !== 'free' && value !== 'paid')
+                              .map(([value, label]) => {
+                                const active = services.includes(value)
+                                return (
+                                  <button
+                                    key={value}
+                                    type="button"
+                                    className="p03-fm-toggle-pill"
+                                    aria-pressed={active}
+                                    onClick={() => changeFilters({
+                                      services: active ? services.filter((s) => s !== value) : [...services, value],
+                                    })}
+                                  >
+                                    {label}
+                                  </button>
+                                )
+                              })}
+                            <button
+                              type="button"
+                              className="p03-fm-toggle-pill"
+                              aria-pressed={hasHours}
+                              onClick={() => changeFilters({ hasHours: !hasHours })}
+                            >
+                              Con horario registrado
+                            </button>
+                            <button
+                              type="button"
+                              className="p03-fm-toggle-pill"
+                              aria-pressed={hasMenu}
+                              onClick={() => changeFilters({ hasMenu: !hasMenu })}
+                            >
+                              Con menú disponible
+                            </button>
+                          </>
+                        )}
                       </div>
 
-                      <label className="p03-sort-select">
-                        <span>Ordenar resultados</span>
-                        <select value={order} onChange={(event) => changeFilters({ order: event.target.value })}>
-                          <option value="">Por relevancia</option>
-                          <option value="recommended">Más recomendados</option>
-                          <option value="rating">Mayor calificación</option>
-                          <option value="reviews">Más valoraciones</option>
-                        </select>
-                      </label>
-                    </div>
+                      <div className="p03-fm-select-row p03-fm-select-row--one">
+                        <label className="p03-fm-field">
+                          <span>Fuente de datos</span>
+                          <select value={evidence} onChange={(event) => changeFilters({ evidence: event.target.value })}>
+                            <option value="">Todas las fuentes</option>
+                            <option value="editorial">Catálogo editorial</option>
+                            <option value="openstreetmap">OpenStreetMap</option>
+                          </select>
+                        </label>
+                      </div>
+                    </section>
+                  </div>
 
-                    <div className="p03-ledger-footer">
-                      <button type="button" className="p03-ledger-cta" onClick={() => filterDrawer.current?.showModal()}>
-                        <SlidersHorizontal size={15} aria-hidden="true" /> Menú, cocina, estrellas y servicios
-                      </button>
-                      {filtered && (
-                        <button type="button" className="p03-ledger-reset" onClick={() => changeFilters(emptyFilters)}>
-                          Limpiar todos los filtros
-                        </button>
-                      )}
-                    </div>
-                  </aside>
+                  <footer className="p03-fm-footer">
+                    <button
+                      type="button"
+                      className="p03-fm-reset-btn"
+                      onClick={() => changeFilters(emptyFilters)}
+                    >
+                      Limpiar filtros
+                    </button>
+                    <button
+                      type="button"
+                      className="p03-fm-apply-btn"
+                      onClick={() => filterDrawer.current?.close()}
+                    >
+                      Ver {visiblePlaces.length} {visiblePlaces.length === 1 ? 'resultado' : 'resultados'}
+                    </button>
+                  </footer>
                 </div>
+              </dialog>
+
+              {currentProvince && <aside className="field-note" style={{ marginBottom: '18px' }}><strong>Dato de {currentProvince.name}</strong>
+                <p>{currentProvince.curiosity}</p><a href={currentProvince.source_url} target="_blank" rel="noreferrer">Consultar fuente <ArrowUpRight size={14} /></a>
+              </aside>}
+
+              {events ? <Events token={token} province={province} canton={canton} search={search} /> : <>
+                {/* Mapa interactivo a ancho completo cuando está visible */}
+                {showMap && (
+                  <div id="mapa-vivo-panel" className="p03-workspace p03-workspace--map-hidden">
+                    <InteractiveMap
+                      token={token}
+                      places={visiblePlaces}
+                      onSelectPlace={(place) => changeFilters({ ...emptyFilters, search: place.name })}
+                      onOpenDetail={(place) => setSelectedPlace(place)}
+                    />
+                  </div>
+                )}
 
                 {weatherDestinations && <section className="panel" aria-label="Destinos según el clima actual" style={{ marginBottom: '18px' }}>
                   <h2>Destinos según el clima actual</h2>
