@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react'
 import {
   Accessibility,
   ArrowRight,
-  ArrowUpRight,
   BookOpen,
   CalendarDays,
   CheckCircle2,
@@ -17,9 +16,9 @@ import {
   Sparkles,
   Trees,
 } from 'lucide-react'
-import ExchangeRate from './ExchangeRate'
 import { api } from './services/api'
 import RuteaLoader from './RuteaLoader'
+import AgentAssistant from './AgentAssistant'
 import { triggerDropletBurst } from './utils/burst'
 
 const AGENT_META = {
@@ -149,7 +148,7 @@ export default function Agents({ token, provinces, cantons, openPassport, launch
                 <ArrowRight size={15} aria-hidden="true" style={{ transform: 'rotate(180deg)' }} /> Volver al equipo de agentes
               </button>
               <div ref={panel} tabIndex={-1} id="consulta-agente" className="p06-agent-page-form">
-                <AgentForm
+                <AgentAssistant
                   key={selected.id}
                   agent={selected}
                   available={catalog.available}
@@ -162,190 +161,40 @@ export default function Agents({ token, provinces, cantons, openPassport, launch
                 />
               </div>
             </div>
-          ) : <div className="p06-workbench">
-            <div className="p06-roster-col">
-              <div>
-                <div className="p06-group-head">
-                  <h2>Orquestador y tres especialistas</h2>
-                  <span>Enrutamiento inteligente</span>
+          ) : (
+            <div className="p06-workbench">
+              <div className="p06-roster-col">
+                <div>
+                  <div className="p06-group-head">
+                    <h2>Orquestador y tres especialistas</h2>
+                    <span>Enrutamiento inteligente</span>
+                  </div>
+                  <div className="p06-cards-grid">
+                    {specialists.map(renderAgentCard)}
+                  </div>
                 </div>
-                <div className="p06-cards-grid">
-                  {specialists.map(renderAgentCard)}
-                </div>
-              </div>
 
-              <div>
-                <div className="p06-group-head">
-                  <h2>Asistentes de bitácora disponibles (8)</h2>
-                  <span>Cotejo activo</span>
+                <div>
+                  <div className="p06-group-head">
+                    <h2>Asistentes de bitácora disponibles (8)</h2>
+                    <span>Cotejo activo</span>
+                  </div>
+                  <div className="p06-cards-grid">
+                    {registered.map(renderAgentCard)}
+                  </div>
                 </div>
-                <div className="p06-cards-grid">
-                  {registered.map(renderAgentCard)}
-                </div>
-              </div>
 
-              <aside className="field-note">
-                <strong>Consejo de expedición naturalista</strong>
-                <p style={{ margin: '4px 0 0' }}>
-                  Los agentes de RUTEA contrastan fichas técnicas, pronósticos de Open-Meteo, precios oficiales de RECOPE,
-                  tipo de cambio de Hacienda y registros científicos (iNaturalist, GBIF, eBird).
-                </p>
-              </aside>
+                <aside className="field-note">
+                  <strong>Consejo de expedición naturalista</strong>
+                  <p style={{ margin: '4px 0 0' }}>
+                    Los agentes de RUTEA contrastan fichas técnicas, pronósticos de Open-Meteo, precios oficiales de RECOPE,
+                    tipo de cambio de Hacienda y registros científicos (iNaturalist, GBIF, eBird).
+                  </p>
+                </aside>
+              </div>
             </div>
-
-          </div>}
+          )}
         </>
-      )}
-    </section>
-  )
-}
-
-function AgentForm({ agent, available, token, restricted, provinces, cantons, openPassport, context }) {
-  const [result, setResult] = useState(null)
-  const [error, setError] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [prompt, setPrompt] = useState(context?.prompt ?? '')
-  const meta = AGENT_META[agent.id] ?? { code: 'AGENTE', tag: agent.audience }
-
-  async function submit(event) {
-    event.preventDefault()
-    const form = event.currentTarget
-    const submitBtn = form.querySelector('button[type="submit"]') || form
-    const { province, cantonCode } = Object.fromEntries(new FormData(form))
-    setError('')
-    setResult(null)
-    setBusy(true)
-    try {
-      const response = await api(`agents/${agent.id}`, {
-        token,
-        method: 'POST',
-        body: { prompt, provinceSlug: province || null, cantonCode: cantonCode || null },
-      })
-      setResult(response)
-      triggerDropletBurst(submitBtn, 'stamp', { count: 16, radius: 60 })
-    } catch (failure) {
-      setError(failure.status === 401 ? 'Tu sesión venció. Vuelve a iniciar sesión.' : failure.message)
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  return (
-    <section className="p06-desk-panel">
-      <div className="p06-desk-head">
-        <span className="p06-desk-eyebrow">Agente activo · {meta.code}</span>
-        <span className="p06-desk-live-chip">
-          {restricted ? 'Acceso restringido' : 'Conexión verificada'}
-        </span>
-      </div>
-
-      <h2>{agent.name}</h2>
-      <p className="p06-desk-desc">{agent.description}</p>
-
-      {['presupuesto', 'planificador'].includes(agent.id) && <ExchangeRate token={token} convert />}
-
-      <div className="p06-example-box">
-        <span><strong>Ejemplo de consulta:</strong> {agent.example}</span>
-        <button
-          type="button"
-          className="p06-example-btn"
-          onClick={() => setPrompt(agent.example)}
-        >
-          Usar ejemplo
-        </button>
-      </div>
-
-      {!token && <button onClick={openPassport}>Iniciar sesión</button>}
-      {restricted && (
-        <p className="field-note" role="status">
-          Disponible únicamente para el equipo de {agent.audience.toLowerCase()}.
-        </p>
-      )}
-
-      {token && available && !restricted && (
-        <form onSubmit={submit} style={{ display: 'grid', gap: '12px' }}>
-          <label>Provincia opcional
-            <select name="province" defaultValue={context?.province ?? ''}>
-              <option value="">Sin especificar</option>
-              {provinces.map(({ slug, name }) => <option key={slug} value={slug}>{name}</option>)}
-            </select>
-          </label>
-          {['maleta', 'planificador', 'orquestador'].includes(agent.id) && (
-            <label>Cantón para clima y calidad del aire
-              <select name="cantonCode" defaultValue={context?.canton ?? ''}>
-                <option value="">Elige un cantón</option>
-                {cantons.map((canton) => (
-                  <option key={canton.code} value={canton.code}>{canton.name} · {canton.code}</option>
-                ))}
-              </select>
-            </label>
-          )}
-          <label>Consulta específica (5–2500 caracteres)
-            <textarea
-              name="prompt"
-              required
-              minLength={5}
-              maxLength={2500}
-              rows={5}
-              value={prompt}
-              placeholder="Describí tu destino, fechas o duda…"
-              onChange={(event) => setPrompt(event.target.value)}
-            />
-          </label>
-          <small style={{ color: 'rgba(23, 63, 74, 0.68)' }}>
-            Omití nombres reales, correos o teléfonos en la consulta (privacidad Ley 8968).
-          </small>
-          <button type="submit" disabled={busy}>
-            {busy ? 'Consultando agente de campo…' : 'Consultar agente de campo'}
-          </button>
-        </form>
-      )}
-
-      {error && <p className="field-note" role="alert">{error}</p>}
-
-      {result && (
-        <div className="p06-answer-box" role="status">
-          <div className="p06-answer-head">
-            <strong>Respuesta verificada</strong>
-            <span className="p06-answer-meta">
-              {result.orchestration
-                ? `${result.orchestration.routedTo.join(' + ')} · ${result.orchestration.model}`
-                : result.meta?.model || 'Gemini RUTEA'}
-            </span>
-          </div>
-
-          <p className="agent-answer" style={{ margin: 0 }}>{result.answer}</p>
-
-          {result.weather && (
-            <details>
-              <summary>Pronóstico en {result.weather.place} (Open-Meteo)</summary>
-              <ul>
-                {result.weather.days.map(({ date, minCelsius, maxCelsius, rainProbability }) => (
-                  <li key={date}>
-                    {date} · {minCelsius ?? '—'} a {maxCelsius ?? '—'} °C · Lluvia {rainProbability != null ? `${rainProbability}%` : 'sin datos'}
-                  </li>
-                ))}
-              </ul>
-            </details>
-          )}
-
-          {Boolean(result.sources?.length) && (
-            <div>
-              <span className="p06-desk-eyebrow" style={{ display: 'block', marginBottom: '6px' }}>
-                Fuentes oficiales cotejadas
-              </span>
-              <ul className="p06-sources-list">
-                {result.sources.map(({ label, url }) => (
-                  <li key={label + url}>
-                    <a href={url} target="_blank" rel="noreferrer">
-                      {label} <ArrowUpRight size={13} aria-hidden="true" />
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </div>
       )}
     </section>
   )

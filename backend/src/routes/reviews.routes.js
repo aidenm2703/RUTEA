@@ -1,4 +1,4 @@
-﻿const { Router } = require('express');
+const { Router } = require('express');
 const { rateLimit } = require('express-rate-limit');
 const { agents, generate } = require('../services/agents');
 const { minimizeSensitiveText } = require('../services/agents/privacy');
@@ -28,6 +28,18 @@ function createReviewsRouter(database, gemini) {
   router.get('/recommendations', async (_request, response) => {
     const { rows } = await database.query('select * from rutea.place_recommendations order by score desc, slug limit 8');
     return response.json({ places: rows });
+  });
+
+  router.get('/mine', async (request, response) => {
+    const { rows } = await database.query(`
+      select r.id, r.place_slug, coalesce(p.name, r.place_slug) as place_name,
+        r.rating, r.comment, r.status, r.created_at
+      from rutea.reviews r
+      left join rutea.places p on p.slug = r.place_slug
+      where r.user_id = $1
+      order by r.created_at desc
+    `, [request.user.id]);
+    return response.json({ reviews: rows });
   });
 
   router.get('/moderation', moderate, async (_request, response) => {

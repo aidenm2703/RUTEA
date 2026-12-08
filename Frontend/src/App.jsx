@@ -94,7 +94,13 @@ export default function App() {
   const [weatherDestinations, setWeatherDestinations] = useState(null)
   const [mapFocus, setMapFocus] = useState(false)
   const [routePill, setRoutePill] = useState('')
+  const [bootLoading, setBootLoading] = useState(true)
   const routePillTimer = useRef(null)
+
+  useEffect(() => {
+    const id = window.setTimeout(() => setBootLoading(false), 620)
+    return () => window.clearTimeout(id)
+  }, [])
   const [authView, setAuthView] = useState(() => {
     const h = window.location.hash
     if (h === '#registro') return 'register'
@@ -310,7 +316,7 @@ export default function App() {
     pulseRouteBar()
     if (routePillTimer.current) clearTimeout(routePillTimer.current)
     setRoutePill('Abriendo página…')
-    routePillTimer.current = setTimeout(() => setRoutePill(''), 480)
+    routePillTimer.current = setTimeout(() => setRoutePill(''), 520)
     setView(next)
     if (!focusMap) window.scrollTo({ top: 0 })
   }
@@ -371,27 +377,45 @@ export default function App() {
 
   if (emailAction) return <ConfirmEmail {...emailAction} />
   if (!token) {
+    const publicLoader = bootLoading ? (
+      <RuteaLoader
+        variant="screen"
+        title="Abriendo tu bitácora de Costa Rica…"
+        subtitle="Preparando mapas, sellos y rutas de expedición"
+      />
+    ) : null
     if (authView === 'login' || authView === 'register') {
       return (
-        <AuthPage
-          onLogin={updateSession}
-          register={authView === 'register'}
-          setRegister={(isReg) => openAuthPage(isReg)}
-          onBack={closeAuthPage}
-        />
+        <>
+          {publicLoader}
+          <AuthPage
+            onLogin={updateSession}
+            register={authView === 'register'}
+            setRegister={(isReg) => openAuthPage(isReg)}
+            onBack={closeAuthPage}
+          />
+        </>
       )
     }
     if (authView === 'faq' || authView === 'legal') {
       return (
-        <HelpLegalPage
-          key={authView}
-          initialTab={authView}
-          onBack={closeAuthPage}
-          onStartTrip={() => openAuthPage(false)}
-        />
+        <>
+          {publicLoader}
+          <HelpLegalPage
+            key={authView}
+            initialTab={authView}
+            onBack={closeAuthPage}
+            onStartTrip={() => openAuthPage(false)}
+          />
+        </>
       )
     }
-    return <Landing onLogin={updateSession} onOpenAuth={openAuthPage} onOpenHelpLegal={openHelpLegalPage} />
+    return (
+      <>
+        {publicLoader}
+        <Landing onLogin={updateSession} onOpenAuth={openAuthPage} onOpenHelpLegal={openHelpLegalPage} />
+      </>
+    )
   }
 
   const appNavItems = [
@@ -441,7 +465,13 @@ export default function App() {
         onOpenProfile={() => navigate('pasaporte')}
       />
       <div className="journal-desk">
-        {routePill && <RuteaLoader variant="pill" title={routePill} />}
+        {(bootLoading || routePill) && (
+          <RuteaLoader
+            variant="screen"
+            title={bootLoading ? 'Abriendo tu bitácora de Costa Rica…' : routePill}
+            subtitle="Preparando mapas, sellos y rutas de expedición"
+          />
+        )}
         <main ref={notebookRef} className={`journal-notebook ${view === 'ayuda' ? 'journal-app-pages--landing' : 'journal-app-pages'}`}>
           <div className="journal-corner-ribbon" aria-hidden="true"><span>CR &apos;26</span></div>
           <div key={view} className="rutea-page-turn">

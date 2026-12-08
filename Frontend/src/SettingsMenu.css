@@ -513,3 +513,83 @@ html[data-theme='dark'] .rutea-profile-link {
     display: none;
   }
 }
+
+/* Mis reseñas y comentarios en Ajustes */
+.rutea-reviews-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 290px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.rutea-review-item {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(252, 242, 228, 0.72);
+  border: 1px solid rgba(193, 201, 190, 0.55);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.rutea-review-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.84rem;
+  color: #173F4A;
+}
+
+.rutea-review-stars {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: #D9822B;
+  font-weight: 800;
+  font-size: 0.78rem;
+}
+
+.rutea-review-comment {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: #414941;
+}
+
+.rutea-review-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.72rem;
+  color: #5c645c;
+}
+
+.rutea-review-status {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-weight: 700;
+  background: #ebe1d3;
+  color: #414941;
+}
+
+.rutea-review-status.is-aprobada {
+  background: rgba(186, 238, 153, 0.65);
+  color: #204e2b;
+}
+
+html[data-theme='dark'] .rutea-review-item {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(157, 208, 226, 0.25);
+}
+
+html[data-theme='dark'] .rutea-review-head {
+  color: #f5ebdd;
+}
+
+html[data-theme='dark'] .rutea-review-comment,
+html[data-theme='dark'] .rutea-review-foot {
+  color: rgba(245, 235, 221, 0.82);
+}

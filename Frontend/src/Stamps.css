@@ -90,6 +90,8 @@
   background: rgba(214, 238, 229, 0.36);
 }
 
+.stamps-filter-pill.is-active,
+.stamps-filter-pill[aria-selected='true'],
 .stamps-filter-pill[aria-pressed='true'] {
   background: var(--rutea-forest, #2D6F61);
   border-color: var(--rutea-forest, #2D6F61);
@@ -159,12 +161,49 @@
 }
 
 .stamp-visual-wrap {
+  position: relative;
   width: 186px;
   height: 186px;
   display: flex;
   align-items: center;
   justify-content: center;
   margin: 6px auto 10px;
+}
+
+.stamp-visual-btn {
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+.stamp-visual-btn:focus-visible {
+  outline: 2px solid var(--rutea-forest, #2D6F61);
+  outline-offset: 4px;
+  border-radius: 16px;
+}
+
+.stamp-lock-overlay {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 46px;
+  height: 46px;
+  border-radius: 999px;
+  background: rgba(23, 63, 74, 0.72);
+  color: #fcfdfe;
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 6px 16px rgba(16, 33, 39, 0.24);
+  pointer-events: none;
+}
+
+.stamps-embedded-section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
 }
 
 .rutea-stamp-svg,
@@ -185,8 +224,8 @@
 
 .rutea-stamp-svg.is-locked,
 .rutea-stamp-img.is-locked {
-  opacity: 0.42;
-  filter: grayscale(0.85);
+  opacity: 0.45;
+  filter: grayscale(1);
 }
 
 .stamps-more-wrap {
@@ -361,126 +400,288 @@
   cursor: pointer;
 }
 
-/* Detail Modal (Fichita con sello a color) */
+/* Detail Modal (Ficha oficial del sello con ilustración a color) */
 .stamp-detail-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 120;
-  background: rgba(16, 33, 39, 0.56);
-  backdrop-filter: blur(4px);
+  z-index: 9500;
+  background: rgba(13, 33, 40, 0.64);
+  backdrop-filter: blur(6px);
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 20px;
+  overflow-y: auto;
 }
 
 .stamp-detail-modal {
   position: relative;
-  width: min(560px, 100%);
-  background: linear-gradient(155deg, #fffdf9 0%, #fcf2e4 100%);
-  border: 1.5px solid rgba(32, 78, 43, 0.28);
-  border-radius: 22px;
-  padding: 26px;
-  box-shadow: 0 24px 54px rgba(16, 33, 39, 0.28);
+  width: min(680px, 100%);
+  max-height: min(92vh, 780px);
+  overflow-y: auto;
+  background: linear-gradient(155deg, #fffdf9 0%, #f8efe0 100%);
+  border: 1.5px solid rgba(45, 111, 97, 0.32);
+  border-radius: 24px;
+  padding: 28px;
+  box-shadow: 0 28px 64px rgba(10, 26, 32, 0.36);
   display: grid;
-  grid-template-columns: 180px minmax(0, 1fr);
-  gap: 22px;
-  align-items: center;
-  color: #1f1b13;
+  grid-template-columns: 225px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+  color: #173F4A;
 }
 
 .stamp-detail-close {
   position: absolute;
   top: 14px;
   right: 14px;
-  width: 34px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
   border-radius: 999px;
-  border: 1px solid rgba(23, 63, 74, 0.2);
+  border: 1px solid rgba(23, 63, 74, 0.18);
   background: #ffffff;
   color: #173F4A;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.stamp-detail-close:hover {
+  background: #EFF6F9;
+  transform: scale(1.06);
 }
 
 .stamp-detail-visual {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
-  padding: 16px;
-  border-radius: 16px;
-  background: #ffffff;
-  border: 1px dashed rgba(32, 78, 43, 0.28);
+  gap: 10px;
+  padding: 18px 14px;
+  border-radius: 18px;
+  background:
+    radial-gradient(circle at 50% 35%, rgba(214, 238, 229, 0.55), transparent 72%),
+    #ffffff;
+  border: 1.5px dashed rgba(45, 111, 97, 0.34);
+  text-align: center;
 }
 
-.stamp-detail-visual .rutea-stamp-img {
-  max-width: 145px;
-  max-height: 145px;
+.stamp-detail-code {
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  color: #6F93A2;
+}
+
+.stamp-detail-art-frame {
+  width: 176px;
+  height: 176px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.stamp-detail-art-frame .rutea-stamp-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 8px 18px rgba(23, 63, 74, 0.18));
 }
 
 .stamp-detail-color-tag {
-  font-size: 0.7rem;
-  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.72rem;
+  font-weight: 800;
   color: #204e2b;
-  background: rgba(186, 238, 153, 0.6);
-  padding: 3px 10px;
+  background: rgba(186, 238, 153, 0.62);
+  padding: 4px 11px;
   border-radius: 999px;
+}
+
+.stamp-detail-color-tag.is-earned {
+  background: #2D6F61;
+  color: #ffffff;
+}
+
+.stamp-detail-earned-date {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #2D6F61;
 }
 
 .stamp-detail-body {
   display: flex;
   flex-direction: column;
+  gap: 11px;
+  padding-right: 12px;
+}
+
+.stamp-detail-eyebrow-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
+}
+
+.stamp-detail-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.stamp-detail-pill.is-earned {
+  background: rgba(45, 111, 97, 0.14);
+  color: #2D6F61;
+}
+
+.stamp-detail-pill.is-locked {
+  background: rgba(176, 137, 104, 0.22);
+  color: #7c5838;
 }
 
 .stamp-detail-body h2 {
   margin: 0;
-  font-size: 1.32rem;
+  font-size: 1.42rem;
+  line-height: 1.2;
   color: #173F4A;
 }
 
 .stamp-detail-sub {
-  margin: 0;
-  font-size: 0.86rem;
-  font-weight: 600;
-  color: #204e2b;
+  margin: -4px 0 0;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #2D6F61;
+}
+
+.stamp-detail-card-block,
+.stamp-detail-how {
+  background: rgba(255, 255, 255, 0.86);
+  border-radius: 12px;
+  padding: 11px 13px;
+  border: 1px solid rgba(111, 147, 162, 0.24);
 }
 
 .stamp-detail-how {
-  background: rgba(255, 255, 255, 0.8);
-  border-left: 3px solid #204e2b;
-  border-radius: 8px;
-  padding: 10px 12px;
+  border-left: 3.5px solid #2D6F61;
 }
 
+.stamp-detail-card-block strong,
 .stamp-detail-how strong {
-  display: block;
-  font-size: 0.78rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
   color: #173F4A;
+  margin-bottom: 4px;
+}
+
+.stamp-detail-card-block p,
+.stamp-detail-how p {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.48;
+  color: #364f56;
+}
+
+.stamp-detail-tip {
+  display: block;
+  margin-top: 6px;
+  font-size: 0.76rem;
+  line-height: 1.4;
+  color: #54717a;
+}
+
+.stamp-detail-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+
+.stamp-detail-meta-grid > div {
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(111, 147, 162, 0.22);
+  border-radius: 11px;
+  padding: 9px 11px;
+}
+
+.stamp-detail-meta-grid dt {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.69rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #6F93A2;
   margin-bottom: 3px;
 }
 
-.stamp-detail-how p {
+.stamp-detail-meta-grid dd {
   margin: 0;
   font-size: 0.83rem;
-  line-height: 1.45;
-  color: #414941;
+  font-weight: 700;
+  color: #173F4A;
+}
+
+.stamp-detail-progress-box {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(111, 147, 162, 0.22);
+  border-radius: 11px;
+  padding: 9px 11px;
+}
+
+.stamp-detail-progress-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.76rem;
+  color: #46616A;
+}
+
+.stamp-detail-progress-head strong {
+  color: #2D6F61;
+}
+
+.stamp-detail-progress-box progress {
+  width: 100%;
+  height: 8px;
+  accent-color: #2D6F61;
 }
 
 .stamp-detail-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
-  margin-top: 6px;
+  margin-top: 4px;
 }
 
-@media (max-width: 600px) {
+@media (max-width: 680px) {
   .stamp-detail-modal {
     grid-template-columns: 1fr;
-    text-align: center;
+    padding: 22px 18px;
+  }
+  .stamp-detail-body {
+    padding-right: 0;
+  }
+  .stamp-detail-meta-grid {
+    grid-template-columns: 1fr;
   }
   .stamp-detail-actions {
     justify-content: center;

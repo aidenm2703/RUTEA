@@ -4,12 +4,14 @@ import {
   ExternalLink,
   LogOut,
   MapPin,
+  MessageSquare,
   Moon,
   MousePointer2,
   RotateCcw,
   Settings,
   Shield,
   Sparkles,
+  Star,
   Sun,
   Type,
   User,
@@ -62,8 +64,11 @@ export default function SettingsMenu({
   const [displayName, setDisplayName] = useState('')
   const [homeProvince, setHomeProvince] = useState('')
   const [visibility, setVisibility] = useState('private')
+  const [myReviews, setMyReviews] = useState(null)
+  const [reviewsError, setReviewsError] = useState('')
 
   const profileLoading = open && Boolean(token) && tab === 'profile' && !profileData && profileMsg.type !== 'error'
+  const reviewsLoading = open && Boolean(token) && tab === 'reviews' && myReviews === null && !reviewsError
 
   const wrapRef = useRef(null)
   const { isDark, toggleTheme } = useTheme()
@@ -126,6 +131,19 @@ export default function SettingsMenu({
       onToggleSound()
     }
   }
+
+  useEffect(() => {
+    if (!open || !token || tab !== 'reviews' || myReviews !== null) return undefined
+    const controller = new AbortController()
+    api('reviews/mine', { token, signal: controller.signal })
+      .then((res) => {
+        if (!controller.signal.aborted) setMyReviews(res?.reviews ?? [])
+      })
+      .catch((err) => {
+        if (!controller.signal.aborted) setReviewsError(err.message || 'No se pudieron cargar tus reseñas.')
+      })
+    return () => controller.abort()
+  }, [open, token, tab, myReviews])
 
   function handleReset() {
     resetSettings()
@@ -229,6 +247,16 @@ export default function SettingsMenu({
               >
                 <User size={13} aria-hidden="true" />
                 Mi perfil
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={tab === 'reviews'}
+                className={tab === 'reviews' ? 'is-active' : ''}
+                onClick={() => setTab('reviews')}
+              >
+                <MessageSquare size={13} aria-hidden="true" />
+                Mis reseñas
               </button>
             </div>
           )}
@@ -339,6 +367,36 @@ export default function SettingsMenu({
                 </button>
               </div>
             </>
+          ) : tab === 'reviews' ? (
+            <div className="rutea-reviews-list">
+              {reviewsLoading ? (
+                <RuteaLoader variant="inline" title="Cargando tus reseñas…" />
+              ) : reviewsError ? (
+                <p className="rutea-profile-msg is-error" role="alert">{reviewsError}</p>
+              ) : !myReviews?.length ? (
+                <p className="rutea-profile-note">
+                  Todavía no has publicado reseñas ni comentarios en lugares de Costa Rica.
+                </p>
+              ) : (
+                myReviews.map((rev) => (
+                  <article key={rev.id} className="rutea-review-item">
+                    <div className="rutea-review-head">
+                      <strong>{rev.place_name}</strong>
+                      <span className="rutea-review-stars" aria-label={`${rev.rating} de 5 estrellas`}>
+                        <Star size={12} fill="currentColor" aria-hidden="true" /> {rev.rating}
+                      </span>
+                    </div>
+                    <p className="rutea-review-comment">&ldquo;{rev.comment}&rdquo;</p>
+                    <div className="rutea-review-foot">
+                      <time dateTime={rev.created_at}>{String(rev.created_at).slice(0, 10)}</time>
+                      <span className={`rutea-review-status is-${rev.status || 'pendiente'}`}>
+                        {rev.status === 'aprobada' ? 'Aprobada' : rev.status === 'oculta' ? 'Oculta' : 'Pendiente'}
+                      </span>
+                    </div>
+                  </article>
+                ))
+              )}
+            </div>
           ) : (
             <form className="rutea-profile-form" onSubmit={handleSaveProfile}>
               {profileLoading ? (

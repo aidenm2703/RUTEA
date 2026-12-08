@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Award, Flag, Heart, MessageSquare, Send, Stamp, Star } from 'lucide-react'
 import { api } from './services/api'
 import RuteaLoader from './RuteaLoader'
