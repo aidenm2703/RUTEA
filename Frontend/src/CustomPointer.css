@@ -14,6 +14,8 @@
   html.rutea-custom-cursor input,
   html.rutea-custom-cursor textarea,
   html.rutea-custom-cursor select,
+  html.rutea-custom-cursor dialog,
+  html.rutea-custom-cursor dialog *,
   html.rutea-custom-cursor [contenteditable='true'],
   html.rutea-custom-cursor .leaflet-container,
   html.rutea-custom-cursor .leaflet-container * {

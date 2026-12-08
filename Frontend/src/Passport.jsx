@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import {
   Accessibility,
+  ArrowLeft,
   ArrowRight,
   Award,
   BookOpen,
@@ -21,7 +22,6 @@ import {
   PlusCircle,
   Share2,
   Shield,
-  Sparkles,
   Stamp,
   Users,
   X,
@@ -37,10 +37,19 @@ import { triggerDropletBurst } from './utils/burst'
 import { resizePhoto } from './utils/resizePhoto'
 import AgentAssistant from './AgentAssistant'
 import RuteaLoader from './RuteaLoader'
+import AgentMemoryPanel from './AgentMemoryPanel'
+import StampCollection from './StampCollection'
 
 const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Costa_Rica' }).format(new Date())
 
 const DEFAULT_BIO = 'Coleccionando senderos y amaneceres ticos'
+
+const BANNER_PRESETS = [
+  { id: 'volcano', label: 'Volcán Arenal · Alajuela', src: photos.volcano.src },
+  { id: 'beach', label: 'Manuel Antonio · Puntarenas', src: photos.beach.src },
+  { id: 'forest', label: 'Tortuguero · Limón', src: photos.forest.src },
+  { id: 'national', label: 'Teatro Nacional · San José', src: photos.national.src },
+]
 
 const PREVIEW_POLAROIDS = [
   {
@@ -89,7 +98,7 @@ export default function Passport(props) {
   return <PersonalPassport key={props.token} {...props} />
 }
 
-function PersonalPassport({ token, role, updateSession, catalog, catalogStatus, places, destination, clearDestination }) {
+function PersonalPassport({ token, role, updateSession, catalog, catalogStatus, places, destination, clearDestination, onOpenPlace }) {
   const [data, setData] = useState(null)
   const [prefs, setPrefs] = useState(null)
   const [recommendations, setRecommendations] = useState(null)
@@ -114,6 +123,8 @@ function PersonalPassport({ token, role, updateSession, catalog, catalogStatus, 
   const [displayName, setDisplayName] = useState('')
   const [bio, setBio] = useState(() => localStorage.getItem('rutea-profile-bio') || DEFAULT_BIO)
   const [avatarUrl, setAvatarUrl] = useState(() => localStorage.getItem('rutea-profile-avatar') || '')
+  const [bannerUrl, setBannerUrl] = useState(() => localStorage.getItem('rutea-profile-banner') || '')
+  const [bannerCaption, setBannerCaption] = useState(() => localStorage.getItem('rutea-profile-banner-caption') || '')
   const [homeProvince, setHomeProvince] = useState('')
   const [homeCanton, setHomeCanton] = useState('')
   const [visitType, setVisitType] = useState('placeSlug')
@@ -307,7 +318,6 @@ function PersonalPassport({ token, role, updateSession, catalog, catalogStatus, 
   const unlockedStamps = earnedStamps.filter((s) => s.earned)
   const lockedStamps = earnedStamps.filter((s) => !s.earned)
   const earnedCount = unlockedStamps.length
-  const completedChallenges = (passport.challenges ?? []).filter((c) => c.completed).length
   const visibility = prefs?.passport_visibility ?? 'private'
   const avatarInitial = String(profile.display_name || 'R').slice(0, 1).toUpperCase()
   const originText = [
@@ -318,14 +328,16 @@ function PersonalPassport({ token, role, updateSession, catalog, catalogStatus, 
   const explorerRank = computeExplorerLevel(visitedProvinces.size, earnedCount)
   const handle = buildHandle(profile.display_name)
 
-  // Panoramic cover photo: latest visited place photo or Volcán Arenal fallback
+  // Panoramic cover photo: user custom banner, latest visited place photo, or Volcán Arenal fallback
   const latestVisitWithPhoto = passport.visits.find((v) => v.place_slug && catalogPhoto(v.place_slug))
-  const coverPhoto = (latestVisitWithPhoto && catalogPhoto(latestVisitWithPhoto.place_slug))
+  const defaultCoverPhoto = (latestVisitWithPhoto && catalogPhoto(latestVisitWithPhoto.place_slug))
     || photos.volcano
     || catalogPhoto('manuel-antonio')
-  const coverCaption = latestVisitWithPhoto
+  const defaultCoverCaption = latestVisitWithPhoto
     ? `${visitLabel(latestVisitWithPhoto)} · ${provinceNames.get(latestVisitWithPhoto.province_slug) || 'Costa Rica'}`
     : 'P.N. Volcán Arenal · Alajuela'
+  const activeBannerSrc = bannerUrl || defaultCoverPhoto?.src || ''
+  const activeBannerCaption = bannerUrl ? (bannerCaption || 'Banner personalizado') : defaultCoverCaption
 
   // Next suggested destination
   const topRecommendation = recommendations?.enabled && recommendations?.places?.[0]
@@ -452,6 +464,44 @@ function PersonalPassport({ token, role, updateSession, catalog, catalogStatus, 
     setStatus('Foto de perfil restablecida a tu inicial.')
   }
 
+  async function handleBannerFileChange(event) {
+    const file = event.target.files?.[0]
+    if (!file) return
+    setError('')
+    try {
+      const dataUrl = await resizePhoto(file, 160000)
+      localStorage.setItem('rutea-profile-banner', dataUrl)
+      localStorage.setItem('rutea-profile-banner-caption', 'Banner personalizado')
+      setBannerUrl(dataUrl)
+      setBannerCaption('Banner personalizado')
+      setStatus('Banner de portada actualizado.')
+    } catch (failure) {
+      setError(failure.message)
+    }
+  }
+
+  function handleSelectPresetBanner(preset) {
+    localStorage.setItem('rutea-profile-banner', preset.src)
+    localStorage.setItem('rutea-profile-banner-caption', preset.label)
+    setBannerUrl(preset.src)
+    setBannerCaption(preset.label)
+    setStatus(`Banner cambiado a ${preset.label}.`)
+  }
+
+  function handleRemoveBanner() {
+    localStorage.removeItem('rutea-profile-banner')
+    localStorage.removeItem('rutea-profile-banner-caption')
+    setBannerUrl('')
+    setBannerCaption('')
+    setStatus('Banner restablecido al destino más reciente.')
+  }
+
+  function openEditProfilePage() {
+    setShowEditProfile(true)
+    setShowRegisterVisit(false)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
   function handleShareSummary(event) {
     triggerDropletBurst(event, 'nature', { count: 14, radius: 52 })
     const latest = passport.visits[0]
@@ -472,6 +522,210 @@ function PersonalPassport({ token, role, updateSession, catalog, catalogStatus, 
     }
   }
 
+  if (showEditProfile) {
+    return (
+      <div className="sp-profile sp-edit-page">
+        <div className="sp-edit-topbar">
+          <button
+            type="button"
+            className="sp-btn-outline"
+            onClick={() => setShowEditProfile(false)}
+          >
+            <ArrowLeft size={16} aria-hidden="true" />
+            <span>Volver a Mi pasaporte</span>
+          </button>
+          <div>
+            <span className="sp-eyebrow">Identidad del explorador</span>
+            <h1>Editar perfil y portada</h1>
+          </div>
+        </div>
+
+        {status && <p className="sp-toast is-success" role="status">{status}</p>}
+        {error && <p className="sp-toast is-error" role="alert">{error}</p>}
+
+        {/* Vista previa en vivo del perfil */}
+        <section className="sp-hero sp-edit-preview" aria-label="Vista previa del perfil">
+          <div className="sp-banner">
+            {activeBannerSrc && <img src={activeBannerSrc} alt={activeBannerCaption} className="sp-banner-img" />}
+            <div className="sp-banner-scrim" aria-hidden="true" />
+            <div className="sp-banner-chip">
+              <Camera size={13} aria-hidden="true" />
+              <span>{activeBannerCaption}</span>
+            </div>
+          </div>
+          <div className="sp-identity-wrap">
+            <div className="sp-identity-row">
+              <div className="sp-identity-left">
+                <div className="sp-avatar">
+                  {avatarUrl ? (
+                    <img src={avatarUrl} alt={displayName || profile.display_name} className="sp-avatar-img" />
+                  ) : (
+                    <span>{String(displayName || profile.display_name || 'R').slice(0, 1).toUpperCase()}</span>
+                  )}
+                </div>
+                <div className="sp-identity-copy">
+                  <div className="sp-name-line">
+                    <h2>{displayName || profile.display_name}</h2>
+                    <span className="sp-level-pill">
+                      <Award size={14} aria-hidden="true" />
+                      Nivel {explorerRank.level} · {explorerRank.title}
+                    </span>
+                  </div>
+                  <div className="sp-meta-line">
+                    <span className="sp-handle">{buildHandle(displayName || profile.display_name)}</span>
+                    <span className="sp-origin">
+                      <MapPin size={14} aria-hidden="true" />
+                      {[cantonNames.get(homeCanton), provinceNames.get(homeProvince)].filter(Boolean).join(', ') || 'Costa Rica'}
+                    </span>
+                  </div>
+                  <p className="sp-bio-quote">&ldquo;{bio || DEFAULT_BIO}&rdquo;</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <form
+          className="sp-edit-grid"
+          onSubmit={(event) => {
+            localStorage.setItem('rutea-profile-bio', bio.trim() || DEFAULT_BIO)
+            save(
+              event,
+              'me/profile',
+              'PATCH',
+              {
+                displayName: displayName.trim() || profile.display_name,
+                homeProvinceSlug: homeProvince || null,
+                homeCantonCode: homeCanton ? Number(homeCanton) : null,
+              },
+              (updated) => {
+                const nextInitial = String(updated.display_name || 'R').slice(0, 1).toUpperCase()
+                localStorage.setItem('rutea-profile-initial', nextInitial)
+                window.dispatchEvent(new CustomEvent('rutea-profile-avatar-updated', { detail: { initial: nextInitial } }))
+                setData({ profile: updated, passport })
+                setStatus('Perfil actualizado correctamente.')
+                setShowEditProfile(false)
+              },
+            )
+          }}
+        >
+          {/* Tarjeta 1: Banner y foto de perfil */}
+          <section className="sp-section sp-edit-card">
+            <div className="sp-section-head">
+              <div>
+                <span className="sp-eyebrow">Apariencia visual</span>
+                <h2>Banner de portada y foto de perfil</h2>
+              </div>
+            </div>
+
+            <div className="sp-edit-media-block">
+              <label className="sp-edit-field">
+                Subir nuevo banner (JPG, PNG o WebP)
+                <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handleBannerFileChange} />
+              </label>
+              {bannerUrl && (
+                <button type="button" className="sp-btn-outline" onClick={handleRemoveBanner}>
+                  Restablecer banner
+                </button>
+              )}
+            </div>
+
+            <div className="sp-banner-presets">
+              <span className="sp-edit-sublabel">O elegí un paisaje de Costa Rica:</span>
+              <div className="sp-banner-presets-grid">
+                {BANNER_PRESETS.map((preset) => (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    className={`sp-banner-preset-btn ${bannerUrl === preset.src ? 'is-selected' : ''}`}
+                    onClick={() => handleSelectPresetBanner(preset)}
+                  >
+                    <img src={preset.src} alt={preset.label} />
+                    <span>{preset.label}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="sp-edit-media-block sp-edit-media-block--avatar">
+              <label className="sp-edit-field">
+                Foto de perfil (JPG, PNG o WebP)
+                <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handleAvatarFileChange} />
+              </label>
+              {avatarUrl && (
+                <button type="button" className="sp-btn-outline" onClick={handleRemoveAvatar}>
+                  Quitar foto de perfil
+                </button>
+              )}
+            </div>
+          </section>
+
+          {/* Tarjeta 2: Datos personales y origen */}
+          <section className="sp-section sp-edit-card">
+            <div className="sp-section-head">
+              <div>
+                <span className="sp-eyebrow">Datos de bitácora</span>
+                <h2>Nombre, frase y origen</h2>
+              </div>
+            </div>
+
+            <div className="sp-inline-form">
+              <label>
+                Nombre visible
+                <input
+                  type="text"
+                  required
+                  maxLength={80}
+                  value={displayName}
+                  onChange={(event) => setDisplayName(event.target.value)}
+                />
+              </label>
+              <label>
+                Frase de bitácora
+                <input
+                  type="text"
+                  maxLength={120}
+                  value={bio}
+                  onChange={(event) => setBio(event.target.value)}
+                  placeholder={DEFAULT_BIO}
+                />
+              </label>
+              <label>
+                Provincia de origen
+                <select value={homeProvince} onChange={(event) => { setHomeProvince(event.target.value); setHomeCanton('') }}>
+                  <option value="">Sin indicar</option>
+                  {provinces.map((province) => (
+                    <option key={province.slug} value={province.slug}>{province.name}</option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Cantón de origen
+                <select value={homeCanton} disabled={!homeProvince} onChange={(event) => setHomeCanton(event.target.value)}>
+                  <option value="">Sin indicar</option>
+                  {catalog.cantons
+                    .filter((canton) => canton.province_slug === homeProvince)
+                    .map((canton) => (
+                      <option key={canton.code} value={canton.code}>{canton.name}</option>
+                    ))}
+                </select>
+              </label>
+            </div>
+
+            <div className="sp-form-actions" style={{ marginTop: '18px' }}>
+              <button type="submit" className="sp-btn-primary" disabled={busy}>
+                {busy ? 'Guardando…' : 'Guardar cambios'}
+              </button>
+              <button type="button" className="sp-btn-outline" onClick={() => setShowEditProfile(false)}>
+                Cancelar
+              </button>
+            </div>
+          </section>
+        </form>
+      </div>
+    )
+  }
+
   return (
     <div className="sp-profile">
       {/* 1. CABECERA SOCIAL DEL EXPLORADOR + PASAPORTE */}
@@ -485,12 +739,20 @@ function PersonalPassport({ token, role, updateSession, catalog, catalogStatus, 
         </div>
 
         <div className="sp-banner">
-          {coverPhoto && <img src={coverPhoto.src} alt={coverCaption} className="sp-banner-img" />}
+          {activeBannerSrc && <img src={activeBannerSrc} alt={activeBannerCaption} className="sp-banner-img" />}
           <div className="sp-banner-scrim" aria-hidden="true" />
           <div className="sp-banner-chip">
             <Camera size={13} aria-hidden="true" />
-            <span>{coverCaption}</span>
+            <span>{activeBannerCaption}</span>
           </div>
+          <button
+            type="button"
+            className="sp-banner-edit-btn"
+            onClick={openEditProfilePage}
+          >
+            <Camera size={14} aria-hidden="true" />
+            <span>Cambiar banner</span>
+          </button>
         </div>
 
         <div className="sp-identity-wrap">
@@ -501,7 +763,7 @@ function PersonalPassport({ token, role, updateSession, catalog, catalogStatus, 
                 className="sp-avatar sp-avatar--interactive"
                 title="Cambiar foto de perfil"
                 aria-label="Cambiar foto de perfil"
-                onClick={() => { setShowEditProfile(true); setShowRegisterVisit(false) }}
+                onClick={openEditProfilePage}
               >
                 {avatarUrl ? (
                   <img src={avatarUrl} alt={profile.display_name} className="sp-avatar-img" />
@@ -535,11 +797,7 @@ function PersonalPassport({ token, role, updateSession, catalog, catalogStatus, 
               <button
                 type="button"
                 className="sp-btn-outline"
-                aria-expanded={showEditProfile}
-                onClick={() => {
-                  setShowEditProfile((v) => !v)
-                  setShowRegisterVisit(false)
-                }}
+                onClick={openEditProfilePage}
               >
                 <Edit3 size={16} aria-hidden="true" />
                 <span>Editar perfil</span>
@@ -550,7 +808,6 @@ function PersonalPassport({ token, role, updateSession, catalog, catalogStatus, 
                 aria-expanded={showRegisterVisit}
                 onClick={() => {
                   setShowRegisterVisit((v) => !v)
-                  setShowEditProfile(false)
                 }}
               >
                 <PlusCircle size={16} aria-hidden="true" />
@@ -592,101 +849,6 @@ function PersonalPassport({ token, role, updateSession, catalog, catalogStatus, 
           </div>
         </div>
       </section>
-
-      {/* Panel desplegable: Editar perfil */}
-      {showEditProfile && (
-        <section className="sp-drawer-card" aria-label="Editar perfil">
-          <div className="sp-drawer-head">
-            <div>
-              <span className="sp-eyebrow">Identidad del explorador</span>
-              <h2>Editar perfil y lugar de origen</h2>
-            </div>
-            <button type="button" className="sp-icon-close" aria-label="Cerrar" onClick={() => setShowEditProfile(false)}>
-              <X size={18} />
-            </button>
-          </div>
-          <form
-            className="sp-inline-form"
-            onSubmit={(event) => {
-              localStorage.setItem('rutea-profile-bio', bio.trim() || DEFAULT_BIO)
-              save(
-                event,
-                'me/profile',
-                'PATCH',
-                {
-                  displayName: displayName.trim() || profile.display_name,
-                  homeProvinceSlug: homeProvince || null,
-                  homeCantonCode: homeCanton ? Number(homeCanton) : null,
-                },
-                (updated) => {
-                  const nextInitial = String(updated.display_name || 'R').slice(0, 1).toUpperCase()
-                  localStorage.setItem('rutea-profile-initial', nextInitial)
-                  window.dispatchEvent(new CustomEvent('rutea-profile-avatar-updated', { detail: { initial: nextInitial } }))
-                  setData({ profile: updated, passport })
-                  setStatus('Perfil actualizado correctamente.')
-                  setShowEditProfile(false)
-                },
-              )
-            }}
-          >
-            <label>
-              Foto de perfil (JPG, PNG o WebP)
-              <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handleAvatarFileChange} />
-            </label>
-            {avatarUrl && (
-              <div style={{ display: 'flex', alignItems: 'flex-end' }}>
-                <button type="button" className="sp-btn-outline" onClick={handleRemoveAvatar}>
-                  Quitar foto
-                </button>
-              </div>
-            )}
-            <label>
-              Nombre visible
-              <input
-                type="text"
-                required
-                maxLength={80}
-                value={displayName}
-                onChange={(event) => setDisplayName(event.target.value)}
-              />
-            </label>
-            <label>
-              Frase de bitácora
-              <input
-                type="text"
-                maxLength={120}
-                value={bio}
-                onChange={(event) => setBio(event.target.value)}
-                placeholder={DEFAULT_BIO}
-              />
-            </label>
-            <label>
-              Provincia de origen
-              <select value={homeProvince} onChange={(event) => { setHomeProvince(event.target.value); setHomeCanton('') }}>
-                <option value="">Sin indicar</option>
-                {provinces.map((province) => (
-                  <option key={province.slug} value={province.slug}>{province.name}</option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Cantón de origen
-              <select value={homeCanton} disabled={!homeProvince} onChange={(event) => setHomeCanton(event.target.value)}>
-                <option value="">Sin indicar</option>
-                {catalog.cantons
-                  .filter((canton) => canton.province_slug === homeProvince)
-                  .map((canton) => (
-                    <option key={canton.code} value={canton.code}>{canton.name}</option>
-                  ))}
-              </select>
-            </label>
-            <div className="sp-form-actions">
-              <button type="submit" className="sp-btn-primary" disabled={busy}>Guardar cambios</button>
-              <button type="button" className="sp-btn-outline" onClick={() => setShowEditProfile(false)}>Cancelar</button>
-            </div>
-          </form>
-        </section>
-      )}
 
       {/* Panel desplegable: Registrar visita */}
       {showRegisterVisit && (catalogStatus ?? (
@@ -978,7 +1140,7 @@ function PersonalPassport({ token, role, updateSession, catalog, catalogStatus, 
             onClick={() => setActiveTab('postales')}
           >
             <ImageIcon size={17} aria-hidden="true" />
-            <span>Postales y Reseñas</span>
+            <span>Mis Postales</span>
           </button>
         </div>
 
@@ -1263,150 +1425,26 @@ function PersonalPassport({ token, role, updateSession, catalog, catalogStatus, 
         </div>
       )}
 
-      {/* 4. PESTAÑA 2: SELLOS Y LOGROS */}
+      {/* 4. PESTAÑA 2: TODOS LOS SELLOS (sección única unificada) */}
       {activeTab === 'sellos' && (
         <div className="sp-tab-panel">
           <section className="sp-section">
-            <div className="sp-section-head">
-              <div>
-                <span className="sp-eyebrow">Filatelia de montaña y costa</span>
-                <h2>Sellos Provinciales de Expedición</h2>
-              </div>
-              <span className="sp-pill-badge">{visitedProvinces.size} / {totalProvinces} selladas</span>
-            </div>
-
-            <div className="sp-stamps-showcase sp-stamps-showcase--all">
-              {provinces.map((prov, idx) => {
-                const provVisits = passport.visits.filter((v) => v.province_slug === prov.slug)
-                const isVisited = provVisits.length > 0
-                const sampleNames = [...new Set(provVisits.map((v) => visitLabel(v)))].slice(0, 2).join(', ')
-                return (
-                  <article key={prov.slug} className={`sp-stamp-tile ${isVisited ? 'is-earned' : 'is-locked'}`}>
-                    <div className="sp-stamp-img-box">
-                      <PassportStamp
-                        stampId={`prov-${prov.slug}`}
-                        category="territorio"
-                        title={prov.name}
-                        actionText={isVisited ? `${provVisits.length} visita(s) · ${sampleNames}` : 'Expedición por sellar'}
-                        earned={isVisited}
-                        tilt={idx % 2 === 0 ? -2.4 : 2.1}
-                      />
-                    </div>
-                    <h3>{prov.name}</h3>
-                    <p>{isVisited ? (sampleNames || `${provVisits.length} visita(s)`) : 'Expedición por sellar'}</p>
-                    <span className={`sp-status-pill ${isVisited ? 'is-unlocked' : 'is-pending'}`}>
-                      {isVisited ? <CheckCircle2 size={12} aria-hidden="true" /> : <Lock size={12} aria-hidden="true" />}
-                      {isVisited ? 'Estampa sellada' : 'Pendiente'}
-                    </span>
-                  </article>
-                )
-              })}
-            </div>
+            <StampCollection
+              token={token}
+              embedded
+              places={places}
+              onOpenPlace={onOpenPlace}
+              initialPassport={passport}
+              onRegisterVisit={() => {
+                setActiveTab('bitacora')
+                setShowRegisterVisit(true)
+              }}
+            />
           </section>
-
-          {earnedCount > 0 && (
-            <section className="sp-section">
-              <div className="sp-section-head">
-                <div>
-                  <span className="sp-eyebrow">Destinos emblemáticos y metas</span>
-                  <h2>Sellos desbloqueados ({earnedCount})</h2>
-                </div>
-              </div>
-              <div className="sp-stamps-showcase sp-stamps-showcase--all">
-                {unlockedStamps.map((stamp, idx) => (
-                  <article key={stamp.id} className="sp-stamp-tile is-earned">
-                    <div className="sp-stamp-img-box">
-                      <PassportStamp
-                        stampId={stamp.id}
-                        category={stamp.category}
-                        title={stamp.title}
-                        actionText={stamp.actionText}
-                        earned
-                        tilt={idx % 2 === 0 ? -2.5 : 2.2}
-                      />
-                    </div>
-                    <h3>{stamp.title}</h3>
-                    <p>{stamp.actionText}</p>
-                    <span className="sp-status-pill is-unlocked">
-                      <CheckCircle2 size={12} aria-hidden="true" /> Desbloqueado
-                    </span>
-                  </article>
-                ))}
-              </div>
-            </section>
-          )}
-
-          {(Boolean(passport.challenges?.length) || Boolean(passport.badges?.length)) && (
-            <section className="sp-section">
-              <div className="sp-section-head">
-                <div>
-                  <span className="sp-eyebrow">Méritos de campo</span>
-                  <h2>Sellos de Expedición Consciente</h2>
-                </div>
-                <span className="sp-pill-badge">{completedChallenges} de {passport.challenges?.length ?? 0} sellados</span>
-              </div>
-
-              {Boolean(passport.badges?.length) && (
-                <div className="sp-stamps-showcase sp-stamps-showcase--all" style={{ marginBottom: '18px' }}>
-                  {passport.badges.map((badge, idx) => (
-                    <article className="sp-stamp-tile is-earned" key={badge.slug}>
-                      <div className="sp-stamp-img-box">
-                        <PassportStamp
-                          stampId={badge.slug}
-                          category="territorio"
-                          title={badge.name}
-                          actionText={badge.description || 'Sello obtenido'}
-                          earned
-                          tilt={idx % 2 === 0 ? -2.4 : 2.1}
-                        />
-                      </div>
-                      <h3>{badge.name}</h3>
-                      <p>{badge.description || 'Sello de recorrido territorial'}</p>
-                      <span className="sp-status-pill is-unlocked">
-                        <CheckCircle2 size={12} aria-hidden="true" /> Sellado
-                      </span>
-                    </article>
-                  ))}
-                </div>
-              )}
-
-              {Boolean(passport.challenges?.length) && (
-                <div className="sp-stamps-showcase sp-stamps-showcase--all">
-                  {passport.challenges.map((ch, idx) => (
-                    <article
-                      key={ch.slug}
-                      className={`sp-stamp-tile ${ch.completed ? 'is-earned' : 'is-locked'}`}
-                    >
-                      <div className="sp-stamp-img-box">
-                        <PassportStamp
-                          stampId={ch.slug}
-                          category="actividad"
-                          title={ch.title}
-                          actionText={ch.description}
-                          earned={ch.completed}
-                          tilt={idx % 2 === 0 ? -2.2 : 2.2}
-                        />
-                      </div>
-                      <h3>{ch.title}</h3>
-                      <p>{ch.description}</p>
-                      <div className="sp-stamp-progress">
-                        <progress max={ch.threshold} value={Math.min(ch.current_value, ch.threshold)} />
-                        <small>{ch.current_value} / {ch.threshold}</small>
-                      </div>
-                      <span className={`sp-status-pill ${ch.completed ? 'is-unlocked' : 'is-pending'}`}>
-                        {ch.completed ? <CheckCircle2 size={12} aria-hidden="true" /> : <Lock size={12} aria-hidden="true" />}
-                        {ch.completed ? 'Sellado' : 'Por sellar'}
-                      </span>
-                    </article>
-                  ))}
-                </div>
-              )}
-            </section>
-          )}
         </div>
       )}
 
-      {/* 5. PESTAÑA 3: POSTALES Y RESEÑAS */}
+      {/* 5. PESTAÑA 3: MIS POSTALES Y PUBLICACIONES */}
       {activeTab === 'postales' && (
         <div className="sp-tab-panel">
           <section className="sp-section">
@@ -1535,7 +1573,7 @@ function PersonalPassport({ token, role, updateSession, catalog, catalogStatus, 
             ) : (
               <div className="sp-polaroids-grid">
                 {passport.visits.map((visit, idx) => {
-                  const photo = visit.place_slug ? catalogPhoto(visit.place_slug) : coverPhoto
+                  const photo = visit.place_slug ? catalogPhoto(visit.place_slug) : defaultCoverPhoto
                   const title = visitLabel(visit)
                   return (
                     <article key={visit.id} className={`sp-polaroid sp-polaroid--instant sp-polaroid--tilt-${idx % 3}`}>
@@ -1569,24 +1607,6 @@ function PersonalPassport({ token, role, updateSession, catalog, catalogStatus, 
               </div>
             )}
           </section>
-
-          {recommendations?.enabled && recommendations?.places?.length > 0 && (
-            <section className="sp-card">
-              <div className="sp-card-head">
-                <div>
-                  <span className="sp-eyebrow">Sugerencias basadas en tu bitácora</span>
-                  <h2><Sparkles size={18} aria-hidden="true" /> Recomendaciones personalizadas</h2>
-                </div>
-              </div>
-              <ul className="sp-rec-list">
-                {recommendations.places.map((p) => (
-                  <li key={p.slug}>
-                    <strong>{p.name}</strong> ({provinceNames.get(p.province_slug) || p.province_slug}) · {p.reasons.join(', ')}
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
         </div>
       )}
 
@@ -1738,6 +1758,8 @@ function PersonalPassport({ token, role, updateSession, catalog, catalogStatus, 
                 <button type="submit" className="sp-btn-primary" disabled={busy}>Guardar preferencias</button>
               </div>
             </form>
+
+            <AgentMemoryPanel token={token} />
           </div>
         </div>
       )}

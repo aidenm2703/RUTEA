@@ -3,6 +3,11 @@ const { rateLimit } = require('express-rate-limit');
 const { loadGeminiCredentials } = require('../services/geminiService');
 const { placesWithinRadius } = require('../services/proximityService');
 const { integrationStatus } = require('../config/integrationStatus');
+const {
+  resolveGooglePlaceForCatalogItem,
+  fetchFreshGooglePhotoList,
+  resolveGooglePhotoMediaUrl,
+} = require('../services/googlePhotoResolver');
 
 function createExploreRouter(database, services) {
   const router = Router();
@@ -71,7 +76,7 @@ function createExploreRouter(database, services) {
   router.get('/nearby-services', rateLimit({ windowMs: 60000, limit: 20 }), async (req, res) => {
     const lat = Number(req.query.lat); const lng = Number(req.query.lng); const radius = Number(req.query.radius || 1000);
     const types = String(req.query.types || '').split(',');
-    const allowed = new Set(['fuel','pharmacy','hospital','clinic','atm','bank','bus_stop','drinking_water','toilets','supermarket','police']);
+    const allowed = new Set(['fuel', 'pharmacy', 'hospital', 'clinic', 'atm', 'bank', 'bus_stop', 'drinking_water', 'toilets', 'supermarket', 'police']);
     if (!Number.isFinite(lat) || lat < 7 || lat > 12 || !Number.isFinite(lng) || lng < -87 || lng > -82 || !Number.isFinite(radius) || radius < 100 || radius > 5000 || types.some((t) => t && !allowed.has(t))) return res.status(400).json({ status: 'error', error: 'Coordenadas, radio o tipos inválidos.' });
     const mapped = types.map((t) => ({ clinic: 'hospital', bank: 'atm' })[t] || t);
     req.query.types = mapped.join(',');
@@ -169,19 +174,132 @@ function createExploreRouter(database, services) {
     const slug = typeof request.query.slug === 'string' ? request.query.slug.trim().slice(0, 120) : '';
     const name = typeof request.query.name === 'string' ? request.query.name.trim().slice(0, 120) : '';
     const province = typeof request.query.province === 'string' ? request.query.province.trim().slice(0, 60) : '';
+    const canton = typeof request.query.canton === 'string' ? request.query.canton.trim().slice(0, 60) : '';
+    const googlePlaceIdParam = typeof request.query.googlePlaceId === 'string' ? request.query.googlePlaceId.trim().slice(0, 255) : '';
+    const maxWidthPx = Math.min(1200, Math.max(200, Number(request.query.maxWidthPx) || 640));
     if (!slug && !name) return response.status(400).json({ error: 'Indica un lugar para buscar fotografía.' });
-    let place = { slug, name, province };
-    if (slug) {
-      const { rows: [record] } = await database.query(`
-        select p.slug, p.name, v.name as province, p.google_place_id, p.latitude::float8 as latitude, p.longitude::float8 as longitude
-        from rutea.places p join rutea.provinces v on v.slug = p.province_slug where p.slug = $1
-      `, [slug]);
-      if (!record) return response.json({ photo: null, photos: [], status: 'not_found' });
-      place = record;
+
+    let placeRow = null;
+    if (slug && database?.query) {
+      const { rows } = await database.query(
+        `select p.slug, p.name, p.category, p.latitude::float8, p.longitude::float8,
+           p.google_place_id, p.photo_url, p.photo_source, p.photo_credit, p.photo_license, p.photo_verified,
+           pr.name as province_name, c.name as canton_name
+         from rutea.places p
+         left join rutea.provinces pr on pr.slug = p.province_slug
+         left join rutea.cantons c on c.code = p.canton_code
+         where p.slug = $1 limit 1`,
+        [slug],
+      ).catch(() => ({ rows: [] }));
+      placeRow = rows[0] ?? null;
     }
-    const data = await geoExplore.resolvePlacePhoto(place);
+
+    // 1. Foto propia del catálogo (fuente no Google)
+    if (placeRow?.photo_url && placeRow.photo_source !== 'google_places') {
+      const ownPhoto = {
+        url: placeRow.photo_url,
+        title: placeRow.name,
+        author: placeRow.photo_credit || 'Catálogo RUTEA',
+        license: placeRow.photo_license || 'Licencia',
+        source: placeRow.photo_source || 'Catálogo RUTEA',
+      };
+      response.set('Cache-Control', 'public, max-age=86400');
+      return response.json({ photo: ownPhoto, photos: [ownPhoto] });
+    }
+
+    // 2. Google Places (usando google_place_id guardado o resolviendo por Text Search)
+    const gKey = process.env.GOOGLE_PLACES_API_KEY?.trim();
+    if (gKey) {
+      let gId = placeRow?.google_place_id || googlePlaceIdParam || '';
+      let gPhotos = [];
+      if (!gId) {
+        const resolved = await resolveGooglePlaceForCatalogItem(database, gKey, {
+          slug: placeRow?.slug || slug,
+          name: placeRow?.name || name,
+          category: placeRow?.category || '',
+          latitude: placeRow?.latitude ?? null,
+          longitude: placeRow?.longitude ?? null,
+          province: placeRow?.province_name || province,
+          canton: placeRow?.canton_name || canton,
+        }).catch(() => ({ matched: false }));
+        if (resolved.matched) {
+          gId = resolved.googlePlaceId;
+          gPhotos = resolved.photos ?? [];
+        }
+      }
+      if (gId && !gPhotos.length) {
+        gPhotos = await fetchFreshGooglePhotoList(database, gKey, gId).catch(() => []);
+      }
+      if (gPhotos.length) {
+        const mapped = gPhotos.map((p) => ({
+          url: `/api/explore/place-photo/media?name=${encodeURIComponent(p.name)}&w=${maxWidthPx}`,
+          title: placeRow?.name || name,
+          author: p.authorAttributions?.[0]?.displayName || 'Google',
+          authorAttributions: p.authorAttributions ?? [],
+          sourceUrl: p.authorAttributions?.[0]?.uri || `https://www.google.com/maps/place/?q=place_id:${encodeURIComponent(gId)}`,
+          license: 'Google',
+          source: 'Google Places',
+          googlePlaceId: gId,
+        }));
+        response.set('Cache-Control', 'public, max-age=86400');
+        return response.json({ photo: mapped[0], photos: mapped, googlePlaceId: gId });
+      }
+    }
+
+    // 3. Fallback: Wikimedia Commons / Wikipedia del lugar exacto (sin Unsplash/Pexels)
+    const geoResult = await geoExplore.resolvePlacePhoto({ slug, name, province, googlePlaceId: '' }).catch(() => ({ photos: [] }));
+    const nonStock = (geoResult?.photos ?? []).filter((p) => !['Unsplash', 'Pexels'].includes(p.source));
+    if (nonStock.length) {
+      response.set('Cache-Control', 'public, max-age=86400');
+      return response.json({ photo: nonStock[0], photos: nonStock });
+    }
+
+    // 4. Foto comunitaria aprobada
+    if (slug && database?.query) {
+      const { rows: commRows } = await database.query(
+        `select ph.caption, ph.image_url, u.display_name as author_name
+         from rutea.community_photos ph
+         join rutea.users u on u.id = ph.user_id
+         where ph.place_slug = $1 and ph.status = 'aprobada' and ph.visibility = 'public'
+         order by ph.created_at desc limit 4`,
+        [slug],
+      ).catch(() => ({ rows: [] }));
+      if (commRows.length) {
+        const mapped = commRows.map((r) => ({
+          url: r.image_url,
+          title: r.caption || name,
+          author: r.author_name || 'Comunidad RUTEA',
+          license: 'Comunidad RUTEA',
+          source: 'Comunidad RUTEA',
+        }));
+        response.set('Cache-Control', 'public, max-age=3600');
+        return response.json({ photo: mapped[0], photos: mapped });
+      }
+    }
+
+    // 5. Marcador de categoría
     response.set('Cache-Control', 'no-store');
-    return response.json(data);
+    return response.json({ photo: null, photos: [], fallback: 'marker', category: placeRow?.category || null });
+  });
+
+  router.get('/place-photo/media', rateLimit({ windowMs: 60000, limit: 180 }), async (request, response) => {
+    const name = typeof request.query.name === 'string' ? request.query.name.trim() : '';
+    const w = Math.min(1600, Math.max(100, Number(request.query.w) || 640));
+    if (!/^places\/[A-Za-z0-9_-]{1,255}\/photos\/[A-Za-z0-9_-]{1,2048}$/.test(name)) {
+      return response.status(400).json({ error: 'Identificador de foto inválido.' });
+    }
+    const gKey = process.env.GOOGLE_PLACES_API_KEY?.trim();
+    if (!gKey) return response.status(503).json({ error: 'Google Places no está configurado.' });
+    try {
+      const resolved = await resolveGooglePhotoMediaUrl(database, gKey, name, w, true);
+      if (!resolved || resolved.quotaExceeded || !resolved.photoUri) {
+        return response.status(404).json({ error: 'Foto no disponible' });
+      }
+      response.set('Cache-Control', 'public, max-age=86400');
+      return response.redirect(302, resolved.photoUri);
+    } catch {
+      return response.status(502).json({ error: 'No se pudo cargar la foto.' });
+    }
   });
 
   // Server-side raster map tile proxy so MAPTILER_API_KEY stays strictly on backend.
@@ -241,7 +359,7 @@ function createExploreRouter(database, services) {
         forecast: today ?? null,
         suggestion: today == null ? 'Pronóstico desconocido'
           : recommended ? 'Buen clima para actividades al aire libre'
-          : 'Alta probabilidad de lluvia: prioriza museos, cafés o centros culturales',
+            : 'Alta probabilidad de lluvia: prioriza museos, cafés o centros culturales',
       };
     }));
     const rate = await exchange.get().catch(() => null);

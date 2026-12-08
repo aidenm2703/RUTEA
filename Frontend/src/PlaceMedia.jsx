@@ -2,22 +2,31 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { BedDouble, Camera, ChevronLeft, ChevronRight, Landmark, MapPin, Trees, Utensils } from 'lucide-react'
 import { api } from './services/api'
 import { catalogPhoto } from './media'
+const CATEGORY_MARKERS = {
+  nature: Trees,
+  restaurant: Utensils,
+  culture: Landmark,
+  lodging: BedDouble,
+}
 
 // Client-side cache of exact-place photo arrays shared between PlaceCard and PlaceDetailSheet
 const photoListCache = new Map()
 const inflight = new Map()
 const categoryIcons = { nature: Trees, culture: Landmark, restaurant: Utensils, lodging: BedDouble }
 
-function fetchExactPlacePhotos(place, token) {
-  const key = place.slug || place.name
+function fetchExactPlacePhotos(place, token, { canton = '', maxWidthPx = 640 } = {}) {
+  const key = `${place.slug || place.name}:${maxWidthPx}`
   if (photoListCache.has(key)) return Promise.resolve(photoListCache.get(key))
   if (inflight.has(key)) return inflight.get(key)
 
   const params = new URLSearchParams({
-    v: 'verified1',
+    v: 'exact3',
     slug: place.slug || '',
     name: place.name || '',
     province: place.province || '',
+    ...(canton ? { canton } : {}),
+    maxWidthPx: String(maxWidthPx),
+    ...(place.google_place_id ? { googlePlaceId: place.google_place_id } : {}),
   })
 
   const promise = api(`explore/place-photo?${params.toString()}`, { token })
@@ -36,9 +45,10 @@ function fetchExactPlacePhotos(place, token) {
   return promise
 }
 
-export default function PlaceMedia({ place, token, variant = 'card' }) {
+export default function PlaceMedia({ place, canton = '', token, variant = 'card', onSuggestPhoto }) {
   const curated = catalogPhoto(place.slug)
-  const cacheKey = place.slug || place.name
+  const maxWidthPx = variant === 'hero' ? 1200 : 640
+  const cacheKey = `${place.slug || place.name}:${maxWidthPx}`
   const containerRef = useRef(null)
   const [visible, setVisible] = useState(variant === 'hero' || photoListCache.has(cacheKey))
   const [remoteList, setRemoteList] = useState(() => (photoListCache.has(cacheKey) ? photoListCache.get(cacheKey) : undefined))
@@ -71,11 +81,11 @@ export default function PlaceMedia({ place, token, variant = 'card' }) {
     const shouldFetch = variant === 'hero' || !curated
     if (!shouldFetch || !visible || !token || remoteList !== undefined) return undefined
     let active = true
-    fetchExactPlacePhotos(place, token).then((list) => {
+    fetchExactPlacePhotos(place, token, { canton, maxWidthPx }).then((list) => {
       if (active) setRemoteList(list)
     })
     return () => { active = false }
-  }, [variant, curated, visible, token, remoteList, place])
+  }, [variant, curated, visible, token, remoteList, place, canton, maxWidthPx])
 
   const allPhotos = useMemo(() => {
     const merged = []
@@ -101,7 +111,7 @@ export default function PlaceMedia({ place, token, variant = 'card' }) {
 
   const safeIndex = allPhotos.length ? slide % allPhotos.length : 0
   const current = allPhotos[safeIndex] ?? null
-  const CategoryIcon = categoryIcons[place.category] ?? MapPin
+  const MarkerIcon = CATEGORY_MARKERS[place.category] ?? categoryIcons[place.category] ?? MapPin
 
   const handleBroken = (url) => {
     setBrokenUrls((prev) => {
@@ -114,7 +124,6 @@ export default function PlaceMedia({ place, token, variant = 'card' }) {
   // ---------- CARD VARIANT ----------
   if (variant === 'card') {
     if (current) {
-      const displayed = current
       return (
         <figure ref={containerRef} className="place-photo catalog-photo">
           {allPhotos.length > 1 && (
@@ -123,20 +132,20 @@ export default function PlaceMedia({ place, token, variant = 'card' }) {
             </span>
           )}
           <img
-            src={displayed.url ?? displayed.src}
-            alt={displayed.title || place.name}
+            src={current.url ?? current.src}
+            alt={current.title || place.name}
             loading="lazy"
             referrerPolicy="no-referrer"
             className="p04-media-img"
-            onError={() => handleBroken(displayed.url)}
+            onError={() => handleBroken(current.url)}
           />
           <figcaption>
-            <a href={displayed.sourceUrl ?? displayed.source} target="_blank" rel="noopener noreferrer">{displayed.author}</a>
+            <a href={current.sourceUrl ?? current.source} target="_blank" rel="noopener noreferrer">
+              {current.author || 'Google'}
+            </a>
             {' · '}
-            {displayed.licenseUrl ?? displayed.license
-              ? <a href={displayed.licenseUrl ?? displayed.license} target="_blank" rel="noopener noreferrer">{displayed.licenseUrl ? displayed.license : 'Creative Commons'}</a>
-              : <span>{displayed.license}</span>}
-            {displayed.placeUrl && <> · <a href={displayed.placeUrl} target="_blank" rel="noopener noreferrer">Ver en Google Maps</a></>}
+            <span>{current.source === 'Google Places' ? 'Google' : current.license || 'Licencia'}</span>
+            {current.placeUrl && <> · <a href={current.placeUrl} target="_blank" rel="noopener noreferrer">Ver en Google Maps</a></>}
           </figcaption>
         </figure>
       )
@@ -148,9 +157,17 @@ export default function PlaceMedia({ place, token, variant = 'card' }) {
         ref={containerRef}
         className={`p04-media-fallback ${loading ? 'p04-media-fallback--loading' : ''}`}
       >
-        <CategoryIcon size={38} aria-hidden="true" />
-        <span className="p04-placeholder-label">{loading ? "Buscando foto verificada…" : "Sin foto verificada"}</span>
-        <a href="#vista=comunidad" aria-label={`Sugerir una foto verificada para ${place.name}`}>Sugerir una foto</a>
+        <MarkerIcon size={24} aria-hidden="true" />
+        <span className="p04-placeholder-label">
+          {loading ? 'Buscando fotografía del lugar…' : 'Foto no disponible'}
+        </span>
+        {!loading && (onSuggestPhoto ? (
+          <button type="button" className="p04-suggest-photo-btn" onClick={() => onSuggestPhoto(place)}>
+            Sugerir una foto
+          </button>
+        ) : (
+          <a href="#vista=comunidad" aria-label={`Sugerir una foto verificada para ${place.name}`}>Sugerir una foto</a>
+        ))}
       </div>
     )
   }
@@ -159,9 +176,18 @@ export default function PlaceMedia({ place, token, variant = 'card' }) {
   if (!current) {
     const loading = remoteList === undefined && Boolean(token)
     return (
-      <div className="p04-gallery p04-gallery--reference">
-        <CategoryIcon size={54} aria-hidden="true" />
-        <span className="p04-gallery-credit">{loading ? 'Buscando foto verificada…' : 'Sin foto verificada'} · <a href="#vista=comunidad" aria-label={`Sugerir una foto verificada para ${place.name}`}>Sugerir una foto</a></span>
+      <div className="p04-gallery p04-gallery--reference p04-media-fallback">
+        <MarkerIcon size={32} aria-hidden="true" />
+        <span className="p04-gallery-credit">
+          {loading ? 'Buscando foto del sitio…' : 'Foto no disponible'}
+        </span>
+        {!loading && (onSuggestPhoto ? (
+          <button type="button" className="p04-suggest-photo-btn" onClick={() => onSuggestPhoto(place)}>
+            Sugerir una foto
+          </button>
+        ) : (
+          <a href="#vista=comunidad" aria-label={`Sugerir una foto verificada para ${place.name}`}>Sugerir una foto</a>
+        ))}
       </div>
     )
   }

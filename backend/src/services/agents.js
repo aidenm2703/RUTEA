@@ -1,5 +1,6 @@
 const { tracked } = require('./integrationLogs');
 const { generateWithTiering, loadGeminiCredentials } = require('./geminiService');
+const { buildSystemInstruction, sanitizeContext } = require('./agents/responseGuard');
 
 const legacyAgents = require('./agents/registered');
 
@@ -73,11 +74,16 @@ async function generateDetailed(gemini, agent, prompt, context, database, option
   const complexity = options.complexity ?? (agent.complexity === 'simple_or_standard'
     ? (prompt.length > 220 ? 'standard' : 'simple')
     : agent.complexity ?? 'standard');
+  const cleanContext = sanitizeContext(context);
 
   // If no multi-tier env or explicit mock in unit tests that intercepts global.fetch, generateWithTiering works seamlessly.
   const credentials = loadGeminiCredentials(gemini);
   if (!credentials.length && gemini?.key && gemini?.model) {
     // Fallback for plain mock object in tests
+    const systemInstruction = buildSystemInstruction(agent, {
+      reinforced: Boolean(options.reinforced),
+      memoryBlock: options.memoryBlock || '',
+    });
     return tracked(database, 'Gemini', '/models/:model:generateContent', async () => {
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(gemini.model)}:generateContent`;
       const response = await fetch(url, {
@@ -85,8 +91,8 @@ async function generateDetailed(gemini, agent, prompt, context, database, option
         signal: AbortSignal.timeout(45000),
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': gemini.key },
         body: JSON.stringify({
-          systemInstruction: { parts: [{ text: `Responde en español. ${agent.instruction}` }] },
-          contents: [{ role: 'user', parts: [{ text: JSON.stringify({ consulta: prompt, contexto: context }) }] }],
+          systemInstruction: { parts: [{ text: systemInstruction }] },
+          contents: [{ role: 'user', parts: [{ text: JSON.stringify({ consulta: prompt, contexto: cleanContext }) }] }],
           generationConfig: { maxOutputTokens: 1800 },
         }),
       });
@@ -101,10 +107,12 @@ async function generateDetailed(gemini, agent, prompt, context, database, option
   return generateWithTiering(gemini, {
     agent,
     prompt,
-    context,
+    context: cleanContext,
     complexity,
     specialistSlug: options.specialistSlug ?? agent.specialist ?? null,
     credentialSlot: options.credentialSlot ?? agent.credentialSlot ?? agent.specialist ?? null,
+    reinforced: Boolean(options.reinforced),
+    memoryBlock: options.memoryBlock || '',
   }, database);
 }
 

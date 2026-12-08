@@ -233,3 +233,203 @@ html[data-theme='dark'] .rutea-loader-pill {
   border-color: rgba(157, 208, 226, 0.45);
   color: #f5ebdd;
 }
+
+/* Full-Screen Loading Screen with Walking Explorer & Leaves */
+.rutea-screen-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: rgba(252, 242, 228, 0.92);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  animation: ruteaOverlayFadeIn 0.18s ease-out;
+}
+
+.rutea-screen-card {
+  width: min(400px, 100%);
+  padding: 30px 26px 26px;
+  border-radius: 24px;
+  background: linear-gradient(155deg, #fffdf9 0%, #fcf2e4 62%, #edf7fa 100%);
+  border: 1.5px dashed rgba(32, 78, 43, 0.32);
+  box-shadow: 0 24px 56px rgba(23, 63, 74, 0.16);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+}
+
+.rutea-star-stage {
+  position: relative;
+  width: 170px;
+  height: 112px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding-bottom: 10px;
+  margin-bottom: 4px;
+}
+
+.rutea-star-sparkle {
+  position: absolute;
+  color: #e09f3e;
+  opacity: 0.85;
+}
+
+.rutea-star-sparkle.is-left {
+  top: 16px;
+  left: 20px;
+  animation: ruteaSparkleTwinkle 1.4s ease-in-out infinite;
+}
+
+.rutea-star-sparkle.is-right {
+  top: 26px;
+  right: 22px;
+  color: #2d6f61;
+  animation: ruteaSparkleTwinkle 1.7s ease-in-out infinite 0.4s;
+}
+
+.rutea-star-jumper {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  animation: ruteaStarJump 0.92s cubic-bezier(0.32, 0.04, 0.25, 1) infinite;
+}
+
+.rutea-star-svg {
+  display: block;
+  filter: drop-shadow(0 8px 14px rgba(224, 122, 47, 0.34));
+  animation: ruteaStarSpin 1.84s linear infinite;
+}
+
+.rutea-star-shadow {
+  width: 44px;
+  height: 9px;
+  margin-top: 6px;
+  border-radius: 999px;
+  background: rgba(23, 63, 74, 0.18);
+  animation: ruteaStarShadow 0.92s cubic-bezier(0.32, 0.04, 0.25, 1) infinite;
+}
+
+.rutea-screen-title {
+  font-family: 'Epilogue', system-ui, sans-serif;
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: #173f4a;
+}
+
+.rutea-screen-sub {
+  margin: 0;
+  font-size: 0.84rem;
+  color: #414941;
+  line-height: 1.4;
+}
+
+.rutea-screen-bar {
+  width: 100%;
+  height: 6px;
+  margin-top: 8px;
+  border-radius: 999px;
+  background: #ebe1d3;
+  overflow: hidden;
+}
+
+.rutea-screen-bar span {
+  display: block;
+  width: 45%;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #204e2b, #24728a);
+  animation: ruteaPathMove 1.15s ease-in-out infinite;
+}
+
+@keyframes ruteaOverlayFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes ruteaStarJump {
+  0%, 100% {
+    transform: translateY(0) scale(1.06, 0.92);
+  }
+  18% {
+    transform: translateY(-22px) scale(0.95, 1.07);
+  }
+  50% {
+    transform: translateY(-28px) scale(1, 1);
+  }
+  82% {
+    transform: translateY(-4px) scale(0.98, 1.04);
+  }
+}
+
+@keyframes ruteaStarSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes ruteaStarShadow {
+  0%, 100% {
+    transform: scaleX(1.1);
+    opacity: 0.24;
+  }
+  50% {
+    transform: scaleX(0.58);
+    opacity: 0.1;
+  }
+}
+
+@keyframes ruteaSparkleTwinkle {
+  0%, 100% {
+    transform: scale(0.75) rotate(-10deg);
+    opacity: 0.35;
+  }
+  50% {
+    transform: scale(1.15) rotate(12deg);
+    opacity: 1;
+  }
+}
+
+@keyframes ruteaPathMove {
+  0% { transform: translateX(-110%); }
+  100% { transform: translateX(240%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rutea-star-jumper,
+  .rutea-star-svg,
+  .rutea-star-shadow,
+  .rutea-star-sparkle,
+  .rutea-screen-bar span {
+    animation: none !important;
+  }
+}
+
+html[data-theme='dark'] .rutea-screen-overlay {
+  background: rgba(16, 42, 50, 0.9);
+}
+
+html[data-theme='dark'] .rutea-screen-card {
+  background: linear-gradient(155deg, #173f4a 0%, #113039 100%);
+  border-color: rgba(157, 208, 226, 0.35);
+}
+
+html[data-theme='dark'] .rutea-screen-title {
+  color: #f5ebdd;
+}
+
+html[data-theme='dark'] .rutea-screen-sub {
+  color: rgba(245, 235, 221, 0.8);
+}
+
+html[data-theme='dark'] .rutea-screen-bar {
+  background: rgba(255, 255, 255, 0.14);
+}

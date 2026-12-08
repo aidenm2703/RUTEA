@@ -7,6 +7,18 @@ const { findProvince, listProvinces, listCantons } = require('../repositories/ca
 const { getPassport } = require('../repositories/passport.repository');
 const { requestGoogle } = require('./google-places.routes');
 const { minimizeSensitiveText } = require('../services/agents/privacy');
+const {
+  detectLocationInPrompt,
+  hasForbiddenPhrases,
+  sanitizeContext,
+  stripForbiddenParagraphs,
+} = require('../services/agents/responseGuard');
+const {
+  getMemorySettings,
+  updateMemorySettings,
+  loadMemoryContext,
+  persistTurnAndExtract,
+} = require('../services/agents/memoryService');
 
 function createAgentsRouter(database, gemini, exchange, forecastService, services = {}) {
   const router = Router();
@@ -52,33 +64,174 @@ function createAgentsRouter(database, gemini, exchange, forecastService, service
     response.json({ allowed: agents.filter((agent) => canRun(agent, request.user.role)).map(({ id }) => id) });
   });
 
+  // ---- Bloque 3: Endpoints de Memoria Personal por Usuario ----
+  router.get('/memory/settings', async (request, response) => {
+    const settings = await getMemorySettings(database, request.user.id);
+    return response.json({ settings });
+  });
+
+  router.put('/memory/settings', async (request, response) => {
+    const { enabled, greetingEnabled, retentionDays } = request.body ?? {};
+    if (enabled !== undefined && typeof enabled !== 'boolean') {
+      return response.status(400).json({ error: 'El estado de memoria debe ser booleano.' });
+    }
+    if (greetingEnabled !== undefined && typeof greetingEnabled !== 'boolean') {
+      return response.status(400).json({ error: 'El estado de saludo debe ser booleano.' });
+    }
+    if (retentionDays !== undefined && (!Number.isInteger(Number(retentionDays)) || Number(retentionDays) < 7 || Number(retentionDays) > 730)) {
+      return response.status(400).json({ error: 'La retención debe estar entre 7 y 730 días.' });
+    }
+    const settings = await updateMemorySettings(database, request.user.id, { enabled, greetingEnabled, retentionDays });
+    return response.json({ settings });
+  });
+
+  router.get('/conversations', async (request, response) => {
+    const agentId = typeof request.query.agent_id === 'string' ? request.query.agent_id.trim().slice(0, 40) : null;
+    const limit = Math.min(50, Math.max(1, Number(request.query.limit) || 20));
+    const { rows } = await database.query(
+      `select id, agent_id, title, summary, context_ref, status, message_count, created_at, updated_at
+       from rutea.agent_conversations
+       where user_id = $1 and ($2::text is null or agent_id = $2)
+       order by updated_at desc limit $3`,
+      [request.user.id, agentId || null, limit],
+    );
+    return response.json({ conversations: rows });
+  });
+
+  router.get('/conversations/:convId', async (request, response) => {
+    const { rows: [conv] } = await database.query(
+      `select id, agent_id, title, summary, context_ref, status, message_count, created_at, updated_at
+       from rutea.agent_conversations where id = $1 and user_id = $2`,
+      [request.params.convId, request.user.id],
+    );
+    if (!conv) return response.status(404).json({ error: 'Conversación no encontrada.' });
+    const { rows: messages } = await database.query(
+      `select id, role, content, created_at, expires_at
+       from rutea.agent_messages
+       where conversation_id = $1 and user_id = $2 and expires_at > now()
+       order by created_at asc`,
+      [conv.id, request.user.id],
+    );
+    return response.json({ conversation: conv, messages });
+  });
+
+  router.delete('/conversations/:convId', async (request, response) => {
+    const { rowCount } = await database.query(
+      'delete from rutea.agent_conversations where id = $1 and user_id = $2',
+      [request.params.convId, request.user.id],
+    );
+    if (!rowCount) return response.status(404).json({ error: 'Conversación no encontrada.' });
+    return response.json({ deleted: true });
+  });
+
+  router.get('/memories', async (request, response) => {
+    const { rows } = await database.query(
+      `select id, kind, key, value, source_agent, confidence, pinned, last_used_at, created_at, updated_at
+       from rutea.agent_memories
+       where user_id = $1 and deleted_at is null
+       order by pinned desc, updated_at desc`,
+      [request.user.id],
+    );
+    return response.json({ memories: rows });
+  });
+
+  router.patch('/memories/:memId', async (request, response) => {
+    const { value, pinned } = request.body ?? {};
+    if (value !== undefined && (typeof value !== 'string' || value.trim().length < 2 || value.length > 240)) {
+      return response.status(400).json({ error: 'El recuerdo debe tener entre 2 y 240 caracteres.' });
+    }
+    if (pinned !== undefined && typeof pinned !== 'boolean') {
+      return response.status(400).json({ error: 'pinned debe ser booleano.' });
+    }
+    const { rows: [updated] } = await database.query(
+      `update rutea.agent_memories
+       set value = coalesce($3, value), pinned = coalesce($4, pinned), updated_at = now()
+       where id = $1 and user_id = $2 and deleted_at is null
+       returning id, kind, key, value, source_agent, confidence, pinned, updated_at`,
+      [request.params.memId, request.user.id, value?.trim() ?? null, typeof pinned === 'boolean' ? pinned : null],
+    );
+    if (!updated) return response.status(404).json({ error: 'Recuerdo no encontrado.' });
+    return response.json({ memory: updated });
+  });
+
+  router.delete('/memories/:memId', async (request, response) => {
+    const { rowCount } = await database.query(
+      'update rutea.agent_memories set deleted_at = now() where id = $1 and user_id = $2 and deleted_at is null',
+      [request.params.memId, request.user.id],
+    );
+    if (!rowCount) return response.status(404).json({ error: 'Recuerdo no encontrado.' });
+    return response.json({ deleted: true });
+  });
+
+  router.delete('/memories', async (request, response) => {
+    const confirmed = request.query.confirm === 'true' || request.body?.confirm === true;
+    if (!confirmed) {
+      return response.status(400).json({ error: 'Confirma el borrado total de tu memoria.' });
+    }
+    await database.query('delete from rutea.agent_memories where user_id = $1', [request.user.id]);
+    await database.query('delete from rutea.agent_conversations where user_id = $1', [request.user.id]);
+    return response.json({ cleared: true });
+  });
+
+  router.get('/memory/export', async (request, response) => {
+    const [settings, { rows: conversations }, { rows: messages }, { rows: memories }] = await Promise.all([
+      getMemorySettings(database, request.user.id),
+      database.query('select id, agent_id, title, summary, context_ref, status, message_count, created_at, updated_at from rutea.agent_conversations where user_id = $1 order by updated_at desc', [request.user.id]),
+      database.query('select id, conversation_id, role, content, created_at, expires_at from rutea.agent_messages where user_id = $1 order by created_at desc', [request.user.id]),
+      database.query('select id, kind, key, value, source_agent, confidence, pinned, last_used_at, created_at, updated_at from rutea.agent_memories where user_id = $1 and deleted_at is null order by updated_at desc', [request.user.id]),
+    ]);
+    response.set('Content-Disposition', 'attachment; filename="rutea-memoria-agentes.json"');
+    return response.json({ exportedAt: new Date().toISOString(), settings, memories, conversations, messages });
+  });
+
   async function buildCatalogContext(agentId, prompt, provinceSlug, sources) {
     const province = provinceSlug ? await findProvince(database, provinceSlug) : null;
     if (provinceSlug && !province) throw Object.assign(new Error('Provincia inválida'), { httpStatus: 400 });
-    const regions = province ? [province] : await Promise.all((await listProvinces(database))
-      .map(({ slug }) => findProvince(database, slug)));
-    const cantons = new Map((await listCantons(database)).map(({ code, name }) => [code, name]));
+    const allProvincesMeta = await listProvinces(database);
+    const allCantonsList = await listCantons(database);
+    const cantons = new Map(allCantonsList.map(({ code, name }) => [code, name]));
+
+    let regions = province ? [province] : await Promise.all(allProvincesMeta.map(({ slug }) => findProvince(database, slug)));
+    const allPlaces = regions.flatMap((r) => (r?.places ?? []).map((p) => ({ ...p, province_slug: r.slug })));
+    const locationIntent = detectLocationInPrompt(prompt, allProvincesMeta, allCantonsList, allPlaces, provinceSlug);
+
+    if (!province && locationIntent.provinceSlug) {
+      const matchedRegion = regions.find((r) => r?.slug === locationIntent.provinceSlug);
+      if (matchedRegion) regions = [matchedRegion];
+    }
+
     const terms = new Map();
     const words = prompt.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '').match(/[a-z]{4,}/g) ?? [];
     const placeMatches = [];
     const termMatches = [];
     const regionSummary = regions.map((region) => {
-      if (province) sources.push({ label: `Información de ${region.name}`, url: region.source_url });
+      if (province || locationIntent.provinceSlug) sources.push({ label: `Información de ${region.name}`, url: region.source_url });
       region.glossary.forEach(({ slug, expression, usage_notes }) => {
         const term = { slug, expression, usage_notes };
         terms.set(slug, term);
         termMatches.push({ key: `glossary:${slug}`, type: 'glossary', content: `${expression}. ${usage_notes}`, term });
       });
-      for (const place of region.places) {
-        const searchable = `${place.name} ${region.name} ${place.visit_notes} ${place.subtype ?? ''}`.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '');
-        placeMatches.push({ key: `place:${place.slug}`, type: 'place', content: `${place.name}. ${region.name}. ${place.visit_notes}. ${place.subtype ?? ''}. ${place.category ?? ''}. ${place.accessibility_features?.join(' ') ?? ''}`, place, region: region.name, score: words.filter((word) => searchable.includes(word)).length });
+      if (!(locationIntent.isGeneral && ['preguntale', 'explorador'].includes(agentId))) {
+        for (const place of region.places) {
+          const searchable = `${place.name} ${region.name} ${place.visit_notes} ${place.subtype ?? ''}`.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '');
+          const explicitBonus = locationIntent.matchedPlaceSlugs.includes(place.slug) ? 50 : 0;
+          placeMatches.push({
+            key: `place:${place.slug}`,
+            type: 'place',
+            content: `${place.name}. ${region.name}. ${place.visit_notes}. ${place.subtype ?? ''}. ${place.category ?? ''}. ${place.accessibility_features?.join(' ') ?? ''}`,
+            place,
+            region: region.name,
+            score: explicitBonus + words.filter((word) => searchable.includes(word)).length,
+          });
+        }
       }
       return { name: region.name, curiosity: region.curiosity };
     });
-    let topPlaces;
+
+    let topPlaces = [];
     let selectedTerms;
     if (agentId === 'preguntale' && semanticCatalog) {
-      topPlaces = await semanticCatalog.rankDocuments(prompt, placeMatches, 5);
+      if (placeMatches.length) topPlaces = await semanticCatalog.rankDocuments(prompt, placeMatches, 5);
       selectedTerms = (await semanticCatalog.rankDocuments(prompt, termMatches, 5)).map(({ term }) => term);
     } else {
       topPlaces = placeMatches.sort((left, right) => right.score - left.score).slice(0, 12);
@@ -86,14 +239,29 @@ function createAgentsRouter(database, gemini, exchange, forecastService, service
     }
     const firstWithCoords = topPlaces.find(({ place }) => place.latitude != null && place.longitude != null)?.place;
     const places = topPlaces.map(({ place: { slug, name, visit_notes, category, subtype, vegan_menu, canton_code, links, cuisine_codes,
-      vegetarian_options, accessibility_features, services: placeServices, latitude, longitude, evidence_kind }, region }) => {
+      vegetarian_options, accessibility_features, services: placeServices, evidence_kind }, region }) => {
       const link = links.find(({ kind }) => kind === 'official_site' || kind === 'source');
       if (link) sources.push({ label: name, url: link.url });
-      return { slug, name, province: region, canton: cantons.get(canton_code), canton_code, visit_notes, category, subtype, vegan_menu,
-        cuisine_codes, vegetarian_options, accessibility_features, services: placeServices, latitude, longitude, evidence_kind };
+      return {
+        slug,
+        name,
+        provincia: region,
+        cercaDe: cantons.get(canton_code),
+        canton_code,
+        visit_notes,
+        category,
+        subtype,
+        vegan_menu,
+        cuisine_codes,
+        vegetarian_options,
+        accessibility_features,
+        services: placeServices,
+        evidence_kind,
+      };
     });
     return {
-      regions: regionSummary,
+      isGeneral: locationIntent.isGeneral,
+      regions: locationIntent.isGeneral ? [] : regionSummary,
       places,
       glossary: selectedTerms,
       focusPoint: firstWithCoords ? { lat: Number(firstWithCoords.latitude), lon: Number(firstWithCoords.longitude) } : { lat: 9.9333, lon: -84.0833 },
@@ -103,15 +271,54 @@ function createAgentsRouter(database, gemini, exchange, forecastService, service
   async function gatherSpecialistContext(agentId, { prompt, provinceSlug, cantonCode, userId }, sources) {
     const context = {};
     let weather;
+    let isGeneral = false;
     const needsCatalog = ['preguntale', 'itinerario', 'accesibilidad', 'maleta', 'explorador', 'planificador'].includes(agentId);
     let focusPoint = { lat: 9.9333, lon: -84.0833 };
 
     if (needsCatalog) {
       const cat = await buildCatalogContext(agentId, prompt, provinceSlug, sources);
-      context.regions = cat.regions;
-      context.places = cat.places;
-      context.glossary = cat.glossary;
+      isGeneral = cat.isGeneral;
+      if (cat.regions.length) context.regions = cat.regions;
+      if (cat.places.length) context.places = cat.places;
+      if (cat.glossary.length) context.glossary = cat.glossary;
       focusPoint = cat.focusPoint;
+    }
+
+    if (isGeneral && agentId === 'preguntale') {
+      const rate = await exchange?.get().catch(() => null);
+      if (rate) {
+        context.tipoCambioReferencia = rate;
+        sources.push({ label: `Tipo de cambio de referencia (${rate.fecha})`, url: 'https://api.hacienda.go.cr/indicadores/tc/dolar' });
+      }
+      if (recope) {
+        const fuel = await recope.getFuelPrices().catch(() => null);
+        if (fuel) {
+          context.combustiblesRecope = fuel;
+          sources.push({ label: 'Precios oficiales RECOPE', url: fuel.sourceUrl });
+        }
+      }
+      if (exploreData) {
+        const year = new Date().getFullYear();
+        const [holidayData, guide] = await Promise.all([
+          exploreData.holidays(year).catch(() => ({ holidays: [] })),
+          exploreData.destinationGuide('Costa Rica').catch(() => null),
+        ]);
+        if (holidayData.holidays?.length) {
+          context.feriadosCostaRica = holidayData.holidays.slice(0, 8);
+          sources.push({ label: 'Nager.Date — feriados de Costa Rica', url: 'https://date.nager.at/' });
+        }
+        if (guide?.extract) {
+          context.guiaCostaRica = { title: guide.title, extract: guide.extract.slice(0, 1200), source: guide.url };
+          sources.push({ label: `${guide.source} (CC BY-SA)`, url: guide.url });
+        }
+      }
+      if (routing?.getSafetyInfo) {
+        const safety = await routing.getSafetyInfo().catch(() => null);
+        if (safety) {
+          context.seguridadBomberos = { emergencia: safety.emergencyNumber, avisos: safety.bulletins?.slice(0, 2) };
+          sources.push({ label: safety.source, url: safety.sourceUrl });
+        }
+      }
     }
 
     if (agentId === 'presupuesto' || agentId === 'planificador') {
@@ -260,7 +467,27 @@ function createAgentsRouter(database, gemini, exchange, forecastService, service
       context.visits = passport.visits.slice(0, 15).map(({ place_slug, province_slug, visited_on }) => ({ place_slug, province_slug, visited_on }));
     }
 
-    return { context, weather };
+    return { context: sanitizeContext(context), weather, isGeneral };
+  }
+
+  async function generateWithResponseGuard(agent, promptText, context, options = {}, { isGeneral = false } = {}) {
+    let result = await generateDetailed(gemini, agent, promptText, context, database, options);
+    let guardEvent = null;
+    if (!['moderacion', 'privacidad'].includes(agent.id) && hasForbiddenPhrases(result.answer)) {
+      guardEvent = 'guard:retried';
+      const retried = await generateDetailed(gemini, agent, promptText, context, database, {
+        ...options,
+        reinforced: true,
+      }).catch(() => null);
+      if (retried && !hasForbiddenPhrases(retried.answer)) {
+        result = retried;
+      } else {
+        guardEvent = 'guard:stripped';
+        const baseAnswer = retried?.answer ?? result.answer;
+        result = { ...(retried || result), answer: stripForbiddenParagraphs(baseAnswer, { isGeneral }) };
+      }
+    }
+    return { result, guardEvent };
   }
 
   async function logRun({ userId, agentSlug, specialistSlug, purpose, result, failure, durationMs }) {
@@ -295,7 +522,7 @@ function createAgentsRouter(database, gemini, exchange, forecastService, service
     if (!canRun(agent, request.user.role)) return response.status(403).json({ error: 'Tu rol no tiene acceso a este agente' });
     if (!available) return response.status(503).json({ error: 'Configura la llave y el modelo de Gemini en el backend' });
 
-    const { prompt, provinceSlug, cantonCode } = request.body ?? {};
+    const { prompt, provinceSlug, cantonCode, conversation_id: conversationId, context_ref: contextRef } = request.body ?? {};
     if (typeof prompt !== 'string' || prompt.trim().length < 5 || prompt.length > 2500
       || (provinceSlug != null && (typeof provinceSlug !== 'string' || !/^[a-z-]{1,30}$/.test(provinceSlug)))) {
       return response.status(400).json({ error: 'Escribe una consulta de 5 a 2500 caracteres y elige una provincia válida' });
@@ -391,14 +618,32 @@ function createAgentsRouter(database, gemini, exchange, forecastService, service
         });
       }
 
-      const { context, weather } = await gatherSpecialistContext(agent.id, {
-        prompt, provinceSlug, cantonCode, userId: request.user.id,
-      }, sources);
+      const [{ context, weather, isGeneral }, memoryState] = await Promise.all([
+        gatherSpecialistContext(agent.id, {
+          prompt, provinceSlug, cantonCode, userId: request.user.id,
+        }, sources),
+        loadMemoryContext(database, {
+          userId: request.user.id,
+          agentId: agent.id,
+          prompt: providerPrompt,
+          conversationId: conversationId || null,
+          contextRef: contextRef || null,
+        }),
+      ]);
       const started = Date.now();
       let res;
+      let guardEvent = null;
       let failure;
       try {
-        res = await generateDetailed(gemini, agent, providerPrompt, context, database, { specialistSlug: agent.specialist });
+        const guarded = await generateWithResponseGuard(
+          agent,
+          providerPrompt,
+          context,
+          { specialistSlug: agent.specialist, memoryBlock: memoryState.memoryBlock },
+          { isGeneral },
+        );
+        res = guarded.result;
+        guardEvent = guarded.guardEvent;
       } catch (error) {
         failure = error;
       }
@@ -406,7 +651,7 @@ function createAgentsRouter(database, gemini, exchange, forecastService, service
         userId: request.user.id,
         agentSlug: agent.id,
         specialistSlug: agent.specialist,
-        purpose: agent.kind === 'specialist' ? `specialist:${agent.id}` : `registered:${agent.id}`,
+        purpose: `${agent.kind === 'specialist' ? `specialist:${agent.id}` : `registered:${agent.id}`}${guardEvent ? `|${guardEvent}` : ''}`,
         result: res,
         failure,
         durationMs: Date.now() - started,
@@ -417,10 +662,33 @@ function createAgentsRouter(database, gemini, exchange, forecastService, service
       if (failure) return response.status(failure.status === 429 ? 429 : 502).json({
         error: failure.status === 429 ? 'Gemini alcanzó su cuota. Intenta más tarde.' : 'Gemini no pudo responder. Intenta de nuevo.',
       });
+
+      let savedConvId = conversationId || null;
+      if (memoryState.enabled) {
+        const persisted = await persistTurnAndExtract(database, {
+          userId: request.user.id,
+          agentId: agent.id,
+          conversationId: savedConvId,
+          prompt: providerPrompt,
+          answer: res.answer,
+          contextRef: contextRef || (provinceSlug ? { provinceSlug } : {}),
+          retentionDays: memoryState.settings?.agent_history_retention_days || 180,
+        }).catch(() => ({ conversationId: savedConvId }));
+        savedConvId = persisted.conversationId || savedConvId;
+      }
+
       return response.json({
         answer: res.answer,
         sources: dedupeSources(sources),
         weather,
+        conversation_id: savedConvId,
+        memoryConsentNeeded: memoryState.needsConsent,
+        usedMemories: memoryState.usedMemories,
+        resumableConversation: memoryState.resumableConversation,
+        ...(isGeneral && {
+          suggestions: ['Playa', 'Volcanes y naturaleza', 'Cultura y ciudad'],
+          provinceSelector: true,
+        }),
         meta: { model: res.model, specialist: agent.specialist },
       });
     } catch (error) {

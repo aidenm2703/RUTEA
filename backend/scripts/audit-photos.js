@@ -1,40 +1,44 @@
-require('../src/config/loadEnv').loadEnv();
-const { createDatabase } = require('../src/config/database');
-const { isVerifiableSource } = require('../src/services/photoIntegrity');
+#!/usr/bin/env node
+const { loadEnv } = require('../src/config/loadEnv');
+const { createPool } = require('../src/config/database');
+
+loadEnv();
 
 async function main() {
-  const db = createDatabase();
-  try {
-    const { rows } = await db.query(`
-      select slug, name, photo_url, photo_source, photo_credit, photo_verified
-      from rutea.places order by name
-    `);
-    const withoutPhoto = rows.filter((place) => !place.photo_url);
-    const unregistered = rows.filter((place) => place.photo_url && !isVerifiableSource(place.photo_source));
-    const byUrl = new Map();
-    rows.filter((place) => place.photo_url).forEach((place) => {
-      const group = byUrl.get(place.photo_url) ?? [];
-      group.push(place.slug);
-      byUrl.set(place.photo_url, group);
-    });
-    const duplicates = [...byUrl].filter(([, slugs]) => slugs.length > 1)
-      .map(([url, slugs]) => ({ url, slugs }));
-    const unverified = rows.filter((place) => place.photo_url && place.photo_verified !== true);
-    const result = {
-      totalPlaces: rows.length,
-      verifiedPhotos: rows.filter((place) => place.photo_url && place.photo_verified && isVerifiableSource(place.photo_source)).length,
-      withoutPhoto: withoutPhoto.length,
-      duplicateUrls: duplicates.length,
-      photosWithUnregisteredSource: unregistered.length,
-      photosMarkedUnverified: unverified.length,
-      examples: {
-        withoutPhoto: withoutPhoto.slice(0, 20).map(({ slug, name }) => ({ slug, name })),
-        duplicateUrls: duplicates.slice(0, 20),
-        photosWithUnregisteredSource: unregistered.slice(0, 20).map(({ slug, name, photo_source }) => ({ slug, name, photo_source })),
-      },
-    };
-    process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
-  } finally { await db.end(); }
+  const database = createPool();
+  const [{ rows: withoutPhoto }, { rows: dupGoogle }, { rows: dupUrl }, { rows: missingSource }] = await Promise.all([
+    database.query(`
+      select slug, name, province_slug from rutea.places
+      where (google_place_id is null and photo_url is null) or photo_verified = false
+      order by province_slug, name
+    `),
+    database.query(`
+      select google_place_id, count(*)::int as total, array_agg(slug) as slugs
+      from rutea.places where google_place_id is not null
+      group by google_place_id having count(*) > 1
+    `),
+    database.query(`
+      select photo_url, count(*)::int as total, array_agg(slug) as slugs
+      from rutea.places where photo_url is not null
+      group by photo_url having count(*) > 1
+    `),
+    database.query(`
+      select slug, name, google_place_id, photo_url from rutea.places
+      where (google_place_id is not null or photo_url is not null) and photo_source is null
+    `),
+  ]);
+
+  console.log(JSON.stringify({
+    withoutPhotoCount: withoutPhoto.length,
+    withoutPhotoSample: withoutPhoto.slice(0, 20),
+    duplicateGooglePlaceIds: dupGoogle,
+    duplicatePhotoUrls: dupUrl,
+    missingPhotoSource: missingSource,
+  }, null, 2));
+  await database.end?.();
 }
 
-main().catch((error) => { console.error(error.message); process.exitCode = 1; });
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

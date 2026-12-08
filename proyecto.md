@@ -332,3 +332,22 @@ Comandos de verificaciÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â³n: `npm test` en
 - [`docs/auditoria-integraciones.md`](docs/auditoria-integraciones.md): variables, integraciones y pendientes operativos.
 - [`docs/seguridad-claves-locales.md`](docs/seguridad-claves-locales.md): cifrado DPAPI y ediciÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â³n local del entorno.
 - [`n8n/README.md`](n8n/README.md): importaciÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â³n y activaciÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â³n de workflows.
+
+
+## Actualización Bloques 1, 2 y 3 (Agentes, Fotos Google Places y Memoria Personal)
+
+### Bloque 1: Respuestas positivas de los agentes
+- Todos los agentes (excepto `moderacion` y `privacidad`, que mantienen su formato técnico) omiten narrar campos vacíos, coordenadas crudas, IDs de OSM y frases de carencia (`no tengo`, `faltan datos`, `no se dispone`, `no consta`).
+- Las preguntas generales en `preguntale` recuperan contexto país (clima, feriados, tipo de cambio, combustible, avisos, glosario y guía) sin volcar lugares aleatorios, e incluyen 3 botones de sugerencia rápida y selector de provincia.
+- Postprocesado en `responseGuard.js` con un reintento reforzado y limpieza segura, registrando el evento en `ai_agent_runs` sin almacenar texto.
+
+### Bloque 2: Fotos reales desde Google Places
+- Resolución perezosa por `IntersectionObserver` y caché de `google_place_id` (Places API New Text Search con sesgo de 300 m, similitud de nombre/distancia y deduplicación).
+- Cumplimiento de términos de Google: no se almacenan imágenes de Google en disco ni BD; se sirven vía `/api/explore/place-photo` y `/api/explore/place-photo/media` con regeneración automática de referencias caducadas, límite diario configurable (`GOOGLE_PHOTOS_DAILY_LIMIT=500`), bitácora en `integration_logs` y atribución visible de autor + `Google`.
+- Fallback en cascada: foto propia del catálogo → Google Places → Wikimedia Commons/Wikidata → foto comunitaria aprobada → marcador de categoría ("Foto no disponible" + "Sugerir una foto").
+- Scripts de mantenimiento: `backend/scripts/backfill-google-photos.js` y `backend/scripts/audit-photos.js`.
+
+### Bloque 3: Memoria personal por usuario en los agentes
+- Tablas nuevas en `database/agent-memory.sql`: `rutea.agent_conversations`, `rutea.agent_messages`, `rutea.agent_memories`, y columnas de consentimiento/retención en `rutea.user_preferences`.
+- Aislamiento estricto por `user_id` del JWT, consentimiento explícito inicial, redacción previa con `privacyScanner`, exclusión de categorías sensibles y exclusión total de `moderacion` y `privacidad`.
+- Protección contra inyección de prompts mediante bloque `<memoria_usuario>...</memoria_usuario>`, retención configurable (`AGENT_HISTORY_DEFAULT_RETENTION_DAYS=180`), borrado en cascada al dar de baja la cuenta, exportación JSON y panel «Lo que RUTEA recuerda de ti» en Perfil/Preferencias.

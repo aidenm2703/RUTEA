@@ -48,6 +48,8 @@ const migrations = [
   ['sellos-pasaporte.sql', "to_regclass('rutea.user_activity_logs') is not null"],
   ['admin-action-logs.sql', "to_regclass('rutea.admin_action_logs') is not null"],
   ['admin-search-analytics.sql', "to_regclass('rutea.admin_search_analytics') is not null"],
+  ['agent-memory.sql', "to_regclass('rutea.agent_conversations') is not null"],
+  ['google-places-photos.sql', "to_regclass('rutea.google_photo_quota') is not null"],
 ];
 
 async function openDatabase() {

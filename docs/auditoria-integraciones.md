@@ -111,3 +111,10 @@ El flujo de Google Identity está implementado: el frontend consulta `/api/auth/
 ## Correccion Open-Meteo HTTP 429
 
 `weatherService.js` usa `rutea.external_cache` para el pronóstico y la calidad del aire (TTL de 30 minutos), agrupa peticiones simultáneas por cantón, respeta `Retry-After` y aplica una pausa de hasta 15 minutos cuando Open-Meteo responde HTTP 429. Si existe un dato anterior, el servicio lo devuelve marcado como obsoleto. El enlace de atribución del pronóstico apunta a `https://open-meteo.com/en/docs`. La API local respondió HTTP 200 con pronóstico de cinco días y datos de calidad del aire después del cambio.
+
+
+## Fotos Google Places, Reglas de Agentes y Memoria Personal (2026-12-07)
+
+- **Reglas de respuesta de agentes:** Se eliminaron campos vacíos, coordenadas crudas e IDs de OSM del contexto enviado a Gemini (`responseGuard.js`). Los agentes responden únicamente con información verificada y `accesibilidad` recomienda contacto directo cuando falta evidencia.
+- **Política de fotos Google Places:** `googlePhotoResolver.js` guarda únicamente `google_place_id`, `photo_source`, `photo_credit` y `photo_verified` en `rutea.places` (sin almacenar archivos binarios). `/api/explore/place-photo/media` regenera referencias caducadas una vez, respeta `GOOGLE_PHOTOS_DAILY_LIMIT` en `rutea.google_photo_quota` y registra el consumo en `rutea.integration_logs`.
+- **Memoria personal de agentes:** `database/agent-memory.sql` crea `agent_conversations`, `agent_messages` (con `expires_at` y purga automática) y `agent_memories` (única por `user_id, kind, key`). No se memorizan categorías sensibles (salud, religión, orientación, pagos, documentos, dirección exacta ni contraseñas), salvo accesibilidad explícitamente solicitada con `pinned=true`. `moderacion` y `privacidad` están excluidos.
