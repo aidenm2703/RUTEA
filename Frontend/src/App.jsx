@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Accessibility, ArrowUpRight, BedDouble, CalendarDays, Camera, Clock3, Compass, Landmark, Leaf, Map as MapIcon, MapPin, PawPrint, Search, SlidersHorizontal, Sun, Trees, Utensils, X } from 'lucide-react'
+import { Accessibility, ArrowUpRight, BedDouble, CalendarDays, Camera, Clock3, CloudRain, CloudSun, Compass, Droplets, Landmark, Leaf, Map as MapIcon, MapPin, PawPrint, Search, SlidersHorizontal, Sun, Thermometer, Trees, Utensils, X } from 'lucide-react'
 import { api } from './services/api'
 import { ConfirmEmail } from './Account'
 import Passport from './Passport'
@@ -1029,17 +1029,99 @@ export default function App() {
               </aside>}
 
               {events ? <Events token={token} province={province} canton={canton} search={search} /> : <>
-                {weatherDestinations && <section className="panel" aria-label="Destinos según el clima actual" style={{ marginBottom: '18px' }}>
-                  <h2>Destinos según el clima actual</h2>
-                  <div className="card-grid place-results-grid">
-                    {weatherDestinations.map((d) => <article key={d.canton} className="panel">
-                      <h3>{d.label}</h3>
-                      {d.forecast ? <p>{d.forecast.minCelsius}–{d.forecast.maxCelsius} °C · Lluvia {d.forecast.rainProbability}%</p> : <p>Pronóstico no disponible</p>}
-                      <p className="place-access">{d.suggestion}</p>
-                      <button type="button" className="secondary" onClick={() => changeFilters({ ...emptyFilters, canton: String(d.canton), province: catalog.cantons.find((c) => c.code === d.canton)?.province_slug || '' })}>Ver lugares en este cantón</button>
-                    </article>)}
-                  </div>
-                </section>}
+                {weatherDestinations && (
+                  <section className="p03-weather-panel" aria-label="Destinos según el clima actual">
+                    <header className="p03-weather-head">
+                      <div>
+                        <span className="p03-weather-eyebrow">
+                          <Sun size={13} aria-hidden="true" /> Pronóstico en vivo · Costa Rica
+                        </span>
+                        <h2>Destinos según el clima actual</h2>
+                        <p>Recomendaciones en tiempo real según temperatura y probabilidad de lluvia hoy.</p>
+                      </div>
+                      <button
+                        type="button"
+                        className="p03-fm-close"
+                        aria-label="Cerrar destinos según el clima"
+                        onClick={() => setWeatherDestinations(null)}
+                      >
+                        <X size={18} />
+                      </button>
+                    </header>
+
+                    {weatherDestinations.length === 0 ? (
+                      <div className="p03-weather-empty">
+                        <CloudSun size={22} aria-hidden="true" />
+                        <p>No pudimos obtener el pronóstico en este momento. Intentá de nuevo en unos segundos.</p>
+                      </div>
+                    ) : (
+                      <div className="p03-weather-grid">
+                        {weatherDestinations.map((d) => {
+                          const rain = d.forecast?.rainProbability ?? null
+                          const mood = rain === null ? 'mild' : rain <= 25 ? 'sunny' : rain <= 55 ? 'mild' : 'rainy'
+                          const moodLabel = mood === 'sunny' ? 'Buen clima' : mood === 'mild' ? 'Clima variable' : 'Lluvia probable'
+                          const MoodIcon = mood === 'sunny' ? Sun : mood === 'mild' ? CloudSun : CloudRain
+                          const cantonObj = catalog.cantons.find((c) => c.code === d.canton)
+                          const provSlug = cantonObj?.province_slug || ''
+                          const provName = catalog.provinces.find((p) => p.slug === provSlug)?.name || 'Costa Rica'
+
+                          return (
+                            <article key={d.canton} className={`p03-weather-card is-${mood}`}>
+                              <div className="p03-weather-card-top">
+                                <div className="p03-weather-card-title">
+                                  <span className={`p03-weather-icon is-${mood}`} aria-hidden="true">
+                                    <MoodIcon size={20} />
+                                  </span>
+                                  <div>
+                                    <h3>{d.label}</h3>
+                                    <span className="p03-weather-prov">
+                                      <MapPin size={11} aria-hidden="true" /> {provName}
+                                    </span>
+                                  </div>
+                                </div>
+                                <span className={`p03-weather-badge is-${mood}`}>{moodLabel}</span>
+                              </div>
+
+                              {d.forecast ? (
+                                <div className="p03-weather-metrics">
+                                  <div className="p03-weather-metric">
+                                    <Thermometer size={14} aria-hidden="true" />
+                                    <span>
+                                      <strong>{d.forecast.minCelsius}–{d.forecast.maxCelsius} °C</strong>
+                                      <small>Temperatura</small>
+                                    </span>
+                                  </div>
+                                  <div className="p03-weather-metric">
+                                    <Droplets size={14} aria-hidden="true" />
+                                    <span>
+                                      <strong>{d.forecast.rainProbability}%</strong>
+                                      <small>Prob. de lluvia</small>
+                                    </span>
+                                  </div>
+                                </div>
+                              ) : (
+                                <p className="p03-weather-na">Pronóstico detallado no disponible</p>
+                              )}
+
+                              {d.suggestion && (
+                                <p className="p03-weather-suggestion">{d.suggestion}</p>
+                              )}
+
+                              <button
+                                type="button"
+                                className="p03-weather-cta"
+                                onClick={() => changeFilters({ ...emptyFilters, canton: String(d.canton), province: provSlug })}
+                              >
+                                <span>Ver lugares en {d.label}</span>
+                                <ArrowUpRight size={15} aria-hidden="true" />
+                              </button>
+                            </article>
+                          )
+                        })}
+                      </div>
+                    )}
+                  </section>
+                )}
 
                 <PlaceComparison places={comparison.map((slug) => places.find((place) => place.slug === slug)).filter(Boolean)}
                   onRemove={(slug) => setComparison((selected) => selected.filter((item) => item !== slug))} />
