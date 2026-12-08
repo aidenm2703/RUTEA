@@ -437,19 +437,32 @@
   right: 14px;
   width: 36px;
   height: 36px;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0;
   border-radius: 999px;
-  border: 1px solid rgba(23, 63, 74, 0.18);
+  border: 1.5px solid rgba(23, 63, 74, 0.28);
   background: #ffffff;
   color: #173F4A;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: background 0.15s ease, transform 0.15s ease;
+  line-height: 1;
+  transition: background 0.15s ease, transform 0.15s ease, border-color 0.15s ease;
+}
+
+.stamp-detail-close svg {
+  width: 19px;
+  height: 19px;
+  flex-shrink: 0;
+  stroke: currentColor;
+  stroke-width: 2.4;
 }
 
 .stamp-detail-close:hover {
   background: #EFF6F9;
+  border-color: #2D6F61;
   transform: scale(1.06);
 }
 

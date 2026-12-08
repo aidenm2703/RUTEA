@@ -2314,8 +2314,11 @@
 .p03-fm-close {
   width: 38px;
   height: 38px;
+  min-width: 38px;
+  min-height: 38px;
+  padding: 0;
   border-radius: 999px;
-  border: 1px solid rgba(23, 63, 74, 0.18);
+  border: 1.5px solid rgba(23, 63, 74, 0.28);
   background: #ffffff;
   color: #173F4A;
   display: inline-flex;
@@ -2323,11 +2326,22 @@
   justify-content: center;
   cursor: pointer;
   flex-shrink: 0;
-  transition: background 0.15s ease, transform 0.15s ease;
+  line-height: 1;
+  transition: background 0.15s ease, transform 0.15s ease, border-color 0.15s ease;
+}
+
+.p03-fm-close svg {
+  width: 19px;
+  height: 19px;
+  flex-shrink: 0;
+  stroke: currentColor;
+  stroke-width: 2.4;
 }
 
 .p03-fm-close:hover {
   background: #e5f2ec;
+  border-color: #2D6F61;
+  color: #12323B;
   transform: rotate(90deg);
 }
 
