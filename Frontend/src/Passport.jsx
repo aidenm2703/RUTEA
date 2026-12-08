@@ -6,6 +6,7 @@ import {
   Award,
   BookOpen,
   Camera,
+  Check,
   CheckCircle2,
   Compass,
   Download,
@@ -20,9 +21,11 @@ import {
   Map as MapIcon,
   MapPin,
   PlusCircle,
+  RotateCcw,
   Share2,
   Shield,
   Stamp,
+  Upload,
   Users,
   X,
 } from 'lucide-react'
@@ -546,24 +549,30 @@ function PersonalPassport({
   }
 
   if (showEditProfile) {
+    const passCode = `#CR-PASS-${String(profile.id ?? '084').slice(-3).toUpperCase()}`
     return (
-      <div className="sp-profile sp-edit-page">
-        <div className="sp-edit-topbar">
-          <button
-            type="button"
-            className="sp-btn-outline"
-            onClick={closeEditProfilePage}
-          >
-            <ArrowLeft size={16} aria-hidden="true" />
-            <span>Volver a Mi pasaporte</span>
-          </button>
-          <div>
-            <span className="sp-eyebrow">Configuración de perfil</span>
+      <div className="sp-edit-page">
+        <header className="sp-edit-header">
+          <div className="sp-edit-header-left">
+            <button
+              type="button"
+              className="sp-edit-back-btn"
+              onClick={closeEditProfilePage}
+            >
+              <ArrowLeft size={15} aria-hidden="true" />
+              <span>Volver a Mi pasaporte</span>
+            </button>
+            <span className="sp-edit-eyebrow">Configuración de perfil</span>
             <h1>Editar perfil y portada</h1>
           </div>
-        </div>
+          {status && (
+            <span className="sp-edit-saved-pill" role="status">
+              <CheckCircle2 size={15} aria-hidden="true" />
+              <span>{status}</span>
+            </span>
+          )}
+        </header>
 
-        {status && <p className="sp-toast is-success" role="status">{status}</p>}
         {error && <p className="sp-toast is-error" role="alert">{error}</p>}
 
         <form
@@ -584,27 +593,101 @@ function PersonalPassport({
                 localStorage.setItem('rutea-profile-initial', nextInitial)
                 window.dispatchEvent(new CustomEvent('rutea-profile-avatar-updated', { detail: { initial: nextInitial } }))
                 setData({ profile: updated, passport })
-                setStatus('Perfil actualizado correctamente.')
+                setStatus('Cambios guardados')
                 closeEditProfilePage()
               },
             )
           }}
         >
-          {/* Tarjeta 1: Banner y foto de perfil */}
-          <section className="sp-section sp-edit-card">
-            <div className="sp-section-head">
+          {/* Tarjeta izquierda: Apariencia visual */}
+          <section className="sp-edit-card">
+            <div className="sp-edit-card-head">
               <div>
-                <span className="sp-eyebrow">Apariencia visual</span>
-                <h2>Banner de portada y foto de perfil</h2>
+                <h2>Apariencia visual</h2>
+                <p>Banner y Foto de perfil</p>
+              </div>
+              <span className="sp-edit-pass-tag">{passCode}</span>
+            </div>
+
+            {/* Vista previa compacta estilo Stitch */}
+            <div className="sp-edit-preview-box">
+              <div className="sp-edit-preview-banner">
+                {activeBannerSrc && <img src={activeBannerSrc} alt={activeBannerCaption} />}
+                <div className="sp-edit-preview-scrim" aria-hidden="true" />
+                <span className="sp-edit-preview-loc">
+                  <MapPin size={12} aria-hidden="true" />
+                  {activeBannerCaption}
+                </span>
+              </div>
+
+              <div className="sp-edit-preview-body">
+                <div className="sp-edit-preview-toprow">
+                  <label className="sp-edit-preview-avatar" title="Cambiar foto de perfil">
+                    {avatarUrl ? (
+                      <img src={avatarUrl} alt={displayName || profile.display_name} />
+                    ) : (
+                      <span>{String(displayName || profile.display_name || 'R').slice(0, 1).toUpperCase()}</span>
+                    )}
+                    <span className="sp-edit-preview-cam" aria-hidden="true">
+                      <Camera size={12} />
+                    </span>
+                    <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handleAvatarFileChange} hidden />
+                  </label>
+                  <span className="sp-edit-active-pill">Nivel {explorerRank.level} · {explorerRank.title}</span>
+                </div>
+                <h3>{displayName || profile.display_name}</h3>
+                <p>&ldquo;{bio || DEFAULT_BIO}&rdquo;</p>
               </div>
             </div>
 
-            <div className="sp-edit-mini-preview">
-              <div className="sp-edit-mini-banner">
-                {activeBannerSrc && <img src={activeBannerSrc} alt={activeBannerCaption} />}
-                <span>{activeBannerCaption}</span>
+            {/* Subir / restablecer banner */}
+            <div className="sp-edit-upload-row">
+              <label className="sp-edit-dropbtn">
+                <Upload size={15} aria-hidden="true" />
+                <span>Subir nuevo banner (JPG, PNG o WebP)</span>
+                <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handleBannerFileChange} hidden />
+              </label>
+              <button
+                type="button"
+                className="sp-edit-outline-btn"
+                onClick={handleRemoveBanner}
+                disabled={!bannerUrl}
+              >
+                <RotateCcw size={14} aria-hidden="true" />
+                <span>Restablecer banner</span>
+              </button>
+            </div>
+
+            {/* Paisajes predeterminados de Costa Rica */}
+            <div className="sp-banner-presets">
+              <span className="sp-edit-sublabel">O elegí un paisaje de Costa Rica</span>
+              <div className="sp-banner-presets-grid">
+                {BANNER_PRESETS.map((preset) => {
+                  const selected = bannerUrl === preset.src
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      className={`sp-banner-preset-btn ${selected ? 'is-selected' : ''}`}
+                      onClick={() => handleSelectPresetBanner(preset)}
+                    >
+                      <img src={preset.src} alt={preset.label} />
+                      <div className="sp-banner-preset-scrim" aria-hidden="true" />
+                      {selected && (
+                        <span className="sp-banner-preset-check" aria-hidden="true">
+                          <Check size={13} />
+                        </span>
+                      )}
+                      <span className="sp-banner-preset-label">{preset.label}</span>
+                    </button>
+                  )
+                })}
               </div>
-              <div className="sp-edit-mini-avatar-row">
+            </div>
+
+            {/* Foto de perfil */}
+            <div className="sp-edit-avatar-footer">
+              <div className="sp-edit-avatar-info">
                 <div className="sp-edit-mini-avatar">
                   {avatarUrl ? (
                     <img src={avatarUrl} alt={displayName || profile.display_name} />
@@ -613,66 +696,37 @@ function PersonalPassport({
                   )}
                 </div>
                 <div>
-                  <strong>{displayName || profile.display_name}</strong>
-                  <small>{bio || DEFAULT_BIO}</small>
+                  <strong>Foto de perfil</strong>
+                  <small>JPG, PNG o WebP · Máx. 15 MB</small>
                 </div>
               </div>
-            </div>
-
-            <div className="sp-edit-media-block">
-              <label className="sp-edit-field">
-                Subir nuevo banner (JPG, PNG o WebP)
-                <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handleBannerFileChange} />
-              </label>
-              {bannerUrl && (
-                <button type="button" className="sp-btn-outline" onClick={handleRemoveBanner}>
-                  Restablecer banner
-                </button>
-              )}
-            </div>
-
-            <div className="sp-banner-presets">
-              <span className="sp-edit-sublabel">O elegí un paisaje de Costa Rica:</span>
-              <div className="sp-banner-presets-grid">
-                {BANNER_PRESETS.map((preset) => (
-                  <button
-                    key={preset.id}
-                    type="button"
-                    className={`sp-banner-preset-btn ${bannerUrl === preset.src ? 'is-selected' : ''}`}
-                    onClick={() => handleSelectPresetBanner(preset)}
-                  >
-                    <img src={preset.src} alt={preset.label} />
-                    <span>{preset.label}</span>
+              <div className="sp-edit-avatar-btns">
+                <label className="sp-edit-warm-btn">
+                  <Camera size={14} aria-hidden="true" />
+                  <span>Cambiar foto</span>
+                  <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handleAvatarFileChange} hidden />
+                </label>
+                {avatarUrl && (
+                  <button type="button" className="sp-edit-outline-btn" onClick={handleRemoveAvatar}>
+                    Quitar foto
                   </button>
-                ))}
+                )}
               </div>
-            </div>
-
-            <div className="sp-edit-media-block sp-edit-media-block--avatar">
-              <label className="sp-edit-field">
-                Foto de perfil (JPG, PNG o WebP)
-                <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handleAvatarFileChange} />
-              </label>
-              {avatarUrl && (
-                <button type="button" className="sp-btn-outline" onClick={handleRemoveAvatar}>
-                  Quitar foto de perfil
-                </button>
-              )}
             </div>
           </section>
 
-          {/* Tarjeta 2: Datos personales y origen */}
-          <section className="sp-section sp-edit-card">
-            <div className="sp-section-head">
+          {/* Tarjeta derecha: Datos de bitácora */}
+          <section className="sp-edit-card">
+            <div className="sp-edit-card-head">
               <div>
-                <span className="sp-eyebrow">Datos de bitácora</span>
-                <h2>Nombre, frase y origen</h2>
+                <h2>Datos de bitácora</h2>
+                <p>Información pública de tu pasaporte digital</p>
               </div>
             </div>
 
-            <div className="sp-inline-form">
-              <label>
-                Nombre visible
+            <div className="sp-edit-form-fields">
+              <label className="sp-edit-input-group">
+                <span>Nombre visible</span>
                 <input
                   type="text"
                   required
@@ -681,8 +735,12 @@ function PersonalPassport({
                   onChange={(event) => setDisplayName(event.target.value)}
                 />
               </label>
-              <label>
-                Frase de bitácora
+
+              <label className="sp-edit-input-group">
+                <div className="sp-edit-label-row">
+                  <span>Frase de bitácora</span>
+                  <small>{bio.length}/120</small>
+                </div>
                 <input
                   type="text"
                   maxLength={120}
@@ -691,34 +749,45 @@ function PersonalPassport({
                   placeholder={DEFAULT_BIO}
                 />
               </label>
-              <label>
-                Provincia de origen
-                <select value={homeProvince} onChange={(event) => { setHomeProvince(event.target.value); setHomeCanton('') }}>
-                  <option value="">Sin indicar</option>
-                  {provinces.map((province) => (
-                    <option key={province.slug} value={province.slug}>{province.name}</option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Cantón de origen
-                <select value={homeCanton} disabled={!homeProvince} onChange={(event) => setHomeCanton(event.target.value)}>
-                  <option value="">Sin indicar</option>
-                  {catalog.cantons
-                    .filter((canton) => canton.province_slug === homeProvince)
-                    .map((canton) => (
-                      <option key={canton.code} value={canton.code}>{canton.name}</option>
+
+              <div className="sp-edit-origin-row">
+                <label className="sp-edit-input-group">
+                  <span>Provincia de origen</span>
+                  <select value={homeProvince} onChange={(event) => { setHomeProvince(event.target.value); setHomeCanton('') }}>
+                    <option value="">Sin indicar</option>
+                    {provinces.map((province) => (
+                      <option key={province.slug} value={province.slug}>{province.name}</option>
                     ))}
-                </select>
-              </label>
+                  </select>
+                </label>
+                <label className="sp-edit-input-group">
+                  <span>Cantón de origen</span>
+                  <select value={homeCanton} disabled={!homeProvince} onChange={(event) => setHomeCanton(event.target.value)}>
+                    <option value="">Sin indicar</option>
+                    {catalog.cantons
+                      .filter((canton) => canton.province_slug === homeProvince)
+                      .map((canton) => (
+                        <option key={canton.code} value={canton.code}>{canton.name}</option>
+                      ))}
+                  </select>
+                </label>
+              </div>
+
+              <div className="sp-edit-privacy-note">
+                <Shield size={17} aria-hidden="true" />
+                <p>
+                  <strong>Privacidad Ley 8968:</strong> tu perfil respeta la visibilidad configurada en tu pasaporte.
+                </p>
+              </div>
             </div>
 
-            <div className="sp-form-actions" style={{ marginTop: '18px' }}>
-              <button type="submit" className="sp-btn-primary" disabled={busy}>
-                {busy ? 'Guardando…' : 'Guardar cambios'}
-              </button>
-              <button type="button" className="sp-btn-outline" onClick={closeEditProfilePage}>
+            <div className="sp-edit-card-footer">
+              <button type="button" className="sp-edit-outline-btn" onClick={closeEditProfilePage}>
                 Cancelar
+              </button>
+              <button type="submit" className="sp-edit-save-btn" disabled={busy}>
+                <Check size={15} aria-hidden="true" />
+                <span>{busy ? 'Guardando…' : 'Guardar cambios'}</span>
               </button>
             </div>
           </section>
