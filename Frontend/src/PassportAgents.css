@@ -1052,7 +1052,7 @@
 
 .sp-banner {
   position: relative;
-  height: 224px;
+  height: 300px;
   width: 100%;
   border-radius: 16px;
   overflow: hidden;
@@ -2043,7 +2043,7 @@
 
 @media (max-width: 720px) {
   .sp-banner {
-    height: 170px;
+    height: 220px;
   }
   .sp-avatar {
     width: 88px;
