@@ -18,7 +18,6 @@ import DishResults from './DishResults'
 import { findDish } from './media'
 import Audit from './Audit'
 import YearReview from './YearReview'
-import AccountRemoval from './AccountRemoval'
 import Moderation from './Moderation'
 import PlaceCard from './PlaceCard'
 import PlaceDetailSheet from './PlaceDetailSheet'
@@ -551,7 +550,7 @@ export default function App() {
             subtitle="Preparando mapas, sellos y rutas de expedición"
           />
         )}
-        <main ref={notebookRef} className={`journal-notebook ${view === 'ayuda' ? 'journal-app-pages--landing' : 'journal-app-pages'}`}>
+        <main ref={notebookRef} className="journal-notebook journal-app-pages">
           <div className="journal-corner-ribbon" aria-hidden="true"><span>CR &apos;26</span></div>
           <div key={view} className="rutea-page-turn">
             {view === 'inicio' && <AboutRutea
@@ -566,20 +565,7 @@ export default function App() {
                 navigate(nextView)
               }}
             />}
-            {view === 'ayuda' && (
-              <>
-                <div style={{ padding: '24px clamp(18px, 3.6vw, 48px) 0' }}>
-                  <AccountRemoval mode="privacy" />
-                </div>
-                <Landing onExplore={(preset) => {
-                  if (preset && Object.keys(preset).length > 0) changeFilters({ ...emptyFilters, ...preset })
-                  navigate('explorar')
-                }}
-                  places={places}
-                  token={token}
-                  section="ayuda-rutea" />
-              </>
-            )}
+            {view === 'ayuda' && <HelpLegalPage embedded initialTab="faq" />}
             {view === 'postales' && <StampCollection
               token={token}
               places={places}
