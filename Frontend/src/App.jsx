@@ -504,10 +504,18 @@ export default function App() {
             places={places}
             token={token}
             section="ayuda-rutea" />}
-          {view === 'postales' && <StampCollection token={token} onNavigate={(nextView, preset) => {
-            if (preset && Object.keys(preset).length > 0) changeFilters({ ...emptyFilters, ...preset })
-            navigate(nextView)
-          }} />}
+          {view === 'postales' && <StampCollection
+            token={token}
+            places={places}
+            onOpenPlace={(place) => {
+              navigate('explorar')
+              setSelectedPlace(place)
+            }}
+            onNavigate={(nextView, preset) => {
+              if (preset && Object.keys(preset).length > 0) changeFilters({ ...emptyFilters, ...preset })
+              navigate(nextView)
+            }}
+          />}
           {view === 'year-review' && <YearReview token={token} />}
           {view === 'admin' && extra.role === 'admin' && <AdminPanel token={token} onNavigate={navigate} />}
           {view === 'auditoria' && <Audit token={token} />}
@@ -1072,7 +1080,11 @@ export default function App() {
           {view === 'agentes' && <Agents launch={agentLaunch} token={token} provinces={catalog.provinces} cantons={catalog.cantons} openPassport={() => navigate('pasaporte')} />}
           {view === 'glosario' && (catalogStatus ?? <Glossary terms={catalog.glossary} provinces={catalog.provinces} />)}
           {view === 'pasaporte' && <Passport token={token} updateSession={updateSession} catalog={catalog}
-            catalogStatus={catalogStatus} places={places} destination={destination} clearDestination={() => setDestination('')} />}
+            catalogStatus={catalogStatus} places={places} destination={destination} clearDestination={() => setDestination('')}
+            onOpenPlace={(place) => {
+              navigate('explorar')
+              setSelectedPlace(place)
+            }} />}
           {view === 'pasaporte' && <AccountRemoval token={token} onRemoved={() => updateSession('')} />}
           </div>
           {selectedPlace && (

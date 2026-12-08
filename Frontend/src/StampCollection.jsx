@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Award, Calendar, CheckCircle2, Compass, Download, Info, Lock, MapPin, Sparkles, Stamp, X } from 'lucide-react'
+import { Award, Calendar, CheckCircle2, Compass, Download, Info, Lock, MapPin, Stamp, X } from 'lucide-react'
 import { api } from './services/api'
 import PassportStamp from './PassportStamp'
 import RuteaLoader from './RuteaLoader'
@@ -77,9 +77,103 @@ function downloadImageFile(src, filename) {
   link.remove()
 }
 
+function normalizeText(value) {
+  return String(value || '')
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+const STAMP_LANDMARK_KEYWORDS = [
+  ['fortin', ['fortin', 'heredia']],
+  ['manuel antonio', ['manuel-antonio', 'manuel antonio']],
+  ['teatro nacional', ['teatro-nacional', 'teatro nacional']],
+  ['poas', ['volcan-poas', 'poas']],
+  ['guayabo', ['guayabo']],
+  ['tortuguero', ['tortuguero']],
+  ['rincon de la vieja', ['rincon-de-la-vieja', 'rincon de la vieja']],
+  ['lankester', ['lankester']],
+  ['arenal', ['volcan-arenal', 'arenal']],
+  ['irazu', ['volcan-irazu', 'irazu']],
+  ['monteverde', ['monteverde']],
+  ['corcovado', ['corcovado']],
+  ['chirripo', ['chirripo']],
+  ['cahuita', ['cahuita']],
+  ['museo del jade', ['museo-del-jade', 'jade']],
+  ['museo nacional', ['museo-nacional', 'museo nacional']],
+]
+
+const PROVINCE_SLUGS = [
+  ['alajuela', 'alajuela'],
+  ['cartago', 'cartago'],
+  ['guanacaste', 'guanacaste'],
+  ['heredia', 'heredia'],
+  ['limon', 'limon'],
+  ['puntarenas', 'puntarenas'],
+  ['san jose', 'san-jose'],
+]
+
+function findPlaceForStamp(stamp, places) {
+  if (!Array.isArray(places) || places.length === 0) return null
+  const text = normalizeText(`${stamp.id} ${stamp.title} ${stamp.subtitle} ${stamp.howToEarn}`)
+
+  // 1. Coincidencia directa por nombre o hito emblemático
+  const titleNorm = normalizeText(stamp.title).replace(/^p n /, '').trim()
+  const exact = places.find((p) => {
+    const slug = normalizeText(p.slug)
+    const name = normalizeText(p.name)
+    return (titleNorm.length >= 4 && (name.includes(titleNorm) || slug.includes(titleNorm)))
+  })
+  if (exact) return exact
+
+  for (const [needle, targets] of STAMP_LANDMARK_KEYWORDS) {
+    if (text.includes(needle)) {
+      const match = places.find((p) => {
+        const hay = normalizeText(`${p.slug} ${p.name}`)
+        return targets.some((t) => hay.includes(normalizeText(t)))
+      })
+      if (match) return match
+    }
+  }
+
+  // 2. Coincidencia por accesibilidad Ley 7600
+  if (text.includes('7600') || text.includes('accesib')) {
+    const accessible = places.find((p) => p.accessibility && Object.values(p.accessibility).includes('yes'))
+    if (accessible) return accessible
+  }
+
+  // 3. Coincidencia por provincia mencionada en el sello
+  for (const [provNeedle, provSlug] of PROVINCE_SLUGS) {
+    if (text.includes(provNeedle)) {
+      const inProv = places.find((p) => p.province_slug === provSlug && p.editorial)
+        || places.find((p) => p.province_slug === provSlug)
+      if (inProv) return inProv
+    }
+  }
+
+  // 4. Coincidencia por categoría temática
+  const desiredCategory = (stamp.category === 'gastronomia' || /soda|cafe|restaurante|comida|sabor|feria|mercado|gastronom/.test(text))
+    ? 'restaurant'
+    : (/museo|teatro|historia|cultura|patrimonio|arte|musica|memoria/.test(text))
+      ? 'culture'
+      : (/hotel|cabina|hospedaje|alojamiento/.test(text))
+        ? 'lodging'
+        : 'nature'
+
+  return places.find((p) => p.category === desiredCategory && p.editorial)
+    || places.find((p) => p.category === desiredCategory)
+    || places.find((p) => p.editorial)
+    || places[0]
+}
+
 export default function StampCollection({
   token,
   onNavigate,
+  places = [],
+  onOpenPlace = null,
   embedded = false,
   initialPassport = null,
   onRegisterVisit = null,
@@ -195,16 +289,24 @@ export default function StampCollection({
 
   function handleUnlockRoute(stamp) {
     setDetailStamp(null)
+    const text = normalizeText(`${stamp.id} ${stamp.title} ${stamp.subtitle}`)
+    if (/dias de viaje|dias pura vida/.test(text) && onNavigate) {
+      onNavigate('viajes')
+      return
+    }
+    if (onOpenPlace && places.length > 0) {
+      const targetPlace = findPlaceForStamp(stamp, places)
+      if (targetPlace) {
+        onOpenPlace(targetPlace)
+        return
+      }
+    }
     if (onRegisterVisit && !onNavigate) {
       onRegisterVisit(stamp)
       return
     }
     if (!onNavigate) return
     if (stamp.category === 'viaje') onNavigate('viajes')
-    else if (stamp.category === 'gastronomia') onNavigate('explorar', { category: 'restaurant' })
-    else if (stamp.id === 'sello-sendero-vivo') onNavigate('explorar', { category: 'nature' })
-    else if (stamp.id === 'sello-memoria-cultural') onNavigate('explorar', { category: 'culture' })
-    else if (stamp.id === 'sello-turismo-accesible') onNavigate('explorar', { accessibleOnly: true })
     else onNavigate('pasaporte')
   }
 
@@ -439,11 +541,11 @@ export default function StampCollection({
                   tilt={-2}
                 />
               </div>
-              <span className={`stamp-detail-color-tag ${detailStamp.earned ? 'is-earned' : ''}`}>
-                {detailStamp.earned
-                  ? <><CheckCircle2 size={13} aria-hidden="true" /> Sello obtenido</>
-                  : <><Sparkles size={13} aria-hidden="true" /> Vista previa a color</>}
-              </span>
+              {detailStamp.earned && (
+                <span className="stamp-detail-color-tag is-earned">
+                  <CheckCircle2 size={13} aria-hidden="true" /> Sello obtenido
+                </span>
+              )}
               {detailStamp.earned && (
                 <p className="stamp-detail-earned-date">
                   <Calendar size={13} aria-hidden="true" />

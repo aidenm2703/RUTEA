@@ -96,7 +96,7 @@ export default function Passport(props) {
   return <PersonalPassport key={props.token} {...props} />
 }
 
-function PersonalPassport({ token, updateSession, catalog, catalogStatus, places, destination, clearDestination }) {
+function PersonalPassport({ token, updateSession, catalog, catalogStatus, places, destination, clearDestination, onOpenPlace }) {
   const [data, setData] = useState(null)
   const [prefs, setPrefs] = useState(null)
   const [recommendations, setRecommendations] = useState(null)
@@ -1415,6 +1415,8 @@ function PersonalPassport({ token, updateSession, catalog, catalogStatus, places
             <StampCollection
               token={token}
               embedded
+              places={places}
+              onOpenPlace={onOpenPlace}
               initialPassport={passport}
               onRegisterVisit={() => {
                 setActiveTab('bitacora')
