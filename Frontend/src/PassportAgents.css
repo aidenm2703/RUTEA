@@ -1052,10 +1052,8 @@
 
 .sp-banner {
   position: relative;
+  height: 300px;
   width: 100%;
-  aspect-ratio: 3 / 1;
-  min-height: 180px;
-  max-height: 400px;
   border-radius: 16px;
   overflow: hidden;
   border: 1px solid rgba(193, 201, 190, 0.55);
@@ -2045,7 +2043,7 @@
 
 @media (max-width: 720px) {
   .sp-banner {
-    min-height: 130px;
+    height: 220px;
   }
   .sp-avatar {
     width: 88px;
@@ -2708,9 +2706,7 @@ html[data-theme='dark'] .sp-avatar {
 
 .sp-edit-preview-banner {
   position: relative;
-  width: 100%;
-  aspect-ratio: 3 / 1;
-  min-height: 120px;
+  height: 138px;
   background: linear-gradient(135deg, #204e2b 0%, #226473 100%);
 }
 
