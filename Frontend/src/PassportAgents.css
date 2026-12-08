@@ -1054,10 +1054,53 @@
   position: relative;
   height: 300px;
   width: 100%;
-  border-radius: 16px;
-  overflow: hidden;
-  border: 1px solid rgba(193, 201, 190, 0.55);
+  margin-top: 10px;
+  border-radius: 14px;
+  overflow: visible;
+  border: 8px solid #fffdf9;
   background: linear-gradient(135deg, #204e2b 0%, #226473 100%);
+  box-shadow:
+    0 14px 28px rgba(23, 63, 74, 0.17),
+    0 3px 8px rgba(23, 63, 74, 0.1),
+    0 0 0 1px rgba(176, 137, 104, 0.34);
+  transform: rotate(-0.55deg);
+  transition: transform 0.24s ease, box-shadow 0.24s ease;
+}
+
+.sp-banner:hover {
+  transform: rotate(0deg);
+  box-shadow:
+    0 18px 34px rgba(23, 63, 74, 0.2),
+    0 4px 10px rgba(23, 63, 74, 0.1),
+    0 0 0 1px rgba(176, 137, 104, 0.42);
+}
+
+/* Cintas washi en las esquinas superiores del banner (efecto pegatina en libreta) */
+.sp-banner::before,
+.sp-banner::after {
+  content: '';
+  position: absolute;
+  top: -15px;
+  width: 82px;
+  height: 24px;
+  z-index: 4;
+  pointer-events: none;
+  border-radius: 2px;
+  background: linear-gradient(135deg, rgba(236, 220, 185, 0.88) 0%, rgba(217, 195, 152, 0.78) 100%);
+  border: 1px solid rgba(176, 137, 104, 0.36);
+  box-shadow: 0 3px 8px rgba(23, 63, 74, 0.14);
+}
+
+.sp-banner::before {
+  left: -14px;
+  transform: rotate(-22deg);
+}
+
+.sp-banner::after {
+  right: -14px;
+  transform: rotate(20deg);
+  background: linear-gradient(135deg, rgba(196, 224, 198, 0.88) 0%, rgba(169, 206, 174, 0.78) 100%);
+  border-color: rgba(45, 111, 97, 0.3);
 }
 
 .sp-banner-img {
@@ -1065,11 +1108,13 @@
   height: 100%;
   object-fit: cover;
   display: block;
+  border-radius: 6px;
 }
 
 .sp-banner-scrim {
   position: absolute;
   inset: 0;
+  border-radius: 6px;
   background: linear-gradient(to top, rgba(20, 32, 24, 0.52) 0%, rgba(20, 32, 24, 0.08) 45%, transparent 100%);
   pointer-events: none;
 }
@@ -1115,12 +1160,12 @@
 
 .sp-avatar {
   position: relative;
-  z-index: 2;
-  margin-top: -62px;
-  width: 112px;
-  height: 112px;
+  z-index: 5;
+  margin-top: -64px;
+  width: 116px;
+  height: 116px;
   border-radius: 999px;
-  border: 4px solid #fffdf9;
+  border: 6px solid #fffdf9;
   background: linear-gradient(135deg, #204e2b 0%, #386641 55%, #226473 100%);
   color: #fffdf9;
   display: flex;
@@ -1129,8 +1174,36 @@
   font-family: 'Epilogue', system-ui, sans-serif;
   font-size: 2.6rem;
   font-weight: 800;
-  box-shadow: 0 10px 24px rgba(23, 63, 74, 0.2);
+  box-shadow:
+    0 12px 26px rgba(23, 63, 74, 0.25),
+    0 3px 6px rgba(23, 63, 74, 0.12),
+    0 0 0 1.5px rgba(176, 137, 104, 0.34);
+  transform: rotate(-4.5deg);
+  transition: transform 0.22s ease, box-shadow 0.22s ease;
   flex-shrink: 0;
+}
+
+.sp-avatar::before {
+  content: '';
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  width: 44px;
+  height: 15px;
+  transform: translateX(-50%) rotate(4deg);
+  border-radius: 2px;
+  background: linear-gradient(135deg, rgba(236, 220, 185, 0.9) 0%, rgba(217, 195, 152, 0.8) 100%);
+  border: 1px solid rgba(176, 137, 104, 0.38);
+  box-shadow: 0 2px 6px rgba(23, 63, 74, 0.14);
+  pointer-events: none;
+  z-index: 6;
+}
+
+.sp-avatar:hover {
+  transform: rotate(0deg) scale(1.04);
+  box-shadow:
+    0 16px 32px rgba(23, 63, 74, 0.28),
+    0 0 0 1.5px rgba(45, 111, 97, 0.42);
 }
 
 .sp-identity-copy {
