@@ -530,6 +530,18 @@ export default function App() {
                 <p className="p03-handwritten-tag">Bitácora territorial · 7 provincias</p>
               </div>
 
+              {/* Mapa vivo arriba del buscador para que el catálogo salga justo debajo al buscar */}
+              {!catalogStatus && !events && showMap && (
+                <div id="mapa-vivo-panel" className="p03-workspace p03-workspace--map-hidden" style={{ marginBottom: '16px' }}>
+                  <InteractiveMap
+                    token={token}
+                    places={visiblePlaces}
+                    onSelectPlace={(place) => changeFilters({ ...emptyFilters, search: place.name })}
+                    onOpenDetail={(place) => setSelectedPlace(place)}
+                  />
+                </div>
+              )}
+
               <div className="p03-search-dock">
                 <label className="p03-search-input-wrap">
                   <Search size={19} aria-hidden="true" />
@@ -1009,18 +1021,6 @@ export default function App() {
               </aside>}
 
               {events ? <Events token={token} province={province} canton={canton} search={search} /> : <>
-                {/* Mapa interactivo a ancho completo cuando está visible */}
-                {showMap && (
-                  <div id="mapa-vivo-panel" className="p03-workspace p03-workspace--map-hidden">
-                    <InteractiveMap
-                      token={token}
-                      places={visiblePlaces}
-                      onSelectPlace={(place) => changeFilters({ ...emptyFilters, search: place.name })}
-                      onOpenDetail={(place) => setSelectedPlace(place)}
-                    />
-                  </div>
-                )}
-
                 {weatherDestinations && <section className="panel" aria-label="Destinos según el clima actual" style={{ marginBottom: '18px' }}>
                   <h2>Destinos según el clima actual</h2>
                   <div className="card-grid place-results-grid">
