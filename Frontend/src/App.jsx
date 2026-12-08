@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Accessibility, ArrowUpRight, BedDouble, CalendarDays, Camera, Clock3, Compass, Landmark, Leaf, Map as MapIcon, MapPin, PawPrint, Search, SlidersHorizontal, Sun, Trees, Utensils, X } from 'lucide-react'
 import { api } from './services/api'
 import { ConfirmEmail } from './Account'
@@ -111,7 +112,16 @@ export default function App() {
   })
   const [soundEnabled, setSoundEnabled] = useState(() => localStorage.getItem('rutea-sounds') !== 'off')
   const notebookRef = useRef(null)
-  const filterDrawer = useRef(null)
+  const [showFiltersModal, setShowFiltersModal] = useState(false)
+
+  useEffect(() => {
+    if (!showFiltersModal) return undefined
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') setShowFiltersModal(false)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [showFiltersModal])
 
   useEffect(() => {
     const root = notebookRef.current
@@ -554,7 +564,7 @@ export default function App() {
                       >
                         <Sun size={16} aria-hidden="true" /> Según clima
                       </button>
-                      <button className="p03-btn-terracotta" type="button" onClick={() => filterDrawer.current?.showModal()}>
+                      <button className="p03-btn-terracotta" type="button" onClick={() => setShowFiltersModal(true)}>
                         <SlidersHorizontal size={16} aria-hidden="true" /> Más filtros
                         {advancedCount > 0 && <span className="p03-badge-count">{advancedCount}</span>}
                       </button>
@@ -584,35 +594,35 @@ export default function App() {
             </header>
 
             {catalogStatus ?? <>
-              {/* Modal unificado: Cartografía personalizada + Filtros avanzados */}
-              <dialog
-                className="filter-drawer p03-filters-modal"
-                ref={filterDrawer}
-                aria-labelledby="filter-drawer-title"
-                onClick={(event) => {
-                  if (event.target === filterDrawer.current) filterDrawer.current?.close()
-                }}
-              >
-                <div className="p03-fm-shell">
-                  <header className="p03-fm-header">
-                    <div className="p03-fm-heading">
-                      <span className="p03-fm-eyebrow">
-                        <Compass size={13} aria-hidden="true" /> Cartografía personalizada
-                      </span>
-                      <div className="p03-fm-title-row">
-                        <h2 id="filter-drawer-title">Afina tu ruta y filtros</h2>
-                        <span className="p03-count-pill">{visiblePlaces.length} listos</span>
+              {/* Modal unificado vía portal (mantiene visible el cursor personalizado) */}
+              {showFiltersModal && typeof document !== 'undefined' && createPortal(
+                <div
+                  className="p03-filters-backdrop"
+                  role="dialog"
+                  aria-modal="true"
+                  aria-labelledby="filter-drawer-title"
+                  onClick={() => setShowFiltersModal(false)}
+                >
+                  <div className="p03-fm-shell" onClick={(event) => event.stopPropagation()}>
+                    <header className="p03-fm-header">
+                      <div className="p03-fm-heading">
+                        <span className="p03-fm-eyebrow">
+                          <Compass size={13} aria-hidden="true" /> Cartografía personalizada
+                        </span>
+                        <div className="p03-fm-title-row">
+                          <h2 id="filter-drawer-title">Afina tu ruta y filtros</h2>
+                          <span className="p03-count-pill">{visiblePlaces.length} listos</span>
+                        </div>
                       </div>
-                    </div>
-                    <button
-                      type="button"
-                      className="p03-fm-close"
-                      aria-label="Cerrar filtros"
-                      onClick={() => filterDrawer.current?.close()}
-                    >
-                      <X size={20} />
-                    </button>
-                  </header>
+                      <button
+                        type="button"
+                        className="p03-fm-close"
+                        aria-label="Cerrar filtros"
+                        onClick={() => setShowFiltersModal(false)}
+                      >
+                        <X size={20} />
+                      </button>
+                    </header>
 
                   <div className="p03-fm-body">
                     {filtered && (
@@ -984,13 +994,15 @@ export default function App() {
                     <button
                       type="button"
                       className="p03-fm-apply-btn"
-                      onClick={() => filterDrawer.current?.close()}
+                      onClick={() => setShowFiltersModal(false)}
                     >
                       Ver {visiblePlaces.length} {visiblePlaces.length === 1 ? 'resultado' : 'resultados'}
                     </button>
                   </footer>
                 </div>
-              </dialog>
+                </div>,
+                document.body,
+              )}
 
               {currentProvince && <aside className="field-note" style={{ marginBottom: '18px' }}><strong>Dato de {currentProvince.name}</strong>
                 <p>{currentProvince.curiosity}</p><a href={currentProvince.source_url} target="_blank" rel="noreferrer">Consultar fuente <ArrowUpRight size={14} /></a>

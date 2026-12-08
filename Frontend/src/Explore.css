@@ -2246,29 +2246,27 @@
 /* ==========================================================================
    Modal Rediseñado: Cartografía Personalizada + Más Filtros
    ========================================================================== */
-dialog.p03-filters-modal {
-  padding: 0;
-  border: none;
-  border-radius: 26px;
-  width: min(820px, calc(100vw - 28px));
-  max-height: min(90vh, 860px);
-  background: transparent;
-  box-shadow: 0 30px 70px rgba(12, 33, 40, 0.34);
-  overflow: hidden;
-}
-
-dialog.p03-filters-modal::backdrop {
+.p03-filters-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9400;
   background: rgba(13, 33, 40, 0.58);
   backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
 }
 
 .p03-fm-shell {
+  width: min(820px, 100%);
   display: flex;
   flex-direction: column;
   max-height: min(90vh, 860px);
   background: linear-gradient(180deg, #fcfdfb 0%, #f5f9f7 100%);
   border: 1.5px solid rgba(45, 111, 97, 0.24);
   border-radius: 26px;
+  box-shadow: 0 30px 70px rgba(12, 33, 40, 0.34);
   overflow: hidden;
 }
 
