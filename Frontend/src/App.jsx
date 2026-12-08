@@ -429,7 +429,6 @@ export default function App() {
   }
 
   const appNavItems = [
-    { id: 'inicio', label: 'Qué es RUTEA' },
     { id: 'explorar', label: 'Adónde ir' },
     { id: 'mapa', label: 'Mapa vivo' },
     { id: 'biodiversidad', label: 'Biodiversidad' },
