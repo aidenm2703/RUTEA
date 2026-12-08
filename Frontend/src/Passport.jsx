@@ -800,14 +800,6 @@ function PersonalPassport({
     <div className="sp-profile">
       {/* 1. CABECERA SOCIAL DEL EXPLORADOR + PASAPORTE */}
       <section className="sp-hero" aria-label="Cabecera del perfil y pasaporte">
-        <div className="sp-passport-topstrip">
-          <span className="sp-passport-doc">
-            <Shield size={13} aria-hidden="true" />
-            REPÚBLICA DE COSTA RICA · PASAPORTE DIGITAL DE BITÁCORA
-          </span>
-          <span className="sp-passport-serial">N.° CR-{String(profile.id ?? '2026').slice(0, 6).toUpperCase()} · EXP. 2026</span>
-        </div>
-
         <div className="sp-banner">
           {activeBannerSrc && <img src={activeBannerSrc} alt={activeBannerCaption} className="sp-banner-img" />}
           <div className="sp-banner-scrim" aria-hidden="true" />
