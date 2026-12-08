@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   ArrowRight,
   BookOpen,
@@ -23,6 +24,7 @@ import { playSound, prepareSound } from './services/sounds'
 import GoogleSignIn from './GoogleSignIn'
 
 export default function Account({ onLogin, register, setRegister }) {
+  const { t } = useTranslation()
   const [recovering, setRecovering] = useState(false)
   const [feedback, setFeedback] = useState({ type: '', text: '' })
   const [busy, setBusy] = useState(false)
@@ -61,8 +63,8 @@ export default function Account({ onLogin, register, setRegister }) {
           text:
             message ||
             (verificationRequired
-              ? 'Cuenta creada. Revisa tu correo para activarla.'
-              : 'Cuenta creada. Ya puedes iniciar sesión.'),
+              ? t('account.registerPending')
+              : t('account.registerDone')),
         })
         setRegister(false)
         setPasswordDraft('')
@@ -76,7 +78,7 @@ export default function Account({ onLogin, register, setRegister }) {
         type: 'error',
         text:
           register && error.status === 404
-            ? 'El registro de cuentas está deshabilitado en este entorno.'
+            ? t('account.registrationUnavailable')
             : error.message,
       })
     } finally {
@@ -96,7 +98,7 @@ export default function Account({ onLogin, register, setRegister }) {
       })
       setFeedback({
         type: 'success',
-        text: 'Si corresponde, recibirás un enlace en tu correo en los próximos minutos.',
+        text: t('account.recoverySent'),
       })
     } catch (error) {
       setFeedback({ type: 'error', text: error.message })
@@ -137,7 +139,7 @@ export default function Account({ onLogin, register, setRegister }) {
             onClick={() => switchTab('login')}
           >
             <LockOpen size={15} aria-hidden="true" />
-            <span>Iniciar sesión</span>
+            <span>{t('account.login')}</span>
           </button>
           <button
             type="button"
@@ -147,7 +149,7 @@ export default function Account({ onLogin, register, setRegister }) {
             onClick={() => switchTab('register')}
           >
             <BookOpen size={15} aria-hidden="true" />
-            <span>Crear libreta</span>
+            <span>{t('account.create')}</span>
           </button>
           <button
             type="button"
@@ -157,7 +159,7 @@ export default function Account({ onLogin, register, setRegister }) {
             onClick={() => switchTab('recover')}
           >
             <KeyRound size={15} aria-hidden="true" />
-            <span>Recuperar</span>
+            <span>{t('account.recover')}</span>
           </button>
         </div>
 
@@ -165,14 +167,14 @@ export default function Account({ onLogin, register, setRegister }) {
           {activeTab === 'login' && (
             <>
               <div className="auth-heading">
-                <span className="handwriting-note">Bitácora de Expediciones</span>
-                <h2>Vuelve a tu bitácora</h2>
-                <p>Ingresa tus credenciales para continuar explorando senderos, postales y rutas guardadas en Costa Rica.</p>
+                <span className="handwriting-note">{t('account.journal')}</span>
+                <h2>{t('account.welcomeBack')}</h2>
+                <p>{t('account.loginDescription')}</p>
               </div>
               <form className="auth-form" onSubmit={submitAuth}>
                 <label className="auth-field">
                   <span className="auth-field-row">
-                    <span>Correo electrónico</span>
+                    <span>{t('account.email')}</span>
                     <span className="folio-code">guardaparque@rutea.cr</span>
                   </span>
                   <div className="input-with-icon">
@@ -181,7 +183,7 @@ export default function Account({ onLogin, register, setRegister }) {
                       name="email"
                       type="email"
                       autoComplete="email"
-                      placeholder="explorador@rutea.cr"
+                      placeholder={t('account.emailPlaceholder')}
                       required
                       maxLength={254}
                     />
@@ -190,13 +192,13 @@ export default function Account({ onLogin, register, setRegister }) {
 
                 <label className="auth-field">
                   <span className="auth-field-row">
-                    <span>Contraseña</span>
+                    <span>{t('account.password')}</span>
                     <button
                       type="button"
                       className="auth-link-btn"
                       onClick={() => switchTab('recover')}
                     >
-                      ¿Olvidaste tu clave?
+                      {t('account.forgotPassword')}
                     </button>
                   </span>
                   <div className="input-with-icon">
@@ -206,13 +208,13 @@ export default function Account({ onLogin, register, setRegister }) {
                       name="password"
                       type={showPassword ? 'text' : 'password'}
                       autoComplete="current-password"
-                      placeholder="Tu contraseña"
+                      placeholder={t('account.passwordPlaceholder')}
                       required
                     />
                     <button
                       type="button"
                       className="input-eye-btn"
-                      aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                      aria-label={showPassword ? t('account.hidePassword') : t('account.showPassword')}
                       onClick={() => setShowPassword((value) => !value)}
                     >
                       {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -221,7 +223,7 @@ export default function Account({ onLogin, register, setRegister }) {
                 </label>
 
                 <button className="auth-submit-btn" disabled={busy}>
-                  <span>{busy ? 'Abriendo bitácora…' : 'Iniciar sesión'}</span>
+                  <span>{busy ? t('account.opening') : t('account.login')}</span>
                   <ArrowRight size={17} aria-hidden="true" />
                 </button>
               </form>
@@ -229,10 +231,8 @@ export default function Account({ onLogin, register, setRegister }) {
               <GoogleSignIn onLogin={onLogin} />
 
               <p className="auth-switch-hint">
-                ¿Aún no tienes libreta?{' '}
-                <button type="button" className="auth-link-btn" onClick={() => switchTab('register')}>
-                  Crear una cuenta
-                </button>
+{t('account.noJournal')}{' '}
+                <button type="button" className="auth-link-btn" onClick={() => switchTab('register')}>{t('account.createAccount')}</button>
               </p>
             </>
           )}
@@ -240,20 +240,20 @@ export default function Account({ onLogin, register, setRegister }) {
           {activeTab === 'register' && (
             <>
               <div className="auth-heading">
-                <span className="handwriting-note">Nueva Libreta de Campo</span>
-                <h2>Crea tu pasaporte RUTEA</h2>
-                <p>Guarda favoritos, registra sellos por provincia y planea recorridos por todo el país.</p>
+                <span className="handwriting-note">{t('account.newJournal')}</span>
+                <h2>{t('account.createPassport')}</h2>
+                <p>{t('account.createDescription')}</p>
               </div>
               <form className="auth-form" onSubmit={submitAuth}>
                 <div className="auth-form-row">
                   <label className="auth-field">
-                    <span>Nombre de explorador</span>
+                    <span>{t('account.explorerName')}</span>
                     <div className="input-with-icon">
                       <User size={17} aria-hidden="true" />
                       <input
                         name="displayName"
                         autoComplete="name"
-                        placeholder="Ej. Bianca Mora"
+                        placeholder={t('account.nameExample')}
                         required
                         maxLength={80}
                       />
@@ -261,14 +261,14 @@ export default function Account({ onLogin, register, setRegister }) {
                   </label>
 
                   <label className="auth-field">
-                    <span>Correo electrónico</span>
+                    <span>{t('account.email')}</span>
                     <div className="input-with-icon">
                       <Mail size={17} aria-hidden="true" />
                       <input
                         name="email"
                         type="email"
                         autoComplete="email"
-                        placeholder="tu.nombre@correo.cr"
+                        placeholder={t('account.emailExample')}
                         required
                         maxLength={254}
                       />
@@ -277,7 +277,7 @@ export default function Account({ onLogin, register, setRegister }) {
                 </div>
 
                 <label className="auth-field">
-                  <span>Contraseña segura</span>
+                  <span>{t('account.securePassword')}</span>
                   <div className="input-with-icon">
                     <Lock size={17} aria-hidden="true" />
                     <input
@@ -285,7 +285,7 @@ export default function Account({ onLogin, register, setRegister }) {
                       name="password"
                       type={showPassword ? 'text' : 'password'}
                       autoComplete="new-password"
-                      placeholder="Mínimo 12 caracteres"
+                      placeholder={t('account.minimumCharacters')}
                       required
                       minLength={12}
                       value={passwordDraft}
@@ -294,7 +294,7 @@ export default function Account({ onLogin, register, setRegister }) {
                     <button
                       type="button"
                       className="input-eye-btn"
-                      aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                      aria-label={showPassword ? t('account.hidePassword') : t('account.showPassword') }
                       onClick={() => setShowPassword((value) => !value)}
                     >
                       {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -309,8 +309,8 @@ export default function Account({ onLogin, register, setRegister }) {
                     </div>
                     <small className={passwordStrong ? 'is-strong' : ''}>
                       {passwordStrong
-                        ? 'Longitud segura alcanzada (12+ caracteres)'
-                        : `Usa al menos 12 caracteres (${passwordDraft.length}/12)`}
+                        ? t('account.secureLength')
+                        : `${t('account.useCharacters')} (${passwordDraft.length}/12)`}
                     </small>
                   </div>
                 </label>
@@ -319,19 +319,15 @@ export default function Account({ onLogin, register, setRegister }) {
                   <input type="checkbox" name="acceptTerms" required />
                   <span>
                     Acepto los{' '}
-                    <a href="/terminos.html" target="_blank" rel="noopener noreferrer">
-                      términos de uso
-                    </a>{' '}
+                    <a href="/terminos.html" target="_blank" rel="noopener noreferrer">{t('account.termsLink')}</a>{' '}
                     y la{' '}
-                    <a href="/privacidad.html" target="_blank" rel="noopener noreferrer">
-                      política de privacidad (Ley 8968)
-                    </a>
+                    <a href="/privacidad.html" target="_blank" rel="noopener noreferrer">{t('account.privacyLink')}</a>
                     .
                   </span>
                 </label>
 
                 <button className="auth-submit-btn" disabled={busy}>
-                  <span>{busy ? 'Creando libreta…' : 'Crear mi libreta'}</span>
+                  <span>{busy ? t('account.creatingJournal') : t('account.createMyJournal')}</span>
                   <ArrowRight size={17} aria-hidden="true" />
                 </button>
               </form>
@@ -343,19 +339,19 @@ export default function Account({ onLogin, register, setRegister }) {
           {activeTab === 'recover' && (
             <>
               <div className="auth-heading">
-                <span className="handwriting-note">Asistencia en el Sendero</span>
-                <h2>Recuperar acceso</h2>
-                <p>Te enviaremos un enlace seguro para restablecer tu contraseña o reenviar tu verificación.</p>
+                <span className="handwriting-note">{t('account.assistance')}</span>
+                <h2>{t('account.recoverAccess')}</h2>
+                <p>{t('account.recoverCopy')}</p>
               </div>
               <form className="auth-form" onSubmit={submitRecovery}>
                 <label className="auth-field">
-                  <span>Correo electrónico registrado</span>
+                  <span>{t('account.registeredEmail')}</span>
                   <div className="input-with-icon">
                     <Mail size={17} aria-hidden="true" />
                     <input
                       name="email"
                       type="email"
-                      placeholder="tu.nombre@correo.cr"
+                      placeholder={t('account.emailExample')}
                       required
                       maxLength={254}
                     />
@@ -363,15 +359,15 @@ export default function Account({ onLogin, register, setRegister }) {
                 </label>
 
                 <label className="auth-field">
-                  <span>¿Qué necesitas hacer?</span>
+                  <span>{t('account.whatToDo')}</span>
                   <select name="purpose" defaultValue="reset">
-                    <option value="reset">Recuperar contraseña</option>
-                    <option value="verify">Reenviar correo de verificación</option>
+                    <option value="reset">{t('account.resetPassword')}</option>
+                    <option value="verify">{t('account.resendVerification')}</option>
                   </select>
                 </label>
 
                 <button className="auth-submit-btn" disabled={busy}>
-                  <span>{busy ? 'Enviando enlace…' : 'Enviar enlace al correo'}</span>
+                  <span>{busy ? t('account.sendingLink') : t('account.sendEmailLink')}</span>
                   <ArrowRight size={17} aria-hidden="true" />
                 </button>
               </form>
@@ -460,6 +456,7 @@ export default function Account({ onLogin, register, setRegister }) {
 }
 
 export function ConfirmEmail({ purpose, code }) {
+  const { t } = useTranslation()
   const [feedback, setFeedback] = useState('')
   const [done, setDone] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -498,7 +495,7 @@ export function ConfirmEmail({ purpose, code }) {
             <form className="auth-form" onSubmit={submit}>
               {purpose === 'reset' && (
                 <label className="auth-field">
-                  <span>Contraseña nueva (mínimo 12 caracteres)</span>
+                  <span>{t('account.newPassword')}</span>
                   <div className="input-with-icon">
                     <Lock size={17} aria-hidden="true" />
                     <input name="password" type="password" minLength={12} required autoComplete="new-password" />

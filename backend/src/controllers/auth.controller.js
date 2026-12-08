@@ -5,6 +5,7 @@ const { termsVersion, emailConfigured, sendChallenge, consumeChallenge, validCha
 const { notifyWorkflow } = require('../services/automation');
 const { issuer, dummyHash } = require('../config/auth');
 const { verifyGoogleCredential } = require('../services/googleIdentityService');
+const { resolveRequestLang } = require('../services/translationService');
 const { tracked } = require('../services/integrationLogs');
 const googleWebClientId = /^\d+-[A-Za-z0-9_-]+\.apps\.googleusercontent\.com$/;
 function validGoogleWebClientId(value) { return typeof value === 'string' && googleWebClientId.test(value.trim()); }
@@ -36,7 +37,7 @@ function createAuthController(database, secret, requireEmail) {
       const passwordHash = await bcrypt.hash(input.password, 12);
       const user = await model.createUser(database, { name, email: input.email, passwordHash, termsVersion });
       if (!user) return response.status(409).json({ error: 'Ya existe una cuenta con ese correo. Puedes iniciar sesión o recuperar tu contraseña.' });
-      const delivered = emailConfigured() ? await sendChallenge(database, user, 'verify').catch(() => false) : false;
+      const delivered = emailConfigured() ? await sendChallenge(database, user, 'verify', resolveRequestLang(request)).catch(() => false) : false;
       void notifyWorkflow(process.env.N8N_WEBHOOK_URL, { type: 'onboarding', role: 'traveler', termsVersion }, database);
       return response.status(201).json({ status: 'created', verificationRequired: requireEmail,
         ...(requireEmail && !delivered && { message: 'La cuenta se creó. El correo no pudo enviarse. Puedes pedir otro enlace.' }) });
@@ -49,7 +50,7 @@ function createAuthController(database, secret, requireEmail) {
         || !['verify', 'reset'].includes(purpose)) return response.status(400).json({ error: 'Solicitud inválida.' });
       const user = await model.findByEmail(database, email.trim().toLowerCase());
       if (user && (purpose === 'reset' || !user.email_verified_at)) {
-        void sendChallenge(database, user, purpose).catch(() => console.error('Error al generar enlace de cuenta'));
+        void sendChallenge(database, user, purpose, resolveRequestLang(request)).catch(() => console.error('Error al generar enlace de cuenta'));
       }
       return response.json({ status: 'recibida' });
     },

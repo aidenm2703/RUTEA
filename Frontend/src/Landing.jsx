@@ -22,6 +22,7 @@ import { CUSTOM_STAMPS, STAMP_COLLECTIONS } from './data/sellosManifest'
 import { triggerDropletBurst } from './utils/burst'
 import { catalogPhoto, photos } from './media'
 import SmartNavbar from './SmartNavbar'
+import { useTranslation } from 'react-i18next'
 
 const dailyRecommendations = [
   {
@@ -247,6 +248,7 @@ const stampShowcaseTabs = [
 ]
 
 export default function Landing({ onLogin, onOpenAuth, onOpenHelpLegal, onExplore, section, places = [], token = '' }) {
+  const { t } = useTranslation()
   const [quickSearch, setQuickSearch] = useState('')
   const [quickProvince, setQuickProvince] = useState('')
   const [stampFilter, setStampFilter] = useState('todos')
@@ -786,55 +788,12 @@ export default function Landing({ onLogin, onOpenAuth, onOpenHelpLegal, onExplor
       </div>
 
       <footer className="site-footer">
-        <div className="shell">
-          <div className="footer-grid">
-            <div className="footer-col">
-              <div className="footer-brand-row">
-                <strong>RUTEA</strong>
-                <span className="footer-edition-tag">C.R. Edición</span>
-              </div>
-              <p>
-                Bitácora de expedición y cartografía viva de Costa Rica. Respaldo para exploradores conscientes, rutas de
-                montaña y pasaporte digital.
-              </p>
-              <p className="folio-code">San José, C.R. · 9.9281° N, 84.0907° W</p>
-            </div>
-            <div className="footer-col">
-              <h3>Compromiso Silvestre</h3>
-              <p>
-                Promovemos el turismo responsable sin dejar rastro, la accesibilidad universal (Ley 7600) y la protección
-                de tu privacidad (Ley 8968).
-              </p>
-            </div>
-            <div className="footer-col">
-              <h3>Rutas &amp; Archivo</h3>
-              <ul className="footer-links">
-                <li><a href="#portada-rutea">Entrada de Bitácora</a></li>
-                <li><a href="#sensaciones-rutea">Estados de ánimo</a></li>
-                <li><a href="#postales-rutea">Sellos del pasaporte</a></li>
-                <li><a href="#acceso">Acceder o crear libreta</a></li>
-              </ul>
-            </div>
-            <div className="footer-col">
-              <h3>Estado de Red de Rutas</h3>
-              <div className="footer-status-box">
-                <div className="footer-status-head">
-                  <span>Boletín de Expedición</span>
-                  <span className="live-dot" aria-hidden="true" />
-                </div>
-                <p>Senderos de altura húmedos pero transitables. 7 provincias y 84 cantones documentados.</p>
-              </div>
-            </div>
-          </div>
-          <div className="footer-bottom">
-            <span>© 2026 RUTEA Bitácora de Expedición Costa Rica. Todos los derechos reservados.</span>
-            <div className="footer-bottom-links">
-              <a href="/privacidad.html">Política de privacidad</a>
-              <a href="/terminos.html">Términos de uso</a>
-              <a href="#ayuda-rutea">Preguntas frecuentes</a>
-            </div>
-          </div>
-        </div>
+        <div className="shell"><div className="footer-grid">
+          <div className="footer-col"><div className="footer-brand-row"><strong>RUTEA</strong><span className="footer-edition-tag">{t('navigation.footerEdition')}</span></div><p>{t('navigation.footerJournal')}</p><p className="folio-code">San Jose, Costa Rica | 9.9281 N, 84.0907 W</p></div>
+          <div className="footer-col"><h3>{t('navigation.footerCommitment')}</h3><p>{t('navigation.footerCommitmentText')}</p></div>
+          <div className="footer-col"><h3>{t('navigation.footerArchive')}</h3><ul className="footer-links"><li><a href="#portada-rutea">{t('navigation.footerJournalHome')}</a></li><li><a href="#sensaciones-rutea">{t('navigation.footerMoods')}</a></li><li><a href="#postales-rutea">{t('navigation.footerStamps')}</a></li><li><a href="#acceso">{t('navigation.footerAccess')}</a></li></ul></div>
+          <div className="footer-col"><h3>{t('navigation.footerNetwork')}</h3><div className="footer-status-box"><div className="footer-status-head"><span>{t('navigation.footerBulletin')}</span><span className="live-dot" aria-hidden="true" /></div><p>{t('navigation.footerWeather')}</p></div></div>
+        </div><div className="footer-bottom"><span>{t('navigation.footerCopyright')} {t('navigation.footerRights')}</span><div className="footer-bottom-links"><a href="/privacidad.html">{t('navigation.footerPrivacyShort')}</a><a href="/terminos.html">{t('navigation.footerTermsShort')}</a><a href="#ayuda-rutea">{t('navigation.footerFaq')}</a></div></div></div>
       </footer>
     </div>
   )

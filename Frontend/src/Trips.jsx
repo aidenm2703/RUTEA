@@ -747,7 +747,7 @@ export default function Trips({ token, role, provinces = [], cantons = [], place
                   <Compass size={13} />
                   {trip.travel_mode_active ? 'Modo viaje activo · En ruta' : 'Modo planificación'}
                 </span>
-                <h3>{trip.title}</h3>
+                <h3 translate="no">{trip.title}</h3>
                 <div className="p07-hero-meta">
                   <span><Calendar size={14} style={{ verticalAlign: '-2px' }} /> {formatDate(trip.start_date)} al {formatDate(trip.end_date)}</span>
                   <span>· {TRANSPORT_LABELS[trip.transport_mode] || trip.transport_mode}</span>

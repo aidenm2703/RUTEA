@@ -3,6 +3,7 @@ const { rateLimit } = require('express-rate-limit');
 const { loadGeminiCredentials } = require('../services/geminiService');
 const { placesWithinRadius } = require('../services/proximityService');
 const { integrationStatus } = require('../config/integrationStatus');
+const { resolveRequestLang, translateRecords } = require('../services/translationService');
 const {
   resolveGooglePlaceForCatalogItem,
   fetchFreshGooglePhotoList,
@@ -11,7 +12,7 @@ const {
 
 function createExploreRouter(database, services) {
   const router = Router();
-  const { events, biodiversity, geoExplore, routing, recope, weather, exchange, earthquakes, snitLayers, exploreData, push } = services;
+  const { events, biodiversity, geoExplore, routing, recope, weather, exchange, earthquakes, snitLayers, exploreData, push, gemini } = services;
   const integrationStatusFor = (name) => ({ ...integrationStatus(name), status: integrationStatus(name).configured ? 'configured' : 'not_configured' });
 
   router.get('/status', async (_request, response) => {
@@ -104,6 +105,7 @@ function createExploreRouter(database, services) {
 
   router.get('/events', async (request, response) => {
     const { province, canton, category, freeOnly, familyOnly, search, fromDate, toDate } = request.query;
+    const lang = resolveRequestLang(request);
     if (province && !/^[a-z-]{1,30}$/.test(String(province))) return response.status(400).json({ error: 'Provincia inválida' });
     if (canton && !/^\d{3}$/.test(String(canton))) return response.status(400).json({ error: 'Cantón inválido' });
     const data = await events.listEvents({
@@ -116,6 +118,18 @@ function createExploreRouter(database, services) {
       fromDate: /^\d{4}-\d{2}-\d{2}$/.test(String(fromDate)) ? String(fromDate) : undefined,
       toDate: /^\d{4}-\d{2}-\d{2}$/.test(String(toDate)) ? String(toDate) : undefined,
     });
+    if (lang !== 'es' && Array.isArray(data?.events)) {
+      data.events = await translateRecords({
+        database,
+        geminiConfig: gemini,
+        entityType: 'event',
+        records: data.events,
+        idKey: 'slug',
+        fields: ['description', 'price_notes'],
+        targetLang: lang,
+        maxGenerate: 8,
+      });
+    }
     return response.json(data);
   });
 
@@ -330,8 +344,22 @@ function createExploreRouter(database, services) {
     }
   });
 
-  router.get('/safety', async (_request, response) => {
-    return response.json(await routing.getSafetyInfo());
+  router.get('/safety', async (request, response) => {
+    const lang = resolveRequestLang(request);
+    const info = await routing.getSafetyInfo();
+    if (lang !== 'es' && Array.isArray(info?.bulletins)) {
+      info.bulletins = await translateRecords({
+        database,
+        geminiConfig: gemini,
+        entityType: 'safety_bulletin',
+        records: info.bulletins.map((b, idx) => ({ ...b, _id: b.id || b.url || `b-${idx}` })),
+        idKey: '_id',
+        fields: ['title', 'summary'],
+        targetLang: lang,
+        maxGenerate: 5,
+      });
+    }
+    return response.json(info);
   });
 
   router.get('/earthquakes', async (_request, response) => response.json(await earthquakes.recent()));

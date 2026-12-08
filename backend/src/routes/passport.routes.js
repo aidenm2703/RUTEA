@@ -1,5 +1,6 @@
 const { Router } = require('express');
 const { getPassport, addVisit } = require('../repositories/passport.repository');
+const { SUPPORTED_LANGS, normalizeLang } = require('../services/translationService');
 
 function isSlug(value) {
   return typeof value === 'string' && /^[a-z0-9-]{1,100}$/.test(value);
@@ -103,6 +104,7 @@ function createPassportRouter(database, authenticate) {
         allow_personalization: true,
         passport_visibility: 'private',
         sound_enabled: true,
+        language: 'es',
       },
     });
   });
@@ -116,7 +118,12 @@ function createPassportRouter(database, authenticate) {
       allowPersonalization = true,
       passportVisibility = 'private',
       soundEnabled = true,
+      language,
     } = request.body ?? {};
+    const cleanLanguage = language === undefined ? null : normalizeLang(language);
+    if (language !== undefined && !cleanLanguage) {
+      return response.status(400).json({ error: 'Idioma inválido.' });
+    }
     if (!['relaxed', 'balanced', 'active', 'family', 'accessible'].includes(travelStyle)
       || !['private', 'friends', 'public'].includes(passportVisibility)
       || typeof allowPersonalization !== 'boolean' || typeof soundEnabled !== 'boolean') {
@@ -128,8 +135,8 @@ function createPassportRouter(database, authenticate) {
     const cleanAccess = cleanArr(accessibilityNeeds, ['ramp', 'wheelchair', 'accessible_toilet', 'elevator', 'braille']);
 
     const { rows: [saved] } = await database.query(
-      `insert into rutea.user_preferences (user_id, interests, dietary_prefs, accessibility_needs, travel_style, allow_personalization, passport_visibility, sound_enabled, updated_at)
-       values ($1, $2, $3, $4, $5, $6, $7, $8, now())
+      `insert into rutea.user_preferences (user_id, interests, dietary_prefs, accessibility_needs, travel_style, allow_personalization, passport_visibility, sound_enabled, language, updated_at)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, coalesce($9, 'es'), now())
        on conflict (user_id) do update set
          interests = excluded.interests,
          dietary_prefs = excluded.dietary_prefs,
@@ -138,11 +145,29 @@ function createPassportRouter(database, authenticate) {
          allow_personalization = excluded.allow_personalization,
          passport_visibility = excluded.passport_visibility,
          sound_enabled = excluded.sound_enabled,
+         language = coalesce($9, rutea.user_preferences.language),
          updated_at = now()
        returning *`,
-      [request.user.id, cleanInterests, cleanDiet, cleanAccess, travelStyle, allowPersonalization, passportVisibility, soundEnabled],
+      [request.user.id, cleanInterests, cleanDiet, cleanAccess, travelStyle, allowPersonalization, passportVisibility, soundEnabled, cleanLanguage],
     );
     return response.json({ preferences: saved });
+  });
+
+  router.patch('/preferences/language', async (request, response) => {
+    const lang = normalizeLang(request.body?.language);
+    if (!lang || !SUPPORTED_LANGS.includes(lang)) {
+      return response.status(400).json({ error: 'Idioma no soportado.' });
+    }
+    const { rows: [saved] } = await database.query(
+      `insert into rutea.user_preferences (user_id, language, updated_at)
+       values ($1, $2, now())
+       on conflict (user_id) do update set
+         language = excluded.language,
+         updated_at = now()
+       returning user_id, language`,
+      [request.user.id, lang],
+    );
+    return response.json({ language: saved.language });
   });
 
   router.get('/recommendations', async (request, response) => {

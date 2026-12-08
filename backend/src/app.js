@@ -30,6 +30,7 @@ const { createSemanticCatalogService } = require('./services/semanticCatalogServ
 const { createExploreDataService } = require('./services/exploreDataService');
 const { createPushService } = require('./services/pushService');
 const { createPushRouter } = require('./routes/push.routes');
+const { createUiTranslationRouter } = require('./routes/ui-translation.routes');
 
 function createApp(database, { jwtSecret, allowRegistration = false, gemini, googlePlacesKey } = {}) {
   const app = express();
@@ -58,7 +59,7 @@ function createApp(database, { jwtSecret, allowRegistration = false, gemini, goo
     ])).catch(() => console.warn('No se pudo precalcular el índice semántico local; Pregúntale usará búsqueda léxica.'));
   }
 
-  const sharedServices = { weather, exchange, recope, events, biodiversity, geoExplore, routing, elevation, earthquakes, snitLayers, semanticCatalog, exploreData, push, googlePlacesKey };
+  const sharedServices = { weather, exchange, recope, events, biodiversity, geoExplore, routing, elevation, earthquakes, snitLayers, semanticCatalog, exploreData, push, googlePlacesKey, gemini };
 
   app.disable('x-powered-by');
   app.use(express.json({ limit: '160kb' }));
@@ -74,13 +75,14 @@ function createApp(database, { jwtSecret, allowRegistration = false, gemini, goo
   }
 
   app.use('/api/push', createPushRouter(push, authenticate));
+  app.use('/api/ui-translation', createUiTranslationRouter(database, gemini));
 
   app.use('/api', createExchangeRouter(exchange, authenticate));
   app.use('/api/governance', authenticate, createGovernanceRouter(database));
   app.use('/api/admin', authenticate, createAdminRouter(database));
   app.use('/api/reviews', authenticate, createReviewsRouter(database, gemini));
   app.use('/api/places', authenticate, createPlacePhotosRouter(googlePlacesKey, database));
-  app.use('/api/catalog', authenticate, createCatalogRouter(database));
+  app.use('/api/catalog', authenticate, createCatalogRouter(database, gemini));
   app.use('/api/google-places', authenticate, createGooglePlacesRouter(googlePlacesKey, database));
   app.use('/api/weather', authenticate, createWeatherRouter(weather));
   app.use('/api/agents', authenticate, createAgentsRouter(database, gemini, exchange, weather, sharedServices));

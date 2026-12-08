@@ -83,6 +83,7 @@ async function generateDetailed(gemini, agent, prompt, context, database, option
     const systemInstruction = buildSystemInstruction(agent, {
       reinforced: Boolean(options.reinforced),
       memoryBlock: options.memoryBlock || '',
+      lang: options.lang || 'es',
     });
     return tracked(database, 'Gemini', '/models/:model:generateContent', async () => {
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(gemini.model)}:generateContent`;
@@ -113,6 +114,7 @@ async function generateDetailed(gemini, agent, prompt, context, database, option
     credentialSlot: options.credentialSlot ?? agent.credentialSlot ?? agent.specialist ?? null,
     reinforced: Boolean(options.reinforced),
     memoryBlock: options.memoryBlock || '',
+    lang: options.lang || 'es',
   }, database);
 }
 

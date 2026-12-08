@@ -351,3 +351,9 @@ Comandos de verificaciÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â³n: `npm test` en
 - Tablas nuevas en `database/agent-memory.sql`: `rutea.agent_conversations`, `rutea.agent_messages`, `rutea.agent_memories`, y columnas de consentimiento/retención en `rutea.user_preferences`.
 - Aislamiento estricto por `user_id` del JWT, consentimiento explícito inicial, redacción previa con `privacyScanner`, exclusión de categorías sensibles y exclusión total de `moderacion` y `privacidad`.
 - Protección contra inyección de prompts mediante bloque `<memoria_usuario>...</memoria_usuario>`, retención configurable (`AGENT_HISTORY_DEFAULT_RETENTION_DAYS=180`), borrado en cascada al dar de baja la cuenta, exportación JSON y panel «Lo que RUTEA recuerda de ti» en Perfil/Preferencias.
+
+## Cambios recientes de idioma y fotos
+
+La interfaz incorpora i18next con recursos modulares iniciales para español, inglés, francés, alemán, portugués e italiano. El selector está en el encabezado y en Ajustes, recuerda el idioma localmente, actualiza `html lang/dir` y sincroniza la preferencia de cuenta con `/api/me/preferences/language`. La traducción visual está iniciada en el módulo común; aún no cubre todos los textos de la aplicación ni las páginas legales.
+
+Google Places pide campos básicos en Text Search y añade campos de rating, precio u horario únicamente cuando se solicitan esos filtros. Los errores/cuotas muestran una nota amable mientras la página conserva resultados locales. Las fotos de catálogo se cargan por visibilidad, se identifican por slug/ID y se reintentan antes del marcador.

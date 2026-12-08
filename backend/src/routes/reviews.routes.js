@@ -3,6 +3,7 @@ const { rateLimit } = require('express-rate-limit');
 const { agents, generate } = require('../services/agents');
 const { minimizeSensitiveText } = require('../services/agents/privacy');
 const { privacyScanner } = require('../middlewares/privacyScanner');
+const { resolveRequestLang, translateText } = require('../services/translationService');
 
 const moderationAgent = agents.find(({ id }) => id === 'moderacion');
 const staff = new Set(['admin', 'moderator']);
@@ -142,6 +143,27 @@ function createReviewsRouter(database, gemini) {
     `, [status, id]);
     if (!review) return response.status(404).json({ error: 'Reseña no encontrada.' });
     return response.json({ status });
+  });
+
+  router.post('/:id/translate', writing, async (request, response) => {
+    const { id } = request.params;
+    if (!uuid.test(id)) return response.status(400).json({ error: 'Identificador de reseña inválido.' });
+    const lang = resolveRequestLang(request);
+    const { rows: [review] } = await database.query(
+      "select id, comment from rutea.reviews where id = $1 and status = 'aprobada'",
+      [id],
+    );
+    if (!review) return response.status(404).json({ error: 'Reseña no encontrada.' });
+    const translated = await translateText({
+      database,
+      geminiConfig: gemini,
+      entityType: 'review',
+      entityId: review.id,
+      field: 'comment',
+      originalText: review.comment,
+      targetLang: lang,
+    });
+    return response.json(translated);
   });
   return router;
 }

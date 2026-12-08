@@ -53,6 +53,7 @@ export default function PlaceMedia({ place, canton = '', token, variant = 'card'
   const [visible, setVisible] = useState(variant === 'hero' || photoListCache.has(cacheKey))
   const [remoteList, setRemoteList] = useState(() => (photoListCache.has(cacheKey) ? photoListCache.get(cacheKey) : undefined))
   const [brokenUrls, setBrokenUrls] = useState(() => new Set())
+  const [retryUrls, setRetryUrls] = useState(() => new Set())
   const [slide, setSlide] = useState(0)
 
   // Observe card visibility before querying backend so we don't fire offscreen requests
@@ -114,6 +115,10 @@ export default function PlaceMedia({ place, canton = '', token, variant = 'card'
   const MarkerIcon = CATEGORY_MARKERS[place.category] ?? categoryIcons[place.category] ?? MapPin
 
   const handleBroken = (url) => {
+    if (!retryUrls.has(url)) {
+      setRetryUrls((prev) => new Set(prev).add(url))
+      return
+    }
     setBrokenUrls((prev) => {
       const next = new Set(prev)
       next.add(url)
@@ -132,7 +137,7 @@ export default function PlaceMedia({ place, canton = '', token, variant = 'card'
             </span>
           )}
           <img
-            src={current.url ?? current.src}
+            src={retryUrls.has(current.url) ? `${current.url}${current.url?.includes('?') ? '&' : '?'}rutea_retry=1` : current.url ?? current.src}
             alt={current.title || place.name}
             loading="lazy"
             referrerPolicy="no-referrer"
@@ -200,7 +205,7 @@ export default function PlaceMedia({ place, canton = '', token, variant = 'card'
     <div className="p04-gallery">
       <img
         key={current.url}
-        src={current.url}
+        src={retryUrls.has(current.url) ? `${current.url}${current.url?.includes('?') ? '&' : '?'}rutea_retry=1` : current.url}
         alt={current.title || place.name}
         referrerPolicy="no-referrer"
         className="p04-media-img p04-gallery-img"

@@ -239,6 +239,17 @@
   flex-shrink: 0;
 }
 
+.rutea-language-picker select {
+  min-height: 36px;
+  max-width: 74px;
+  border: 1px solid rgba(148, 107, 73, 0.38);
+  border-radius: 9px;
+  padding: 0 7px;
+  background: rgba(244, 249, 247, 0.95);
+  color: #173F4A;
+  font: inherit;
+}
+
 .rutea-nav-more-wrap {
   position: relative;
 }

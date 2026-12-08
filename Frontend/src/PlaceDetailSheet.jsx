@@ -159,7 +159,7 @@ export default function PlaceDetailSheet({ place, token, role, canton, onClose, 
                 <MapPin size={14} aria-hidden="true" />
                 {[place.province, canton, place.subtype || categories[place.category]].filter(Boolean).join(' · ')}
               </p>
-              <h2 id="p04-sheet-title">{place.name}</h2>
+              <h2 id="p04-sheet-title" translate="no">{place.name}</h2>
               {place.address && <p className="p04-card-address">{place.address}</p>}
             </div>
 

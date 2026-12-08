@@ -108,7 +108,7 @@ async function callGeminiOnce(apiKey, model, systemInstruction, userPayload, max
  */
 async function generateWithTiering(geminiConfig, {
   agent, prompt, context, complexity = 'standard', specialistSlug = null, credentialSlot = null,
-  maxOutputTokens = 1800, reinforced = false, memoryBlock = '',
+  maxOutputTokens = 1800, reinforced = false, memoryBlock = '', lang = 'es',
 }, database) {
   const credentials = loadGeminiCredentials(geminiConfig);
   const credential = selectCredential(credentials, credentialSlot || specialistSlug);
@@ -121,7 +121,7 @@ async function generateWithTiering(geminiConfig, {
   // Prefer tier model by complexity; only test configured model first if it belongs to the active tier or is explicitly compatible.
   const configuredPreferred = credential.model || null;
   const candidateModels = pickModelsForComplexity(complexity, configuredPreferred);
-  const systemInstruction = buildSystemInstruction(agent, { reinforced, memoryBlock });
+  const systemInstruction = buildSystemInstruction(agent, { reinforced, memoryBlock, lang });
 
   let lastError;
   const maxAttempts = Math.min(candidateModels.length, 1 + MAX_RETRIES);
@@ -144,5 +144,6 @@ module.exports = {
   loadGeminiCredentials,
   selectCredential,
   pickModelsForComplexity,
+  callGeminiOnce,
   generateWithTiering,
 };

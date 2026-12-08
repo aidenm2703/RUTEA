@@ -35,6 +35,8 @@ import RuteaLoader from './RuteaLoader'
 import { accessibilityLabels, categories, cuisineLabel, filterPlaces, googlePriceLabels, serviceLabels } from './utils/catalog-filters'
 import { triggerDropletBurst } from './utils/burst'
 import { pulseRouteBar, runViewTransition } from './utils/view-transition'
+import { useTranslation } from 'react-i18next'
+import { hydrateLanguage } from './i18n'
 import './App.css'
 import './Landing.css'
 import './TravelJournal.css'
@@ -73,6 +75,7 @@ function readInitialView(hasEmailAction) {
 }
 
 export default function App() {
+  const { t } = useTranslation()
   const [emailAction] = useState(() => {
     const hash = new URLSearchParams(window.location.hash.slice(1))
     const purpose = hash.get('accion')
@@ -267,6 +270,7 @@ export default function App() {
       setAuthView('landing')
       setView(nextView)
     })
+    if (value) void hydrateLanguage(value)
     window.scrollTo({ top: 0 })
   }
 
@@ -438,17 +442,10 @@ export default function App() {
   }
 
   const appNavItems = [
-    { id: 'inicio', label: 'Qué es RUTEA' },
-    { id: 'explorar', label: 'Adónde ir' },
-    { id: 'mapa', label: 'Mapa vivo' },
-    { id: 'biodiversidad', label: 'Biodiversidad' },
-    { id: 'glosario', label: 'Glosario' },
-    { id: 'viajes', label: 'Mis viajes' },
-    { id: 'comunidad', label: 'Comunidad' },
-    { id: 'year-review', label: 'Resumen anual' },
-    { id: 'postales', label: 'Sellos' },
-    ...(['admin', 'moderator'].includes(extra.role) ? [{ id: 'moderacion', label: 'Moderación' }] : []),
-    ...(['admin', 'auditor'].includes(extra.role) ? [{ id: 'auditoria', label: 'Auditoría' }] : []),
+    ...['inicio', 'explorar', 'mapa', 'biodiversidad', 'glosario', 'viajes', 'comunidad', 'year-review', 'postales']
+      .map((id) => ({ id, label: t(`navigation.${id}`) })),
+    ...(['admin', 'moderator'].includes(extra.role) ? [{ id: 'moderacion', label: t('navigation.moderacion') }] : []),
+    ...(['admin', 'auditor'].includes(extra.role) ? [{ id: 'auditoria', label: t('navigation.auditoria') }] : []),
   ]
 
   return (
@@ -1238,46 +1235,12 @@ export default function App() {
         </main>
       </div>
       <footer className="site-footer">
-        <div className="shell">
-          <div className="footer-grid">
-            <div className="footer-col">
-              <div className="footer-brand-row">
-                <strong>RUTEA</strong>
-                <span className="footer-edition-tag">C.R. Edición</span>
-              </div>
-              <p>Bitácora de expedición y guía viva de Costa Rica. Destinos documentados, glosario cultural y pasaporte digital.</p>
-              <p className="folio-code">San José, C.R. · 9.9281° N, 84.0907° W</p>
-            </div>
-            <div className="footer-col">
-              <h3>Compromiso Silvestre</h3>
-              <p>Turismo responsable sin dejar rastro, respeto a la biodiversidad costarricense y protección de datos bajo la Ley 8968.</p>
-            </div>
-            <div className="footer-col">
-              <h3>Rutas y Archivo</h3>
-              <ul className="footer-links">
-                <li><a href="/privacidad.html">Política de privacidad</a></li>
-                <li><a href="/terminos.html">Términos de uso</a></li>
-              </ul>
-            </div>
-            <div className="footer-col">
-              <h3>Estado de Bitácora</h3>
-              <div className="footer-status-box">
-                <div className="footer-status-head">
-                  <span>Catálogo Activo</span>
-                  <span className="live-dot" aria-hidden="true" />
-                </div>
-                <p>7 provincias y 84 cantones documentados con fuentes verificadas.</p>
-              </div>
-            </div>
-          </div>
-          <div className="footer-bottom">
-            <span>© 2026 RUTEA Bitácora de Expedición Costa Rica.</span>
-            <div className="footer-bottom-links">
-              <a href="/privacidad.html">Privacidad Ley 8968</a>
-              <a href="/terminos.html">Términos</a>
-            </div>
-          </div>
-        </div>
+        <div className="shell"><div className="footer-grid">
+          <div className="footer-col"><div className="footer-brand-row"><strong>RUTEA</strong><span className="footer-edition-tag">{t('navigation.footerEdition')}</span></div><p>{t('navigation.footerJournal')}</p><p className="folio-code">San Jose, Costa Rica | 9.9281 N, 84.0907 W</p></div>
+          <div className="footer-col"><h3>{t('navigation.footerCommitment')}</h3><p>{t('navigation.footerCommitmentText')}</p></div>
+          <div className="footer-col"><h3>{t('navigation.footerArchive')}</h3><ul className="footer-links"><li><a href="/privacidad.html">{t('navigation.footerPrivacy')}</a></li><li><a href="/terminos.html">{t('navigation.footerTerms')}</a></li></ul></div>
+          <div className="footer-col"><h3>{t('navigation.footerStatus')}</h3><div className="footer-status-box"><div className="footer-status-head"><span>{t('navigation.footerCatalog')}</span><span className="live-dot" aria-hidden="true" /></div><p>{t('navigation.footerStats')}</p></div></div>
+        </div><div className="footer-bottom"><span>{t('navigation.footerCopyright')}</span><div className="footer-bottom-links"><a href="/privacidad.html">{t('navigation.footerPrivacyShort')}</a><a href="/terminos.html">{t('navigation.footerTermsShort')}</a></div></div></div>
       </footer>
       {exhibition && <Exhibition onNavigate={navigate} onClose={() => setExhibition(false)} />}
     </>

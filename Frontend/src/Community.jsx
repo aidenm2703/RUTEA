@@ -434,7 +434,7 @@ export default function Community({ token, role, provinces = [], places = [] }) 
             ) : routes.map((r) => (
               <article key={r.id} className="com-post">
                 <div className="com-post-meta">
-                  <span>Por <strong>{r.author_name}</strong> · {r.duration_days} día(s)</span>
+                  <span>Por <strong translate="no">{r.author_name}</strong> · {r.duration_days} día(s)</span>
                   <span className={`tn-badge ${r.status === 'aprobada' ? 'tn-badge-ok' : 'tn-badge-warn'}`}>
                     {STATUS_LABEL[r.status] || r.status}
                   </span>

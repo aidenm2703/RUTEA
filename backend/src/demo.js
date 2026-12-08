@@ -5,8 +5,6 @@ const { join, resolve } = require('node:path');
 const { PGlite } = require('@electric-sql/pglite');
 const { createApp } = require('./app');
 
-require('./config/loadEnv').loadEnv();
-
 process.env.NODE_ENV ??= 'development';
 
 const directory = process.env.RUTEA_DEMO_DATA_DIR
@@ -50,6 +48,7 @@ const migrations = [
   ['admin-search-analytics.sql', "to_regclass('rutea.admin_search_analytics') is not null"],
   ['agent-memory.sql', "to_regclass('rutea.agent_conversations') is not null"],
   ['google-places-photos.sql', "to_regclass('rutea.google_photo_quota') is not null"],
+  ['i18n-translations.sql', "to_regclass('rutea.content_translations') is not null"],
 ];
 
 async function openDatabase() {
@@ -90,6 +89,7 @@ async function getSecret() {
 }
 
 async function start() {
+  require('./config/loadEnv').loadEnv();
   const db = await openDatabase();
   const database = { async query(sql, params) {
     const result = await db.query(sql, params);
