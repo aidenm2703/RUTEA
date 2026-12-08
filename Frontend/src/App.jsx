@@ -546,6 +546,7 @@ export default function App() {
                     places={visiblePlaces}
                     onSelectPlace={(place) => changeFilters({ ...emptyFilters, search: place.name })}
                     onOpenDetail={(place) => setSelectedPlace(place)}
+                    onHideMap={() => setShowMap(false)}
                   />
                 </div>
               )}
@@ -570,9 +571,11 @@ export default function App() {
                 <div className="p03-dock-actions">
                   {!events && (
                     <>
-                      <button type="button" className="p03-btn-pill" aria-pressed={showMap} onClick={() => setShowMap((v) => !v)}>
-                        <MapIcon size={16} aria-hidden="true" /> {showMap ? 'Ocultar mapa' : 'Ver mapa'}
-                      </button>
+                      {!showMap && (
+                        <button type="button" className="p03-btn-pill" aria-pressed={false} onClick={() => setShowMap(true)}>
+                          <MapIcon size={16} aria-hidden="true" /> Ver mapa
+                        </button>
+                      )}
                       <button
                         type="button"
                         className="p03-btn-pill"

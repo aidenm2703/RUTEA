@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
-import { Compass, LocateFixed, Minus, Plus, Radar, Search } from 'lucide-react'
+import { Compass, EyeOff, LocateFixed, Minus, Plus, Radar, Search } from 'lucide-react'
 import { api } from './services/api'
 import { catalogPhoto } from './media'
 import { categories } from './utils/catalog-filters'
@@ -118,7 +118,7 @@ function buildPopupHtml(place) {
   `
 }
 
-export default function InteractiveMap({ token, places = [], routeGeometry = [], onSelectPlace, onOpenDetail, showSnitLayers = false }) {
+export default function InteractiveMap({ token, places = [], routeGeometry = [], onSelectPlace, onOpenDetail, onHideMap, showSnitLayers = false }) {
   const mapNodeRef = useRef(null)
   const mapRef = useRef(null)
   const markersLayerRef = useRef(null)
@@ -314,6 +314,11 @@ export default function InteractiveMap({ token, places = [], routeGeometry = [],
           <button type="button" className="p03-map-tool-btn" disabled={busyNearby} onClick={inspectNearby}>
             <Radar size={15} /> {busyNearby ? 'Consultando…' : 'Explorar zona'}
           </button>
+          {onHideMap && (
+            <button type="button" className="p03-map-tool-btn" onClick={onHideMap}>
+              <EyeOff size={15} aria-hidden="true" /> Ocultar mapa
+            </button>
+          )}
         </div>
       </div>
 
