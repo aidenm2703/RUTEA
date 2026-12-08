@@ -34,7 +34,7 @@ export default function Glossary({ terms = [], provinces = [] }) {
     return terms.filter((t) => {
       if (category && t.category !== category) return false
       if (!q) return true
-      return [t.term, t.meaning, t.usage_notes, t.category]
+      return [t.expression, t.term, t.meaning, t.usage_notes, t.category, t.language]
         .filter(Boolean)
         .some((field) => String(field).toLowerCase().includes(q))
     })
@@ -103,26 +103,30 @@ export default function Glossary({ terms = [], provinces = [] }) {
       ) : (
         <div className="glo-grid">
           {filtered.map((item) => {
-            const [note, example] = String(item.usage_notes || '').split(' Ejemplo: ')
+            const word = item.expression || item.term || item.slug || 'Expresión tica'
+            const [note, rawExample] = String(item.usage_notes || '').split(' Ejemplo: ')
+            const example = rawExample ? rawExample.trim().replace(/^[«"“]+|[»"”.]+$/g, '') : ''
             const isFood = foodCategories.has(item.category)
             const prov = item.province_slug ? provinceName[item.province_slug] : null
             return (
-              <article key={item.id || item.term} className="glo-card">
+              <article key={item.id || item.slug || word} className="glo-card">
                 <div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 6 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 8, flexWrap: 'wrap' }}>
                     <span className={`tn-badge ${isFood ? 'tn-badge-warn' : 'tn-badge-ok'}`}>
                       {isFood && <Utensils size={11} />}
-                      {CATEGORY_LABELS[item.category] || item.category || 'Cultura'}
+                      {CATEGORY_LABELS[item.category] || item.category || item.language || 'Cultura'}
                     </span>
                     {prov && <span className="tn-badge tn-badge-earth">{prov}</span>}
                   </div>
-                  <h3 className="glo-word">{item.term}</h3>
-                  <p style={{ margin: '6px 0 0', fontSize: '0.92rem', color: 'var(--rutea-night)' }}>{item.meaning}</p>
+                  <h3 className="glo-word">{word}</h3>
+                  {item.meaning && (
+                    <p style={{ margin: '6px 0 0', fontSize: '0.92rem', color: 'var(--rutea-night)' }}>{item.meaning}</p>
+                  )}
                   {note && (
-                    <p style={{ margin: '6px 0 0', fontSize: '0.84rem', color: 'var(--rutea-ink-muted)' }}>{note}</p>
+                    <p style={{ margin: '6px 0 0', fontSize: '0.86rem', color: 'var(--rutea-ink-muted)', lineHeight: 1.48 }}>{note}</p>
                   )}
                 </div>
-                {example && <p className="glo-example">&ldquo;{example}&rdquo;</p>}
+                {example && <p className="glo-example">&laquo;{example}&raquo;</p>}
               </article>
             )
           })}
