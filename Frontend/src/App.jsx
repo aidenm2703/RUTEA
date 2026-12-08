@@ -25,7 +25,7 @@ import PlaceDetailSheet from './PlaceDetailSheet'
 import StampCollection from './StampCollection'
 import AboutRutea from './AboutRutea'
 import AdminPanel from './AdminPanel'
-import Landing, { Carousel } from './Landing'
+import Landing from './Landing'
 import AuthPage from './AuthPage'
 import HelpLegalPage from './HelpLegalPage'
 import SmartNavbar from './SmartNavbar'
@@ -1033,7 +1033,6 @@ export default function App() {
                   </div>
                 </section>}
 
-                {!filtered && <section className="discovery-carousel"><h2>Hermosuras que guarda Costa Rica</h2><Carousel /></section>}
                 <PlaceComparison places={comparison.map((slug) => places.find((place) => place.slug === slug)).filter(Boolean)}
                   onRemove={(slug) => setComparison((selected) => selected.filter((item) => item !== slug))} />
                 <DishResults dish={dish} places={dishPlaces} />
