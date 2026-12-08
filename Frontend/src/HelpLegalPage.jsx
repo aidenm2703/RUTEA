@@ -143,7 +143,7 @@ export default function HelpLegalPage({ initialTab = 'faq', onBack, onStartTrip 
 
               <ul className="help-legal-points">
                 <li>
-                  <strong>Sesión en tu pestaña:</strong> tu token de acceso se guarda únicamente en <code>sessionStorage</code> mientras navegas.
+                  <strong>Sesión de 3 días:</strong> tu token de acceso se guarda localmente durante 3 días y se cierra automáticamente al vencer o al cerrar sesión.
                 </li>
                 <li>
                   <strong>Derechos ARCO garantizados:</strong> puedes consultar, corregir o eliminar definitivamente tu cuenta y registros desde <em>Pasaporte → Cerrar mi bitácora</em>.

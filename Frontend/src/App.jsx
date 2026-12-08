@@ -52,11 +52,46 @@ const emptyFilters = {
   accessibleOnly: false, ruralOnly: false
 }
 const pageSize = 24
+const SESSION_DURATION_MS = 3 * 24 * 60 * 60 * 1000
+
+function decodeJwtExpMs(jwtToken) {
+  try {
+    const [, payload] = String(jwtToken || '').split('.')
+    if (!payload) return null
+    const base64 = payload.replace(/-/g, '+').replace(/_/g, '/')
+    const parsed = JSON.parse(atob(base64))
+    return typeof parsed.exp === 'number' ? parsed.exp * 1000 : null
+  } catch {
+    return null
+  }
+}
+
+function getSessionExpiryMs(jwtToken) {
+  const storedRaw = Number(localStorage.getItem('rutea-session-expires'))
+  const storedExp = Number.isFinite(storedRaw) && storedRaw > 0 ? storedRaw : null
+  const jwtExp = decodeJwtExpMs(jwtToken)
+  if (storedExp && jwtExp) return Math.min(storedExp, jwtExp)
+  return storedExp || jwtExp || null
+}
+
+function readStoredSession() {
+  const token = localStorage.getItem('rutea-session') || sessionStorage.getItem('rutea-session') || ''
+  if (!token) return ''
+  const expMs = getSessionExpiryMs(token)
+  if (expMs && Date.now() >= expMs) {
+    localStorage.removeItem('rutea-session')
+    localStorage.removeItem('rutea-session-expires')
+    sessionStorage.removeItem('rutea-session')
+    return ''
+  }
+  return token
+}
+
 const emptyCatalog = { loading: true, provinces: [], cantons: [], glossary: [] }
 const categoryIcons = { '': Compass, nature: Trees, culture: Landmark, restaurant: Utensils, lodging: BedDouble }
 const validViews = new Set([
   'inicio', 'explorar', 'biodiversidad', 'glosario', 'agentes', 'viajes',
-  'comunidad', 'pasaporte', 'postales', 'year-review', 'ayuda', 'moderacion', 'auditoria', 'admin',
+  'comunidad', 'pasaporte', 'editar-perfil', 'postales', 'year-review', 'ayuda', 'moderacion', 'auditoria', 'admin',
 ])
 
 function readInitialView(hasEmailAction) {
@@ -83,7 +118,7 @@ export default function App() {
   const [exhibition, setExhibition] = useState(false)
   const [agentLaunch, setAgentLaunch] = useState(null)
   const [comparison, setComparison] = useState([])
-  const [token, setToken] = useState(() => sessionStorage.getItem('rutea-session') ?? '')
+  const [token, setToken] = useState(() => readStoredSession())
   const [catalog, setCatalog] = useState(emptyCatalog)
   const [extra, setExtra] = useState({ role: '', places: [] })
   const [retry, setRetry] = useState(0)
@@ -239,8 +274,18 @@ export default function App() {
   }, [selectedPlace?.slug, token])
 
   function updateSession(value) {
-    if (value) sessionStorage.setItem('rutea-session', value)
-    else sessionStorage.removeItem('rutea-session')
+    if (value) {
+      const jwtExp = decodeJwtExpMs(value)
+      const threeDaysFromNow = Date.now() + SESSION_DURATION_MS
+      const expiresAt = jwtExp ? Math.min(jwtExp, threeDaysFromNow) : threeDaysFromNow
+      localStorage.setItem('rutea-session', value)
+      localStorage.setItem('rutea-session-expires', String(expiresAt))
+      sessionStorage.removeItem('rutea-session')
+    } else {
+      localStorage.removeItem('rutea-session')
+      localStorage.removeItem('rutea-session-expires')
+      sessionStorage.removeItem('rutea-session')
+    }
     const nextView = value ? 'explorar' : 'inicio'
     sessionStorage.setItem('rutea-view', nextView)
     if (!window.location.hash.includes('accion=')) window.history.replaceState(null, '', `#vista=${nextView}`)
@@ -265,6 +310,32 @@ export default function App() {
     window.addEventListener('rutea-session-expired', expired)
     return () => window.removeEventListener('rutea-session-expired', expired)
   }, [])
+
+  // Cierra la sesión automáticamente al cumplirse los 3 días (o al vencer el JWT)
+  useEffect(() => {
+    if (!token) return undefined
+    const checkExpiry = () => {
+      const expMs = getSessionExpiryMs(token)
+      if (expMs && Date.now() >= expMs) {
+        updateSession('')
+        return true
+      }
+      return false
+    }
+    if (checkExpiry()) return undefined
+
+    const expMs = getSessionExpiryMs(token)
+    const remaining = expMs ? Math.max(0, expMs - Date.now()) : SESSION_DURATION_MS
+    const timer = window.setTimeout(() => { checkExpiry() }, Math.min(remaining, SESSION_DURATION_MS))
+    const onResume = () => { checkExpiry() }
+    window.addEventListener('focus', onResume)
+    document.addEventListener('visibilitychange', onResume)
+    return () => {
+      window.clearTimeout(timer)
+      window.removeEventListener('focus', onResume)
+      document.removeEventListener('visibilitychange', onResume)
+    }
+  }, [token])
 
   useEffect(() => {
     if (emailAction || !token) return undefined
