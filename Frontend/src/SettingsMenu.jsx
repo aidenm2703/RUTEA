@@ -20,6 +20,7 @@ import {
 } from 'lucide-react'
 import { api } from './services/api'
 import RuteaLoader from './RuteaLoader'
+import AccountRemoval from './AccountRemoval'
 import { applyTheme, useTheme } from './utils/theme'
 import { useSettings } from './utils/settings'
 import './SettingsMenu.css'
@@ -474,6 +475,17 @@ export default function SettingsMenu({
                       <ExternalLink size={12} aria-hidden="true" />
                     </button>
                   )}
+
+                  <div style={{ marginTop: 14 }}>
+                    <AccountRemoval
+                      token={token}
+                      mode="danger"
+                      onRemoved={() => {
+                        setOpen(false)
+                        onLogout?.()
+                      }}
+                    />
+                  </div>
                 </>
               )}
             </form>

@@ -566,13 +566,20 @@ export default function App() {
                 navigate(nextView)
               }}
             />}
-            {view === 'ayuda' && <Landing onExplore={(preset) => {
-              if (preset && Object.keys(preset).length > 0) changeFilters({ ...emptyFilters, ...preset })
-              navigate('explorar')
-            }}
-              places={places}
-              token={token}
-              section="ayuda-rutea" />}
+            {view === 'ayuda' && (
+              <>
+                <div style={{ padding: '24px clamp(18px, 3.6vw, 48px) 0' }}>
+                  <AccountRemoval mode="privacy" />
+                </div>
+                <Landing onExplore={(preset) => {
+                  if (preset && Object.keys(preset).length > 0) changeFilters({ ...emptyFilters, ...preset })
+                  navigate('explorar')
+                }}
+                  places={places}
+                  token={token}
+                  section="ayuda-rutea" />
+              </>
+            )}
             {view === 'postales' && <StampCollection
               token={token}
               places={places}
@@ -1251,7 +1258,6 @@ export default function App() {
                 navigate('explorar')
                 setSelectedPlace(place)
               }} />}
-            {view === 'pasaporte' && <AccountRemoval token={token} onRemoved={() => updateSession('')} />}
             {view === 'editar-perfil' && <Passport token={token} updateSession={updateSession} catalog={catalog}
               catalogStatus={catalogStatus} places={places} destination="" clearDestination={() => { }}
               initialEditMode
