@@ -455,14 +455,15 @@ function PersonalPassport({
     const file = event.target.files?.[0]
     if (!file) return
     setError('')
+    setStatus('')
     try {
-      const dataUrl = await resizePhoto(file, 65000)
+      const dataUrl = await resizePhoto(file, 220000)
       localStorage.setItem('rutea-profile-avatar', dataUrl)
       setAvatarUrl(dataUrl)
       window.dispatchEvent(new CustomEvent('rutea-profile-avatar-updated', { detail: { avatarUrl: dataUrl } }))
       setStatus('Foto de perfil actualizada en tu pasaporte y barra superior.')
     } catch (failure) {
-      setError(failure.message)
+      setError(failure.message || 'No se pudo guardar la foto de perfil.')
     }
   }
 
@@ -477,15 +478,16 @@ function PersonalPassport({
     const file = event.target.files?.[0]
     if (!file) return
     setError('')
+    setStatus('')
     try {
-      const dataUrl = await resizePhoto(file, 160000)
+      const dataUrl = await resizePhoto(file, 420000)
       localStorage.setItem('rutea-profile-banner', dataUrl)
       localStorage.setItem('rutea-profile-banner-caption', 'Banner personalizado')
       setBannerUrl(dataUrl)
       setBannerCaption('Banner personalizado')
       setStatus('Banner de portada actualizado.')
     } catch (failure) {
-      setError(failure.message)
+      setError(failure.message || 'No se pudo guardar el banner.')
     }
   }
 
