@@ -840,9 +840,6 @@ function PersonalPassport({
                 ) : (
                   <span>{avatarInitial}</span>
                 )}
-                <span className="sp-avatar-cam" aria-hidden="true">
-                  <Camera size={13} />
-                </span>
               </button>
               <div className="sp-identity-copy">
                 <div className="sp-name-line">
