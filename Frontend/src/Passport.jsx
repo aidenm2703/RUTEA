@@ -96,7 +96,19 @@ export default function Passport(props) {
   return <PersonalPassport key={props.token} {...props} />
 }
 
-function PersonalPassport({ token, updateSession, catalog, catalogStatus, places, destination, clearDestination, onOpenPlace }) {
+function PersonalPassport({
+  token,
+  updateSession,
+  catalog,
+  catalogStatus,
+  places,
+  destination,
+  clearDestination,
+  onOpenPlace,
+  initialEditMode = false,
+  onOpenEditProfile = null,
+  onBackToPassport = null,
+}) {
   const [data, setData] = useState(null)
   const [prefs, setPrefs] = useState(null)
   const [recommendations, setRecommendations] = useState(null)
@@ -107,7 +119,7 @@ function PersonalPassport({ token, updateSession, catalog, catalogStatus, places
   const [busy, setBusy] = useState(false)
 
   const [activeTab, setActiveTab] = useState('bitacora')
-  const [showEditProfile, setShowEditProfile] = useState(false)
+  const [showEditProfile, setShowEditProfile] = useState(Boolean(initialEditMode))
   const [showRegisterVisit, setShowRegisterVisit] = useState(Boolean(destination))
   const [showPublishPhoto, setShowPublishPhoto] = useState(false)
   const [photoForm, setPhotoForm] = useState({
@@ -494,9 +506,21 @@ function PersonalPassport({ token, updateSession, catalog, catalogStatus, places
   }
 
   function openEditProfilePage() {
+    if (onOpenEditProfile) {
+      onOpenEditProfile()
+      return
+    }
     setShowEditProfile(true)
     setShowRegisterVisit(false)
     window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  function closeEditProfilePage() {
+    if (onBackToPassport) {
+      onBackToPassport()
+      return
+    }
+    setShowEditProfile(false)
   }
 
   function handleShareSummary(event) {
@@ -526,61 +550,19 @@ function PersonalPassport({ token, updateSession, catalog, catalogStatus, places
           <button
             type="button"
             className="sp-btn-outline"
-            onClick={() => setShowEditProfile(false)}
+            onClick={closeEditProfilePage}
           >
             <ArrowLeft size={16} aria-hidden="true" />
             <span>Volver a Mi pasaporte</span>
           </button>
           <div>
-            <span className="sp-eyebrow">Identidad del explorador</span>
+            <span className="sp-eyebrow">Configuración de perfil</span>
             <h1>Editar perfil y portada</h1>
           </div>
         </div>
 
         {status && <p className="sp-toast is-success" role="status">{status}</p>}
         {error && <p className="sp-toast is-error" role="alert">{error}</p>}
-
-        {/* Vista previa en vivo del perfil */}
-        <section className="sp-hero sp-edit-preview" aria-label="Vista previa del perfil">
-          <div className="sp-banner">
-            {activeBannerSrc && <img src={activeBannerSrc} alt={activeBannerCaption} className="sp-banner-img" />}
-            <div className="sp-banner-scrim" aria-hidden="true" />
-            <div className="sp-banner-chip">
-              <Camera size={13} aria-hidden="true" />
-              <span>{activeBannerCaption}</span>
-            </div>
-          </div>
-          <div className="sp-identity-wrap">
-            <div className="sp-identity-row">
-              <div className="sp-identity-left">
-                <div className="sp-avatar">
-                  {avatarUrl ? (
-                    <img src={avatarUrl} alt={displayName || profile.display_name} className="sp-avatar-img" />
-                  ) : (
-                    <span>{String(displayName || profile.display_name || 'R').slice(0, 1).toUpperCase()}</span>
-                  )}
-                </div>
-                <div className="sp-identity-copy">
-                  <div className="sp-name-line">
-                    <h2>{displayName || profile.display_name}</h2>
-                    <span className="sp-level-pill">
-                      <Award size={14} aria-hidden="true" />
-                      Nivel {explorerRank.level} · {explorerRank.title}
-                    </span>
-                  </div>
-                  <div className="sp-meta-line">
-                    <span className="sp-handle">{buildHandle(displayName || profile.display_name)}</span>
-                    <span className="sp-origin">
-                      <MapPin size={14} aria-hidden="true" />
-                      {[cantonNames.get(homeCanton), provinceNames.get(homeProvince)].filter(Boolean).join(', ') || 'Costa Rica'}
-                    </span>
-                  </div>
-                  <p className="sp-bio-quote">&ldquo;{bio || DEFAULT_BIO}&rdquo;</p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
 
         <form
           className="sp-edit-grid"
@@ -601,7 +583,7 @@ function PersonalPassport({ token, updateSession, catalog, catalogStatus, places
                 window.dispatchEvent(new CustomEvent('rutea-profile-avatar-updated', { detail: { initial: nextInitial } }))
                 setData({ profile: updated, passport })
                 setStatus('Perfil actualizado correctamente.')
-                setShowEditProfile(false)
+                closeEditProfilePage()
               },
             )
           }}
@@ -612,6 +594,26 @@ function PersonalPassport({ token, updateSession, catalog, catalogStatus, places
               <div>
                 <span className="sp-eyebrow">Apariencia visual</span>
                 <h2>Banner de portada y foto de perfil</h2>
+              </div>
+            </div>
+
+            <div className="sp-edit-mini-preview">
+              <div className="sp-edit-mini-banner">
+                {activeBannerSrc && <img src={activeBannerSrc} alt={activeBannerCaption} />}
+                <span>{activeBannerCaption}</span>
+              </div>
+              <div className="sp-edit-mini-avatar-row">
+                <div className="sp-edit-mini-avatar">
+                  {avatarUrl ? (
+                    <img src={avatarUrl} alt={displayName || profile.display_name} />
+                  ) : (
+                    <span>{String(displayName || profile.display_name || 'R').slice(0, 1).toUpperCase()}</span>
+                  )}
+                </div>
+                <div>
+                  <strong>{displayName || profile.display_name}</strong>
+                  <small>{bio || DEFAULT_BIO}</small>
+                </div>
               </div>
             </div>
 
@@ -713,7 +715,7 @@ function PersonalPassport({ token, updateSession, catalog, catalogStatus, places
               <button type="submit" className="sp-btn-primary" disabled={busy}>
                 {busy ? 'Guardando…' : 'Guardar cambios'}
               </button>
-              <button type="button" className="sp-btn-outline" onClick={() => setShowEditProfile(false)}>
+              <button type="button" className="sp-btn-outline" onClick={closeEditProfilePage}>
                 Cancelar
               </button>
             </div>

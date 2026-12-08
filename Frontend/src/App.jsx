@@ -1176,11 +1176,16 @@ export default function App() {
           {view === 'glosario' && (catalogStatus ?? <Glossary terms={catalog.glossary} provinces={catalog.provinces} />)}
           {view === 'pasaporte' && <Passport token={token} updateSession={updateSession} catalog={catalog}
             catalogStatus={catalogStatus} places={places} destination={destination} clearDestination={() => setDestination('')}
+            onOpenEditProfile={() => navigate('editar-perfil')}
             onOpenPlace={(place) => {
               navigate('explorar')
               setSelectedPlace(place)
             }} />}
           {view === 'pasaporte' && <AccountRemoval token={token} onRemoved={() => updateSession('')} />}
+          {view === 'editar-perfil' && <Passport token={token} updateSession={updateSession} catalog={catalog}
+            catalogStatus={catalogStatus} places={places} destination="" clearDestination={() => {}}
+            initialEditMode
+            onBackToPassport={() => navigate('pasaporte')} />}
           </div>
           {selectedPlace && (
             <PlaceDetailSheet
