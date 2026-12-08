@@ -1,43 +1,40 @@
-import { Compass, Leaf, MapPin } from 'lucide-react'
+import { Compass, MapPin, Sparkles } from 'lucide-react'
 import './RuteaLoader.css'
 
-function WalkingExplorerScene() {
+function JumpingStarScene() {
   return (
-    <div className="rutea-walk-stage" aria-hidden="true">
-      {/* Hojas tropicales flotando */}
-      <span className="rutea-float-leaf is-left"><Leaf size={20} /></span>
-      <span className="rutea-float-leaf is-right"><Leaf size={17} /></span>
+    <div className="rutea-star-stage" aria-hidden="true">
+      {/* Destellos laterales */}
+      <span className="rutea-star-sparkle is-left"><Sparkles size={16} /></span>
+      <span className="rutea-star-sparkle is-right"><Sparkles size={14} /></span>
 
-      {/* Muñequito explorador caminando */}
-      <svg className="rutea-walker-svg" viewBox="0 0 96 96" width="96" height="96" fill="none">
-        {/* Sombra en el suelo */}
-        <ellipse className="rutea-walker-shadow" cx="48" cy="84" rx="18" ry="4" fill="currentColor" opacity="0.16" />
-
-        <g className="rutea-walker-body">
-          {/* Mochila */}
-          <rect x="29" y="38" width="12" height="20" rx="5" fill="#C85A32" />
-          {/* Pierna trasera */}
-          <line className="rutea-leg-back" x1="46" y1="58" x2="39" y2="78" stroke="#173F4A" strokeWidth="5.5" strokeLinecap="round" />
-          {/* Pierna delantera */}
-          <line className="rutea-leg-front" x1="50" y1="58" x2="57" y2="78" stroke="#204e2b" strokeWidth="5.5" strokeLinecap="round" />
-          {/* Torso */}
-          <rect x="39" y="35" width="18" height="25" rx="7" fill="#386641" />
-          {/* Brazo */}
-          <line className="rutea-arm" x1="49" y1="41" x2="62" y2="52" stroke="#E09F3E" strokeWidth="4.5" strokeLinecap="round" />
-          {/* Cabeza */}
-          <circle cx="49" cy="24" r="9.5" fill="#F3C6A5" />
-          {/* Sombrero de explorador */}
-          <path d="M36 20 Q49 11 62 20 Z" fill="#B08968" />
-          <line x1="33" y1="20.5" x2="65" y2="20.5" stroke="#8A6546" strokeWidth="3" strokeLinecap="round" />
-          {/* Hoja pequeña en el sombrero */}
-          <path d="M56 15 C59 10, 64 11, 63 16 C60 17, 57 17, 56 15 Z" fill="#5B9667" />
-        </g>
-      </svg>
-
-      {/* Sendero punteado animado */}
-      <div className="rutea-walk-path">
-        <span />
+      {/* Estrella saltando y girando */}
+      <div className="rutea-star-jumper">
+        <svg className="rutea-star-svg" viewBox="0 0 96 96" width="76" height="76" fill="none">
+          <defs>
+            <linearGradient id="ruteaStarGrad" x1="16" y1="10" x2="80" y2="86" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#FFE066" />
+              <stop offset="55%" stopColor="#F4B400" />
+              <stop offset="100%" stopColor="#E07A2F" />
+            </linearGradient>
+          </defs>
+          <path
+            d="M48 9.5L58.7 31.2L82.6 34.7L65.3 51.6L69.4 75.4L48 64.1L26.6 75.4L30.7 51.6L13.4 34.7L37.3 31.2L48 9.5Z"
+            fill="url(#ruteaStarGrad)"
+            stroke="#C76A1A"
+            strokeWidth="3"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M48 20L54.4 33L68.7 35.1L58.4 45.2L60.8 59.4L48 52.7L35.2 59.4L37.6 45.2L27.3 35.1L41.6 33L48 20Z"
+            fill="#FFF7CC"
+            opacity="0.45"
+          />
+        </svg>
       </div>
+
+      {/* Sombra sincronizada con el salto */}
+      <span className="rutea-star-shadow" />
     </div>
   )
 }
@@ -52,7 +49,7 @@ export default function RuteaLoader({
     return (
       <div className="rutea-screen-overlay" role="status" aria-live="polite" aria-label={title}>
         <div className="rutea-screen-card">
-          <WalkingExplorerScene />
+          <JumpingStarScene />
           <span className="rutea-loader-kicker">RUTEA · Bitácora de Costa Rica</span>
           <strong className="rutea-screen-title">{title}</strong>
           {subtitle && <p className="rutea-screen-sub">{subtitle}</p>}

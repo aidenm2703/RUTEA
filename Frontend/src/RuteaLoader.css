@@ -262,81 +262,57 @@ html[data-theme='dark'] .rutea-loader-pill {
   gap: 8px;
 }
 
-.rutea-walk-stage {
+.rutea-star-stage {
   position: relative;
   width: 170px;
   height: 112px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  margin-bottom: 6px;
+  justify-content: flex-end;
+  padding-bottom: 10px;
+  margin-bottom: 4px;
 }
 
-.rutea-float-leaf {
+.rutea-star-sparkle {
   position: absolute;
-  color: #386641;
-  opacity: 0.78;
+  color: #e09f3e;
+  opacity: 0.85;
 }
 
-.rutea-float-leaf.is-left {
-  top: 12px;
-  left: 14px;
-  animation: ruteaLeafSway 2.2s ease-in-out infinite;
+.rutea-star-sparkle.is-left {
+  top: 16px;
+  left: 20px;
+  animation: ruteaSparkleTwinkle 1.4s ease-in-out infinite;
 }
 
-.rutea-float-leaf.is-right {
-  top: 22px;
-  right: 16px;
-  color: #5b9667;
-  animation: ruteaLeafSway 2.6s ease-in-out infinite reverse;
+.rutea-star-sparkle.is-right {
+  top: 26px;
+  right: 22px;
+  color: #2d6f61;
+  animation: ruteaSparkleTwinkle 1.7s ease-in-out infinite 0.4s;
 }
 
-.rutea-walker-svg {
+.rutea-star-jumper {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  animation: ruteaStarJump 0.92s cubic-bezier(0.32, 0.04, 0.25, 1) infinite;
+}
+
+.rutea-star-svg {
   display: block;
+  filter: drop-shadow(0 8px 14px rgba(224, 122, 47, 0.34));
+  animation: ruteaStarSpin 1.84s linear infinite;
 }
 
-.rutea-walker-body {
-  animation: ruteaWalkBob 0.55s ease-in-out infinite;
-  transform-origin: 48px 55px;
-}
-
-.rutea-leg-front {
-  transform-origin: 50px 58px;
-  animation: ruteaStrideFront 0.55s ease-in-out infinite;
-}
-
-.rutea-leg-back {
-  transform-origin: 46px 58px;
-  animation: ruteaStrideBack 0.55s ease-in-out infinite;
-}
-
-.rutea-arm {
-  transform-origin: 49px 41px;
-  animation: ruteaArmSwing 0.55s ease-in-out infinite;
-}
-
-.rutea-walker-shadow {
-  transform-origin: 48px 84px;
-  animation: ruteaShadowPulse 0.55s ease-in-out infinite;
-}
-
-.rutea-walk-path {
-  width: 140px;
-  height: 4px;
-  margin-top: -6px;
-  overflow: hidden;
+.rutea-star-shadow {
+  width: 44px;
+  height: 9px;
+  margin-top: 6px;
   border-radius: 999px;
-  background: rgba(32, 78, 43, 0.14);
-}
-
-.rutea-walk-path span {
-  display: block;
-  width: 48%;
-  height: 100%;
-  border-radius: 999px;
-  background: linear-gradient(90deg, #386641, #5b9667);
-  animation: ruteaPathMove 1s ease-in-out infinite;
+  background: rgba(23, 63, 74, 0.18);
+  animation: ruteaStarShadow 0.92s cubic-bezier(0.32, 0.04, 0.25, 1) infinite;
 }
 
 .rutea-screen-title {
@@ -376,34 +352,50 @@ html[data-theme='dark'] .rutea-loader-pill {
   to { opacity: 1; }
 }
 
-@keyframes ruteaWalkBob {
-  0%, 100% { transform: translateY(0px); }
-  50% { transform: translateY(-3px); }
+@keyframes ruteaStarJump {
+  0%, 100% {
+    transform: translateY(0) scale(1.06, 0.92);
+  }
+  18% {
+    transform: translateY(-22px) scale(0.95, 1.07);
+  }
+  50% {
+    transform: translateY(-28px) scale(1, 1);
+  }
+  82% {
+    transform: translateY(-4px) scale(0.98, 1.04);
+  }
 }
 
-@keyframes ruteaStrideFront {
-  0%, 100% { transform: rotate(-16deg); }
-  50% { transform: rotate(16deg); }
+@keyframes ruteaStarSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
-@keyframes ruteaStrideBack {
-  0%, 100% { transform: rotate(16deg); }
-  50% { transform: rotate(-16deg); }
+@keyframes ruteaStarShadow {
+  0%, 100% {
+    transform: scaleX(1.1);
+    opacity: 0.24;
+  }
+  50% {
+    transform: scaleX(0.58);
+    opacity: 0.1;
+  }
 }
 
-@keyframes ruteaArmSwing {
-  0%, 100% { transform: rotate(14deg); }
-  50% { transform: rotate(-14deg); }
-}
-
-@keyframes ruteaShadowPulse {
-  0%, 100% { transform: scaleX(1); }
-  50% { transform: scaleX(0.84); }
-}
-
-@keyframes ruteaLeafSway {
-  0%, 100% { transform: translateY(0) rotate(-10deg); }
-  50% { transform: translateY(-6px) rotate(12deg); }
+@keyframes ruteaSparkleTwinkle {
+  0%, 100% {
+    transform: scale(0.75) rotate(-10deg);
+    opacity: 0.35;
+  }
+  50% {
+    transform: scale(1.15) rotate(12deg);
+    opacity: 1;
+  }
 }
 
 @keyframes ruteaPathMove {
@@ -412,13 +404,10 @@ html[data-theme='dark'] .rutea-loader-pill {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .rutea-walker-body,
-  .rutea-leg-front,
-  .rutea-leg-back,
-  .rutea-arm,
-  .rutea-walker-shadow,
-  .rutea-float-leaf,
-  .rutea-walk-path span,
+  .rutea-star-jumper,
+  .rutea-star-svg,
+  .rutea-star-shadow,
+  .rutea-star-sparkle,
   .rutea-screen-bar span {
     animation: none !important;
   }
