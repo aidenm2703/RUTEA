@@ -44,8 +44,8 @@ const PROVINCE_OPTIONS = [
 ]
 
 const VISIBILITY_OPTIONS = [
-  { id: 'friends', label: 'Privada (amistades)' },
-  { id: 'public', label: 'Pública (todos)' },
+  { id: 'friends', label: 'Privado' },
+  { id: 'public', label: 'Público' },
 ]
 
 export default function SettingsMenu({

@@ -543,12 +543,11 @@ export default function Community({ token, provinces = [], places = [], onOpenPu
                     <label className="tn-field">
                       ¿Quién puede verla?
                       <select
-                        value={photoForm.visibility}
+                        value={photoForm.visibility === 'public' ? 'public' : 'friends'}
                         onChange={(e) => setPhotoForm((p) => ({ ...p, visibility: e.target.value }))}
                       >
-                        <option value="public">Pública (feed comunitario)</option>
-                        <option value="friends">Solo mis amigos</option>
-                        <option value="private">Solo yo (privada)</option>
+                        <option value="public">Pública</option>
+                        <option value="friends">Privada</option>
                       </select>
                     </label>
                   </div>

@@ -6,7 +6,7 @@ import RuteaLoader from './RuteaLoader'
 import './YearReview.css'
 
 const currentYear = new Date().getFullYear()
-const visibilityLabels = { private: 'Privada', friends: 'Solo amigos', public: 'Pública' }
+const visibilityLabels = { friends: 'Privada', public: 'Pública' }
 
 export default function YearReview({ token }) {
   const [year, setYear] = useState(currentYear)
@@ -151,7 +151,7 @@ export default function YearReview({ token }) {
           {review.photos.length ? <div className="year-review-photos">{review.photos.map((photo) => <figure key={photo.id}>
             <img src={photo.image_url} alt={photo.caption} loading="lazy" />
             <figcaption>{photo.place_name} · {photo.visited_on}<br />{photo.caption}</figcaption>
-            {!readOnly && <label>Privacidad <select value={photo.visibility} onChange={(event) => mutate(`me/community-photos/${photo.id}/visibility`, 'PATCH', { visibility: event.target.value })}>
+            {!readOnly && <label>Privacidad <select value={photo.visibility === 'public' ? 'public' : 'friends'} onChange={(event) => mutate(`me/community-photos/${photo.id}/visibility`, 'PATCH', { visibility: event.target.value })}>
               {Object.entries(visibilityLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </select></label>}
           </figure>)}</div> : <p>No hay fotos de visitas en {year}. Puedes agregarlas desde Comunidad.</p>}

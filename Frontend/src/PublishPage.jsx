@@ -12,7 +12,6 @@ import {
   Plus,
   Route as RouteIcon,
   Sparkles,
-  Users,
 } from 'lucide-react'
 import { api } from './services/api'
 import { photos } from './media'
@@ -291,9 +290,8 @@ export default function PublishPage({
               <span className="tn-field-label">Visibilidad de la publicación</span>
               <div className="pub-vis-grid" role="radiogroup" aria-label="Visibilidad">
                 {[
-                  { id: 'public', label: 'Pública (Comunidad)', icon: Globe },
-                  { id: 'friends', label: 'Solo amigos', icon: Users },
-                  { id: 'private', label: 'Solo yo (Privada)', icon: Lock },
+                  { id: 'public', label: 'Pública', icon: Globe },
+                  { id: 'friends', label: 'Privada', icon: Lock },
                 ].map(({ id, label, icon: Icon }) => (
                   <button
                     key={id}

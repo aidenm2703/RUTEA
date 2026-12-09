@@ -1068,7 +1068,7 @@ function PersonalPassport({
               </label>
               <label>Privacidad
                 <select value={proofVisibility} onChange={(event) => setProofVisibility(event.target.value)}>
-                  <option value="private">Solo yo</option><option value="friends">Solo mis amigos</option><option value="public">Todos (requiere revisión)</option>
+                  <option value="friends">Privada</option><option value="public">Pública</option>
                 </select>
               </label>
               <label>Descripción de la foto
@@ -1374,9 +1374,8 @@ function PersonalPassport({
                     value={photoForm.visibility}
                     onChange={(event) => setPhotoForm((prev) => ({ ...prev, visibility: event.target.value }))}
                   >
-                    <option value="private">Privada (solo en mi perfil)</option>
-                    <option value="friends">Amistades</option>
-                    <option value="public">Pública (comunidad)</option>
+                    <option value="friends">Privada</option>
+                    <option value="public">Pública</option>
                   </select>
                 </label>
                 <label style={{ gridColumn: '1 / -1' }}>
@@ -1537,8 +1536,7 @@ function PersonalPassport({
                     value={photoForm.visibility}
                     onChange={(event) => setPhotoForm((prev) => ({ ...prev, visibility: event.target.value }))}
                   >
-                    <option value="private">Privada</option>
-                    <option value="friends">Amistades</option>
+                    <option value="friends">Privada</option>
                     <option value="public">Pública</option>
                   </select>
                 </label>
@@ -1579,7 +1577,7 @@ function PersonalPassport({
                   >
                     <img src={item.image_url} alt={item.caption || item.place_name || item.place_slug} loading="lazy" />
                     <span className="sp-ig-vis-pill">
-                      {item.visibility === 'public' ? 'Pública' : item.visibility === 'friends' ? 'Amistades' : 'Privada'}
+                      {item.visibility === 'public' ? 'Pública' : 'Privada'}
                     </span>
                     <span className="sp-ig-overlay">
                       <strong><MapPin size={13} aria-hidden="true" /> {item.place_name || placeNames.get(item.place_slug) || item.place_slug}</strong>
@@ -1673,8 +1671,8 @@ function PersonalPassport({
                 </p>
                 <div className="p05-visibility-pills">
                   {[
-                    ['friends', 'Privada (amistades y seguidores)', LockKeyhole],
-                    ['public', 'Pública (todos lo pueden ver)', Eye],
+                    ['friends', 'Privada', LockKeyhole],
+                    ['public', 'Pública', Eye],
                   ].map(([val, lbl, Icon]) => (
                     <button
                       key={val}
@@ -1777,8 +1775,8 @@ function PersonalPassport({
                 <label>
                   Visibilidad del pasaporte
                   <select name="passportVisibility" defaultValue={visibility}>
-                    <option value="friends">Privada (solo amistades y seguidores)</option>
-                    <option value="public">Pública (todos lo pueden ver)</option>
+                    <option value="friends">Privada</option>
+                    <option value="public">Pública</option>
                   </select>
                 </label>
               </div>
@@ -1821,7 +1819,7 @@ function PersonalPassport({
               <div className="sp-ig-modal-foot">
                 <span>{formatPhotoDate(activePost)}</span>
                 <span className="sp-ig-modal-vis">
-                  {activePost.visibility === 'public' ? 'Pública' : activePost.visibility === 'friends' ? 'Amistades' : 'Privada'}
+                  {activePost.visibility === 'public' ? 'Pública' : 'Privada'}
                 </span>
               </div>
             </div>
