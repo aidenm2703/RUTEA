@@ -81,7 +81,7 @@ function readStoredSet(key) {
   }
 }
 
-export default function Community({ token, provinces = [], places = [] }) {
+export default function Community({ token, provinces = [], places = [], onOpenPublish = null }) {
   const [feedTab, setFeedTab] = useState('all') // 'all' | 'photos' | 'routes' | 'saved'
   const [composerMode, setComposerMode] = useState('') // '' | 'photo' | 'route'
   const [theme, setTheme] = useState('')
@@ -417,14 +417,22 @@ export default function Community({ token, provinces = [], places = [] }) {
                 <button
                   type="button"
                   className="rutea-hero-btn rutea-hero-btn--primary"
-                  onClick={() => { setFeedTab('all'); setComposerMode((m) => (m === 'photo' ? '' : 'photo')) }}
+                  onClick={() => {
+                    if (onOpenPublish) { onOpenPublish('photo'); return }
+                    setFeedTab('all')
+                    setComposerMode((m) => (m === 'photo' ? '' : 'photo'))
+                  }}
                 >
                   <ImagePlus size={16} aria-hidden="true" /> Publicar foto de viaje
                 </button>
                 <button
                   type="button"
                   className="rutea-hero-btn rutea-hero-btn--glass"
-                  onClick={() => { setFeedTab('all'); setComposerMode((m) => (m === 'route' ? '' : 'route')) }}
+                  onClick={() => {
+                    if (onOpenPublish) { onOpenPublish('route'); return }
+                    setFeedTab('all')
+                    setComposerMode((m) => (m === 'route' ? '' : 'route'))
+                  }}
                 >
                   <RouteIcon size={16} aria-hidden="true" /> Compartir ruta
                 </button>
@@ -483,7 +491,7 @@ export default function Community({ token, provinces = [], places = [] }) {
                 <button
                   type="button"
                   className="com-composer-trigger"
-                  onClick={() => setComposerMode((m) => (m ? '' : 'photo'))}
+                  onClick={() => (onOpenPublish ? onOpenPublish('photo') : setComposerMode((m) => (m ? '' : 'photo')))}
                 >
                   ¿Qué rincón de Costa Rica visitaste hoy? Compartí tu foto o ruta…
                 </button>
@@ -493,14 +501,14 @@ export default function Community({ token, provinces = [], places = [] }) {
                 <button
                   type="button"
                   className={`com-shortcut-btn com-shortcut--photo${composerMode === 'photo' ? ' is-open' : ''}`}
-                  onClick={() => setComposerMode((m) => (m === 'photo' ? '' : 'photo'))}
+                  onClick={() => (onOpenPublish ? onOpenPublish('photo') : setComposerMode((m) => (m === 'photo' ? '' : 'photo')))}
                 >
                   <ImagePlus size={16} aria-hidden="true" /> Foto de viaje
                 </button>
                 <button
                   type="button"
                   className={`com-shortcut-btn com-shortcut--route${composerMode === 'route' ? ' is-open' : ''}`}
-                  onClick={() => setComposerMode((m) => (m === 'route' ? '' : 'route'))}
+                  onClick={() => (onOpenPublish ? onOpenPublish('route') : setComposerMode((m) => (m === 'route' ? '' : 'route')))}
                 >
                   <RouteIcon size={16} aria-hidden="true" /> Crónica de ruta
                 </button>
@@ -715,10 +723,10 @@ export default function Community({ token, provinces = [], places = [] }) {
                 </p>
                 {feedTab !== 'saved' && (
                   <div className="com-empty-actions">
-                    <button type="button" className="tn-btn tn-btn-primary" onClick={() => setComposerMode('photo')}>
+                    <button type="button" className="tn-btn tn-btn-primary" onClick={() => (onOpenPublish ? onOpenPublish('photo') : setComposerMode('photo'))}>
                       <ImagePlus size={15} /> Publicar foto
                     </button>
-                    <button type="button" className="tn-btn tn-btn-secondary" onClick={() => setComposerMode('route')}>
+                    <button type="button" className="tn-btn tn-btn-secondary" onClick={() => (onOpenPublish ? onOpenPublish('route') : setComposerMode('route'))}>
                       <RouteIcon size={15} /> Compartir ruta
                     </button>
                   </div>

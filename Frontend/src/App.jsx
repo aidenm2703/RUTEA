@@ -12,6 +12,7 @@ import Biodiversity from './Biodiversity'
 import Trips from './Trips'
 import Community from './Community'
 import BusinessPortal from './BusinessPortal'
+import PublishPage from './PublishPage'
 import InteractiveMap from './InteractiveMap'
 import Exhibition from './Exhibition'
 import PlaceComparison from './PlaceComparison'
@@ -104,7 +105,7 @@ const emptyCatalog = { loading: true, provinces: [], cantons: [], glossary: [] }
 const categoryIcons = { '': Compass, nature: Trees, culture: Landmark, restaurant: Utensils, lodging: BedDouble }
 const validViews = new Set([
   'inicio', 'explorar', 'biodiversidad', 'glosario', 'agentes', 'viajes',
-  'comunidad', 'mi-negocio', 'pasaporte', 'editar-perfil', 'postales', 'year-review', 'ayuda', 'moderacion', 'auditoria', 'admin',
+  'comunidad', 'publicar', 'mi-negocio', 'pasaporte', 'editar-perfil', 'postales', 'year-review', 'ayuda', 'moderacion', 'auditoria', 'admin',
 ])
 
 function readInitialView(hasEmailAction) {
@@ -139,6 +140,7 @@ export default function App() {
   const [page, setPage] = useState(1)
   const catalogSectionRef = useRef(null)
   const [destination, setDestination] = useState('')
+  const [publishContext, setPublishContext] = useState({ mode: 'photo', returnTo: 'comunidad' })
   const [showMap, setShowMap] = useState(true)
   const [selectedPlace, setSelectedPlace] = useState(null)
   const [weatherDestinations, setWeatherDestinations] = useState(null)
@@ -1393,7 +1395,28 @@ export default function App() {
             {view === 'viajes' && (catalogStatus ?? <Trips token={token} provinces={catalog.provinces} cantons={catalog.cantons} places={places}
               onVisitCatalog={(name) => { changeFilters({ ...emptyFilters, search: name }); navigate('explorar') }} />)}
             {view === 'biodiversidad' && (catalogStatus ?? <Biodiversity token={token} places={places} />)}
-            {view === 'comunidad' && (catalogStatus ?? <Community token={token} provinces={catalog.provinces} places={places} />)}
+            {view === 'comunidad' && (catalogStatus ?? (
+              <Community
+                token={token}
+                provinces={catalog.provinces}
+                places={places}
+                onOpenPublish={(mode = 'photo') => {
+                  setPublishContext({ mode, returnTo: 'comunidad' })
+                  navigate('publicar')
+                }}
+              />
+            ))}
+            {view === 'publicar' && (catalogStatus ?? (
+              <PublishPage
+                key={`${publishContext.mode}-${publishContext.returnTo}`}
+                token={token}
+                initialMode={publishContext.mode}
+                provinces={catalog.provinces}
+                places={places}
+                onBack={() => navigate(publishContext.returnTo || 'comunidad')}
+                onPublished={() => navigate(publishContext.returnTo || 'comunidad')}
+              />
+            ))}
             {view === 'mi-negocio' && (catalogStatus ?? (
               <BusinessPortal
                 token={token}
@@ -1408,6 +1431,10 @@ export default function App() {
             {view === 'pasaporte' && <Passport token={token} updateSession={updateSession} catalog={catalog}
               catalogStatus={catalogStatus} places={places} destination={destination} clearDestination={() => setDestination('')}
               onOpenEditProfile={() => navigate('editar-perfil')}
+              onOpenPublish={(mode = 'photo') => {
+                setPublishContext({ mode, returnTo: 'pasaporte' })
+                navigate('publicar')
+              }}
               onOpenPlace={(place) => {
                 navigate('explorar')
                 setSelectedPlace(place)

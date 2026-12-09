@@ -11,7 +11,7 @@ const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 function isSafeImage(url) {
   if (typeof url !== 'string') return false;
   if (/^https:\/\/\S{8,1000}$/i.test(url)) return true;
-  if (/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]{20,120000}$/.test(url)) return true;
+  if (/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]{20,550000}$/.test(url)) return true;
   return false;
 }
 

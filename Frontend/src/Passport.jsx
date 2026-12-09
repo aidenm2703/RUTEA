@@ -110,6 +110,7 @@ function PersonalPassport({
   onOpenPlace,
   initialEditMode = false,
   onOpenEditProfile = null,
+  onOpenPublish = null,
   onBackToPassport = null,
 }) {
   const [data, setData] = useState(null)
@@ -1334,10 +1335,10 @@ function PersonalPassport({
                 <button
                   type="button"
                   className="sp-btn-outline"
-                  onClick={() => setShowPublishPhoto((v) => !v)}
+                  onClick={() => (onOpenPublish ? onOpenPublish('photo') : setShowPublishPhoto((v) => !v))}
                 >
                   <Camera size={15} aria-hidden="true" />
-                  <span>{showPublishPhoto ? 'Cerrar' : 'Publicar foto'}</span>
+                  <span>{showPublishPhoto && !onOpenPublish ? 'Cerrar' : 'Publicar foto'}</span>
                 </button>
                 {userPhotos.length > 0 && (
                   <button type="button" className="sp-link-btn" onClick={() => setActiveTab('postales')}>
@@ -1445,7 +1446,7 @@ function PersonalPassport({
                       Publicá una foto que hayas tomado en un lugar de Costa Rica y reemplazará estas muestras en tu álbum.
                     </p>
                   </div>
-                  <button type="button" className="sp-btn-primary" onClick={() => setShowPublishPhoto(true)}>
+                  <button type="button" className="sp-btn-primary" onClick={() => (onOpenPublish ? onOpenPublish('photo') : setShowPublishPhoto(true))}>
                     <PlusCircle size={15} aria-hidden="true" /> Publicar mi primera foto
                   </button>
                 </div>
@@ -1501,10 +1502,10 @@ function PersonalPassport({
               <button
                 type="button"
                 className="sp-btn-primary"
-                onClick={() => setShowPublishPhoto((v) => !v)}
+                onClick={() => (onOpenPublish ? onOpenPublish('photo') : setShowPublishPhoto((v) => !v))}
               >
                 <Camera size={15} aria-hidden="true" />
-                <span>{showPublishPhoto ? 'Cerrar formulario' : 'Publicar foto'}</span>
+                <span>{showPublishPhoto && !onOpenPublish ? 'Cerrar formulario' : 'Publicar foto'}</span>
               </button>
             </div>
 
