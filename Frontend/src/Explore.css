@@ -2858,3 +2858,103 @@
     padding: 16px;
   }
 }
+
+/* ── Paginación centrada del catálogo ─────────────────────────────────── */
+.p03-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 26px auto 12px;
+  padding: 6px 0;
+  flex-wrap: wrap;
+}
+
+.p03-page-numbers {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.p03-page-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 12px;
+  border: 1.5px solid rgba(23, 63, 74, 0.22);
+  background: var(--rutea-ivory, #ffffff);
+  color: var(--rutea-night, #173F4A);
+  font-size: 0.9rem;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(23, 63, 74, 0.06);
+  transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.p03-page-arrow {
+  width: 40px;
+  padding: 0;
+}
+
+.p03-page-arrow svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.p03-page-btn:hover:not(:disabled):not(.is-active) {
+  background: rgba(45, 111, 97, 0.1);
+  border-color: var(--rutea-forest, #2D6F61);
+  color: var(--rutea-forest, #2D6F61);
+}
+
+.p03-page-btn.is-active {
+  background: var(--rutea-forest, #2D6F61);
+  border-color: var(--rutea-forest, #2D6F61);
+  color: #ffffff;
+  box-shadow: 0 6px 14px rgba(45, 111, 97, 0.26);
+}
+
+.p03-page-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.p03-page-ellipsis {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  height: 40px;
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: rgba(23, 63, 74, 0.55);
+  user-select: none;
+}
+
+@media (max-width: 600px) {
+  .p03-pagination {
+    gap: 6px;
+    margin: 20px auto 10px;
+  }
+
+  .p03-page-btn {
+    min-width: 36px;
+    height: 36px;
+    padding: 0 10px;
+    font-size: 0.84rem;
+    border-radius: 10px;
+  }
+
+  .p03-page-arrow {
+    width: 36px;
+    padding: 0;
+  }
+}
