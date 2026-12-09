@@ -1,35 +1,35 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Accessibility, ArrowUpRight, BedDouble, CalendarDays, Camera, Clock3, CloudRain, CloudSun, Compass, Droplets, Landmark, Leaf, Map as MapIcon, MapPin, PawPrint, Search, SlidersHorizontal, Sun, Thermometer, Trees, Utensils, X } from 'lucide-react'
 import { api } from './services/api'
 import { setAchievementSoundsEnabled } from './lib/sounds'
-import { ConfirmEmail } from './Account'
-import Passport from './Passport'
+const ConfirmEmail = lazy(() => import('./Account').then((module) => ({ default: module.ConfirmEmail })))
+const Passport = lazy(() => import('./Passport'))
 import AgentAssistant from './AgentAssistant'
-import Agents from './Agents'
-import GooglePlaces from './GooglePlaces'
-import Glossary from './Glossary'
-import Events from './Events'
-import Biodiversity from './Biodiversity'
-import Trips from './Trips'
-import Community from './Community'
-import InteractiveMap from './InteractiveMap'
-import Exhibition from './Exhibition'
-import PlaceComparison from './PlaceComparison'
-import DishResults from './DishResults'
+const Agents = lazy(() => import('./Agents'))
+const GooglePlaces = lazy(() => import('./GooglePlaces'))
+const Glossary = lazy(() => import('./Glossary'))
+const Events = lazy(() => import('./Events'))
+const Biodiversity = lazy(() => import('./Biodiversity'))
+const Trips = lazy(() => import('./Trips'))
+const Community = lazy(() => import('./Community'))
+const InteractiveMap = lazy(() => import('./InteractiveMap'))
+const Exhibition = lazy(() => import('./Exhibition'))
+const PlaceComparison = lazy(() => import('./PlaceComparison'))
+const DishResults = lazy(() => import('./DishResults'))
 import { findDish } from './media'
-import Audit from './Audit'
-import YearReview from './YearReview'
-import AccountRemoval from './AccountRemoval'
-import Moderation from './Moderation'
-import PlaceCard from './PlaceCard'
-import PlaceDetailSheet from './PlaceDetailSheet'
-import StampCollection from './StampCollection'
-import AboutRutea from './AboutRutea'
-import AdminPanel from './AdminPanel'
-import Landing from './Landing'
-import AuthPage from './AuthPage'
-import HelpLegalPage from './HelpLegalPage'
+const Audit = lazy(() => import('./Audit'))
+const YearReview = lazy(() => import('./YearReview'))
+const AccountRemoval = lazy(() => import('./AccountRemoval'))
+const Moderation = lazy(() => import('./Moderation'))
+const PlaceCard = lazy(() => import('./PlaceCard'))
+const PlaceDetailSheet = lazy(() => import('./PlaceDetailSheet'))
+const StampCollection = lazy(() => import('./StampCollection'))
+const AboutRutea = lazy(() => import('./AboutRutea'))
+const AdminPanel = lazy(() => import('./AdminPanel'))
+const Landing = lazy(() => import('./Landing'))
+const AuthPage = lazy(() => import('./AuthPage'))
+const HelpLegalPage = lazy(() => import('./HelpLegalPage'))
 import SmartNavbar from './SmartNavbar'
 import RuteaLoader from './RuteaLoader'
 import { accessibilityLabels, categories, cuisineLabel, filterPlaces, googlePriceLabels, serviceLabels } from './utils/catalog-filters'
@@ -406,7 +406,8 @@ export default function App() {
     }}>Reintentar</button></div>
   ) : null
 
-  if (emailAction) return <ConfirmEmail {...emailAction} />
+  const routeFallback = <RuteaLoader variant="screen" title="Cargando la seccion" subtitle="Preparando la bitacora de RUTEA" />
+  if (emailAction) return <Suspense fallback={routeFallback}><ConfirmEmail {...emailAction} /></Suspense>
   if (!token) {
     const publicLoader = bootLoading ? (
       <RuteaLoader
@@ -417,6 +418,7 @@ export default function App() {
     ) : null
     if (authView === 'login' || authView === 'register') {
       return (
+        <Suspense fallback={routeFallback}>
         <>
           {publicLoader}
           <AuthPage
@@ -426,10 +428,12 @@ export default function App() {
             onBack={closeAuthPage}
           />
         </>
+        </Suspense>
       )
     }
     if (authView === 'faq' || authView === 'legal') {
       return (
+        <Suspense fallback={routeFallback}>
         <>
           {publicLoader}
           <HelpLegalPage
@@ -439,13 +443,16 @@ export default function App() {
             onStartTrip={() => openAuthPage(false)}
           />
         </>
+        </Suspense>
       )
     }
     return (
+      <Suspense fallback={routeFallback}>
       <>
         {publicLoader}
         <Landing onLogin={updateSession} onOpenAuth={openAuthPage} onOpenHelpLegal={openHelpLegalPage} />
       </>
+      </Suspense>
     )
   }
 
@@ -457,6 +464,7 @@ export default function App() {
   ]
 
   return (
+    <Suspense fallback={routeFallback}>
     <>
       <SmartNavbar
         items={appNavItems}
@@ -1252,5 +1260,6 @@ export default function App() {
       </footer>
       {exhibition && <Exhibition onNavigate={navigate} onClose={() => setExhibition(false)} />}
     </>
+    </Suspense>
   )
 }
