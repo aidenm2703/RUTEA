@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import {
+  Building2,
   Check,
   ExternalLink,
   LogOut,
@@ -50,10 +51,12 @@ const VISIBILITY_OPTIONS = [
 
 export default function SettingsMenu({
   token = '',
+  role = '',
   soundEnabled,
   onToggleSound,
   onLogout,
   onOpenProfile,
+  onOpenBusiness,
   onOpenChange,
 }) {
   const [open, setOpen] = useState(false)
@@ -491,19 +494,38 @@ export default function SettingsMenu({
             </form>
           )}
 
-          {onLogout && (
-            <div className="rutea-settings-foot">
-              <button
-                type="button"
-                className="rutea-settings-logout"
-                onClick={() => {
-                  setOpen(false)
-                  onLogout()
-                }}
-              >
-                <LogOut size={15} aria-hidden="true" />
-                Cerrar sesión
-              </button>
+          {(onOpenBusiness || onLogout) && (
+            <div className="rutea-settings-foot" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              {token && onOpenBusiness && (
+                <button
+                  type="button"
+                  className="rutea-profile-link"
+                  style={{ width: '100%', justifyContent: 'space-between', padding: '10px 12px', borderRadius: 10, background: 'rgba(45, 111, 97, 0.1)', border: '1px solid rgba(45, 111, 97, 0.28)', color: '#1F5449', fontWeight: 800 }}
+                  onClick={() => {
+                    setOpen(false)
+                    onOpenBusiness()
+                  }}
+                >
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}>
+                    <Building2 size={15} aria-hidden="true" />
+                    {['business', 'admin'].includes(role) ? 'Mi negocio · Panel comercial' : 'Registrar mi negocio'}
+                  </span>
+                  <ExternalLink size={13} aria-hidden="true" />
+                </button>
+              )}
+              {onLogout && (
+                <button
+                  type="button"
+                  className="rutea-settings-logout"
+                  onClick={() => {
+                    setOpen(false)
+                    onLogout()
+                  }}
+                >
+                  <LogOut size={15} aria-hidden="true" />
+                  Cerrar sesión
+                </button>
+              )}
             </div>
           )}
         </div>

@@ -140,6 +140,93 @@ function createCommunityRouter(database, gemini) {
     return response.status(201).json(row);
   });
 
+  // Self-service upgrade from traveler to business role (keeps full normal user access)
+  router.post('/business-role/activate', writing, async (request, response) => {
+    if (request.user.role === 'traveler') {
+      await database.query(`update rutea.users set role = 'business' where id = $1`, [request.user.id]);
+      return response.json({ role: 'business', activated: true });
+    }
+    return response.json({ role: request.user.role, activated: false });
+  });
+
+  // Business profile management (business or admin role)
+  router.get('/business-profile', async (request, response) => {
+    const { rows: [profile] } = await database.query(
+      `select * from rutea.business_profiles where user_id = $1`,
+      [request.user.id],
+    );
+    return response.json({ profile: profile ?? null, role: request.user.role });
+  });
+
+  router.put('/business-profile', writing, async (request, response) => {
+    if (!['business', 'admin'].includes(request.user.role)) {
+      return response.status(403).json({ error: 'Activa primero el modo Negocio para administrar tu perfil comercial.' });
+    }
+    const {
+      businessName,
+      category = 'restaurant',
+      provinceSlug = null,
+      locationDetail = null,
+      legalId = null,
+      description = '',
+      hours = null,
+      phone = null,
+      website = null,
+      instagram = null,
+      accessible7600 = false,
+      petFriendly = false,
+    } = request.body ?? {};
+
+    const validCategories = ['nature', 'culture', 'restaurant', 'lodging', 'tour', 'craft', 'other'];
+    if (typeof businessName !== 'string' || businessName.trim().length < 2 || businessName.length > 120) {
+      return response.status(400).json({ error: 'Indica el nombre comercial de tu negocio (2 a 120 caracteres).' });
+    }
+    if (!validCategories.includes(category)) {
+      return response.status(400).json({ error: 'Categoría comercial inválida.' });
+    }
+    if (website && !/^https:\/\/\S+$/i.test(String(website).trim())) {
+      return response.status(400).json({ error: 'El sitio web debe iniciar con https://' });
+    }
+
+    const { rows: [profile] } = await database.query(`
+      insert into rutea.business_profiles (
+        user_id, business_name, category, province_slug, location_detail, legal_id,
+        description, hours, phone, website, instagram, accessible_7600, pet_friendly, updated_at
+      )
+      values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, now())
+      on conflict (user_id) do update set
+        business_name = excluded.business_name,
+        category = excluded.category,
+        province_slug = excluded.province_slug,
+        location_detail = excluded.location_detail,
+        legal_id = excluded.legal_id,
+        description = excluded.description,
+        hours = excluded.hours,
+        phone = excluded.phone,
+        website = excluded.website,
+        instagram = excluded.instagram,
+        accessible_7600 = excluded.accessible_7600,
+        pet_friendly = excluded.pet_friendly,
+        updated_at = now()
+      returning *
+    `, [
+      request.user.id,
+      businessName.trim(),
+      category,
+      provinceSlug || null,
+      locationDetail ? String(locationDetail).trim().slice(0, 180) : null,
+      legalId ? String(legalId).trim().slice(0, 40) : null,
+      String(description || '').trim().slice(0, 1000),
+      hours ? String(hours).trim().slice(0, 160) : null,
+      phone ? String(phone).trim().slice(0, 40) : null,
+      website ? String(website).trim().slice(0, 240) : null,
+      instagram ? String(instagram).trim().slice(0, 120) : null,
+      Boolean(accessible7600),
+      Boolean(petFriendly),
+    ]);
+    return response.json({ profile });
+  });
+
   // Business claims (business or admin role)
   router.get('/business-claims', async (request, response) => {
     const isMod = staff.has(request.user.role);

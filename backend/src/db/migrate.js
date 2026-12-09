@@ -35,6 +35,7 @@ const MIGRATIONS = [
   ['admin-action-logs.sql', "to_regclass('rutea.admin_action_logs') is not null"],
   ['admin-search-analytics.sql', "to_regclass('rutea.admin_search_analytics') is not null"],
   ['agent-memory.sql', "to_regclass('rutea.agent_memories') is not null"],
+  ['business-profiles.sql', "to_regclass('rutea.business_profiles') is not null"],
 ];
 
 async function runMigrations(pool) {

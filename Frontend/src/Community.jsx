@@ -1,9 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   Bookmark,
-  Building2,
   Camera,
-  CheckCircle2,
   Clock,
   Compass,
   Copy,
@@ -83,13 +81,12 @@ function readStoredSet(key) {
   }
 }
 
-export default function Community({ token, role, provinces = [], places = [] }) {
-  const [feedTab, setFeedTab] = useState('all') // 'all' | 'photos' | 'routes' | 'saved' | 'business'
+export default function Community({ token, provinces = [], places = [] }) {
+  const [feedTab, setFeedTab] = useState('all') // 'all' | 'photos' | 'routes' | 'saved'
   const [composerMode, setComposerMode] = useState('') // '' | 'photo' | 'route'
   const [theme, setTheme] = useState('')
   const [routes, setRoutes] = useState([])
   const [photosList, setPhotosList] = useState([])
-  const [claims, setClaims] = useState([])
   const [status, setStatus] = useState('')
   const [isError, setIsError] = useState(false)
   const [friendData, setFriendData] = useState({ friendCode: '', friends: [], incoming: [], outgoing: [] })
@@ -119,15 +116,6 @@ export default function Community({ token, role, provinces = [], places = [] }) 
     caption: '',
     imageUrl: '',
     visibility: 'public',
-  })
-
-  // Reclamo de ficha de negocio (P11)
-  const [claimForm, setClaimForm] = useState({
-    placeSlug: '',
-    businessLegalId: '',
-    contactNote: '',
-    proposedHours: '',
-    proposedWebsite: '',
   })
 
   useEffect(() => {
@@ -168,14 +156,12 @@ export default function Community({ token, role, provinces = [], places = [] }) 
     if (!token) return
     const query = activeTheme ? `?theme=${encodeURIComponent(activeTheme)}` : ''
     try {
-      const [rRes, pRes, cRes] = await Promise.all([
+      const [rRes, pRes] = await Promise.all([
         api(`community/routes${query}`, { token }),
         api('community/photos', { token }),
-        api('community/business-claims', { token }),
       ])
       setRoutes(rRes?.routes ?? [])
       setPhotosList(pRes?.photos ?? [])
-      setClaims(cRes?.claims ?? [])
     } catch (err) {
       notify(err.message || 'No se pudo cargar el espacio comunitario.', true)
     }
@@ -188,13 +174,11 @@ export default function Community({ token, role, provinces = [], places = [] }) 
     Promise.all([
       api(`community/routes${q}`, { token }),
       api('community/photos', { token }),
-      api('community/business-claims', { token }),
     ])
-      .then(([rRes, pRes, cRes]) => {
+      .then(([rRes, pRes]) => {
         if (cancelled) return
         setRoutes(rRes?.routes ?? [])
         setPhotosList(pRes?.photos ?? [])
-        setClaims(cRes?.claims ?? [])
       })
       .catch((err) => {
         if (!cancelled) notify(err.message || 'No se pudo cargar comunidad.', true)
@@ -312,37 +296,6 @@ export default function Community({ token, role, provinces = [], places = [] }) 
     } catch (failure) { notify(failure.message, true) }
   }
 
-  async function submitClaim(event) {
-    event.preventDefault()
-    if (!token) return
-    const btn = event.currentTarget.querySelector('button[type="submit"]')
-    try {
-      await api('community/business-claims', {
-        method: 'POST',
-        token,
-        body: {
-          placeSlug: claimForm.placeSlug,
-          businessLegalId: claimForm.businessLegalId,
-          contactNote: claimForm.contactNote,
-          proposedHours: claimForm.proposedHours || null,
-          proposedWebsite: claimForm.proposedWebsite || null,
-        },
-      })
-      triggerDropletBurst(btn, 'stamp', { count: 14 })
-      setClaimForm({
-        placeSlug: '',
-        businessLegalId: '',
-        contactNote: '',
-        proposedHours: '',
-        proposedWebsite: '',
-      })
-      notify('Solicitud de verificación de ficha registrada. Un revisor humano validará la cédula jurídica.')
-      await loadAll()
-    } catch (err) {
-      notify(err.message || 'No se pudo registrar la solicitud.', true)
-    }
-  }
-
   const unifiedFeed = useMemo(() => {
     const photoPosts = photosList.map((ph) => ({
       key: `photo-${ph.id}`,
@@ -401,8 +354,6 @@ export default function Community({ token, role, provinces = [], places = [] }) 
     })
     return [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5)
   }, [photosList, routes])
-
-  const canClaimBusiness = ['business', 'admin'].includes(role)
 
   if (!token) {
     return (
@@ -518,132 +469,9 @@ export default function Community({ token, role, provinces = [], places = [] }) 
           <Bookmark size={15} aria-hidden="true" /> Guardados
           <span className="com-tab-count">{savedIds.size}</span>
         </button>
-        <button type="button" className={`com-tab-btn com-tab-btn--biz${feedTab === 'business' ? ' is-active' : ''}`} onClick={() => setFeedTab('business')}>
-          <Building2 size={15} aria-hidden="true" /> Negocios (P11)
-        </button>
       </nav>
 
-      {feedTab === 'business' ? (
-        <section className="tn-card com-p11-shell" aria-label="Solicitud oficial de ficha de negocio P11">
-          <div className="tn-section-head">
-            <div>
-              <span className="tn-kicker" style={{ marginBottom: 6 }}><Building2 size={13} /> Acreditación Comercial · P11</span>
-              <h3>Reclamar o actualizar ficha de negocio en RUTEA</h3>
-            </div>
-            <span className="tn-badge tn-badge-lagoon">
-              <ShieldCheck size={13} /> Revisión humana obligatoria
-            </span>
-          </div>
-
-          <div className="com-p11-steps">
-            <div className="com-p11-step">
-              <span className="com-p11-num">1</span>
-              <div><strong>Elige tu destino</strong><br /><small>Selecciona la ficha existente en Costa Rica.</small></div>
-            </div>
-            <div className="com-p11-step">
-              <span className="com-p11-num">2</span>
-              <div><strong>Cédula jurídica</strong><br /><small>Aporta respaldo legal verificable de propiedad.</small></div>
-            </div>
-            <div className="com-p11-step">
-              <span className="com-p11-num">3</span>
-              <div><strong>Horario y web oficial</strong><br /><small>Propón horarios vigentes y dominio HTTPS.</small></div>
-            </div>
-            <div className="com-p11-step">
-              <span className="com-p11-num">4</span>
-              <div><strong>Custodia verificada</strong><br /><small>Moderación aprueba antes de publicar cambios.</small></div>
-            </div>
-          </div>
-
-          {canClaimBusiness ? (
-            <form onSubmit={submitClaim}>
-              <div className="tn-field-grid">
-                <label className="tn-field">
-                  1. Ficha del lugar
-                  <select
-                    value={claimForm.placeSlug}
-                    onChange={(e) => setClaimForm((p) => ({ ...p, placeSlug: e.target.value }))}
-                    required
-                  >
-                    <option value="">Selecciona ficha…</option>
-                    {places.map((pl) => (
-                      <option key={pl.slug} value={pl.slug}>{pl.name} ({pl.province})</option>
-                    ))}
-                  </select>
-                </label>
-
-                <label className="tn-field">
-                  2. Cédula jurídica o ID comercial
-                  <input
-                    placeholder="Ej. 3-101-123456"
-                    value={claimForm.businessLegalId}
-                    onChange={(e) => setClaimForm((p) => ({ ...p, businessLegalId: e.target.value }))}
-                    required
-                  />
-                </label>
-
-                <label className="tn-field">
-                  3. Horario propuesto (opcional)
-                  <input
-                    placeholder="Ej. Mar–Dom 7:00 a. m. – 5:00 p. m."
-                    value={claimForm.proposedHours}
-                    onChange={(e) => setClaimForm((p) => ({ ...p, proposedHours: e.target.value }))}
-                  />
-                </label>
-
-                <label className="tn-field">
-                  Sitio web oficial HTTPS (opcional)
-                  <input
-                    type="url"
-                    placeholder="https://minegocio.cr"
-                    value={claimForm.proposedWebsite}
-                    onChange={(e) => setClaimForm((p) => ({ ...p, proposedWebsite: e.target.value }))}
-                  />
-                </label>
-              </div>
-
-              <label className="tn-field" style={{ marginTop: 10 }}>
-                4. Nota de verificación y contacto responsable
-                <textarea
-                  placeholder="Explica tu vínculo con el establecimiento y datos verificables (sin contraseñas)."
-                  value={claimForm.contactNote}
-                  onChange={(e) => setClaimForm((p) => ({ ...p, contactNote: e.target.value }))}
-                  required
-                />
-              </label>
-
-              <div style={{ marginTop: 12, display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-                <button type="submit" className="tn-btn tn-btn-primary">
-                  <CheckCircle2 size={16} /> Enviar solicitud de acreditación
-                </button>
-                <small style={{ color: 'var(--rutea-ink-muted)' }}>
-                  Datos protegidos bajo Ley 8968 · Cero publicación automática sin validación.
-                </small>
-              </div>
-            </form>
-          ) : (
-            <div className="tn-empty">
-              Esta sección habilita formularios de acreditación para cuentas con rol <strong>negocio</strong> o <strong>administración</strong> (tu rol actual: <strong>{role || 'viajero'}</strong>).
-            </div>
-          )}
-
-          {claims.length > 0 && (
-            <div className="com-feed-list" style={{ marginTop: 18 }}>
-              {claims.map((cl) => (
-                <article key={cl.id} className="com-post">
-                  <div className="com-post-meta">
-                    <span><strong>{cl.place_name}</strong> · Cédula {cl.business_legal_id}</span>
-                    <span className={`tn-badge ${cl.status === 'aprobada' ? 'tn-badge-ok' : cl.status === 'rechazada' ? 'tn-badge-warn' : 'tn-badge-lagoon'}`}>
-                      {STATUS_LABEL[cl.status] || cl.status}
-                    </span>
-                  </div>
-                  <p style={{ margin: 0, fontSize: '0.86rem' }}>{cl.contact_note}</p>
-                </article>
-              ))}
-            </div>
-          )}
-        </section>
-      ) : (
-        <div className="com-social-shell">
+      <div className="com-social-shell">
           {/* Columna principal: Composer rápido + Feed tipo Instagram/X */}
           <div className="com-social-main">
             {/* Caja rápida "Compartí tu viaje" */}
@@ -1135,7 +963,6 @@ export default function Community({ token, role, provinces = [], places = [] }) 
             )}
           </aside>
         </div>
-      )}
     </section>
   )
 }

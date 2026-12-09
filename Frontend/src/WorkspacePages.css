@@ -3147,3 +3147,202 @@
     margin-left: 0;
   }
 }
+
+/* ==========================================================================
+   PORTAL MI NEGOCIO (ROL NEGOCIO + VIAJERO)
+   ========================================================================== */
+.rutea-page-hero--business {
+  background: #1B4236;
+}
+
+.rutea-page-hero--business .rutea-page-hero-scrim {
+  background:
+    linear-gradient(115deg, rgba(16, 56, 46, 0.93) 0%, rgba(28, 88, 72, 0.84) 48%, rgba(182, 114, 34, 0.62) 100%),
+    radial-gradient(circle at 86% 22%, rgba(255, 214, 118, 0.34), transparent 52%);
+}
+
+.biz-onboarding-card {
+  border-top: 4px solid #C47A14;
+  background: linear-gradient(180deg, #fffaf0 0%, #ffffff 32%);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.biz-onboarding-badge {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: #FEF2D6;
+  border: 1px solid rgba(196, 122, 20, 0.35);
+  color: #8C5306;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.biz-onboarding-card h2 {
+  margin: 0;
+  color: var(--rutea-night, #173F4A);
+}
+
+.biz-onboarding-lead {
+  margin: 0;
+  max-width: 66ch;
+  font-size: 0.94rem;
+  line-height: 1.55;
+  color: rgba(23, 63, 74, 0.84);
+}
+
+.biz-benefits-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 4px;
+}
+
+.biz-benefit-item {
+  padding: 16px;
+  border-radius: 16px;
+  background: #ffffff;
+  border: 1.5px solid rgba(45, 111, 97, 0.2);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: #2D6F61;
+}
+
+.biz-benefit-item h3 {
+  margin: 2px 0 0;
+  font-size: 0.96rem;
+  color: var(--rutea-night, #173F4A);
+}
+
+.biz-benefit-item p {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.46;
+  color: rgba(23, 63, 74, 0.76);
+}
+
+.biz-onboarding-actions {
+  margin-top: 6px;
+}
+
+.biz-activate-btn {
+  padding: 12px 20px;
+  font-size: 0.94rem;
+}
+
+.biz-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(260px, 340px);
+  gap: 20px;
+  align-items: start;
+}
+
+.biz-form-card {
+  border-top: 4px solid #2D6F61;
+}
+
+.biz-check-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.biz-check-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 13px;
+  border-radius: 999px;
+  background: #f4f9f7;
+  border: 1.5px solid rgba(45, 111, 97, 0.25);
+  color: #173F4A;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.biz-check-pill input {
+  width: 15px;
+  height: 15px;
+  accent-color: #2D6F61;
+}
+
+.biz-preview-card {
+  position: sticky;
+  top: 90px;
+  padding: 20px;
+  border-radius: 20px;
+  background: linear-gradient(180deg, #f3faf7 0%, #ffffff 36%);
+  border: 1.5px solid rgba(45, 111, 97, 0.26);
+  border-top: 4px solid #C47A14;
+  box-shadow: 0 12px 26px rgba(23, 63, 74, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.biz-preview-eyebrow {
+  font-size: 0.7rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: #9e600c;
+}
+
+.biz-preview-card h3 {
+  margin: 0;
+  font-family: var(--font-display, 'Epilogue', sans-serif);
+  font-size: 1.24rem;
+  color: var(--rutea-night, #173F4A);
+}
+
+.biz-preview-badges,
+.biz-preview-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.biz-preview-desc {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.5;
+  color: rgba(23, 63, 74, 0.82);
+}
+
+.biz-preview-list {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 10px 0 0;
+  border-top: 1px dashed rgba(45, 111, 97, 0.24);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.biz-preview-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.82rem;
+  color: #294e59;
+  word-break: break-word;
+}
+
+@media (max-width: 900px) {
+  .biz-benefits-grid,
+  .biz-workspace {
+    grid-template-columns: 1fr;
+  }
+
+  .biz-preview-card {
+    position: static;
+  }
+}

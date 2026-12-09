@@ -11,6 +11,7 @@ import Events from './Events'
 import Biodiversity from './Biodiversity'
 import Trips from './Trips'
 import Community from './Community'
+import BusinessPortal from './BusinessPortal'
 import InteractiveMap from './InteractiveMap'
 import Exhibition from './Exhibition'
 import PlaceComparison from './PlaceComparison'
@@ -103,7 +104,7 @@ const emptyCatalog = { loading: true, provinces: [], cantons: [], glossary: [] }
 const categoryIcons = { '': Compass, nature: Trees, culture: Landmark, restaurant: Utensils, lodging: BedDouble }
 const validViews = new Set([
   'inicio', 'explorar', 'biodiversidad', 'glosario', 'agentes', 'viajes',
-  'comunidad', 'pasaporte', 'editar-perfil', 'postales', 'year-review', 'ayuda', 'moderacion', 'auditoria', 'admin',
+  'comunidad', 'mi-negocio', 'pasaporte', 'editar-perfil', 'postales', 'year-review', 'ayuda', 'moderacion', 'auditoria', 'admin',
 ])
 
 function readInitialView(hasEmailAction) {
@@ -565,7 +566,9 @@ export default function App() {
         }}
         onLogout={() => updateSession('')}
         token={token}
+        role={extra.role}
         onOpenProfile={() => navigate('pasaporte')}
+        onOpenBusiness={() => navigate('mi-negocio')}
       />
       <div className="journal-desk">
         {(bootLoading || routePill) && (
@@ -1390,7 +1393,16 @@ export default function App() {
             {view === 'viajes' && (catalogStatus ?? <Trips token={token} provinces={catalog.provinces} cantons={catalog.cantons} places={places}
               onVisitCatalog={(name) => { changeFilters({ ...emptyFilters, search: name }); navigate('explorar') }} />)}
             {view === 'biodiversidad' && (catalogStatus ?? <Biodiversity token={token} places={places} />)}
-            {view === 'comunidad' && (catalogStatus ?? <Community token={token} role={extra.role} provinces={catalog.provinces} places={places} />)}
+            {view === 'comunidad' && (catalogStatus ?? <Community token={token} provinces={catalog.provinces} places={places} />)}
+            {view === 'mi-negocio' && (catalogStatus ?? (
+              <BusinessPortal
+                token={token}
+                role={extra.role}
+                onRoleChange={(nextRole) => setExtra((previous) => ({ ...previous, role: nextRole }))}
+                provinces={catalog.provinces}
+                places={places}
+              />
+            ))}
             {view === 'agentes' && <Agents launch={agentLaunch} token={token} provinces={catalog.provinces} cantons={catalog.cantons} openPassport={() => navigate('pasaporte')} />}
             {view === 'glosario' && (catalogStatus ?? <Glossary terms={catalog.glossary} provinces={catalog.provinces} />)}
             {view === 'pasaporte' && <Passport token={token} updateSession={updateSession} catalog={catalog}
