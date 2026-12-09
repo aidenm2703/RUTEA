@@ -70,6 +70,8 @@ function createApp(database, { jwtSecret, allowRegistration = false, gemini, goo
   app.use(helmet({
     contentSecurityPolicy: false,
     crossOriginEmbedderPolicy: false,
+    crossOriginResourcePolicy: { policy: 'cross-origin' },
+    referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
   }));
   app.use(compression());
   if (process.env.CORS_ORIGIN) {
