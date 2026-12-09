@@ -272,6 +272,16 @@ export default function App() {
     window.scrollTo({ top: 0 })
   }
 
+  async function logout() {
+    try {
+      if (token) await api('auth/logout', { method: 'POST', token })
+    } catch {
+      // Always clear the local token if the server is unavailable.
+    } finally {
+      updateSession('')
+    }
+  }
+
   useEffect(() => {
     function expired() { updateSession('') }
     window.addEventListener('rutea-session-expired', expired)
@@ -490,7 +500,7 @@ export default function App() {
             },
           })).catch(() => {})
         }}
-        onLogout={() => updateSession('')}
+        onLogout={logout}
         token={token}
         onOpenProfile={() => navigate('pasaporte')}
       />

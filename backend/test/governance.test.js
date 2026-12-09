@@ -83,7 +83,11 @@ test('validates consent, verifies and resets by single-use email, enforces roles
   expect((await call('auth/verify', 'POST', verifyBody)).status).toBe(400);
   const account = await login(originalPassword);
   expect(account.status).toBe(200);
-  token = account.data.accessToken;
+  const loginToken = account.data.accessToken;
+  expect((await call('me/profile', 'GET', undefined, loginToken)).status).toBe(200);
+  expect((await call('auth/logout', 'POST', undefined, loginToken)).data).toEqual({ status: 'logged_out', allSessionsRevoked: true });
+  expect((await call('me/profile', 'GET', undefined, loginToken)).status).toBe(401);
+  token = (await login(originalPassword)).data.accessToken;
   expect((await call('governance/audit/agents')).status).toBe(403);
   expect((await call('governance/audit/integrations')).status).toBe(403);
   await db.query("update rutea.users set role = 'auditor' where email = $1", [email]);

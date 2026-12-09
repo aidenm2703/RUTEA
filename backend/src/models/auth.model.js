@@ -67,4 +67,11 @@ async function findSessionUser(database, id, version) {
   return rows[0] ?? null;
 }
 
-module.exports = { createUser, findByEmail, findCredentials, findSessionUser, findGoogleUser, createGoogleUser, linkGoogleUser, promoteAllowlistedAdmin };
+async function revokeSessions(database, id) {
+  const { rowCount } = await database.query(`
+    update rutea.users set credential_version = credential_version + 1 where id = $1
+  `, [id]);
+  return rowCount > 0;
+}
+
+module.exports = { createUser, findByEmail, findCredentials, findSessionUser, findGoogleUser, createGoogleUser, linkGoogleUser, promoteAllowlistedAdmin, revokeSessions };

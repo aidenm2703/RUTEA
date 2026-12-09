@@ -77,6 +77,10 @@ function createAuthController(database, secret, requireEmail) {
         { issuer, subject: user.id, algorithm: 'HS256', expiresIn: '30m' });
       return response.json({ accessToken });
     },
+    logout: async (request, response) => {
+      await model.revokeSessions(database, request.user.id);
+      return response.json({ status: 'logged_out', allSessionsRevoked: true });
+    },
     googleConfig: async (_request, response) => response.json({
       enabled: process.env.GOOGLE_OAUTH_ENABLED === 'true' && validGoogleWebClientId(process.env.GOOGLE_CLIENT_ID),
       clientId: process.env.GOOGLE_OAUTH_ENABLED === 'true' && validGoogleWebClientId(process.env.GOOGLE_CLIENT_ID) ? process.env.GOOGLE_CLIENT_ID.trim() : null,

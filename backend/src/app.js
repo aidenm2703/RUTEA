@@ -78,8 +78,8 @@ function createApp(database, { jwtSecret, allowRegistration = false, gemini, goo
   let authenticate = (_request, response) => response.status(503).json({ error: 'El acceso a RUTEA todavía no está configurado.' });
   if (jwtSecret) {
     if (Buffer.byteLength(jwtSecret) < 32) throw new Error('JWT_SECRET debe tener al menos 32 bytes');
-    app.use('/api/auth', createAuthRouter(database, jwtSecret, allowRegistration));
     authenticate = createAuthentication(database, jwtSecret);
+    app.use('/api/auth', createAuthRouter(database, jwtSecret, allowRegistration, authenticate));
     app.use('/api/me', createSocialRouter(database, authenticate, routing));
     app.use('/api/me', createPassportRouter(database, authenticate));
   }
