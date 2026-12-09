@@ -48,6 +48,7 @@ const migrations = [
   ['admin-action-logs.sql', "to_regclass('rutea.admin_action_logs') is not null"],
   ['admin-search-analytics.sql', "to_regclass('rutea.admin_search_analytics') is not null"],
   ['business-profiles.sql', "to_regclass('rutea.business_profiles') is not null"],
+  ['user-profile-media.sql', "exists (select 1 from information_schema.columns where table_schema = 'rutea' and table_name = 'users' and column_name = 'avatar_url')"],
 ];
 
 async function openDatabase() {

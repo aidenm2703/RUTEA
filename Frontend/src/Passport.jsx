@@ -136,10 +136,10 @@ function PersonalPassport({
   })
 
   const [displayName, setDisplayName] = useState('')
-  const [bio, setBio] = useState(() => localStorage.getItem('rutea-profile-bio') || DEFAULT_BIO)
-  const [avatarUrl, setAvatarUrl] = useState(() => localStorage.getItem('rutea-profile-avatar') || '')
-  const [bannerUrl, setBannerUrl] = useState(() => localStorage.getItem('rutea-profile-banner') || '')
-  const [bannerCaption, setBannerCaption] = useState(() => localStorage.getItem('rutea-profile-banner-caption') || '')
+  const [bio, setBio] = useState(DEFAULT_BIO)
+  const [avatarUrl, setAvatarUrl] = useState('')
+  const [bannerUrl, setBannerUrl] = useState('')
+  const [bannerCaption, setBannerCaption] = useState('')
   const [homeProvince, setHomeProvince] = useState('')
   const [homeCanton, setHomeCanton] = useState('')
   const [visitType, setVisitType] = useState('placeSlug')
@@ -166,9 +166,14 @@ function PersonalPassport({
     ]).then(([profile, passport, prefRes, recRes, photosRes]) => {
       if (controller.signal.aborted) return
       setDisplayName(profile.display_name ?? '')
+      setBio(profile.bio || DEFAULT_BIO)
+      setAvatarUrl(profile.avatar_url || '')
+      setBannerUrl(profile.banner_url || '')
+      setBannerCaption(profile.banner_caption || '')
       const initial = String(profile.display_name || 'R').slice(0, 1).toUpperCase()
-      localStorage.setItem('rutea-profile-initial', initial)
-      window.dispatchEvent(new CustomEvent('rutea-profile-avatar-updated', { detail: { initial } }))
+      window.dispatchEvent(new CustomEvent('rutea-profile-avatar-updated', {
+        detail: { avatarUrl: profile.avatar_url || '', initial },
+      }))
       setHomeProvince(profile.home_province_slug ?? '')
       setHomeCanton(profile.home_canton_code ?? '')
       setPrefs(prefRes.preferences)
@@ -463,20 +468,26 @@ function PersonalPassport({
     setStatus('')
     try {
       const dataUrl = await resizePhoto(file, 220000)
-      localStorage.setItem('rutea-profile-avatar', dataUrl)
+      await api('me/profile', { token, method: 'PATCH', body: { avatarUrl: dataUrl } })
       setAvatarUrl(dataUrl)
       window.dispatchEvent(new CustomEvent('rutea-profile-avatar-updated', { detail: { avatarUrl: dataUrl } }))
-      setStatus('Foto de perfil actualizada en tu pasaporte y barra superior.')
+      setStatus('Foto de perfil guardada en tu cuenta.')
     } catch (failure) {
       setError(failure.message || 'No se pudo guardar la foto de perfil.')
     }
   }
 
-  function handleRemoveAvatar() {
-    localStorage.removeItem('rutea-profile-avatar')
-    setAvatarUrl('')
-    window.dispatchEvent(new CustomEvent('rutea-profile-avatar-updated', { detail: { avatarUrl: '' } }))
-    setStatus('Foto de perfil restablecida a tu inicial.')
+  async function handleRemoveAvatar() {
+    setError('')
+    setStatus('')
+    try {
+      await api('me/profile', { token, method: 'PATCH', body: { avatarUrl: null } })
+      setAvatarUrl('')
+      window.dispatchEvent(new CustomEvent('rutea-profile-avatar-updated', { detail: { avatarUrl: '' } }))
+      setStatus('Foto de perfil restablecida a tu inicial.')
+    } catch (failure) {
+      setError(failure.message || 'No se pudo quitar la foto de perfil.')
+    }
   }
 
   async function handleBannerFileChange(event) {
@@ -486,30 +497,51 @@ function PersonalPassport({
     setStatus('')
     try {
       const dataUrl = await resizePhoto(file, 420000)
-      localStorage.setItem('rutea-profile-banner', dataUrl)
-      localStorage.setItem('rutea-profile-banner-caption', 'Banner personalizado')
+      await api('me/profile', {
+        token,
+        method: 'PATCH',
+        body: { bannerUrl: dataUrl, bannerCaption: 'Banner personalizado' },
+      })
       setBannerUrl(dataUrl)
       setBannerCaption('Banner personalizado')
-      setStatus('Banner de portada actualizado.')
+      setStatus('Banner de portada guardado en tu cuenta.')
     } catch (failure) {
       setError(failure.message || 'No se pudo guardar el banner.')
     }
   }
 
-  function handleSelectPresetBanner(preset) {
-    localStorage.setItem('rutea-profile-banner', preset.src)
-    localStorage.setItem('rutea-profile-banner-caption', preset.label)
-    setBannerUrl(preset.src)
-    setBannerCaption(preset.label)
-    setStatus(`Banner cambiado a ${preset.label}.`)
+  async function handleSelectPresetBanner(preset) {
+    setError('')
+    setStatus('')
+    try {
+      await api('me/profile', {
+        token,
+        method: 'PATCH',
+        body: { bannerUrl: preset.src, bannerCaption: preset.label },
+      })
+      setBannerUrl(preset.src)
+      setBannerCaption(preset.label)
+      setStatus(`Banner cambiado a ${preset.label}.`)
+    } catch (failure) {
+      setError(failure.message || 'No se pudo actualizar el banner.')
+    }
   }
 
-  function handleRemoveBanner() {
-    localStorage.removeItem('rutea-profile-banner')
-    localStorage.removeItem('rutea-profile-banner-caption')
-    setBannerUrl('')
-    setBannerCaption('')
-    setStatus('Banner restablecido al destino más reciente.')
+  async function handleRemoveBanner() {
+    setError('')
+    setStatus('')
+    try {
+      await api('me/profile', {
+        token,
+        method: 'PATCH',
+        body: { bannerUrl: null, bannerCaption: null },
+      })
+      setBannerUrl('')
+      setBannerCaption('')
+      setStatus('Banner restablecido al destino más reciente.')
+    } catch (failure) {
+      setError(failure.message || 'No se pudo restablecer el banner.')
+    }
   }
 
   function openEditProfilePage() {
@@ -580,7 +612,6 @@ function PersonalPassport({
         <form
           className="sp-edit-grid"
           onSubmit={(event) => {
-            localStorage.setItem('rutea-profile-bio', bio.trim() || DEFAULT_BIO)
             save(
               event,
               'me/profile',
@@ -589,11 +620,16 @@ function PersonalPassport({
                 displayName: displayName.trim() || profile.display_name,
                 homeProvinceSlug: homeProvince || null,
                 homeCantonCode: homeCanton ? Number(homeCanton) : null,
+                bio: bio.trim() || DEFAULT_BIO,
+                avatarUrl: avatarUrl || null,
+                bannerUrl: bannerUrl || null,
+                bannerCaption: bannerCaption || null,
               },
               (updated) => {
                 const nextInitial = String(updated.display_name || 'R').slice(0, 1).toUpperCase()
-                localStorage.setItem('rutea-profile-initial', nextInitial)
-                window.dispatchEvent(new CustomEvent('rutea-profile-avatar-updated', { detail: { initial: nextInitial } }))
+                window.dispatchEvent(new CustomEvent('rutea-profile-avatar-updated', {
+                  detail: { avatarUrl: updated.avatar_url || '', initial: nextInitial },
+                }))
                 setData({ profile: updated, passport })
                 setStatus('Cambios guardados')
                 closeEditProfilePage()

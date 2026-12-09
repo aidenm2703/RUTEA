@@ -81,7 +81,9 @@ function readStoredSet(key) {
   }
 }
 
-export default function Community({ token, provinces = [], places = [], onOpenPublish = null }) {
+export default function Community({ token, userId = '', provinces = [], places = [], onOpenPublish = null }) {
+  const likesStorageKey = userId ? `rutea-com-likes:${userId}` : ''
+  const savedStorageKey = userId ? `rutea-com-saved:${userId}` : ''
   const [feedTab, setFeedTab] = useState('all') // 'all' | 'photos' | 'routes' | 'saved'
   const [composerMode, setComposerMode] = useState('') // '' | 'photo' | 'route'
   const [theme, setTheme] = useState('')
@@ -93,8 +95,8 @@ export default function Community({ token, provinces = [], places = [], onOpenPu
   const [friendQuery, setFriendQuery] = useState('')
   const [friendResults, setFriendResults] = useState([])
   const [friendNotice, setFriendNotice] = useState('')
-  const [likedIds, setLikedIds] = useState(() => readStoredSet('rutea-com-likes'))
-  const [savedIds, setSavedIds] = useState(() => readStoredSet('rutea-com-saved'))
+  const [likedIds, setLikedIds] = useState(() => (likesStorageKey ? readStoredSet(likesStorageKey) : new Set()))
+  const [savedIds, setSavedIds] = useState(() => (savedStorageKey ? readStoredSet(savedStorageKey) : new Set()))
   const [copiedPostId, setCopiedPostId] = useState('')
 
   // Publicar ruta compartida
@@ -194,7 +196,7 @@ export default function Community({ token, provinces = [], places = [], onOpenPu
         next.add(postKey)
         if (event?.currentTarget) triggerDropletBurst(event.currentTarget, 'star', { count: 8, radius: 28 })
       }
-      localStorage.setItem('rutea-com-likes', JSON.stringify([...next]))
+      if (likesStorageKey) localStorage.setItem(likesStorageKey, JSON.stringify([...next]))
       return next
     })
   }
@@ -204,7 +206,7 @@ export default function Community({ token, provinces = [], places = [], onOpenPu
       const next = new Set(prev)
       if (next.has(postKey)) next.delete(postKey)
       else next.add(postKey)
-      localStorage.setItem('rutea-com-saved', JSON.stringify([...next]))
+      if (savedStorageKey) localStorage.setItem(savedStorageKey, JSON.stringify([...next]))
       return next
     })
   }

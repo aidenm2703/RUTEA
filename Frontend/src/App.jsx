@@ -134,7 +134,7 @@ export default function App() {
   const [comparison, setComparison] = useState([])
   const [token, setToken] = useState(() => readStoredSession())
   const [catalog, setCatalog] = useState(emptyCatalog)
-  const [extra, setExtra] = useState({ role: '', places: [] })
+  const [extra, setExtra] = useState({ userId: '', role: '', avatarUrl: '', initial: 'R', places: [] })
   const [retry, setRetry] = useState(0)
   const [filters, setFilters] = useState(emptyFilters)
   const [page, setPage] = useState(1)
@@ -261,7 +261,14 @@ export default function App() {
     loadCatalog()
     api('me/profile', options).then((profile) => {
       if (!controller.signal.aborted) {
-        setExtra((previous) => ({ ...previous, role: profile.role }))
+        const initial = String(profile.display_name || 'R').slice(0, 1).toUpperCase()
+        setExtra((previous) => ({
+          ...previous,
+          userId: profile.id || '',
+          role: profile.role || '',
+          avatarUrl: profile.avatar_url || '',
+          initial,
+        }))
         if (profile.role === 'admin') {
           sessionStorage.setItem('rutea-view', 'admin')
           window.history.replaceState(null, '', '#vista=admin')
@@ -290,6 +297,17 @@ export default function App() {
   }, [selectedPlace?.slug, token])
 
   function updateSession(value) {
+    // Limpia claves globales heredadas para garantizar aislamiento total entre cuentas
+    ;[
+      'rutea-profile-avatar',
+      'rutea-profile-banner',
+      'rutea-profile-banner-caption',
+      'rutea-profile-bio',
+      'rutea-profile-initial',
+      'rutea-com-likes',
+      'rutea-com-saved',
+    ].forEach((k) => localStorage.removeItem(k))
+
     if (value) {
       const jwtExp = decodeJwtExpMs(value)
       const threeDaysFromNow = Date.now() + SESSION_DURATION_MS
@@ -308,7 +326,7 @@ export default function App() {
     runViewTransition(() => {
       setToken(value)
       setCatalog(emptyCatalog)
-      setExtra({ role: '', places: [] })
+      setExtra({ userId: '', role: '', avatarUrl: '', initial: 'R', places: [] })
       setDestination('')
       setFilters(emptyFilters)
       setExhibition(false)
@@ -569,6 +587,8 @@ export default function App() {
         onLogout={() => updateSession('')}
         token={token}
         role={extra.role}
+        profileAvatar={extra.avatarUrl}
+        profileInitial={extra.initial}
         onOpenProfile={() => navigate('pasaporte')}
         onOpenBusiness={() => navigate('mi-negocio')}
       />
@@ -1397,7 +1417,9 @@ export default function App() {
             {view === 'biodiversidad' && (catalogStatus ?? <Biodiversity token={token} places={places} />)}
             {view === 'comunidad' && (catalogStatus ?? (
               <Community
+                key={extra.userId || 'com-anon'}
                 token={token}
+                userId={extra.userId}
                 provinces={catalog.provinces}
                 places={places}
                 onOpenPublish={(mode = 'photo') => {

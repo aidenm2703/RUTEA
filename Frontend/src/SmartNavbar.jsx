@@ -24,6 +24,8 @@ export default function SmartNavbar({
   onLogout,
   token = '',
   role = '',
+  profileAvatar = '',
+  profileInitial = 'R',
   onOpenProfile,
   onOpenBusiness,
   adminMode = false,
@@ -36,9 +38,11 @@ export default function SmartNavbar({
   const [mobileOpen, setMobileOpen] = useState(false)
   const [moreOpen, setMoreOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
-  const [avatarUrl, setAvatarUrl] = useState(() => localStorage.getItem('rutea-profile-avatar') || '')
-  const [avatarInitial, setAvatarInitial] = useState(() => localStorage.getItem('rutea-profile-initial') || 'R')
+  const [liveAvatar, setLiveAvatar] = useState(null)
   const { isDark, toggleTheme } = useTheme()
+
+  const avatarUrl = liveAvatar?.token === token && 'avatarUrl' in liveAvatar ? liveAvatar.avatarUrl : profileAvatar
+  const avatarInitial = liveAvatar?.token === token && liveAvatar.initial ? liveAvatar.initial : profileInitial
 
   const headerRef = useRef(null)
   const moreWrapRef = useRef(null)
@@ -92,18 +96,18 @@ export default function SmartNavbar({
 
   useEffect(() => {
     const syncAvatar = (event) => {
-      if (event?.detail && 'avatarUrl' in event.detail) setAvatarUrl(event.detail.avatarUrl || '')
-      else setAvatarUrl(localStorage.getItem('rutea-profile-avatar') || '')
-      if (event?.detail?.initial) setAvatarInitial(event.detail.initial)
-      else setAvatarInitial(localStorage.getItem('rutea-profile-initial') || 'R')
+      if (!event?.detail) return
+      setLiveAvatar((prev) => ({
+        token,
+        avatarUrl: 'avatarUrl' in event.detail ? (event.detail.avatarUrl || '') : (prev?.token === token ? prev.avatarUrl : profileAvatar),
+        initial: event.detail.initial || (prev?.token === token ? prev.initial : profileInitial),
+      }))
     }
     window.addEventListener('rutea-profile-avatar-updated', syncAvatar)
-    window.addEventListener('storage', syncAvatar)
     return () => {
       window.removeEventListener('rutea-profile-avatar-updated', syncAvatar)
-      window.removeEventListener('storage', syncAvatar)
     }
-  }, [])
+  }, [token, profileAvatar, profileInitial])
 
   // Cerrar menús con Escape o clic fuera
   useEffect(() => {
