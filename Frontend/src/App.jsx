@@ -15,7 +15,7 @@ import InteractiveMap from './InteractiveMap'
 import Exhibition from './Exhibition'
 import PlaceComparison from './PlaceComparison'
 import DishResults from './DishResults'
-import { findDish } from './media'
+import { findDish, photos } from './media'
 import Audit from './Audit'
 import YearReview from './YearReview'
 import Moderation from './Moderation'
@@ -608,25 +608,65 @@ export default function App() {
             {view === 'moderacion' && <Moderation token={token} />}
             {view === 'explorar' && <>
               <header className="p03-masthead">
-                <div className="p03-crumb-row">
-                  <span className="p03-breadcrumb">Bitácora Viva › <strong>Mapa Vivo y Cartografía Territorial</strong></span>
-                  <span className="p03-sync-pill" role="status">
-                    <span className="p03-sync-dot" aria-hidden="true" />
-                    {visiblePlaces.length} {visiblePlaces.length === 1 ? 'lugar sincronizado' : 'lugares sincronizados'}
-                  </span>
-                </div>
+                <section className="p03-hero-banner" aria-label="Portada de Adónde ir">
+                  <img
+                    className="p03-hero-bg"
+                    src={photos.beach.src}
+                    alt=""
+                    aria-hidden="true"
+                  />
+                  <div className="p03-hero-scrim" aria-hidden="true" />
 
-                <div className="p03-title-row">
-                  <div className="p03-title-copy">
-                    <h1>Adónde ir</h1>
-                    <p>Explorá Costa Rica sobre el mapa vivo, filtrá por provincia, ecosistema o accesibilidad Ley 7600 y abrí cualquier ficha verificada.</p>
+                  <div className="p03-hero-inner">
+                    <div className="p03-crumb-row">
+                      <span className="p03-breadcrumb">
+                        <Compass size={13} aria-hidden="true" /> Bitácora Viva › <strong>Mapa Vivo y Cartografía</strong>
+                      </span>
+                      <span className="p03-sync-pill" role="status">
+                        <span className="p03-sync-dot" aria-hidden="true" />
+                        {visiblePlaces.length} {visiblePlaces.length === 1 ? 'lugar sincronizado' : 'lugares sincronizados'}
+                      </span>
+                    </div>
+
+                    <div className="p03-hero-grid">
+                      <div className="p03-title-copy">
+                        <p className="p03-handwritten-tag">Bitácora territorial · Costa Rica</p>
+                        <h1>Adónde ir</h1>
+                        <p>Explorá Costa Rica sobre el mapa vivo, filtrá por provincia, ecosistema o accesibilidad Ley 7600 y abrí cualquier ficha verificada.</p>
+
+                        <div className="p03-hero-stats" aria-label="Resumen territorial">
+                          <span className="p03-hero-stat">
+                            <MapPin size={14} aria-hidden="true" />
+                            <strong>{catalog.provinces.length || 7}</strong> provincias
+                          </span>
+                          <span className="p03-hero-stat">
+                            <Compass size={14} aria-hidden="true" />
+                            <strong>{catalog.cantons.length || 84}</strong> cantones
+                          </span>
+                          <span className="p03-hero-stat">
+                            <Trees size={14} aria-hidden="true" />
+                            <strong>{places.length || visiblePlaces.length}</strong> destinos documentados
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="p03-hero-polaroids" aria-hidden="true">
+                        <figure className="p03-polaroid p03-polaroid--back">
+                          <img src={photos.volcano.src} alt="" loading="lazy" />
+                          <figcaption>Volcán Arenal</figcaption>
+                        </figure>
+                        <figure className="p03-polaroid p03-polaroid--front">
+                          <img src={photos.forest.src} alt="" loading="lazy" />
+                          <figcaption>Tortuguero</figcaption>
+                        </figure>
+                      </div>
+                    </div>
                   </div>
-                  <p className="p03-handwritten-tag">Bitácora territorial · 7 provincias</p>
-                </div>
+                </section>
 
                 {/* Mapa vivo arriba del buscador; al ocultarlo conserva la cabecera con «Ver mapa» en la misma posición exacta que «Ocultar mapa» */}
                 {!catalogStatus && !events && (
-                  <div id="mapa-vivo-panel" className="p03-workspace p03-workspace--map-hidden" style={{ marginBottom: '16px' }}>
+                  <div id="mapa-vivo-panel" className="p03-workspace p03-workspace--map-hidden">
                     {showMap ? (
                       <InteractiveMap
                         token={token}
@@ -641,6 +681,7 @@ export default function App() {
                           <div className="p03-map-heading">
                             <span className="p03-map-eyebrow"><Compass size={14} aria-hidden="true" /> Carta Náutica &amp; Continental</span>
                             <h2>Mapa vivo de destinos ({visiblePlaces.length})</h2>
+                            <p className="p03-map-collapsed-note">Activá el mapa interactivo para ubicar rutas, parques, playas y accesibilidad en las 7 provincias.</p>
                           </div>
                           <div className="p03-map-toolbar">
                             <button type="button" className="p03-map-tool-btn p03-map-tool-btn--show" onClick={() => setShowMap(true)}>
@@ -653,63 +694,91 @@ export default function App() {
                   </div>
                 )}
 
-                <div className="p03-search-dock">
-                  <label className="p03-search-input-wrap">
-                    <Search size={19} aria-hidden="true" />
-                    <input
-                      aria-label="Buscar lugares"
-                      maxLength={180}
-                      placeholder="Buscá un parque, playa, platillo o cantón (ej. comida coreana en Heredia)…"
-                      value={search}
-                      onChange={(event) => changeFilters({ search: event.target.value })}
-                    />
-                    {search && (
-                      <button type="button" className="p03-search-clear" aria-label="Borrar búsqueda" onClick={() => changeFilters({ search: '' })}>
-                        <X size={15} />
-                      </button>
-                    )}
-                  </label>
+                <div className="p03-control-deck">
+                  <div className="p03-search-dock">
+                    <label className="p03-search-input-wrap">
+                      <Search size={19} aria-hidden="true" />
+                      <input
+                        aria-label="Buscar lugares"
+                        maxLength={180}
+                        placeholder="Buscá un parque, playa, platillo o cantón (ej. comida coreana en Heredia)…"
+                        value={search}
+                        onChange={(event) => changeFilters({ search: event.target.value })}
+                      />
+                      {search && (
+                        <button type="button" className="p03-search-clear" aria-label="Borrar búsqueda" onClick={() => changeFilters({ search: '' })}>
+                          <X size={15} />
+                        </button>
+                      )}
+                    </label>
 
-                  <div className="p03-dock-actions">
-                    {!events && (
-                      <>
-                        <button
-                          type="button"
-                          className="p03-btn-pill"
-                          aria-pressed={Boolean(weatherDestinations)}
-                          onClick={() => {
-                            if (weatherDestinations) { setWeatherDestinations(null); return }
-                            api('explore/weather-destinations', { token }).then((d) => setWeatherDestinations(d.destinations)).catch(() => setWeatherDestinations([]))
-                          }}
-                        >
-                          <Sun size={16} aria-hidden="true" /> Según clima
-                        </button>
-                        <button className="p03-btn-terracotta" type="button" onClick={() => setShowFiltersModal(true)}>
-                          <SlidersHorizontal size={16} aria-hidden="true" /> Más filtros
-                          {advancedCount > 0 && <span className="p03-badge-count">{advancedCount}</span>}
-                        </button>
-                      </>
-                    )}
+                    <div className="p03-dock-actions">
+                      {!events && (
+                        <>
+                          <button
+                            type="button"
+                            className="p03-btn-pill"
+                            aria-pressed={Boolean(weatherDestinations)}
+                            onClick={() => {
+                              if (weatherDestinations) { setWeatherDestinations(null); return }
+                              api('explore/weather-destinations', { token }).then((d) => setWeatherDestinations(d.destinations)).catch(() => setWeatherDestinations([]))
+                            }}
+                          >
+                            <Sun size={16} aria-hidden="true" /> Según clima
+                          </button>
+                          <button className="p03-btn-terracotta" type="button" onClick={() => setShowFiltersModal(true)}>
+                            <SlidersHorizontal size={16} aria-hidden="true" /> Más filtros
+                            {advancedCount > 0 && <span className="p03-badge-count">{advancedCount}</span>}
+                          </button>
+                        </>
+                      )}
+                    </div>
                   </div>
-                </div>
 
-                <div className="p03-category-strip" role="group" aria-label="Tipo de lugar">
-                  {[['', 'Todos'], ...Object.entries(categories)].map(([key, name]) => {
-                    const Icon = categoryIcons[key]
-                    return (
-                      <button key={key} type="button" className="p03-cat-btn" aria-pressed={!events && category === key} onClick={() => selectCategory(key)}>
-                        <Icon size={15} aria-hidden="true" /> {name}
+                  <div className="p03-category-strip" role="group" aria-label="Tipo de lugar">
+                    {[['', 'Todos'], ...Object.entries(categories)].map(([key, name]) => {
+                      const Icon = categoryIcons[key]
+                      return (
+                        <button key={key} type="button" className="p03-cat-btn" aria-pressed={!events && category === key} onClick={() => selectCategory(key)}>
+                          <Icon size={15} aria-hidden="true" /> {name}
+                        </button>
+                      )
+                    })}
+                    <button
+                      type="button"
+                      className="p03-cat-btn p03-cat-btn--events"
+                      aria-pressed={events}
+                      onClick={() => changeFilters({ ...emptyFilters, province, canton, events: !events })}
+                    >
+                      <CalendarDays size={15} aria-hidden="true" /> Eventos próximos
+                    </button>
+                  </div>
+
+                  {catalog.provinces.length > 0 && (
+                    <div className="p03-province-strip" role="group" aria-label="Filtrar por provincia">
+                      <span className="p03-province-label">
+                        <MapPin size={13} aria-hidden="true" /> Provincias:
+                      </span>
+                      <button
+                        type="button"
+                        className={`p03-prov-chip${!province ? ' is-active' : ''}`}
+                        onClick={() => changeFilters({ province: '', canton: '' })}
+                      >
+                        Todas
                       </button>
-                    )
-                  })}
-                  <button
-                    type="button"
-                    className="p03-cat-btn p03-cat-btn--events"
-                    aria-pressed={events}
-                    onClick={() => changeFilters({ ...emptyFilters, province, canton, events: !events })}
-                  >
-                    <CalendarDays size={15} aria-hidden="true" /> Eventos próximos
-                  </button>
+                      {catalog.provinces.map((prov) => (
+                        <button
+                          key={prov.slug}
+                          type="button"
+                          className={`p03-prov-chip${province === prov.slug ? ' is-active' : ''}`}
+                          onClick={() => changeFilters({ province: province === prov.slug ? '' : prov.slug, canton: '' })}
+                        >
+                          {prov.name}
+                          <span className="p03-prov-count">{prov.places.length}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </header>
 
@@ -1232,7 +1301,28 @@ export default function App() {
                     hasLocalFilters={Boolean(accessibility.length || services.length || hasHours || evidence || entrance || petFriendly || hasMenu || diet === 'mixed')} />}
                   {(plants || entrance === 'free') && <p className="place-access">Mostramos fichas del catálogo con información documentada para este filtro.</p>}
                   {Boolean(minRating || priceLevel || openNow || order) && <p className="place-access">Las estrellas, los precios, la apertura en tiempo real y el orden por valoraciones se aplican a los resultados en vivo.</p>}
-                  <div ref={catalogSectionRef} className="section-title"><h2>Catálogo RUTEA</h2><span role="status">{visiblePlaces.length} {visiblePlaces.length === 1 ? 'lugar' : 'lugares'}</span></div>
+                  <div ref={catalogSectionRef} className="p03-catalog-header">
+                    <div className="p03-catalog-title-group">
+                      <span className="p03-catalog-eyebrow">Fichas verificadas · Costa Rica</span>
+                      <h2>Catálogo RUTEA</h2>
+                    </div>
+                    <div className="p03-catalog-meta">
+                      {filtered && (
+                        <button
+                          type="button"
+                          className="p03-catalog-reset"
+                          onClick={() => changeFilters(emptyFilters)}
+                        >
+                          <X size={13} aria-hidden="true" /> Limpiar filtros
+                        </button>
+                      )}
+                      <span className="p03-catalog-count" role="status">
+                        {visiblePlaces.length > 0
+                          ? `Mostrando ${(currentPage - 1) * pageSize + 1}–${Math.min(currentPage * pageSize, visiblePlaces.length)} de ${visiblePlaces.length} ${visiblePlaces.length === 1 ? 'lugar' : 'lugares'}`
+                          : '0 lugares'}
+                      </span>
+                    </div>
+                  </div>
                   {visiblePlaces.length === 0 && (withPhotos
                     ? <div className="photo-filter-empty"><p>No hay fichas con foto verificada para estos filtros.</p>
                       <button className="secondary" onClick={() => changeFilters({ withPhotos: false })}>Quitar «Con fotos»</button></div>
