@@ -524,13 +524,13 @@ export default function App() {
 
   const appNavItems = [
     { id: 'explorar', label: 'Adónde ir' },
+    { id: 'viajes', label: 'Mis viajes' },
+    { id: 'agentes', label: 'Agentes RUTEA' },
+    { id: 'postales', label: 'Sellos' },
+    { id: 'comunidad', label: 'Comunidad' },
     { id: 'biodiversidad', label: 'Biodiversidad' },
     { id: 'glosario', label: 'Glosario' },
-    { id: 'agentes', label: 'Agentes RUTEA' },
-    { id: 'viajes', label: 'Mis viajes' },
-    { id: 'comunidad', label: 'Comunidad' },
     { id: 'year-review', label: 'Resumen anual' },
-    { id: 'postales', label: 'Sellos' },
     ...(['admin', 'moderator'].includes(extra.role) ? [{ id: 'moderacion', label: 'Moderación' }] : []),
     ...(['admin', 'auditor'].includes(extra.role) ? [{ id: 'auditoria', label: 'Auditoría' }] : []),
   ]
