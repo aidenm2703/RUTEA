@@ -817,19 +817,13 @@ function PersonalPassport({
         <div className="sp-identity-wrap">
           <div className="sp-identity-row">
             <div className="sp-identity-left">
-              <button
-                type="button"
-                className="sp-avatar sp-avatar--interactive"
-                title="Cambiar foto de perfil"
-                aria-label="Cambiar foto de perfil"
-                onClick={openEditProfilePage}
-              >
+              <div className="sp-avatar">
                 {avatarUrl ? (
                   <img src={avatarUrl} alt={profile.display_name} className="sp-avatar-img" />
                 ) : (
                   <span>{avatarInitial}</span>
                 )}
-              </button>
+              </div>
               <div className="sp-identity-copy">
                 <div className="sp-name-line">
                   <h1>{profile.display_name}</h1>
