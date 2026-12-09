@@ -36,8 +36,7 @@ function createAuthTileLayer(token) {
       tile.alt = ''
       tile.setAttribute('role', 'presentation')
       const { z, x, y } = coords
-      const subdomain = ['a', 'b', 'c', 'd'][Math.abs(x + y) % 4]
-      const fallbackUrl = `https://${subdomain}.basemaps.cartocdn.com/rastertiles/voyager/${z}/${x}/${y}.png`
+      const fallbackUrl = `https://tile.openstreetmap.org/${z}/${x}/${y}.png`
       if (!token) {
         tile.onload = () => done(null, tile)
         tile.onerror = (err) => done(err, tile)
