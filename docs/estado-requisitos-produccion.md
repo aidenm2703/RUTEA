@@ -1,70 +1,67 @@
-# Auditoria de requisitos de RUTEA
+# Evaluacion de avance FWD de RUTEA
 
 Fecha de revision: 2026-12-09
+Rama principal revisada: main (commit 46b84ae); tambien se integro el historial de Aiden mediante fast-forward, sin reescribir los 177 commits que ya existian en esa rama.
 
-## Alcance y metodo
+## Resultado ponderado
 
-La puntuacion principal usa los 20 requisitos funcionales (RF-01 a RF-20) y los 12 no funcionales (RNF-01 a RNF-12) del documento de requisitos en `contexto.md`. Un requisito completo vale 1 punto, parcial 0.5 y no implementado/roto 0. El puntaje no cuenta dos veces las historias de usuario, que trazan los mismos requisitos. La especificacion maestra distingue el MVP de las funciones de fases posteriores; el 84.4% no significa que todas las ideas futuras esten listas.
+- **Avance de codigo (pasos 1-4): 84.4%**. Subtotal 75.95 de 90 puntos, normalizado a 100.
+- **Avance total: 84.2%**. Puntaje ponderado total 84.15 de 100.
+- Es una estimacion tecnica. No equivale a una nota ni demuestra que Render tenga todas las integraciones configuradas.
 
-Resultado local: **84.4% (27 de 32 puntos ponderados)**. Estado asignado: **22 completos, 10 parciales y 0 no implementados** en el alcance formal RF/RNF.
+| Area | Peso | Cumplimiento | Evidencia principal |
+|---|---:|---:|---|
+| Seguridad | 25% | 85% | bcrypt, JWT con vencimiento, validacion de rol por DB, invalidacion de sesion en logout, audit de dependencias de produccion sin hallazgos |
+| Funcionalidad real | 20% | 82% | Flujo de autenticacion, viajes, catalogo, pasaporte, gobernanza, agentes y pruebas locales; el smoke test de Render no se pudo confirmar |
+| Stack y arquitectura | 6% | 100% | React/Vite, Express, PostgreSQL/PGlite; config, models, controllers, routes, middlewares, services y tests en uso |
+| Base de datos | 6% | 90% | Esquemas SQL, registros de gobernanza/agentes e integraciones y nuevo diagrama/diccionario; normalizacion integral de todas las tablas no auditada |
+| Agentes de IA | 10% | 80% | Ocho agentes, cuatro pares de credenciales documentados, memoria y registro; llamadas reales por pareja no probadas en Render |
+| APIs externas | 4% | 90% | Servicios con integraciones, timeouts/cache y manejo de errores; disponibilidad y llaves de produccion no verificadas |
+| Workflows n8n | 5% | 80% | Tres JSON exportados y llamadas backend presentes; publicacion, webhooks y secretos de produccion sin comprobar |
+| Pruebas | 4% | 95% | 18 suites y 84 pruebas backend aprobadas; lint y build frontend aprobados |
+| GitHub | 10% | 75% | main esta actualizado y conserva el historial; no se comprobo flujo PR ni existen todas las ramas de trabajo pedidas |
+| Anteproyecto y documentacion | 10% | 82% | Documentacion de proyecto y agentes, mas esquema/diccionario de 45 tablas y 314 columnas; quedan validaciones y evidencias de demo |
 
-## Requisitos funcionales
+## Seguridad, revisada primero
 
-| Requisitos | Estado | Evidencia y limite |
-|---|---|---|
-| RF-01 a RF-08 | Completo | Registro/consentimiento, JWT, roles, perfil/preferencias, baja, catalogo/fichas y favoritos: `backend/src/routes/auth.routes.js`, `backend/src/routes/governance.routes.js`, `backend/src/routes/explore.routes.js`, `backend/src/routes/catalog.routes.js`; pruebas `backend/test/governance.test.js` y `backend/test/expansion.test.js`. |
-| RF-09 a RF-14 | Completo | Correcciones comunitarias, resenas/moderacion, visitas, insignias y viajes: `backend/src/routes/community.routes.js`, `backend/src/routes/reviews.routes.js`, `backend/src/routes/passport.routes.js`, `backend/src/routes/trips.routes.js`; migraciones `database/expansion-v2.sql` y `database/pasaporte.sql`. |
-| RF-15 | Parcial | Hay reclamos/correcciones de negocios y cola de aprobacion, pero la experiencia completa del negocio y su edicion tras aprobacion necesita una prueba de extremo a extremo. |
-| RF-16 | Parcial | Los ocho agentes, controles de rol, memoria con consentimiento y bitacora estan implementados. La carga segura local encontro cero claves Gemini; las respuestas reales del proveedor no se pudieron verificar. Pruebas: `backend/test/agentMemoryBlock3.test.js` y `backend/test/expansion.test.js`. |
-| RF-17 | Parcial | Servicio y ruta de tipo de cambio existen (`backend/src/services/exchangeRateService.js`). No se verifico una consulta al proveedor desde produccion en esta auditoria. |
-| RF-18 | Completo | Clima y calidad del aire pasan por el servicio del backend (`backend/src/services/weatherService.js`), con timeout, cache y manejo de limite. |
-| RF-19 | Parcial | Hay tres workflows JSON documentados en `n8n/`; no se pudo confirmar que esten publicados y conectados a los webhooks de produccion. |
-| RF-20 | Completo | Panel y endpoints administrativos protegidos por rol, con bitacora y limites de escritura: `Frontend/src/AdminPanel.jsx`, `backend/src/routes/admin.routes.js`; pruebas `backend/test/adminManagement.test.js`. |
+No se confirmo un hallazgo critico en esta revision.
 
-## Requisitos no funcionales
+- **Alto, corregido:** cerrar sesion antes solo eliminaba el JWT del navegador. Ahora POST /api/auth/logout requiere autenticacion e incrementa credential_version; el middleware rechaza el JWT anterior. Evidencia: backend/src/controllers/auth.controller.js:80, backend/src/models/auth.model.js:70, backend/src/routes/auth.routes.js:7, backend/src/app.js:82, Frontend/src/App.jsx:276. La prueba cubre el rechazo del token revocado en backend/test/governance.test.js.
+- **Medio, pendiente:** el JWT se guarda en sessionStorage (Frontend/src/App.jsx:254). Una vulnerabilidad XSS podria leerlo. Conviene migrar la sesion a cookie HttpOnly, Secure y SameSite, con proteccion CSRF y ajuste de CORS acorde al despliegue.
+- **Dependencias de produccion:** npm audit --omit=dev del backend reporto 0 vulnerabilidades despues de migrar de @xenova/transformers al paquete oficial @huggingface/transformers (backend/src/services/semanticCatalogService.js:5). El audit de produccion del frontend tambien reporto 0.
+- **Dependencias de desarrollo:** npm audit completo del backend reporto 19 vulnerabilidades moderadas en dependencias de Jest/nodemon (glob y minimatch). El arreglo sugerido automaticamente implicaba bajar versiones; queda pendiente una actualizacion compatible y probada.
+- Las claves, credenciales de usuario y configuracion real de Render no se imprimieron ni se copiaron al repositorio. No se verifico la configuracion del dashboard de Render.
 
-| Requisitos | Estado | Evidencia y limite |
-|---|---|---|
-| RNF-01 a RNF-03 | Completo | bcrypt, JWT y autorizacion de backend; evidencia en `backend/src/controllers/auth.controller.js`, middlewares y pruebas de `backend/test/governance.test.js`. |
-| RNF-04 | Parcial | Validaciones y limites existen en las rutas principales, pero no se completo una auditoria automatizada de todos los payloads del backend. |
-| RNF-05 | Parcial | Consentimiento, baja y visibilidad por elemento existen. El alcance ampliado de privacidad y las preferencias de cookies sigue incompleto. |
-| RNF-06 | Parcial | Hay estilos y controles responsivos/accesibles, pero no hay una auditoria completa de teclado, lector de pantalla y contraste en las pantallas publicadas. |
-| RNF-07 | Parcial | Cache, timeouts y manejo de fallos existen en varios proveedores; falta cubrir de forma uniforme cada integracion y confirmar su comportamiento en produccion. |
-| RNF-08 | Parcial / sin verificar | La persona reporta el sitio publicado en Render, pero `https://rutea.onrender.com` no fue accesible desde el entorno de esta revision; no se afirma que el servicio este caido ni que este saludable. |
-| RNF-09 a RNF-10 | Completo | Separacion por rutas/servicios/repositorios y registros administrativos, de agentes e integraciones. |
-| RNF-11 | Parcial | Varias fichas y fuentes incluyen procedencia/fecha y muestran ausencia como desconocida; no se comprobo cobertura uniforme en todo el catalogo. |
-| RNF-12 | Completo | `npm test`: 18 suites y 84 pruebas pasaron. `npm run lint` y `npm run build` del frontend pasaron. |
+## Funcionalidad y rendimiento
 
-## Lista adicional A-G solicitada anteriormente
+El logout revoca ahora todas las sesiones activas de la cuenta, no solo la del dispositivo actual. El cambio tiene prueba automatizada.
 
-Esta lista incluye mejoras especificas mas amplias que el MVP formal. No se suma al 84.4% para no mezclar escalas. Cada bloque activo se califica por igual; parcial vale la mitad. El bloque A de idiomas se considera retirado por la instruccion posterior de quitar el selector.
+Las pantallas del frontend se cargan bajo demanda. El chunk inicial paso de aproximadamente 1,062 kB a 380 kB en el build local; las pantallas y el mapa quedaron en chunks propios. Esto reduce descarga inicial, aunque el bundle principal sigue por encima de 300 kB sin comprimir.
 
-| Bloque | Estado | Hallazgo |
-|---|---|---|
-| A - Idiomas | Retirado por instruccion del usuario | `Frontend/src/i18n.js` solo carga espanol (`supportedLngs: ['es']`). Los archivos de otros idiomas no se conectan; esto es coherente con retirar el selector, no con completar la solicitud antigua de multidioma. |
-| B - Fotos y cuota | Parcial | Existen `backend/scripts/audit-photos.js`, `backfill-google-photos.js`, cuotas, cache y carga diferida. No se obtuvieron conteos de la base de produccion ni se ejecuto un backfill; no se gastaron llamadas Google. |
-| C - Agentes y memoria | Parcial | Documentacion, memoria con consentimiento y pruebas existen. No se encontro `backend/scripts/audit-agents.js` y no hay claves Gemini cargadas localmente para una prueba real de proveedor. |
-| D - Cookies | No implementado | No se encontro banner/centro de consentimiento con categorias, version, retiro y bloqueo previo de SDK opcionales. |
-| E - Ajustes | Parcial | `Frontend/src/SettingsMenu.jsx` ofrece General, Perfil y Resenas; no cubre las nueve secciones solicitadas. Faltan, entre otras, sesiones y 2FA, canales completos de notificacion, facturacion de muestra y controles de datos/offline. |
-| F - Amistades | Parcial | Hay solicitudes, busqueda y resumen compartido. La busqueda acepta dos caracteres (la especificacion pide tres); no se encontro `public_handle`, bloqueo completo ni perfil social con todos los controles requeridos. |
-| G - Tarjeta postal | Parcial | `Frontend/src/postcard.js` genera y descarga un PNG de un formato. No se encontro el editor de plantillas/formatos ni enlace compartible con token, expiracion y revocacion. |
+## Mejoras verificadas en esta ronda
 
-Con A fuera de alcance, los bloques B-G suman **41.7% (2.5 de 6 puntos)** con la regla de parcial = 0.5.
+- Backend: 18 suites, 84 pruebas aprobadas despues del logout y el cambio de Transformers.js.
+- Frontend: npm run lint aprobado.
+- Frontend: npm run build aprobado; chunks por pantalla/mapa generados.
+- git diff --check: sin errores al revisar los cambios de codigo.
+- npm audit --omit=dev: backend 0, frontend 0 vulnerabilidades en las consultas que completaron.
+- docs/esquema-diccionario-datos.md: diagrama ER y diccionario derivado de 45 declaraciones de tabla y 314 columnas.
+- Commits publicados en main: 48568b4 y 46b84ae. El remoto origin/main quedo sincronizado con main.
 
-## Verificaciones de este cambio y del entorno
+## Pendientes para acercarse al 100%
 
-- Backend: 18 suites, 84 pruebas pasaron, incluida `backend/test/geminiPairing.test.js`.
-- Frontend: lint y build pasaron. Vite reporto que el chunk JavaScript principal supera 500 kB minificado (aprox. 1,062 kB); conviene dividirlo antes de optimizar rendimiento.
-- URL de produccion: no accesible desde este entorno de revision; la puntuacion es de codigo/documentacion y pruebas locales, no de una inspeccion visual o funcional de Render.
-- El cargador local no encontro `GEMINI_API_KEY` ni `GEMINI_API_KEY_PAIR_1` a `GEMINI_API_KEY_PAIR_4`. No se imprimieron ni copiaron valores secretos. Las contrasenas de admin/usuario no son claves Gemini.
-- El cargador local tampoco encontro `RUTEA_USUARIO_EMAIL`; la provision de esa cuenta viajera no puede verificarse con el entorno actual. Esto no permite inferir que Render tenga la misma configuracion.
-- Se dejaron sin tocar los cambios locales preexistentes `D backend/.env.example` y `M backend/src/services/geoExploreService.js`.
+1. Ejecutar smoke tests autenticados en Render para viajero/admin, permisos, logout, los cuatro pares Gemini, APIs externas, correo y webhooks n8n; revisar los logs de despliegue.
+2. Mover JWT de sessionStorage a cookie HttpOnly con CSRF/CORS configurados para los dominios reales y probar login, renovacion, logout y expiracion.
+3. Actualizar Jest/nodemon y resolver las 19 alertas moderadas de desarrollo sin downgrades automaticos; repetir tests y audit completo.
+4. Confirmar que cada uno de los ocho agentes llama a su modelo asignado, mantiene memoria con consentimiento y registra la ejecucion en la base de Render.
+5. Confirmar en GitHub la politica de pull requests y completar ramas develop/feature/fix si el enunciado las exige.
+6. Hacer una auditoria manual de accesibilidad, seguridad XSS/CSRF y el comportamiento visual en dispositivos reales.
 
-## Prioridades antes de considerar cerrada la salida a produccion
+## No verificado
 
-1. Cargar las cuatro claves Gemini `GEMINI_API_KEY_PAIR_1` a `GEMINI_API_KEY_PAIR_4` en el servicio backend de Render, desplegar y probar una llamada autenticada por cada pareja.
-2. Confirmar en Render la variable de correo de viajero y correr la provision de cuentas una sola vez; no incluir contrasenas en Git.
-3. Publicar/verificar los tres workflows n8n y sus secretos/webhooks de produccion.
-4. Completar y probar consentimiento de cookies, ajustes ampliados y controles de amistad/bloqueo.
-5. Ejecutar la auditoria de fotos contra la base de produccion con acceso autorizado y revisar las cuotas reales de Google Cloud; no ejecutar backfill sin limite de gasto aprobado.
-6. Repetir una prueba de humo de HTTPS, login de viajero/admin, permisos y agentes directamente en Render. Optimizar el chunk de frontend.
+- Estado y variables configuradas en Render; este entorno no valida el dashboard ni la base de datos de produccion.
+- Disponibilidad de proveedores externos, envio real de correo, webhooks n8n publicados y llamadas reales de Gemini.
+- Pull requests, protecciones de rama y auditoria manual de teclado/lector de pantalla.
+- Requisitos propios de negocio e historias de usuario del proyecto.
+
+**Aviso:** esta revisión cubre únicamente los requerimientos del documento general del profesor. Los requerimientos propios de la lógica de negocio de tu proyecto (tus RF, RNF e historias de usuario) no se evaluaron aquí y los revisa el profesor por separado. El porcentaje es una estimación de avance, no una nota.
