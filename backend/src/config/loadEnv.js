@@ -48,12 +48,19 @@ function loadEnv() {
   ];
   const geminiKeys = [];
 
-  for (const source of sources) {
+  for (let sourceIndex = 0; sourceIndex < sources.length; sourceIndex += 1) {
+    const source = sources[sourceIndex];
     let text;
     try {
       text = readEnvText(source.path, source.encrypted);
     } catch (error) {
-      if (source.encrypted) throw error;
+      if (source.encrypted) {
+        const plaintextFallbackExists = sources.slice(sourceIndex + 1)
+          .some((candidate) => !candidate.encrypted && existsSync(candidate.path));
+        if (!plaintextFallbackExists) throw error;
+        console.warn('No se pudo descifrar el archivo local; se continuarÃ¡ con las variables de entorno sin cifrar disponibles.');
+        continue;
+      }
       continue;
     }
     if (text == null) continue;

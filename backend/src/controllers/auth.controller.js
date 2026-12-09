@@ -19,7 +19,7 @@ function credentials(body) {
 }
 
 function createAuthController(database, secret, requireEmail) {
-  const administratorEmails = new Set((process.env.RUTEA_ADMIN_EMAILS || '').split(',')
+  const administratorEmails = new Set([process.env.RUTEA_ADMIN_EMAILS, process.env.RUTEA_ADMIN_EMAIL].filter(Boolean).join(',').split(',')
     .map((email) => email.trim().toLowerCase()).filter(Boolean));
   const isAdministratorEmail = (email) => administratorEmails.has(String(email || '').trim().toLowerCase());
   async function applyAdministratorAccess(user) {

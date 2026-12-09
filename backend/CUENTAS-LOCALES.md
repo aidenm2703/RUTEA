@@ -1,34 +1,46 @@
-# Crear cuentas locales de RUTEA
+# Credenciales y alta de cuentas para RUTEA en Render
 
-## Archivo de configuración
+## Por qué no aparecen las cuentas
 
-Abre `backend/.env`. Si todavía no existe, copia `backend/.env.example` y guárdalo con el nombre `backend/.env`. Agrega o reemplaza estas asignaciones:
+`backend/env/.env` es un archivo local ignorado por Git. Render no lo lee. Además, el backend no crea cuentas automáticamente al encontrar `RUTEA_ADMIN_PASSWORD` o `RUTEA_USUARIO_PASSWORD`; las cuentas se guardan en `rutea.users` y las contraseñas se convierten a hash bcrypt.
+
+## Variables requeridas
+
+Configura estas cuatro variables en el servicio **backend/API** de Render, en **Environment**. También puedes importar el archivo `.env` desde el panel de Render, pero verifica que lo importas en el servicio API y no en el sitio estático del frontend:
 
 ```dotenv
-RUTEA_ADMIN_EMAILS=admin@tu-dominio.com
-ALLOW_DEMO_REGISTRATION=true
-REQUIRE_EMAIL_VERIFICATION=false
+RUTEA_ADMIN_EMAIL=admin@tu-dominio.com
+RUTEA_ADMIN_PASSWORD=una-clave-admin-fuerte-de-al-menos-16-caracteres
+RUTEA_USUARIO_EMAIL=usuario@tu-dominio.com
+RUTEA_USUARIO_PASSWORD=una-clave-de-usuario-de-al-menos-12-caracteres
 ```
 
-Reemplaza `admin@tu-dominio.com` por el correo exacto que usarás en la cuenta administradora. `backend/.env` está excluido de Git; no agregues secretos reales a `.env.example` ni a este documento.
+Usa los valores reales solo en el panel privado de Render o en el `.env` local ignorado. No los subas a Git, a `proyecto.md` ni al chat. El backend también acepta `RUTEA_ADMIN_EMAILS` como lista de correos permitidos para admin. Si el archivo solo tiene `RUTEA_ADMIN_EMAILS`, debe contener exactamente el correo asociado a esa contraseña; si contiene varios, agrega `RUTEA_ADMIN_EMAIL` con el correo admin que vas a provisionar.
 
-`ALLOW_DEMO_REGISTRATION=true` habilita el registro en el servidor que usa `backend/src/server.js`. Para la demo local `npm run demo`, el registro ya está habilitado. `REQUIRE_EMAIL_VERIFICATION=false` es solo para pruebas locales; en producción usa correo verificado.
+## Provisionar en la base de datos
 
-## Registrar administrador y usuario
+Con las variables configuradas en Render, abre el Shell del servicio backend y ejecuta primero el modo de validación:
 
-1. Reinicia el backend después de editar `backend/.env`.
-2. En RUTEA, registra una cuenta con el mismo correo escrito en `RUTEA_ADMIN_EMAILS`. Durante el registro, esa persona define su propia contraseña.
-3. Cierra e inicia sesión con esa cuenta. En el inicio de sesión, el backend le asigna el rol `admin` por la coincidencia exacta del correo permitido.
-4. Registra otra cuenta con un correo distinto. Las cuentas nuevas tienen el rol `traveler` por defecto.
+```sh
+npm run accounts:provision
+```
 
-Las contraseñas deben tener entre 12 y 72 bytes. RUTEA las procesa con bcrypt y guarda únicamente el hash en `rutea.users.password_hash`; no hay variables `ADMIN_PASSWORD` o `USER_PASSWORD`. Guarda las contraseñas que elijas en un administrador de contraseñas, fuera del repositorio.
+Comprueba que muestra el correo y rol correctos sin mostrar contraseñas. Después ejecuta el cambio de base de datos una sola vez:
 
-## Dónde va cada dato
+```sh
+npm run accounts:provision -- --apply
+```
 
-| Dato | Ubicación |
-|---|---|
-| Correo autorizado para rol admin | `RUTEA_ADMIN_EMAILS` en `backend/.env` |
-| Contraseña de cada cuenta | La define esa persona en el formulario de registro y se conserva como hash en la base de datos |
-| Cuenta normal de usuario | Registro normal; no necesita una variable en `.env` |
+El comando crea o actualiza esas cuentas en la base de datos conectada por `DATABASE_URL`, guarda hashes bcrypt, asigna `admin` y `traveler`, y revoca sesiones anteriores al actualizar `credential_version`. Repetirlo vuelve a cambiar las contraseñas configuradas.
 
-No pegues contraseñas de cuentas ni llaves de Gemini, Google, PostgreSQL o JWT en el chat, en `proyecto.md`, en `.env.example` ni en Git. Para pruebas locales, usa correos y contraseñas de prueba diferentes a los de tus cuentas reales.
+Si `REQUIRE_EMAIL_VERIFICATION=true`, la cuenta de usuario debe confirmar su correo por el flujo normal. Configura el proveedor de correo antes de probar ese caso. La cuenta admin está permitida por correo.
+
+Después de verificar ambos inicios de sesión, elimina `RUTEA_ADMIN_PASSWORD` y `RUTEA_USUARIO_PASSWORD` de Render y vuelve a desplegar. Conserva los correos y `RUTEA_ADMIN_EMAILS` si quieres que el backend pueda promover esa cuenta admin al iniciar sesión.
+
+## Seguridad y permisos
+
+Las contraseñas no son variables de sesión: RUTEA las guarda como hashes bcrypt. El script valida el formato antes de escribir y nunca imprime contraseñas. La API valida el JWT y los permisos por rol; el panel `/api/admin` exige `admin`, y las rutas de gobernanza de auditoría exigen `auditor` o `admin`.
+
+Las variables de entorno de Render se configuran en el panel del servicio y se aplican al guardar/reiniciar o desplegar. El archivo local no se sincroniza automáticamente con Render.
+
+Si `rutea.onrender.com` es un **Static Site**, los encabezados de la página se agregan en el servicio frontend de Render, en **Headers**. Agrega para `/*`: `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: camera=(), microphone=(), geolocation=(self)` y `Strict-Transport-Security: max-age=31536000`. Los encabezados que define Express solo aplican a las respuestas del API. No agregues una política CSP sin probar primero recursos, fuentes y mapas en el sitio real.
