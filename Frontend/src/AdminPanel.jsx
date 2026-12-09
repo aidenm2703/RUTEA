@@ -31,6 +31,7 @@ import {
 import { api } from './services/api'
 import Moderation from './Moderation'
 import Audit from './Audit'
+import { AnimatedAreaChart, AnimatedBarChart, AnimatedDonutChart, KpiSparkline } from './AdminCharts'
 import './AdminPanel.css'
 
 const NAV_GROUPS = [
@@ -479,68 +480,80 @@ export default function AdminPanel({ token, onNavigate }) {
         {section === 'overview' && (
           <div className="adm-stack">
             <div className="adm-kpi-grid">
-              {counts.map(({ label, value, icon: Icon, tone, badge }) => (
-                <article key={label} className={`adm-kpi-card is-${tone}`}>
-                  <div className="adm-kpi-top">
-                    <span className={`adm-kpi-icon is-${tone}`} aria-hidden="true">
-                      <Icon size={18} />
-                    </span>
-                    <span className={`adm-kpi-pill is-${tone}`}>{badge}</span>
-                  </div>
-                  <strong className="adm-kpi-value">{value ?? '—'}</strong>
-                  <span className="adm-kpi-label">{label}</span>
-                </article>
-              ))}
+              {counts.map(({ label, value, icon: Icon, tone, badge }, idx) => {
+                const sparkColor = tone === 'danger' ? '#EF4444' : tone === 'sky' ? '#0EA5E9' : tone === 'lime' ? '#6366F1' : '#10B981'
+                return (
+                  <article key={label} className={`adm-kpi-card is-${tone}`}>
+                    <div className="adm-kpi-top">
+                      <span className={`adm-kpi-icon is-${tone}`} aria-hidden="true">
+                        <Icon size={17} />
+                      </span>
+                      <span className={`adm-kpi-pill is-${tone}`}>{badge}</span>
+                    </div>
+                    <div className="adm-kpi-bottom">
+                      <div>
+                        <strong className="adm-kpi-value">{value ?? '—'}</strong>
+                        <span className="adm-kpi-label">{label}</span>
+                      </div>
+                      <KpiSparkline seed={idx + 1} color={sparkColor} />
+                    </div>
+                  </article>
+                )
+              })}
+            </div>
+
+            {/* Gráficos animados principales */}
+            <div className="adm-charts-row">
+              <AnimatedAreaChart
+                title="Evolución de visitas mensuales"
+                subtitle="Tendencia de actividad registrada en el pasaporte digital"
+                series={(analytics?.visitsByMonth ?? []).map((item) => ({
+                  label: new Date(`${item.month}-01T12:00:00`).toLocaleDateString('es-CR', { month: 'short', year: '2-digit' }),
+                  value: item.visits,
+                }))}
+              />
+              <AnimatedDonutChart
+                title="Distribución de cuentas por rol"
+                subtitle="Viajeros, negocios, moderadores y administradores"
+                centerLabel="Cuentas"
+                segments={(analytics?.usersByRole ?? []).map((item) => ({
+                  key: item.role,
+                  label: item.role,
+                  value: item.total,
+                }))}
+              />
             </div>
 
             <div className="adm-overview-split">
-              <div className="adm-card adm-analytics-panel">
-                <div className="adm-card-head">
-                  <div>
-                    <h2>Actividad reciente y analítica</h2>
-                    <p>Tráfico de fichas, búsquedas, visitas al pasaporte y roles registrados.</p>
-                  </div>
-                </div>
-                <div className="adm-analytics-grid">
-                  <AnalyticsBars
-                    title="Lugares más consultados"
-                    items={(analytics?.popularPlaces ?? []).map((item) => ({
-                      label: item.name,
-                      value: item.activity,
-                      note: `${item.views} fichas`,
-                    }))}
-                  />
-                  <AnalyticsBars
-                    title="Búsquedas frecuentes"
-                    items={(analytics?.searches ?? []).map((item) => ({
-                      label: item.search_term,
-                      value: item.searches,
-                    }))}
-                  />
-                  <AnalyticsBars
-                    title="Visitas por mes"
-                    items={(analytics?.visitsByMonth ?? []).map((item) => ({
-                      label: new Date(`${item.month}-01T12:00:00`).toLocaleDateString('es-CR', { month: 'short', year: '2-digit' }),
-                      value: item.visits,
-                    }))}
-                  />
-                  <AnalyticsBars
-                    title="Cuentas por rol"
-                    items={(analytics?.usersByRole ?? []).map((item) => ({
-                      label: item.role,
-                      value: item.total,
-                    }))}
-                  />
-                </div>
+              <div className="adm-charts-subgrid">
+                <AnimatedBarChart
+                  title="Lugares más consultados"
+                  subtitle="Destinos con mayor volumen de consultas en RUTEA"
+                  tone="emerald"
+                  items={(analytics?.popularPlaces ?? []).map((item) => ({
+                    label: item.name,
+                    value: item.activity,
+                    note: `${item.views} vistas`,
+                  }))}
+                />
+                <AnimatedBarChart
+                  title="Búsquedas frecuentes"
+                  subtitle="Términos más buscados por los viajeros"
+                  tone="sky"
+                  items={(analytics?.searches ?? []).map((item) => ({
+                    label: item.search_term,
+                    value: item.searches,
+                  }))}
+                />
               </div>
 
               <aside className="adm-card adm-quality-panel">
                 <div className="adm-card-head">
                   <div>
                     <h2>Calidad del catálogo</h2>
-                    <p>Estado de verificación editorial de las {qualityMetrics.total || overview?.places || 0} fichas.</p>
+                    <p>Verificación editorial de {qualityMetrics.total || overview?.places || 0} fichas.</p>
                   </div>
-                  <ClipboardCheck size={19} className="adm-muted-icon" aria-hidden="true" />
+                  <span className="adm-pill is-mint">{qualityMetrics.overall}%</span>
                 </div>
 
                 <div className="adm-quality-bars">
@@ -558,17 +571,12 @@ export default function AdminPanel({ token, onNavigate }) {
                   ))}
                 </div>
 
-                <div className="adm-quality-footer">
-                  <span>Índice general</span>
-                  <span className="adm-pill is-mint">Óptimo · {qualityMetrics.overall}%</span>
-                </div>
-
                 <div className="adm-shortcuts">
                   <button type="button" className="adm-btn-outline" onClick={() => setSection('places')}>
                     Gestionar lugares
                   </button>
-                  <button type="button" className="adm-btn-outline" onClick={() => setSection('community')}>
-                    Revisar comunidad
+                  <button type="button" className="adm-btn-outline" onClick={() => setSection('moderation')}>
+                    Abrir moderación
                   </button>
                 </div>
               </aside>
@@ -1097,32 +1105,6 @@ function SectionHead({ eyebrow, title, subtitle, badge, action }) {
       </div>
       {action}
     </div>
-  )
-}
-
-function AnalyticsBars({ title, items }) {
-  const max = Math.max(1, ...items.map((item) => Number(item.value) || 0))
-  return (
-    <section className="adm-mini-chart">
-      <h3>{title}</h3>
-      {items.length ? (
-        <ol>
-          {items.slice(0, 6).map((item, index) => (
-            <li key={`${item.label}-${index}`}>
-              <div className="adm-mini-chart-row">
-                <span title={item.label}>{item.label}</span>
-                <strong>{item.value}{item.note ? <small> · {item.note}</small> : null}</strong>
-              </div>
-              <div className="adm-qbar-track">
-                <span className="is-forest" style={{ width: `${Math.max(4, (Number(item.value) / max) * 100)}%` }} />
-              </div>
-            </li>
-          ))}
-        </ol>
-      ) : (
-        <p className="adm-muted-note">Aún no hay datos registrados.</p>
-      )}
-    </section>
   )
 }
 
