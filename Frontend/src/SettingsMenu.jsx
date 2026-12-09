@@ -1,28 +1,19 @@
 import { useEffect, useRef, useState } from 'react'
 import {
-  Building2,
-  Check,
-  ExternalLink,
+  ChevronRight,
+  Leaf,
   LogOut,
-  MapPin,
   MessageSquare,
   Moon,
-  MousePointer2,
-  RotateCcw,
   Settings,
-  Shield,
-  Sparkles,
-  Star,
+  SlidersHorizontal,
+  Store,
   Sun,
-  Type,
-  User,
   Volume2,
   VolumeX,
 } from 'lucide-react'
 import { api } from './services/api'
-import RuteaLoader from './RuteaLoader'
-import AccountRemoval from './AccountRemoval'
-import { applyTheme, useTheme } from './utils/theme'
+import { useTheme } from './utils/theme'
 import { useSettings } from './utils/settings'
 import './SettingsMenu.css'
 
@@ -32,50 +23,36 @@ const FONT_OPTIONS = [
   { id: 'xlarge', label: 'Extra' },
 ]
 
-const PROVINCE_OPTIONS = [
-  { slug: '', label: 'Sin definir' },
-  { slug: 'san-jose', label: 'San José' },
-  { slug: 'alajuela', label: 'Alajuela' },
-  { slug: 'cartago', label: 'Cartago' },
-  { slug: 'heredia', label: 'Heredia' },
-  { slug: 'guanacaste', label: 'Guanacaste' },
-  { slug: 'puntarenas', label: 'Puntarenas' },
-  { slug: 'limon', label: 'Limón' },
-]
-
-const VISIBILITY_OPTIONS = [
-  { id: 'friends', label: 'Privado' },
-  { id: 'public', label: 'Público' },
-]
+const ROLE_LABELS = {
+  admin: 'Admin · CR',
+  business: 'Negocio · CR',
+  moderator: 'Moderador · CR',
+  auditor: 'Auditor · CR',
+  traveler: 'Viajero · CR',
+}
 
 export default function SettingsMenu({
   token = '',
   role = '',
+  profileName = '',
+  profileAvatar = '',
+  profileInitial = 'R',
   soundEnabled,
   onToggleSound,
   onLogout,
   onOpenProfile,
   onOpenBusiness,
+  onOpenSettings,
   onOpenChange,
 }) {
   const [open, setOpen] = useState(false)
-  const [tab, setTab] = useState('general')
-  const [profileBusy, setProfileBusy] = useState(false)
-  const [profileMsg, setProfileMsg] = useState({ type: '', text: '' })
-  const [profileData, setProfileData] = useState(null)
-  const [prefsData, setPrefsData] = useState(null)
-  const [displayName, setDisplayName] = useState('')
-  const [homeProvince, setHomeProvince] = useState('')
+  const [prefs, setPrefs] = useState(null)
   const [visibility, setVisibility] = useState('friends')
-  const [myReviews, setMyReviews] = useState(null)
-  const [reviewsError, setReviewsError] = useState('')
-
-  const profileLoading = open && Boolean(token) && tab === 'profile' && !profileData && profileMsg.type !== 'error'
-  const reviewsLoading = open && Boolean(token) && tab === 'reviews' && myReviews === null && !reviewsError
+  const [savingVis, setSavingVis] = useState(false)
 
   const wrapRef = useRef(null)
   const { isDark, toggleTheme } = useTheme()
-  const { settings, updateSettings, resetSettings } = useSettings()
+  const { settings, updateSettings } = useSettings()
 
   const activeSounds = typeof soundEnabled === 'boolean' ? soundEnabled : settings.sounds
 
@@ -101,31 +78,19 @@ export default function SettingsMenu({
     }
   }, [open])
 
-  // Cargar datos reales del perfil cuando se abre la pestaña Mi perfil
   useEffect(() => {
-    if (!open || !token || tab !== 'profile') return undefined
+    if (!open || !token) return undefined
     const controller = new AbortController()
-    Promise.all([
-      api('me/profile', { token, signal: controller.signal }),
-      api('me/preferences', { token, signal: controller.signal }).catch(() => ({ preferences: null })),
-    ])
-      .then(([profile, prefRes]) => {
+    api('me/preferences', { token, signal: controller.signal })
+      .then((res) => {
         if (controller.signal.aborted) return
-        setProfileData(profile)
-        setDisplayName(profile.display_name ?? '')
-        setHomeProvince(profile.home_province_slug ?? '')
-        const p = prefRes?.preferences ?? null
-        setPrefsData(p)
+        const p = res?.preferences ?? null
+        setPrefs(p)
         setVisibility(p?.passport_visibility === 'public' ? 'public' : 'friends')
-        setProfileMsg({ type: '', text: '' })
       })
-      .catch((err) => {
-        if (!controller.signal.aborted) {
-          setProfileMsg({ type: 'error', text: err.message || 'No se pudo cargar tu perfil.' })
-        }
-      })
+      .catch(() => {})
     return () => controller.abort()
-  }, [open, token, tab])
+  }, [open, token])
 
   function handleSoundToggle() {
     const next = !activeSounds
@@ -135,396 +100,238 @@ export default function SettingsMenu({
     }
   }
 
-  useEffect(() => {
-    if (!open || !token || tab !== 'reviews' || myReviews !== null) return undefined
-    const controller = new AbortController()
-    api('reviews/mine', { token, signal: controller.signal })
-      .then((res) => {
-        if (!controller.signal.aborted) setMyReviews(res?.reviews ?? [])
-      })
-      .catch((err) => {
-        if (!controller.signal.aborted) setReviewsError(err.message || 'No se pudieron cargar tus reseñas.')
-      })
-    return () => controller.abort()
-  }, [open, token, tab, myReviews])
-
-  function handleReset() {
-    resetSettings()
-    applyTheme('light')
-    if (typeof window !== 'undefined') {
-      window.dispatchEvent(new CustomEvent('rutea-theme-change', { detail: 'light' }))
-    }
-    if (typeof soundEnabled === 'boolean' && !soundEnabled && onToggleSound) {
-      onToggleSound()
-    }
-  }
-
-  async function handleSaveProfile(event) {
-    event.preventDefault()
-    if (!token || profileBusy) return
-    const trimmed = displayName.trim()
-    if (trimmed.length < 2) {
-      setProfileMsg({ type: 'error', text: 'Escribe al menos 2 caracteres para tu nombre.' })
-      return
-    }
-    setProfileBusy(true)
-    setProfileMsg({ type: '', text: '' })
+  async function handleQuickVisibility(nextVis) {
+    if (!token || savingVis || nextVis === visibility) return
+    setVisibility(nextVis)
+    setSavingVis(true)
     try {
-      const updatedProfile = await api('me/profile', {
+      const updated = await api('me/preferences', {
         token,
         method: 'PATCH',
         body: {
-          displayName: trimmed,
-          homeProvinceSlug: homeProvince || null,
-          homeCantonCode: homeProvince === (profileData?.home_province_slug ?? '') ? (profileData?.home_canton_code ?? null) : null,
+          interests: prefs?.interests ?? [],
+          dietaryPrefs: prefs?.dietary_prefs ?? [],
+          accessibilityNeeds: prefs?.accessibility_needs ?? [],
+          travelStyle: prefs?.travel_style ?? 'balanced',
+          allowPersonalization: prefs?.allow_personalization ?? true,
+          passportVisibility: nextVis,
         },
       })
-      const updatedPrefs = await api('me/preferences', {
-        token,
-        method: 'PUT',
-        body: {
-          interests: prefsData?.interests ?? [],
-          dietaryPrefs: prefsData?.dietary_prefs ?? [],
-          accessibilityNeeds: prefsData?.accessibility_needs ?? [],
-          travelStyle: prefsData?.travel_style ?? 'balanced',
-          allowPersonalization: prefsData?.allow_personalization ?? true,
-          passportVisibility: visibility,
-        },
-      })
-      setProfileData(updatedProfile)
-      setPrefsData(updatedPrefs?.preferences ?? prefsData)
-      setProfileMsg({ type: 'ok', text: 'Perfil actualizado correctamente.' })
-    } catch (err) {
-      setProfileMsg({ type: 'error', text: err.message || 'No se pudieron guardar los cambios.' })
+      if (updated?.preferences) setPrefs(updated.preferences)
+    } catch {
+      setVisibility(prefs?.passport_visibility === 'public' ? 'public' : 'friends')
     } finally {
-      setProfileBusy(false)
+      setSavingVis(false)
     }
   }
-
-  const initialLetter = (displayName || profileData?.display_name || 'E').trim().charAt(0).toUpperCase()
 
   return (
     <div className="rutea-settings-wrap" ref={wrapRef}>
       <button
         type="button"
-        className={`rutea-nav-icon-btn rutea-settings-trigger ${open ? 'is-open' : ''}`}
-        aria-label="Ajustes de la libreta y perfil"
-        title="Ajustes"
+        className={`rutea-settings-trigger ${open ? 'is-open' : ''}`}
+        aria-label="Abrir ajustes rápidos"
         aria-expanded={open}
         aria-haspopup="dialog"
+        title="Ajustes"
         onClick={() => setOpen((v) => !v)}
       >
-        <Settings size={17} aria-hidden="true" />
+        <Settings size={18} aria-hidden="true" />
       </button>
 
       {open && (
-        <div className="rutea-settings-panel" role="dialog" aria-label="Ajustes de RUTEA">
-          <div className="rutea-settings-head">
-            <span className="rutea-settings-title">Ajustes</span>
-            {tab === 'general' && (
-              <button type="button" className="rutea-settings-reset" onClick={handleReset} title="Restablecer valores">
-                <RotateCcw size={12} aria-hidden="true" />
-                Restablecer
+        <div className="rutea-qs-popover" role="dialog" aria-label="Ajustes rápidos de RUTEA">
+          {token && (
+            <button
+              type="button"
+              className="rutea-qs-user"
+              onClick={() => {
+                setOpen(false)
+                onOpenProfile?.()
+              }}
+            >
+              <span className="rutea-qs-avatar">
+                {profileAvatar ? <img src={profileAvatar} alt="" /> : profileInitial}
+              </span>
+              <span className="rutea-qs-user-copy">
+                <strong>{profileName || 'Explorador RUTEA'}</strong>
+                <span className="rutea-qs-user-meta">
+                  <span className="rutea-qs-role-pill">{ROLE_LABELS[role] || 'Viajero · CR'}</span>
+                  <small>Mi pasaporte</small>
+                </span>
+              </span>
+              <ChevronRight size={16} className="rutea-qs-chev" aria-hidden="true" />
+            </button>
+          )}
+
+          <div className="rutea-qs-section">
+            <span className="rutea-qs-label">AJUSTES RÁPIDOS</span>
+
+            <div className="rutea-qs-row">
+              <span className="rutea-qs-row-title">Tema visual</span>
+              <div className="rutea-qs-seg" role="radiogroup" aria-label="Tema visual">
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={!isDark}
+                  className={!isDark ? 'is-active' : ''}
+                  onClick={() => { if (isDark) toggleTheme() }}
+                >
+                  <Sun size={13} aria-hidden="true" /> Claro
+                </button>
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={isDark}
+                  className={isDark ? 'is-active' : ''}
+                  onClick={() => { if (!isDark) toggleTheme() }}
+                >
+                  <Moon size={13} aria-hidden="true" /> Oscuro
+                </button>
+              </div>
+            </div>
+
+            <div className="rutea-qs-row">
+              <span className="rutea-qs-row-title">Tamaño de texto</span>
+              <div className="rutea-qs-seg" role="radiogroup" aria-label="Tamaño de texto">
+                {FONT_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={settings.fontSize === opt.id}
+                    className={settings.fontSize === opt.id ? 'is-active' : ''}
+                    onClick={() => updateSettings({ fontSize: opt.id })}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="rutea-qs-row">
+              <span className="rutea-qs-row-title">
+                {activeSounds ? <Volume2 size={15} aria-hidden="true" /> : <VolumeX size={15} aria-hidden="true" />}
+                Sonidos de bitácora
+              </span>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={activeSounds}
+                className={`rutea-qs-switch ${activeSounds ? 'is-on' : ''}`}
+                onClick={handleSoundToggle}
+              >
+                <span />
               </button>
+            </div>
+
+            <div className="rutea-qs-row">
+              <span className="rutea-qs-row-title">
+                <Leaf size={15} aria-hidden="true" />
+                Cursor naturalista
+              </span>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={settings.customCursor}
+                className={`rutea-qs-switch ${settings.customCursor ? 'is-on' : ''}`}
+                onClick={() => updateSettings({ customCursor: !settings.customCursor })}
+              >
+                <span />
+              </button>
+            </div>
+
+            {token && (
+              <div className="rutea-qs-vis-block">
+                <span className="rutea-qs-row-title">Visibilidad del pasaporte</span>
+                <div className="rutea-qs-seg rutea-qs-seg--full" role="radiogroup" aria-label="Visibilidad del pasaporte">
+                  <button
+                    type="button"
+                    role="radio"
+                    disabled={savingVis}
+                    aria-checked={visibility !== 'public'}
+                    className={visibility !== 'public' ? 'is-active' : ''}
+                    onClick={() => handleQuickVisibility('friends')}
+                  >
+                    Privada
+                  </button>
+                  <button
+                    type="button"
+                    role="radio"
+                    disabled={savingVis}
+                    aria-checked={visibility === 'public'}
+                    className={visibility === 'public' ? 'is-active' : ''}
+                    onClick={() => handleQuickVisibility('public')}
+                  >
+                    Pública
+                  </button>
+                </div>
+              </div>
             )}
           </div>
 
           {token && (
-            <div className="rutea-settings-tabs" role="tablist" aria-label="Categorías de ajustes">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={tab === 'general'}
-                className={tab === 'general' ? 'is-active' : ''}
-                onClick={() => setTab('general')}
-              >
-                <Settings size={13} aria-hidden="true" />
-                General
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={tab === 'profile'}
-                className={tab === 'profile' ? 'is-active' : ''}
-                onClick={() => setTab('profile')}
-              >
-                <User size={13} aria-hidden="true" />
-                Mi perfil
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={tab === 'reviews'}
-                className={tab === 'reviews' ? 'is-active' : ''}
-                onClick={() => setTab('reviews')}
-              >
-                <MessageSquare size={13} aria-hidden="true" />
-                Mis reseñas
-              </button>
-            </div>
-          )}
-
-          {tab === 'general' ? (
-            <>
-              <div className="rutea-settings-row">
-                <div className="rutea-settings-info">
-                  {isDark ? <Moon size={15} aria-hidden="true" /> : <Sun size={15} aria-hidden="true" />}
-                  <div>
-                    <strong>Apariencia</strong>
-                    <small>{isDark ? 'Modo oscuro nocturno' : 'Modo claro luminoso'}</small>
-                  </div>
-                </div>
+            <div className="rutea-qs-shortcuts">
+              {onOpenSettings && (
                 <button
                   type="button"
-                  className={`rutea-switch ${isDark ? 'is-on' : ''}`}
-                  role="switch"
-                  aria-checked={isDark}
-                  aria-label="Alternar modo oscuro"
-                  onClick={toggleTheme}
+                  className="rutea-qs-link rutea-qs-link--mint"
+                  onClick={() => {
+                    setOpen(false)
+                    onOpenSettings('perfil')
+                  }}
                 >
-                  <span />
+                  <span><SlidersHorizontal size={15} aria-hidden="true" /> Todos los ajustes y privacidad</span>
+                  <ChevronRight size={15} aria-hidden="true" />
                 </button>
-              </div>
-
-              <div className="rutea-settings-block">
-                <div className="rutea-settings-info">
-                  <Type size={15} aria-hidden="true" />
-                  <div>
-                    <strong>Tamaño de texto</strong>
-                    <small>Lectura cómoda (Ley 7600)</small>
-                  </div>
-                </div>
-                <div className="rutea-font-seg" role="radiogroup" aria-label="Tamaño de texto">
-                  {FONT_OPTIONS.map((opt) => (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      role="radio"
-                      aria-checked={settings.fontScale === opt.id}
-                      className={settings.fontScale === opt.id ? 'is-active' : ''}
-                      onClick={() => updateSettings({ fontScale: opt.id })}
-                    >
-                      {opt.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="rutea-settings-row">
-                <div className="rutea-settings-info">
-                  <Sparkles size={15} aria-hidden="true" />
-                  <div>
-                    <strong>Animaciones fluidas</strong>
-                    <small>Paso de hoja y transiciones</small>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  className={`rutea-switch ${!settings.reducedMotion ? 'is-on' : ''}`}
-                  role="switch"
-                  aria-checked={!settings.reducedMotion}
-                  aria-label="Activar animaciones fluidas"
-                  onClick={() => updateSettings({ reducedMotion: !settings.reducedMotion })}
-                >
-                  <span />
-                </button>
-              </div>
-
-              <div className="rutea-settings-row">
-                <div className="rutea-settings-info">
-                  <MousePointer2 size={15} aria-hidden="true" />
-                  <div>
-                    <strong>Cursor brújula</strong>
-                    <small>Puntero y postales flotantes</small>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  className={`rutea-switch ${settings.customCursor ? 'is-on' : ''}`}
-                  role="switch"
-                  aria-checked={settings.customCursor}
-                  aria-label="Activar cursor brújula personalizado"
-                  onClick={() => updateSettings({ customCursor: !settings.customCursor })}
-                >
-                  <span />
-                </button>
-              </div>
-
-              <div className="rutea-settings-row">
-                <div className="rutea-settings-info">
-                  {activeSounds ? <Volume2 size={15} aria-hidden="true" /> : <VolumeX size={15} aria-hidden="true" />}
-                  <div>
-                    <strong>Sonidos</strong>
-                    <small>Efectos suaves de la libreta</small>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  className={`rutea-switch ${activeSounds ? 'is-on' : ''}`}
-                  role="switch"
-                  aria-checked={activeSounds}
-                  aria-label="Activar sonidos de la libreta"
-                  onClick={handleSoundToggle}
-                >
-                  <span />
-                </button>
-              </div>
-            </>
-          ) : tab === 'reviews' ? (
-            <div className="rutea-reviews-list">
-              {reviewsLoading ? (
-                <RuteaLoader variant="inline" title="Cargando tus reseñas…" />
-              ) : reviewsError ? (
-                <p className="rutea-profile-msg is-error" role="alert">{reviewsError}</p>
-              ) : !myReviews?.length ? (
-                <p className="rutea-profile-note">
-                  Todavía no has publicado reseñas ni comentarios en lugares de Costa Rica.
-                </p>
-              ) : (
-                myReviews.map((rev) => (
-                  <article key={rev.id} className="rutea-review-item">
-                    <div className="rutea-review-head">
-                      <strong>{rev.place_name}</strong>
-                      <span className="rutea-review-stars" aria-label={`${rev.rating} de 5 estrellas`}>
-                        <Star size={12} fill="currentColor" aria-hidden="true" /> {rev.rating}
-                      </span>
-                    </div>
-                    <p className="rutea-review-comment">&ldquo;{rev.comment}&rdquo;</p>
-                    <div className="rutea-review-foot">
-                      <time dateTime={rev.created_at}>{String(rev.created_at).slice(0, 10)}</time>
-                      <span className={`rutea-review-status is-${rev.status || 'pendiente'}`}>
-                        {rev.status === 'aprobada' ? 'Aprobada' : rev.status === 'oculta' ? 'Oculta' : 'Pendiente'}
-                      </span>
-                    </div>
-                  </article>
-                ))
               )}
-            </div>
-          ) : (
-            <form className="rutea-profile-form" onSubmit={handleSaveProfile}>
-              {profileLoading ? (
-                <RuteaLoader variant="inline" title="Cargando tu perfil…" />
-              ) : (
-                <>
-                  <div className="rutea-profile-badge">
-                    <span className="rutea-profile-avatar" aria-hidden="true">{initialLetter}</span>
-                    <div>
-                      <strong>{profileData?.display_name || 'Explorador RUTEA'}</strong>
-                      <small>{profileData?.role === 'admin' ? 'Administrador' : 'Cuenta activa · Ley 8968'}</small>
-                    </div>
-                  </div>
 
-                  <label className="rutea-profile-field">
-                    <span><User size={12} aria-hidden="true" /> Nombre de explorador</span>
-                    <input
-                      type="text"
-                      value={displayName}
-                      onChange={(e) => setDisplayName(e.target.value)}
-                      minLength={2}
-                      maxLength={80}
-                      required
-                    />
-                  </label>
-
-                  <label className="rutea-profile-field">
-                    <span><MapPin size={12} aria-hidden="true" /> Provincia de origen</span>
-                    <select value={homeProvince} onChange={(e) => setHomeProvince(e.target.value)}>
-                      {PROVINCE_OPTIONS.map((prov) => (
-                        <option key={prov.slug} value={prov.slug}>{prov.label}</option>
-                      ))}
-                    </select>
-                  </label>
-
-                  <div className="rutea-profile-field">
-                    <span><Shield size={12} aria-hidden="true" /> Visibilidad del pasaporte</span>
-                    <div className="rutea-font-seg" role="radiogroup" aria-label="Visibilidad del pasaporte">
-                      {VISIBILITY_OPTIONS.map((opt) => (
-                        <button
-                          key={opt.id}
-                          type="button"
-                          role="radio"
-                          aria-checked={visibility === opt.id}
-                          className={visibility === opt.id ? 'is-active' : ''}
-                          onClick={() => setVisibility(opt.id)}
-                        >
-                          {opt.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {profileMsg.text && (
-                    <p className={`rutea-profile-msg ${profileMsg.type === 'error' ? 'is-error' : 'is-ok'}`} role="status">
-                      {profileMsg.text}
-                    </p>
-                  )}
-
-                  <button type="submit" className="rutea-profile-save" disabled={profileBusy}>
-                    <Check size={14} aria-hidden="true" />
-                    {profileBusy ? 'Guardando…' : 'Guardar perfil'}
-                  </button>
-
-                  {onOpenProfile && (
-                    <button
-                      type="button"
-                      className="rutea-profile-link"
-                      onClick={() => {
-                        setOpen(false)
-                        onOpenProfile()
-                      }}
-                    >
-                      Abrir Mi pasaporte y cuenta
-                      <ExternalLink size={12} aria-hidden="true" />
-                    </button>
-                  )}
-
-                  <div style={{ marginTop: 14 }}>
-                    <AccountRemoval
-                      token={token}
-                      mode="danger"
-                      onRemoved={() => {
-                        setOpen(false)
-                        onLogout?.()
-                      }}
-                    />
-                  </div>
-                </>
-              )}
-            </form>
-          )}
-
-          {(onOpenBusiness || onLogout) && (
-            <div className="rutea-settings-foot" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              {token && onOpenBusiness && (
+              {onOpenBusiness && (
                 <button
                   type="button"
-                  className="rutea-profile-link"
-                  style={{ width: '100%', justifyContent: 'space-between', padding: '10px 12px', borderRadius: 10, background: 'rgba(45, 111, 97, 0.1)', border: '1px solid rgba(45, 111, 97, 0.28)', color: '#1F5449', fontWeight: 800 }}
+                  className="rutea-qs-link rutea-qs-link--ochre"
                   onClick={() => {
                     setOpen(false)
                     onOpenBusiness()
                   }}
                 >
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}>
-                    <Building2 size={15} aria-hidden="true" />
-                    {['business', 'admin'].includes(role) ? 'Mi negocio · Panel comercial' : 'Registrar mi negocio'}
+                  <span>
+                    <Store size={15} aria-hidden="true" />
+                    {['business', 'admin'].includes(role) ? 'Mi negocio · Panel comercial' : 'Mi negocio / Registrar negocio'}
                   </span>
-                  <ExternalLink size={13} aria-hidden="true" />
+                  <ChevronRight size={15} aria-hidden="true" />
                 </button>
               )}
-              {onLogout && (
+
+              {onOpenSettings && (
                 <button
                   type="button"
-                  className="rutea-settings-logout"
+                  className="rutea-qs-link rutea-qs-link--plain"
                   onClick={() => {
                     setOpen(false)
-                    onLogout()
+                    onOpenSettings('resenas')
                   }}
                 >
-                  <LogOut size={15} aria-hidden="true" />
-                  Cerrar sesión
+                  <span><MessageSquare size={15} aria-hidden="true" /> Mis reseñas</span>
+                  <ChevronRight size={15} aria-hidden="true" />
                 </button>
               )}
+            </div>
+          )}
+
+          {onLogout && (
+            <div className="rutea-qs-foot">
+              <button
+                type="button"
+                className="rutea-qs-logout"
+                onClick={() => {
+                  setOpen(false)
+                  onLogout()
+                }}
+              >
+                <LogOut size={15} aria-hidden="true" />
+                Cerrar sesión
+              </button>
             </div>
           )}
         </div>

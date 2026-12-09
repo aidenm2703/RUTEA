@@ -13,6 +13,7 @@ import Trips from './Trips'
 import Community from './Community'
 import BusinessPortal from './BusinessPortal'
 import PublishPage from './PublishPage'
+import SettingsPage from './SettingsPage'
 import InteractiveMap from './InteractiveMap'
 import Exhibition from './Exhibition'
 import PlaceComparison from './PlaceComparison'
@@ -105,7 +106,7 @@ const emptyCatalog = { loading: true, provinces: [], cantons: [], glossary: [] }
 const categoryIcons = { '': Compass, nature: Trees, culture: Landmark, restaurant: Utensils, lodging: BedDouble }
 const validViews = new Set([
   'inicio', 'explorar', 'biodiversidad', 'glosario', 'agentes', 'viajes',
-  'comunidad', 'publicar', 'mi-negocio', 'pasaporte', 'editar-perfil', 'postales', 'year-review', 'ayuda', 'moderacion', 'auditoria', 'admin',
+  'comunidad', 'publicar', 'mi-negocio', 'ajustes', 'pasaporte', 'editar-perfil', 'postales', 'year-review', 'ayuda', 'moderacion', 'auditoria', 'admin',
 ])
 
 function readInitialView(hasEmailAction) {
@@ -134,7 +135,8 @@ export default function App() {
   const [comparison, setComparison] = useState([])
   const [token, setToken] = useState(() => readStoredSession())
   const [catalog, setCatalog] = useState(emptyCatalog)
-  const [extra, setExtra] = useState({ userId: '', role: '', avatarUrl: '', initial: 'R', places: [] })
+  const [extra, setExtra] = useState({ userId: '', displayName: '', role: '', avatarUrl: '', initial: 'R', places: [] })
+  const [settingsSection, setSettingsSection] = useState('perfil')
   const [retry, setRetry] = useState(0)
   const [filters, setFilters] = useState(emptyFilters)
   const [page, setPage] = useState(1)
@@ -265,6 +267,7 @@ export default function App() {
         setExtra((previous) => ({
           ...previous,
           userId: profile.id || '',
+          displayName: profile.display_name || '',
           role: profile.role || '',
           avatarUrl: profile.avatar_url || '',
           initial,
@@ -321,7 +324,7 @@ export default function App() {
     runViewTransition(() => {
       setToken(value)
       setCatalog(emptyCatalog)
-      setExtra({ userId: '', role: '', avatarUrl: '', initial: 'R', places: [] })
+      setExtra({ userId: '', displayName: '', role: '', avatarUrl: '', initial: 'R', places: [] })
       setDestination('')
       setFilters(emptyFilters)
       setExhibition(false)
@@ -590,10 +593,15 @@ export default function App() {
         onLogout={() => updateSession('')}
         token={token}
         role={extra.role}
+        profileName={extra.displayName}
         profileAvatar={extra.avatarUrl}
         profileInitial={extra.initial}
         onOpenProfile={() => navigate('pasaporte')}
         onOpenBusiness={() => navigate('mi-negocio')}
+        onOpenSettings={(sec = 'perfil') => {
+          setSettingsSection(sec)
+          navigate('ajustes')
+        }}
       />
       <div className="journal-desk">
         {(bootLoading || routePill) && (
@@ -619,6 +627,30 @@ export default function App() {
               }}
             />}
             {view === 'ayuda' && <HelpLegalPage embedded initialTab="faq" />}
+            {view === 'ajustes' && (
+              <SettingsPage
+                key={settingsSection}
+                token={token}
+                initialSection={settingsSection}
+                soundEnabled={soundEnabled}
+                onToggleSound={() => {
+                  localStorage.setItem('rutea-sounds', soundEnabled ? 'off' : 'on')
+                  setSoundEnabled(!soundEnabled)
+                }}
+                onOpenEditProfile={() => navigate('editar-perfil')}
+                onOpenBusiness={() => navigate('mi-negocio')}
+                onLogout={() => updateSession('')}
+                onProfileSynced={(updated) => {
+                  const nextInitial = String(updated.display_name || 'R').slice(0, 1).toUpperCase()
+                  setExtra((prev) => ({
+                    ...prev,
+                    displayName: updated.display_name || prev.displayName,
+                    avatarUrl: updated.avatar_url || prev.avatarUrl,
+                    initial: nextInitial,
+                  }))
+                }}
+              />
+            )}
             {view === 'postales' && <StampCollection
               token={token}
               places={places}

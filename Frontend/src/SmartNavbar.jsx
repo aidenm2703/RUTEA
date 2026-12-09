@@ -24,10 +24,12 @@ export default function SmartNavbar({
   onLogout,
   token = '',
   role = '',
+  profileName = '',
   profileAvatar = '',
   profileInitial = 'R',
   onOpenProfile,
   onOpenBusiness,
+  onOpenSettings,
   adminMode = false,
   onOpenAdmin,
   ctaLabel = 'Planificar viaje',
@@ -263,11 +265,15 @@ export default function SmartNavbar({
             <SettingsMenu
               token={token}
               role={role}
+              profileName={profileName}
+              profileAvatar={avatarUrl}
+              profileInitial={avatarInitial}
               soundEnabled={soundEnabled}
               onToggleSound={onToggleSound}
               onLogout={onLogout}
               onOpenProfile={onOpenProfile}
               onOpenBusiness={onOpenBusiness}
+              onOpenSettings={onOpenSettings}
               onOpenChange={setSettingsOpen}
             />
 
