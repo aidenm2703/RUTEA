@@ -1,7 +1,7 @@
 # Evaluacion de avance FWD de RUTEA
 
 Fecha de revision: 2026-12-09
-Rama principal revisada: main (commit 46b84ae); tambien se integro el historial de Aiden mediante fast-forward, sin reescribir los 177 commits que ya existian en esa rama.
+Rama principal revisada: main (commit 7c15923); tambien se integro el historial de Aiden mediante fast-forward, sin reescribir los 177 commits que ya existian en esa rama.
 
 ## Resultado ponderado
 
@@ -29,6 +29,7 @@ No se confirmo un hallazgo critico en esta revision.
 - **Alto, corregido:** cerrar sesion antes solo eliminaba el JWT del navegador. Ahora POST /api/auth/logout requiere autenticacion e incrementa credential_version; el middleware rechaza el JWT anterior. Evidencia: backend/src/controllers/auth.controller.js:80, backend/src/models/auth.model.js:70, backend/src/routes/auth.routes.js:7, backend/src/app.js:82, Frontend/src/App.jsx:276. La prueba cubre el rechazo del token revocado en backend/test/governance.test.js.
 - **Medio, pendiente:** el JWT se guarda en sessionStorage (Frontend/src/App.jsx:254). Una vulnerabilidad XSS podria leerlo. Conviene migrar la sesion a cookie HttpOnly, Secure y SameSite, con proteccion CSRF y ajuste de CORS acorde al despliegue.
 - **Dependencias de produccion:** npm audit --omit=dev del backend reporto 0 vulnerabilidades despues de migrar de @xenova/transformers al paquete oficial @huggingface/transformers (backend/src/services/semanticCatalogService.js:5). El audit de produccion del frontend tambien reporto 0.
+- **Auditoria completa de frontend:** npm audit primero detecto cross-spawn critico en herramientas de desarrollo; npm audit fix compatible lo corrigio y la consulta final reporto 0 vulnerabilidades.
 - **Dependencias de desarrollo:** npm audit completo del backend reporto 19 vulnerabilidades moderadas en dependencias de Jest/nodemon (glob y minimatch). El arreglo sugerido automaticamente implicaba bajar versiones; queda pendiente una actualizacion compatible y probada.
 - Las claves, credenciales de usuario y configuracion real de Render no se imprimieron ni se copiaron al repositorio. No se verifico la configuracion del dashboard de Render.
 
@@ -44,9 +45,9 @@ Las pantallas del frontend se cargan bajo demanda. El chunk inicial paso de apro
 - Frontend: npm run lint aprobado.
 - Frontend: npm run build aprobado; chunks por pantalla/mapa generados.
 - git diff --check: sin errores al revisar los cambios de codigo.
-- npm audit --omit=dev: backend 0, frontend 0 vulnerabilidades en las consultas que completaron.
+- npm audit --omit=dev: backend 0; npm audit completo del frontend: 0 despues de corregir cross-spawn.
 - docs/esquema-diccionario-datos.md: diagrama ER y diccionario derivado de 45 declaraciones de tabla y 314 columnas.
-- Commits publicados en main: 48568b4 y 46b84ae. El remoto origin/main quedo sincronizado con main.
+- Commits publicados en main: 48568b4 (logout), 46b84ae (rendimiento y Transformers.js) y 7c15923 (documentacion). El remoto origin/main quedo sincronizado con main.
 
 ## Pendientes para acercarse al 100%
 
