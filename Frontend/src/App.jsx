@@ -269,11 +269,6 @@ export default function App() {
           avatarUrl: profile.avatar_url || '',
           initial,
         }))
-        if (profile.role === 'admin') {
-          sessionStorage.setItem('rutea-view', 'admin')
-          window.history.replaceState(null, '', '#vista=admin')
-          runViewTransition(() => setView('admin'))
-        }
       }
     }).catch(() => { })
     api('reviews/recommendations', options).then(({ places }) => {
@@ -544,6 +539,14 @@ export default function App() {
     )
   }
 
+  if (view === 'admin' && extra.role === 'admin') {
+    return (
+      <div className="adm-standalone-shell">
+        <AdminPanel token={token} onNavigate={navigate} />
+      </div>
+    )
+  }
+
   const appNavItems = [
     { id: 'explorar', label: 'Adónde ir' },
     { id: 'viajes', label: 'Mis viajes' },
@@ -553,8 +556,8 @@ export default function App() {
     { id: 'biodiversidad', label: 'Biodiversidad' },
     { id: 'glosario', label: 'Glosario' },
     { id: 'year-review', label: 'Resumen anual' },
-    ...(['admin', 'moderator'].includes(extra.role) ? [{ id: 'moderacion', label: 'Moderación' }] : []),
-    ...(['admin', 'auditor'].includes(extra.role) ? [{ id: 'auditoria', label: 'Auditoría' }] : []),
+    ...(extra.role === 'moderator' ? [{ id: 'moderacion', label: 'Moderación' }] : []),
+    ...(extra.role === 'auditor' ? [{ id: 'auditoria', label: 'Auditoría' }] : []),
   ]
 
   return (

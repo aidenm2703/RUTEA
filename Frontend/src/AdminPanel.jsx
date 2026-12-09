@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
   Activity,
+  ArrowLeft,
   Award,
   BookOpen,
   CalendarDays,
@@ -28,6 +29,8 @@ import {
   X,
 } from 'lucide-react'
 import { api } from './services/api'
+import Moderation from './Moderation'
+import Audit from './Audit'
 import './AdminPanel.css'
 
 const NAV_GROUPS = [
@@ -60,6 +63,8 @@ const NAV_GROUPS = [
   {
     title: 'Sistema',
     items: [
+      { id: 'moderation', label: 'Moderación', icon: ShieldCheck },
+      { id: 'audit', label: 'Auditoría', icon: Activity },
       { id: 'integrations', label: 'Integraciones', icon: Database },
       { id: 'actions', label: 'Bitácora admin', icon: ClipboardList },
       { id: 'exports', label: 'Exportar datos', icon: Download },
@@ -421,11 +426,8 @@ export default function AdminPanel({ token, onNavigate }) {
         </nav>
 
         <div className="adm-sidebar-footer">
-          <button type="button" className="adm-quick-link" onClick={() => onNavigate('moderacion')}>
-            <FileText size={14} aria-hidden="true" /> Cola de moderación
-          </button>
-          <button type="button" className="adm-quick-link" onClick={() => onNavigate('auditoria')}>
-            <Activity size={14} aria-hidden="true" /> Auditoría de agentes
+          <button type="button" className="adm-quick-link adm-back-rutea" onClick={() => onNavigate('explorar')}>
+            <ArrowLeft size={14} aria-hidden="true" /> Volver a RUTEA
           </button>
           <div className="adm-profile-badge">
             <span className="adm-profile-dot">CR</span>
@@ -445,6 +447,10 @@ export default function AdminPanel({ token, onNavigate }) {
             <h1 id="admin-title">Administración de RUTEA</h1>
           </div>
           <div className="adm-topbar-actions">
+            <button type="button" className="adm-btn-outline" onClick={() => onNavigate('explorar')}>
+              <ArrowLeft size={15} aria-hidden="true" />
+              <span>Volver a RUTEA</span>
+            </button>
             <button type="button" className="adm-btn-outline" onClick={() => void load()} disabled={busy}>
               <RefreshCw size={15} className={busy ? 'adm-spin' : ''} aria-hidden="true" />
               <span>Actualizar</span>
@@ -454,6 +460,20 @@ export default function AdminPanel({ token, onNavigate }) {
 
         {error && <p className="adm-toast is-error" role="alert">{error}</p>}
         {notice && <p className="adm-toast is-success" role="status"><Check size={15} /> {notice}</p>}
+
+        {/* MODERACIÓN INTEGRADA */}
+        {section === 'moderation' && (
+          <div className="adm-stack">
+            <Moderation token={token} />
+          </div>
+        )}
+
+        {/* AUDITORÍA INTEGRADA */}
+        {section === 'audit' && (
+          <div className="adm-stack">
+            <Audit token={token} />
+          </div>
+        )}
 
         {/* 1. RESUMEN GENERAL */}
         {section === 'overview' && (

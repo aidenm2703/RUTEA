@@ -1,6 +1,33 @@
 /* ==========================================================================
    RUTEA · Consola Administrativa (Diseño Stitch · Bitácora Editorial)
    ========================================================================== */
+/* ==========================================================================
+   RUTEA · Panel de Administración (Stitch Design)
+   ========================================================================== */
+.adm-standalone-shell {
+  min-height: 100vh;
+  padding: 20px;
+  background: linear-gradient(160deg, #edf4f2 0%, #f5f1e8 100%);
+}
+
+.adm-standalone-shell .adm-shell {
+  max-width: 1440px;
+  margin-inline: auto;
+}
+
+.adm-back-rutea {
+  background: #204E2B !important;
+  color: #ffffff !important;
+  border-color: #204E2B !important;
+  justify-content: center;
+}
+
+@media (max-width: 640px) {
+  .adm-standalone-shell {
+    padding: 8px;
+  }
+}
+
 .adm-shell {
   display: grid;
   grid-template-columns: 244px minmax(0, 1fr);
