@@ -1,6 +1,5 @@
 import { ArrowLeft, Compass, ShieldCheck } from 'lucide-react'
 import Account from './Account'
-import SettingsMenu from './SettingsMenu'
 import logo from './assets/rutea-logo.svg'
 import './AuthPage.css'
 
@@ -23,11 +22,6 @@ export default function AuthPage({ onLogin, register, setRegister, onBack }) {
           </button>
 
           <div className="auth-page-top-actions">
-            <nav className="auth-page-top-links" aria-label="Documentos legales">
-              <a href="/privacidad.html">Privacidad Ley 8968</a>
-              <a href="/terminos.html">Términos</a>
-            </nav>
-            <SettingsMenu />
             <button type="button" className="auth-page-back" onClick={onBack}>
               <ArrowLeft size={15} aria-hidden="true" />
               Volver a la portada
