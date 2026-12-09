@@ -2,6 +2,7 @@ require('./config/loadEnv').loadEnv();
 const { createApp } = require('./app');
 const { createDatabase } = require('./config/database');
 const { runMigrations } = require('./db/migrate');
+const { provisionConfiguredAccounts } = require('../scripts/provision-accounts');
 
 async function start() {
   const database = createDatabase();
@@ -9,6 +10,11 @@ async function start() {
   if (process.env.RUTEA_AUTO_MIGRATE !== 'false') {
     await runMigrations(database);
   }
+
+  // Aprovisiona cuentas configuradas por variables de entorno (útil en plan Free de Render sin Shell)
+  await provisionConfiguredAccounts(database, { apply: true, silentIfEmpty: true }).catch((error) => {
+    console.error('[accounts] Error en aprovisionamiento inicial:', error.message);
+  });
 
   const port = Number(process.env.PORT) || 3000;
   const host = process.env.HOST || '0.0.0.0';
