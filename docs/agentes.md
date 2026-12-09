@@ -1,5 +1,7 @@
 # Agentes de RUTEA
 
+La asignaciÃ³n de APIs principales y su ubicaciÃ³n en el backend estÃ¡ documentada en [agentes-apis.md](./agentes-apis.md).
+
 Los agentes se ofrecen por `/api/agents/:id`; el backend valida el rol antes de ejecutar cada uno. La memoria personal requiere consentimiento explícito y se comparte como preferencias entre los agentes autorizados. Las conversaciones se guardan por agente y usuario.
 
 | ID | Qué hace | Datos que usa | Dónde está en RUTEA | Roles | Memoria personal |

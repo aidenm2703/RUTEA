@@ -56,8 +56,8 @@ function createAgentsRouter(database, gemini, exchange, forecastService, service
   router.get('/', (_request, response) => response.json({
     available,
     credentialsConfigured: credentials.length,
-    agents: agents.map(({ id, name, audience, kind, specialist, complexity, description, inputs, outputs }) => ({
-      id, name, audience, kind, specialist, complexity, description, inputs, outputs, example: examples[id],
+    agents: agents.map(({ id, name, audience, kind, specialist, complexity, description, inputs, outputs, primaryApis }) => ({
+      id, name, audience, kind, specialist, complexity, description, inputs, outputs, primaryApis, example: examples[id],
     })),
   }));
 
