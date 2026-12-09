@@ -1196,6 +1196,13 @@
 }
 
 .adm-standalone-shell .adm-sidebar {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  max-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   background: linear-gradient(180deg, #0B1419 0%, #101E24 100%);
   border-right: 1px solid rgba(255, 255, 255, 0.07);
   color: #E2E8F0;
@@ -1203,8 +1210,28 @@
 }
 
 .adm-standalone-shell .adm-brand {
+  flex-shrink: 0;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   padding-bottom: 16px;
+}
+
+.adm-standalone-shell .adm-nav {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.35) transparent;
+}
+
+.adm-standalone-shell .adm-nav::-webkit-scrollbar {
+  width: 5px;
+}
+
+.adm-standalone-shell .adm-nav::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.35);
+  border-radius: 999px;
 }
 
 .adm-standalone-shell .adm-brand strong {
@@ -1249,6 +1276,8 @@
 }
 
 .adm-standalone-shell .adm-sidebar-footer {
+  flex-shrink: 0;
+  margin-top: auto;
   border-top: 1px solid rgba(255, 255, 255, 0.08);
   padding-top: 14px;
 }
@@ -1669,6 +1698,17 @@
 }
 
 @media (max-width: 960px) {
+  .adm-standalone-shell .adm-sidebar {
+    position: static;
+    height: auto;
+    max-height: none;
+    overflow: visible;
+  }
+
+  .adm-standalone-shell .adm-nav {
+    overflow-y: visible;
+  }
+
   .adm-charts-row,
   .adm-charts-subgrid {
     grid-template-columns: 1fr;
