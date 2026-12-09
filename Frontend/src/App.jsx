@@ -549,7 +549,6 @@ export default function App() {
 
   const appNavItems = [
     { id: 'explorar', label: 'Adónde ir' },
-    { id: 'viajes', label: 'Mis viajes' },
     { id: 'agentes', label: 'Agentes RUTEA' },
     { id: 'postales', label: 'Sellos' },
     { id: 'comunidad', label: 'Comunidad' },
@@ -578,6 +577,7 @@ export default function App() {
           }
         }}
         onPlanTrip={() => navigate('viajes')}
+        ctaLabel="Mis viajes"
         secondaryItems={[{ id: 'ayuda', label: 'Ayuda y privacidad (Ley 8968)' }]}
         onSelectSecondary={(key) => navigate(key)}
         adminMode={extra.role === 'admin'}
