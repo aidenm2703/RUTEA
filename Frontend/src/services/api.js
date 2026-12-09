@@ -1,5 +1,7 @@
+const API_BASE = String(import.meta.env.VITE_API_URL || '').replace(/\/+$/, '')
+
 export async function api(path, { token, method = 'GET', body, signal, headers } = {}) {
-  const response = await fetch(`/api/${path}`, {
+  const response = await fetch(`${API_BASE}/api/${path}`, {
     method,
     signal,
     headers: {

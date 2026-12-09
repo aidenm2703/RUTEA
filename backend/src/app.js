@@ -1,4 +1,9 @@
+const { existsSync } = require('node:fs');
+const { join, resolve } = require('node:path');
 const express = require('express');
+const cors = require('cors');
+const compression = require('compression');
+const helmet = require('helmet');
 const { errorHandler } = require('./middlewares/errorHandler');
 const { createCatalogRouter } = require('./routes/catalog.routes');
 const { createAuthRouter, createAuthentication } = require('./routes/auth.routes');
@@ -61,7 +66,17 @@ function createApp(database, { jwtSecret, allowRegistration = false, gemini, goo
   const sharedServices = { weather, exchange, recope, events, biodiversity, geoExplore, routing, elevation, earthquakes, snitLayers, semanticCatalog, exploreData, push, googlePlacesKey };
 
   app.disable('x-powered-by');
-  app.use(express.json({ limit: '160kb' }));
+  app.set('trust proxy', 1);
+  app.use(helmet({
+    contentSecurityPolicy: false,
+    crossOriginEmbedderPolicy: false,
+  }));
+  app.use(compression());
+  if (process.env.CORS_ORIGIN) {
+    const origins = process.env.CORS_ORIGIN.split(',').map((item) => item.trim()).filter(Boolean);
+    app.use(cors({ origin: origins, credentials: true }));
+  }
+  app.use(express.json({ limit: '1mb' }));
   app.get('/health', (_request, response) => response.json({ status: 'ok' }));
 
   let authenticate = (_request, response) => response.status(503).json({ error: 'El acceso a RUTEA todavía no está configurado.' });
@@ -87,6 +102,14 @@ function createApp(database, { jwtSecret, allowRegistration = false, gemini, goo
   app.use('/api/explore', authenticate, createExploreRouter(database, sharedServices));
   app.use('/api/trips', authenticate, createTripsRouter(database, sharedServices));
   app.use('/api/community', authenticate, createCommunityRouter(database, gemini));
+
+  const frontendDist = resolve(__dirname, '../../Frontend/dist');
+  if (process.env.NODE_ENV !== 'test' && existsSync(join(frontendDist, 'index.html'))) {
+    app.use(express.static(frontendDist, { maxAge: '1d', index: false }));
+    app.get(/^(?!\/api\/|\/health$).*/, (_request, response) => {
+      response.sendFile(join(frontendDist, 'index.html'));
+    });
+  }
 
   app.use((_request, response) => response.status(404).json({ error: 'Ruta no encontrada' }));
   app.use(errorHandler);
