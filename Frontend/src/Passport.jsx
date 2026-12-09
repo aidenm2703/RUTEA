@@ -1478,21 +1478,30 @@ function PersonalPassport({
                 </div>
               </>
             ) : (
-              <div className="sp-ig-grid">
-                {userPhotos.slice(0, 6).map((item) => (
-                  <button
+              <div className="sp-polaroids-grid">
+                {userPhotos.slice(0, 6).map((item, idx) => (
+                  <article
                     key={item.id}
-                    type="button"
-                    className="sp-ig-tile"
+                    className={`sp-polaroid sp-polaroid--instant sp-polaroid--tilt-${idx % 3}`}
+                    style={{ cursor: 'pointer' }}
+                    role="button"
+                    tabIndex={0}
                     onClick={() => setActivePost(item)}
+                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setActivePost(item) } }}
                     aria-label={`Ver publicación en ${item.place_name || item.place_slug}`}
                   >
-                    <img src={item.image_url} alt={item.caption || item.place_name || item.place_slug} loading="lazy" />
-                    <span className="sp-ig-overlay">
-                      <strong><MapPin size={13} aria-hidden="true" /> {item.place_name || placeNames.get(item.place_slug) || item.place_slug}</strong>
-                      <small>{formatPhotoDate(item)}</small>
-                    </span>
-                  </button>
+                    <div className="sp-polaroid-photo">
+                      <img src={item.image_url} alt={item.caption || item.place_name || item.place_slug} loading="lazy" />
+                      <span className="sp-polaroid-prov">
+                        {item.visibility === 'public' ? 'Pública' : 'Privada'}
+                      </span>
+                    </div>
+                    <div className="sp-polaroid-meta">
+                      <strong>{item.place_name || placeNames.get(item.place_slug) || item.place_slug}</strong>
+                      <span>{formatPhotoDate(item)}</span>
+                    </div>
+                    <p className="sp-polaroid-quote">&ldquo;{item.caption}&rdquo;</p>
+                  </article>
                 ))}
               </div>
             )}
@@ -1602,24 +1611,30 @@ function PersonalPassport({
                 </p>
               </div>
             ) : (
-              <div className="sp-ig-grid">
-                {userPhotos.map((item) => (
-                  <button
+              <div className="sp-polaroids-grid">
+                {userPhotos.map((item, idx) => (
+                  <article
                     key={item.id}
-                    type="button"
-                    className="sp-ig-tile"
+                    className={`sp-polaroid sp-polaroid--instant sp-polaroid--tilt-${idx % 3}`}
+                    style={{ cursor: 'pointer' }}
+                    role="button"
+                    tabIndex={0}
                     onClick={() => setActivePost(item)}
+                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setActivePost(item) } }}
                     aria-label={`Ver publicación en ${item.place_name || item.place_slug}`}
                   >
-                    <img src={item.image_url} alt={item.caption || item.place_name || item.place_slug} loading="lazy" />
-                    <span className="sp-ig-vis-pill">
-                      {item.visibility === 'public' ? 'Pública' : 'Privada'}
-                    </span>
-                    <span className="sp-ig-overlay">
-                      <strong><MapPin size={13} aria-hidden="true" /> {item.place_name || placeNames.get(item.place_slug) || item.place_slug}</strong>
-                      <small>{formatPhotoDate(item)}</small>
-                    </span>
-                  </button>
+                    <div className="sp-polaroid-photo">
+                      <img src={item.image_url} alt={item.caption || item.place_name || item.place_slug} loading="lazy" />
+                      <span className="sp-polaroid-prov">
+                        {item.visibility === 'public' ? 'Pública' : 'Privada'}
+                      </span>
+                    </div>
+                    <div className="sp-polaroid-meta">
+                      <strong>{item.place_name || placeNames.get(item.place_slug) || item.place_slug}</strong>
+                      <span>{formatPhotoDate(item)}</span>
+                    </div>
+                    <p className="sp-polaroid-quote">&ldquo;{item.caption}&rdquo;</p>
+                  </article>
                 ))}
               </div>
             )}
