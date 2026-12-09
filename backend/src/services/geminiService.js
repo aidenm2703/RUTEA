@@ -42,6 +42,16 @@ function loadGeminiCredentials(explicitConfig = {}) {
     explicitConfig.keys.forEach((item, index) => pushKey(item.key, item.model, `config-${index + 1}`));
   }
 
+  // Two registered agents share each pair key, so one credential can bind to both slots.
+  for (const [pair, envName] of [
+    ['pair1', 'GEMINI_API_KEY_PAIR_1'],
+    ['pair2', 'GEMINI_API_KEY_PAIR_2'],
+    ['pair3', 'GEMINI_API_KEY_PAIR_3'],
+    ['pair4', 'GEMINI_API_KEY_PAIR_4'],
+  ]) {
+    if (process.env[envName]) pushKey(process.env[envName], process.env.GEMINI_MODEL, envName.toLowerCase(), pair);
+  }
+
   // Support optional explicit specialist keys if defined in environment.
   if (process.env.GEMINI_API_KEY_EXPLORER) pushKey(process.env.GEMINI_API_KEY_EXPLORER, process.env.GEMINI_MODEL, 'explorer', 'explorador');
   if (process.env.GEMINI_API_KEY_EVENTS) pushKey(process.env.GEMINI_API_KEY_EVENTS, process.env.GEMINI_MODEL, 'events', 'eventos');

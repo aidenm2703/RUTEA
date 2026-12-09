@@ -94,6 +94,11 @@ function loadEnv() {
     for (let index = 0; index < Math.min(geminiKeys.length, slots.length); index += 1) {
       if (!hasEnvValue(slots[index])) process.env[slots[index]] = geminiKeys[index];
     }
+
+    const pairSlots = ['GEMINI_API_KEY_PAIR_1', 'GEMINI_API_KEY_PAIR_2', 'GEMINI_API_KEY_PAIR_3', 'GEMINI_API_KEY_PAIR_4'];
+    for (let index = 0; index < Math.min(geminiKeys.length, pairSlots.length); index += 1) {
+      if (!hasEnvValue(pairSlots[index])) process.env[pairSlots[index]] = geminiKeys[index];
+    }
   }
 }
 
