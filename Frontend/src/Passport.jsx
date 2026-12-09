@@ -804,10 +804,6 @@ function PersonalPassport({
         <div className="sp-banner">
           {activeBannerSrc && <img src={activeBannerSrc} alt={activeBannerCaption} className="sp-banner-img" />}
           <div className="sp-banner-scrim" aria-hidden="true" />
-          <div className="sp-banner-chip">
-            <Camera size={13} aria-hidden="true" />
-            <span>{activeBannerCaption}</span>
-          </div>
           <button
             type="button"
             className="sp-banner-edit-btn"
