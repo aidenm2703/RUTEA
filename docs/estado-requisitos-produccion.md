@@ -1,7 +1,7 @@
 # Evaluacion de avance FWD de RUTEA
 
 Fecha de revision: 2026-12-09
-Rama principal revisada: main (commit 7c15923); tambien se integro el historial de Aiden mediante fast-forward, sin reescribir los 177 commits que ya existian en esa rama.
+Rama principal revisada: main, con el cierre de esta auditoria publicado y sincronizado con origin/main. Se integro el historial de Aiden mediante fast-forward, sin reescribir los 177 commits que ya existian en esa rama.
 
 ## Resultado ponderado
 
@@ -47,7 +47,7 @@ Las pantallas del frontend se cargan bajo demanda. El chunk inicial paso de apro
 - git diff --check: sin errores al revisar los cambios de codigo.
 - npm audit --omit=dev: backend 0; npm audit completo del frontend: 0 despues de corregir cross-spawn.
 - docs/esquema-diccionario-datos.md: diagrama ER y diccionario derivado de 45 declaraciones de tabla y 314 columnas.
-- Commits publicados en main: 48568b4 (logout), 46b84ae (rendimiento y Transformers.js) y 7c15923 (documentacion). El remoto origin/main quedo sincronizado con main.
+- Mejoras publicadas en main: revocacion de logout, carga diferida y reemplazo de dependencia de IA, diagrama/diccionario y arreglo de dependencias del frontend. El remoto origin/main quedo sincronizado con main.
 
 ## Pendientes para acercarse al 100%
 
