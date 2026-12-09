@@ -26,7 +26,6 @@ import {
   Shield,
   Stamp,
   Upload,
-  Users,
   X,
 } from 'lucide-react'
 import { downloadPostcard } from './postcard'
@@ -218,7 +217,7 @@ function PersonalPassport({
       triggerDropletBurst(origin, 'nature', { count: 10, radius: 42 })
       setStatus(
         `Visibilidad del pasaporte actualizada a: ${
-          nextVisibility === 'private' ? 'Privado' : nextVisibility === 'friends' ? 'Solo amistades' : 'Público'
+          nextVisibility === 'public' ? 'Pública (todos lo pueden ver)' : 'Privada (solo amistades y seguidores)'
         }.`,
       )
     } catch (failure) {
@@ -331,7 +330,7 @@ function PersonalPassport({
   const unlockedStamps = earnedStamps.filter((s) => s.earned)
   const lockedStamps = earnedStamps.filter((s) => !s.earned)
   const earnedCount = unlockedStamps.length
-  const visibility = prefs?.passport_visibility ?? 'private'
+  const visibility = prefs?.passport_visibility === 'public' ? 'public' : 'friends'
   const avatarInitial = String(profile.display_name || 'R').slice(0, 1).toUpperCase()
   const originText = [
     cantonNames.get(profile.home_canton_code),
@@ -1666,9 +1665,8 @@ function PersonalPassport({
                 </p>
                 <div className="p05-visibility-pills">
                   {[
-                    ['private', 'Privado', LockKeyhole],
-                    ['friends', 'Amistades', Users],
-                    ['public', 'Público', Eye],
+                    ['friends', 'Privada (amistades y seguidores)', LockKeyhole],
+                    ['public', 'Pública (todos lo pueden ver)', Eye],
                   ].map(([val, lbl, Icon]) => (
                     <button
                       key={val}
@@ -1770,10 +1768,9 @@ function PersonalPassport({
                 </label>
                 <label>
                   Visibilidad del pasaporte
-                  <select name="passportVisibility" defaultValue={prefs?.passport_visibility ?? 'private'}>
-                    <option value="private">Privado</option>
-                    <option value="friends">Solo amistades</option>
-                    <option value="public">Público</option>
+                  <select name="passportVisibility" defaultValue={visibility}>
+                    <option value="friends">Privada (solo amistades y seguidores)</option>
+                    <option value="public">Pública (todos lo pueden ver)</option>
                   </select>
                 </label>
               </div>

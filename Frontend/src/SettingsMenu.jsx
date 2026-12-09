@@ -44,9 +44,8 @@ const PROVINCE_OPTIONS = [
 ]
 
 const VISIBILITY_OPTIONS = [
-  { id: 'private', label: 'Privado' },
-  { id: 'friends', label: 'Amistades' },
-  { id: 'public', label: 'Público' },
+  { id: 'friends', label: 'Privada (amistades)' },
+  { id: 'public', label: 'Pública (todos)' },
 ]
 
 export default function SettingsMenu({
@@ -67,7 +66,7 @@ export default function SettingsMenu({
   const [prefsData, setPrefsData] = useState(null)
   const [displayName, setDisplayName] = useState('')
   const [homeProvince, setHomeProvince] = useState('')
-  const [visibility, setVisibility] = useState('private')
+  const [visibility, setVisibility] = useState('friends')
   const [myReviews, setMyReviews] = useState(null)
   const [reviewsError, setReviewsError] = useState('')
 
@@ -117,7 +116,7 @@ export default function SettingsMenu({
         setHomeProvince(profile.home_province_slug ?? '')
         const p = prefRes?.preferences ?? null
         setPrefsData(p)
-        setVisibility(p?.passport_visibility || 'private')
+        setVisibility(p?.passport_visibility === 'public' ? 'public' : 'friends')
         setProfileMsg({ type: '', text: '' })
       })
       .catch((err) => {
