@@ -748,6 +748,363 @@
 /* --------------------------------------------------------------------------
    BIODIVERSIDAD, GLOSARIO Y EVENTOS
    -------------------------------------------------------------------------- */
+
+/* ── Shared Editorial Hero Pattern for Biodiversity & Glossary ── */
+.bio-hero,
+.glo-hero {
+  position: relative;
+  border-radius: 22px;
+  overflow: hidden;
+  border: 2px solid rgba(255, 255, 255, 0.88);
+  box-shadow: 0 18px 38px rgba(14, 41, 49, 0.16), 0 3px 10px rgba(14, 41, 49, 0.08);
+  color: #ffffff;
+}
+
+.bio-hero {
+  background: #143A2E;
+}
+
+.glo-hero {
+  background: #512419;
+}
+
+.bio-hero-bg,
+.glo-hero-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scale(1.03);
+  filter: saturate(1.16) contrast(1.03);
+}
+
+.bio-hero-bg {
+  object-position: center 35%;
+}
+
+.glo-hero-bg {
+  object-position: center 45%;
+}
+
+.bio-hero-scrim {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(115deg, rgba(13, 52, 39, 0.92) 0%, rgba(22, 83, 66, 0.8) 52%, rgba(16, 98, 108, 0.56) 100%),
+    radial-gradient(circle at 84% 20%, rgba(167, 201, 87, 0.28), transparent 52%);
+}
+
+.glo-hero-scrim {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(115deg, rgba(114, 42, 24, 0.92) 0%, rgba(158, 69, 36, 0.8) 46%, rgba(18, 96, 110, 0.68) 100%),
+    radial-gradient(circle at 86% 24%, rgba(246, 198, 103, 0.34), transparent 52%);
+}
+
+.bio-hero-inner,
+.glo-hero-inner {
+  position: relative;
+  z-index: 1;
+  padding: 22px 26px 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.bio-hero-top,
+.glo-hero-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.bio-hero-kicker,
+.glo-hero-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 13px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: #ffffff;
+}
+
+.bio-hero-sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.bio-source-pill,
+.glo-ict-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(10, 31, 26, 0.52);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  color: #ffffff;
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background 0.16s ease, transform 0.16s ease;
+}
+
+.bio-source-pill:hover,
+.glo-ict-pill:hover {
+  background: rgba(255, 255, 255, 0.24);
+  transform: translateY(-1px);
+  color: #ffffff;
+}
+
+.bio-hero-grid,
+.glo-hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) auto;
+  align-items: center;
+  gap: 24px;
+}
+
+.bio-hero-copy,
+.glo-hero-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.bio-hero-script,
+.glo-hero-script {
+  margin: 0;
+  font-family: var(--font-handwriting, 'Caveat', cursive);
+  font-size: 1.45rem;
+  line-height: 1.05;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.32);
+}
+
+.bio-hero-script {
+  color: #c8f59b;
+}
+
+.glo-hero-script {
+  color: #ffe08a;
+}
+
+.bio-hero-copy h2,
+.glo-hero-copy h2 {
+  margin: 0;
+  font-family: var(--font-display, 'Epilogue', sans-serif);
+  font-size: clamp(1.9rem, 3.3vw, 2.65rem);
+  font-weight: 800;
+  color: #ffffff;
+  letter-spacing: -0.025em;
+  line-height: 1.06;
+  text-shadow: 0 4px 16px rgba(0, 0, 0, 0.28);
+}
+
+.bio-hero-copy p,
+.glo-hero-copy p {
+  margin: 0;
+  color: rgba(246, 252, 250, 0.92);
+  font-size: 0.95rem;
+  line-height: 1.5;
+  max-width: 58ch;
+}
+
+.bio-hero-metrics,
+.glo-hero-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.bio-metric,
+.glo-metric {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  backdrop-filter: blur(8px);
+  color: #ffffff;
+}
+
+.bio-metric strong,
+.glo-metric strong {
+  font-weight: 800;
+}
+
+.bio-metric--emerald {
+  background: rgba(46, 196, 134, 0.24);
+  border: 1px solid rgba(134, 240, 194, 0.45);
+}
+
+.bio-metric--sky {
+  background: rgba(56, 189, 248, 0.22);
+  border: 1px solid rgba(147, 223, 255, 0.45);
+}
+
+.bio-metric--amber {
+  background: rgba(245, 158, 11, 0.24);
+  border: 1px solid rgba(253, 212, 128, 0.48);
+}
+
+.glo-metric--coral {
+  background: rgba(244, 114, 72, 0.28);
+  border: 1px solid rgba(255, 192, 168, 0.5);
+}
+
+.glo-metric--teal {
+  background: rgba(32, 178, 170, 0.26);
+  border: 1px solid rgba(153, 236, 231, 0.48);
+}
+
+.glo-metric--gold {
+  background: rgba(245, 184, 46, 0.28);
+  border: 1px solid rgba(255, 228, 150, 0.52);
+}
+
+.bio-hero-polaroids,
+.glo-hero-polaroids {
+  position: relative;
+  width: 244px;
+  height: 158px;
+  flex-shrink: 0;
+}
+
+.bio-polaroid,
+.glo-polaroid {
+  position: absolute;
+  margin: 0;
+  width: 140px;
+  padding: 7px 7px 24px;
+  background: #fffdf8;
+  border-radius: 5px;
+  box-shadow: 0 14px 28px rgba(10, 25, 30, 0.36);
+  border: 1px solid rgba(255, 255, 255, 0.92);
+}
+
+.bio-polaroid img,
+.glo-polaroid img {
+  display: block;
+  width: 100%;
+  height: 90px;
+  object-fit: cover;
+  border-radius: 2px;
+}
+
+.bio-polaroid figcaption,
+.glo-polaroid figcaption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 4px;
+  text-align: center;
+  font-family: var(--font-handwriting, 'Caveat', cursive);
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #173F4A;
+}
+
+.bio-polaroid--back,
+.glo-polaroid--back {
+  top: 4px;
+  left: 4px;
+  transform: rotate(-6deg);
+}
+
+.bio-polaroid--front,
+.glo-polaroid--front {
+  bottom: 2px;
+  right: 4px;
+  transform: rotate(5deg);
+  z-index: 2;
+}
+
+/* ── Biodiversity Filter & Colorful Taxon Pills ── */
+.bio-filter-card {
+  background: linear-gradient(180deg, #ffffff 0%, #f3faf7 100%);
+  border: 1.5px solid rgba(45, 111, 97, 0.24);
+}
+
+.bio-search-form {
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+}
+
+.bio-taxon-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px dashed rgba(45, 111, 97, 0.22);
+}
+
+.bio-taxon-pill {
+  --taxon-accent: #2D6F61;
+  --taxon-soft: #E9F7F1;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1.5px solid color-mix(in srgb, var(--taxon-accent) 34%, transparent);
+  background: var(--taxon-soft);
+  color: var(--taxon-accent);
+  font-size: 0.82rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.15s ease, background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.bio-taxon-pill:hover {
+  transform: translateY(-1px);
+  border-color: var(--taxon-accent);
+}
+
+.bio-taxon-pill.active {
+  background: var(--taxon-accent);
+  border-color: var(--taxon-accent);
+  color: #ffffff;
+  box-shadow: 0 5px 14px color-mix(in srgb, var(--taxon-accent) 34%, transparent);
+}
+
+.bio-taxon-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--taxon-accent);
+}
+
+.bio-taxon-pill.active .bio-taxon-dot {
+  background: #ffffff;
+}
+
+.bio-tone--all       { --taxon-accent: #226B56; --taxon-soft: #EAF7F2; }
+.bio-tone--aves      { --taxon-accent: #0E7C94; --taxon-soft: #E8F6FA; }
+.bio-tone--mammal    { --taxon-accent: #B85C38; --taxon-soft: #FDF1EC; }
+.bio-tone--reptile   { --taxon-accent: #4B7A2C; --taxon-soft: #F0F8EA; }
+.bio-tone--amphibian { --taxon-accent: #148278; --taxon-soft: #E8F8F6; }
+.bio-tone--plant     { --taxon-accent: #C2415E; --taxon-soft: #FDF0F3; }
+.bio-tone--insect    { --taxon-accent: #2563EB; --taxon-soft: #EEF4FF; }
+.bio-tone--fungi     { --taxon-accent: #B4690E; --taxon-soft: #FEF6E8; }
+
 .bio-columns {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -759,6 +1116,22 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
+  border-top-width: 4px;
+}
+
+.bio-source-card--inat {
+  border-top-color: #2D8A68;
+  background: linear-gradient(180deg, #f1faf6 0%, #ffffff 28%);
+}
+
+.bio-source-card--ebird {
+  border-top-color: #0E7C94;
+  background: linear-gradient(180deg, #eef8fb 0%, #ffffff 28%);
+}
+
+.bio-source-card--gbif {
+  border-top-color: #D48A29;
+  background: linear-gradient(180deg, #fef8ed 0%, #ffffff 28%);
 }
 
 .bio-obs-list {
@@ -774,17 +1147,224 @@
   padding: 10px 12px;
   border-radius: 14px;
   background: #FFFFFF;
-  border: 1px solid rgba(111, 147, 162, 0.34);
+  border: 1px solid rgba(111, 147, 162, 0.28);
+  box-shadow: 0 3px 10px rgba(23, 63, 74, 0.04);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.bio-obs-item:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 7px 16px rgba(23, 63, 74, 0.08);
 }
 
 .bio-obs-img {
-  width: 56px;
-  height: 56px;
+  width: 60px;
+  height: 60px;
   border-radius: 12px;
   object-fit: cover;
   flex-shrink: 0;
   background: #D6EEE5;
+  border: 2px solid rgba(45, 138, 104, 0.22);
 }
+
+.bio-conservation-card {
+  border-top: 4px solid #7C3F8C;
+  background: linear-gradient(180deg, #faf4fc 0%, #ffffff 26%);
+}
+
+.bio-conservation-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgba(124, 63, 140, 0.12);
+  color: #6b2f7a;
+  font-size: 0.74rem;
+  font-weight: 800;
+}
+
+.bio-conservation-lead {
+  margin: 0 0 14px;
+  font-size: 0.88rem;
+  color: rgba(23, 63, 74, 0.76);
+}
+
+.bio-species-detail-card {
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: #ffffff;
+  border: 1.5px solid rgba(124, 63, 140, 0.2);
+  box-shadow: 0 4px 12px rgba(23, 63, 74, 0.05);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.bio-species-detail-card h4 {
+  margin: 0;
+  color: #5b2668;
+  font-size: 0.96rem;
+}
+
+.bio-species-detail-card p {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--rutea-night, #173F4A);
+}
+
+.bio-audio-item {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #f7f2fa;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bio-audio-item audio {
+  width: 100%;
+  height: 36px;
+}
+
+/* ── Glossary Filter, Color-Coded Categories & Vibrant Cards ── */
+.glo-filter-card {
+  background: linear-gradient(180deg, #ffffff 0%, #fff8f2 100%);
+  border: 1.5px solid rgba(184, 92, 56, 0.24);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.glo-search-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.glo-search-box {
+  flex: 1 1 280px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  border-radius: 13px;
+  background: #ffffff;
+  border: 1.5px solid rgba(184, 92, 56, 0.28);
+  color: #B85C38;
+}
+
+.glo-search-box:focus-within {
+  border-color: #B85C38;
+  box-shadow: 0 0 0 3px rgba(184, 92, 56, 0.14);
+}
+
+.glo-search-box input {
+  flex: 1;
+  border: none;
+  background: transparent;
+  font-size: 0.94rem;
+  color: var(--rutea-night, #173F4A);
+  outline: none;
+  padding: 3px 0;
+}
+
+.glo-search-clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border-radius: 50%;
+  border: none;
+  background: rgba(184, 92, 56, 0.14);
+  color: #9e4725;
+  cursor: pointer;
+}
+
+.glo-results-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: #FFF1E6;
+  border: 1px solid rgba(184, 92, 56, 0.3);
+  color: #9e4725;
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.glo-cat-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px dashed rgba(184, 92, 56, 0.24);
+}
+
+.glo-cat-pill {
+  --glo-accent: #B85C38;
+  --glo-soft: #FFF3EC;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 13px;
+  border-radius: 999px;
+  border: 1.5px solid color-mix(in srgb, var(--glo-accent) 34%, transparent);
+  background: var(--glo-soft);
+  color: var(--glo-accent);
+  font-size: 0.82rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.15s ease, background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.glo-cat-pill:hover {
+  transform: translateY(-1px);
+  border-color: var(--glo-accent);
+}
+
+.glo-cat-pill.active {
+  background: var(--glo-accent);
+  border-color: var(--glo-accent);
+  color: #ffffff;
+  box-shadow: 0 5px 14px color-mix(in srgb, var(--glo-accent) 34%, transparent);
+}
+
+.glo-cat-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--glo-accent);
+}
+
+.glo-cat-pill.active .glo-cat-dot {
+  background: #ffffff;
+}
+
+.glo-cat-count {
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.75);
+  color: var(--glo-accent);
+}
+
+.glo-cat-pill.active .glo-cat-count {
+  background: rgba(255, 255, 255, 0.25);
+  color: #ffffff;
+}
+
+.glo-tone--all       { --glo-accent: #173F4A; --glo-soft: #EEF5F7; }
+.glo-tone--food      { --glo-accent: #C85A32; --glo-soft: #FFF2EC; }
+.glo-tone--slang     { --glo-accent: #0F7B8A; --glo-soft: #EAF8FA; }
+.glo-tone--culture   { --glo-accent: #7C3F8C; --glo-soft: #F8F0FB; }
+.glo-tone--transport { --glo-accent: #B76E12; --glo-soft: #FEF6E7; }
+.glo-tone--nature    { --glo-accent: #266D4E; --glo-soft: #ECF9F2; }
 
 .glo-grid,
 .evt-grid {
@@ -793,7 +1373,6 @@
   gap: 16px;
 }
 
-.glo-card,
 .evt-card {
   display: flex;
   flex-direction: column;
@@ -807,28 +1386,120 @@
   transition: transform 0.2s var(--ease-fluid), box-shadow 0.2s;
 }
 
+.glo-card {
+  --card-accent: #0F7B8A;
+  --card-wash: #EAF8FA;
+  --card-ink: #0B5964;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 20px;
+  border-radius: 18px;
+  background: linear-gradient(180deg, var(--card-wash) 0%, #ffffff 36%);
+  border: 1.5px solid color-mix(in srgb, var(--card-accent) 26%, transparent);
+  border-top: 4px solid var(--card-accent);
+  box-shadow: 0 8px 20px rgba(23, 63, 74, 0.06);
+  transition: transform 0.2s var(--ease-fluid), box-shadow 0.2s ease;
+}
+
+.glo-card--food      { --card-accent: #C85A32; --card-wash: #FFF4EE; --card-ink: #993B1B; }
+.glo-card--slang     { --card-accent: #0F7B8A; --card-wash: #EEF9FB; --card-ink: #0A5964; }
+.glo-card--culture   { --card-accent: #7C3F8C; --card-wash: #FAF2FC; --card-ink: #5A2867; }
+.glo-card--transport { --card-accent: #C47A14; --card-wash: #FFF9EC; --card-ink: #8C5306; }
+.glo-card--nature    { --card-accent: #266D4E; --card-wash: #EFFAF4; --card-ink: #1A5038; }
+
 .glo-card:hover,
 .evt-card:hover {
   transform: translateY(-2px);
-  box-shadow: 0 12px 24px rgba(23, 63, 74, 0.09);
+  box-shadow: 0 14px 26px rgba(23, 63, 74, 0.1);
+}
+
+.glo-card-badges {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+
+.glo-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--card-accent) 14%, #ffffff);
+  color: var(--card-ink);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.glo-prov-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.82);
+  border: 1px solid rgba(23, 63, 74, 0.16);
+  color: #365661;
+  font-size: 0.72rem;
+  font-weight: 700;
 }
 
 .glo-word {
   margin: 0;
   font-family: var(--font-display, 'Epilogue', sans-serif);
-  font-size: 1.18rem;
+  font-size: 1.24rem;
   font-weight: 800;
-  color: var(--rutea-forest-dark, #1F5449);
+  color: var(--card-ink);
+  letter-spacing: -0.015em;
+}
+
+.glo-meaning {
+  margin: 6px 0 0;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--rutea-night, #173F4A);
+  line-height: 1.44;
+}
+
+.glo-note {
+  margin: 6px 0 0;
+  font-size: 0.85rem;
+  color: rgba(23, 63, 74, 0.72);
+  line-height: 1.48;
 }
 
 .glo-example {
   margin: 4px 0 0;
-  padding: 8px 11px;
-  border-radius: 10px;
-  background: #EFF6F9;
+  padding: 9px 12px;
+  border-radius: 11px;
+  background: var(--card-wash);
+  border-left: 3px solid var(--card-accent);
   font-family: var(--font-handwriting, 'Caveat', cursive);
-  font-size: 1.15rem;
-  color: var(--rutea-night, #173F4A);
+  font-size: 1.18rem;
+  color: var(--card-ink);
+}
+
+@media (max-width: 860px) {
+  .bio-hero-grid,
+  .glo-hero-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .bio-hero-polaroids,
+  .glo-hero-polaroids {
+    display: none;
+  }
+
+  .bio-hero-inner,
+  .glo-hero-inner {
+    padding: 18px 18px 20px;
+  }
 }
 
 /* --------------------------------------------------------------------------

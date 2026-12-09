@@ -1,16 +1,17 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Bird, Compass, Database, ExternalLink, Leaf, Search } from 'lucide-react'
+import { Bird, Compass, Database, ExternalLink, Leaf, Search, Sparkles, Volume2 } from 'lucide-react'
 import { api } from './services/api'
+import { photos } from './media'
 
 const TAXA = [
-  { id: '', label: 'Todos los grupos' },
-  { id: 'Aves', label: 'Aves' },
-  { id: 'Mammalia', label: 'Mamíferos' },
-  { id: 'Reptilia', label: 'Reptiles' },
-  { id: 'Amphibia', label: 'Anfibios' },
-  { id: 'Plantae', label: 'Plantas y flora' },
-  { id: 'Insecta', label: 'Insectos y mariposas' },
-  { id: 'Fungi', label: 'Hongos' },
+  { id: '', label: 'Todos los grupos', tone: 'all' },
+  { id: 'Aves', label: 'Aves', tone: 'aves' },
+  { id: 'Mammalia', label: 'Mamíferos', tone: 'mammal' },
+  { id: 'Reptilia', label: 'Reptiles', tone: 'reptile' },
+  { id: 'Amphibia', label: 'Anfibios', tone: 'amphibian' },
+  { id: 'Plantae', label: 'Plantas y flora', tone: 'plant' },
+  { id: 'Insecta', label: 'Insectos y mariposas', tone: 'insect' },
+  { id: 'Fungi', label: 'Hongos', tone: 'fungi' },
 ]
 
 export default function Biodiversity({ token, places = [] }) {
@@ -101,37 +102,73 @@ export default function Biodiversity({ token, places = [] }) {
   }
 
   return (
-    <section className="tn-page" aria-label="Explorador de biodiversidad de Costa Rica">
-      <header className="tn-masthead">
-        <div className="tn-masthead-copy">
-          <div className="tn-kicker-row">
-            <span className="tn-kicker"><Leaf size={13} /> Ciencia Ciudadana · CR</span>
-            <span className="tn-folio-tag">iNaturalist · eBird · GBIF</span>
+    <section className="tn-page bio-page" aria-label="Explorador de biodiversidad de Costa Rica">
+      <header className="bio-hero">
+        <img className="bio-hero-bg" src={photos.sloth.src} alt="" aria-hidden="true" />
+        <div className="bio-hero-scrim" aria-hidden="true" />
+        <div className="bio-hero-inner">
+          <div className="bio-hero-top">
+            <span className="bio-hero-kicker">
+              <Leaf size={13} aria-hidden="true" /> Ciencia Ciudadana · Costa Rica
+            </span>
+            <div className="bio-hero-sources">
+              {(data?.attributions ?? [
+                { name: 'iNaturalist', url: 'https://www.inaturalist.org/' },
+                { name: 'eBird', url: 'https://ebird.org/' },
+                { name: 'GBIF', url: 'https://www.gbif.org/' },
+              ]).map((attr) => (
+                <a
+                  key={attr.name}
+                  href={attr.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="bio-source-pill"
+                >
+                  {attr.name} <ExternalLink size={11} aria-hidden="true" />
+                </a>
+              ))}
+            </div>
           </div>
-          <h2>Explorador de biodiversidad</h2>
-          <p>
-            Registros verificados de flora y fauna alrededor de parques nacionales y reservas biológicas, respetando la vida silvestre sin intervenir su hábitat.
-          </p>
+
+          <div className="bio-hero-grid">
+            <div className="bio-hero-copy">
+              <p className="bio-hero-script">6 % de la biodiversidad mundial</p>
+              <h2>Explorador de biodiversidad</h2>
+              <p>
+                Registros verificados de flora y fauna alrededor de parques nacionales y reservas biológicas, respetando la vida silvestre sin intervenir su hábitat.
+              </p>
+
+              <div className="bio-hero-metrics" aria-label="Resumen de avistamientos">
+                <span className="bio-metric bio-metric--emerald">
+                  <Compass size={14} aria-hidden="true" />
+                  <strong>{data?.inaturalist?.length ?? 0}</strong> obs. iNaturalist
+                </span>
+                <span className="bio-metric bio-metric--sky">
+                  <Bird size={14} aria-hidden="true" />
+                  <strong>{data?.ebird?.birds?.length ?? 0}</strong> aves eBird
+                </span>
+                <span className="bio-metric bio-metric--amber">
+                  <Database size={14} aria-hidden="true" />
+                  <strong>{data?.gbif?.totalInArea ?? 0}</strong> registros GBIF
+                </span>
+              </div>
+            </div>
+
+            <div className="bio-hero-polaroids" aria-hidden="true">
+              <figure className="bio-polaroid bio-polaroid--back">
+                <img src={photos.ginger.src} alt="" loading="lazy" />
+                <figcaption>Flora tropical</figcaption>
+              </figure>
+              <figure className="bio-polaroid bio-polaroid--front">
+                <img src={photos.forest.src} alt="" loading="lazy" />
+                <figcaption>Bosque vivo</figcaption>
+              </figure>
+            </div>
+          </div>
         </div>
-        {data?.attributions && (
-          <div className="tn-masthead-actions">
-            {data.attributions.map((attr) => (
-              <a
-                key={attr.name}
-                href={attr.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="tn-btn tn-btn-secondary"
-                style={{ padding: '6px 12px', fontSize: '0.78rem' }}
-              >
-                {attr.name} <ExternalLink size={12} />
-              </a>
-            ))}
-          </div>
-        )}
       </header>
 
-      <section className="tn-card">
+      <section className="tn-card bio-filter-card">
         <div className="tn-field-grid">
           <label className="tn-field">
             Área protegida / zona
@@ -148,7 +185,7 @@ export default function Biodiversity({ token, places = [] }) {
               e.preventDefault()
               setSubmittedQuery(query.trim())
             }}
-            style={{ display: 'flex', gap: 8, alignItems: 'flex-end' }}
+            className="bio-search-form"
           >
             <label className="tn-field" style={{ flex: 1 }}>
               Especie o nombre común / científico
@@ -158,20 +195,21 @@ export default function Biodiversity({ token, places = [] }) {
                 onChange={(e) => setQuery(e.target.value)}
               />
             </label>
-            <button type="submit" className="tn-btn tn-btn-primary">
+            <button type="submit" className="tn-btn tn-btn-primary bio-search-btn">
               <Search size={15} /> Buscar
             </button>
           </form>
         </div>
 
-        <div className="tn-pill-strip" style={{ marginTop: 14 }} role="group" aria-label="Filtrar por grupo taxonómico">
+        <div className="bio-taxon-strip" role="group" aria-label="Filtrar por grupo taxonómico">
           {TAXA.map((t) => (
             <button
               key={t.id || 'all'}
               type="button"
-              className={`tn-pill ${taxon === t.id ? 'active' : ''}`}
+              className={`bio-taxon-pill bio-tone--${t.tone} ${taxon === t.id ? 'active' : ''}`}
               onClick={() => setTaxon(t.id)}
             >
+              <span className="bio-taxon-dot" aria-hidden="true" />
               {t.label}
             </button>
           ))}
@@ -191,8 +229,8 @@ export default function Biodiversity({ token, places = [] }) {
         )}
         <div className="bio-columns">
           {/* iNaturalist */}
-          <section className="tn-card bio-source-card" aria-label="Registros iNaturalist">
-            <div className="tn-section-head">
+          <section className="tn-card bio-source-card bio-source-card--inat" aria-label="Registros iNaturalist">
+            <div className="tn-section-head bio-source-head">
               <h3><Compass size={16} style={{ verticalAlign: '-2px', marginRight: 6 }} />iNaturalist</h3>
               <span className="tn-badge tn-badge-ok">{data.inaturalist?.length ?? 0} obs.</span>
             </div>
@@ -220,10 +258,10 @@ export default function Biodiversity({ token, places = [] }) {
           </section>
 
           {/* eBird */}
-          <section className="tn-card bio-source-card" aria-label="Avistamientos eBird">
-            <div className="tn-section-head">
+          <section className="tn-card bio-source-card bio-source-card--ebird" aria-label="Avistamientos eBird">
+            <div className="tn-section-head bio-source-head">
               <h3><Bird size={16} style={{ verticalAlign: '-2px', marginRight: 6 }} />eBird (Cornell)</h3>
-              <span className={`tn-badge ${data.ebird?.configured ? 'tn-badge-ok' : 'tn-badge-earth'}`}>
+              <span className={`tn-badge ${data.ebird?.configured ? 'tn-badge-lagoon' : 'tn-badge-earth'}`}>
                 {data.ebird?.configured ? `${data.ebird.birds?.length ?? 0} aves` : 'Requiere clave'}
               </span>
             </div>
@@ -254,10 +292,10 @@ export default function Biodiversity({ token, places = [] }) {
           </section>
 
           {/* GBIF */}
-          <section className="tn-card bio-source-card" aria-label="Registros GBIF">
-            <div className="tn-section-head">
+          <section className="tn-card bio-source-card bio-source-card--gbif" aria-label="Registros GBIF">
+            <div className="tn-section-head bio-source-head">
               <h3><Database size={16} style={{ verticalAlign: '-2px', marginRight: 6 }} />GBIF</h3>
-              <span className="tn-badge tn-badge-lagoon">{data.gbif?.totalInArea ?? 0} en área</span>
+              <span className="tn-badge tn-badge-warn">{data.gbif?.totalInArea ?? 0} en área</span>
             </div>
             {data.gbif?.records?.length ? (
               <div className="bio-obs-list">
@@ -285,22 +323,22 @@ export default function Biodiversity({ token, places = [] }) {
             )}
           </section>
         </div>
-        <section className="tn-card" aria-label="Estado de conservación y sonidos de aves">
+        <section className="tn-card bio-conservation-card" aria-label="Estado de conservación y sonidos de aves">
           <div className="tn-section-head">
-            <h3>Conservación y cantos de aves</h3>
-            <span className="tn-folio-tag">IUCN Red List · Xeno-canto</span>
+            <h3><Volume2 size={17} style={{ verticalAlign: '-3px', marginRight: 7 }} />Conservación y cantos de aves</h3>
+            <span className="bio-conservation-tag"><Sparkles size={12} aria-hidden="true" /> IUCN Red List · Xeno-canto</span>
           </div>
-          <p>Las evaluaciones de conservación y grabaciones se consultan para las especies que aparecen arriba.</p>
+          <p className="bio-conservation-lead">Las evaluaciones de conservación y grabaciones de canto se consultan automáticamente para las especies observadas arriba.</p>
           <div className="bio-columns">
             {Object.entries(speciesDetails).map(([name, detail]) => (
-              <article className="tn-card bio-source-card" key={name}>
+              <article className="bio-species-detail-card" key={name}>
                 <h4><em>{name}</em></h4>
                 {detail.conservation.status === 'not_configured'
                   ? <p>Estado IUCN no configurado en el servidor.</p>
-                  : <p>Estado de conservación: {detail.conservation.assessments?.[0]?.category?.code || detail.conservation.assessments?.[0]?.category || (detail.conservation.status === 'empty' ? 'Sin evaluación disponible' : 'No disponible')} · <a href="https://www.iucnredlist.org/" target="_blank" rel="noreferrer">IUCN</a></p>}
+                  : <p>Estado de conservación: <strong>{detail.conservation.assessments?.[0]?.category?.code || detail.conservation.assessments?.[0]?.category || (detail.conservation.status === 'empty' ? 'Sin evaluación disponible' : 'No disponible')}</strong> · <a href="https://www.iucnredlist.org/" target="_blank" rel="noreferrer">IUCN</a></p>}
                 {detail.birdSounds.status === 'not_configured' ? <p>Cantos no configurados en el servidor.</p>
                   : detail.birdSounds.recordings?.length ? detail.birdSounds.recordings.map((recording) => (
-                    <div key={recording.id}>
+                    <div key={recording.id} className="bio-audio-item">
                       <audio controls preload="none" aria-label={`Grabación de ${name} por ${recording.author}`} src={recording.audioUrl}>Tu navegador no admite audio.</audio>
                       <p>{recording.author} · Licencia {recording.license || 'ver fuente'} · <a href={recording.sourceUrl} target="_blank" rel="noreferrer">Xeno-canto</a></p>
                     </div>
