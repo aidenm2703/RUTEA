@@ -3,6 +3,7 @@ const { rateLimit } = require('express-rate-limit');
 const { agents, generate } = require('../services/agents');
 const { minimizeSensitiveText } = require('../services/agents/privacy');
 const { privacyScanner } = require('../middlewares/privacyScanner');
+const { moderateAdultContent } = require('../services/nsfwModerationService');
 
 const moderationAgent = agents.find(({ id }) => id === 'moderacion');
 const staff = new Set(['admin', 'moderator']);
@@ -44,7 +45,7 @@ function createCommunityRouter(database, gemini) {
     return response.json({ routes: rows });
   });
 
-  router.post('/routes', privacyScanner, writing, async (request, response) => {
+  router.post('/routes', writing, async (request, response) => {
     const { title, provinceSlug = null, theme = 'general', durationDays = 1, summary, stops = [] } = request.body ?? {};
     if (typeof title !== 'string' || title.trim().length < 3 || title.length > 120
       || !['gastronomy', 'nature', 'culture', 'accessible', 'rural', 'free', 'general'].includes(theme)
@@ -52,6 +53,11 @@ function createCommunityRouter(database, gemini) {
       || typeof summary !== 'string' || summary.trim().length < 10 || summary.length > 1000
       || !Array.isArray(stops) || stops.length < 1 || stops.length > 12) {
       return response.status(400).json({ error: 'Revisa título, tema, duración, resumen y al menos una parada.' });
+    }
+
+    const adultCheck = await moderateAdultContent({ text: `${title} ${summary}`, gemini });
+    if (!adultCheck.allowed) {
+      return response.status(400).json({ error: adultCheck.reason, blockedByAi: true });
     }
 
     let moderationNote = null;
@@ -66,8 +72,8 @@ function createCommunityRouter(database, gemini) {
     }
 
     const { rows: [route] } = await database.query(
-      `insert into rutea.shared_routes (user_id, title, province_slug, theme, duration_days, summary, moderation_note)
-       values ($1, $2, $3, $4, $5, $6, $7) returning *`,
+      `insert into rutea.shared_routes (user_id, title, province_slug, theme, duration_days, summary, status, moderation_note)
+       values ($1, $2, $3, $4, $5, $6, 'aprobada', $7) returning *`,
       [request.user.id, title.trim(), provinceSlug || null, theme, Number(durationDays), summary.trim(), moderationNote],
     );
     for (let i = 0; i < stops.length; i++) {
@@ -79,7 +85,7 @@ function createCommunityRouter(database, gemini) {
         [route.id, i + 1, s.note ? String(s.note).slice(0, 200) : null, String(s.placeSlug)],
       );
     }
-    return response.status(201).json({ status: 'pendiente', routeId: route.id });
+    return response.status(201).json({ status: 'aprobada', routeId: route.id });
   });
 
   // Community photos (private by default, public requires moderation)
@@ -103,8 +109,8 @@ function createCommunityRouter(database, gemini) {
     return response.json({ photos: rows });
   });
 
-  router.post('/photos', privacyScanner, writing, async (request, response) => {
-    const { placeSlug, caption, imageUrl, visibility = 'private', visitedOn = null } = request.body ?? {};
+  router.post('/photos', writing, async (request, response) => {
+    const { placeSlug, caption, imageUrl, visibility = 'public', visitedOn = null } = request.body ?? {};
     if (!placeSlug || !/^[a-z0-9-]{1,130}$/.test(String(placeSlug))
       || typeof caption !== 'string' || caption.trim().length < 3 || caption.length > 240
       || !isSafeImage(imageUrl)
@@ -112,12 +118,17 @@ function createCommunityRouter(database, gemini) {
       || (visitedOn != null && (typeof visitedOn !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(visitedOn)))) {
       return response.status(400).json({ error: 'Indica lugar, descripción y una imagen válida (HTTPS o PNG/JPEG/WebP).' });
     }
-    const status = visibility === 'public' ? 'pendiente' : 'aprobada';
+
+    const adultCheck = await moderateAdultContent({ imageUrl, text: caption, gemini });
+    if (!adultCheck.allowed) {
+      return response.status(400).json({ error: adultCheck.reason, blockedByAi: true });
+    }
+
     const { rows: [photo] } = await database.query(
       `insert into rutea.community_photos (user_id, place_slug, caption, image_url, visibility, status, visited_on)
-       select $1, slug, $2, $3, $4, $5, coalesce($6::date, current_date)
-       from rutea.places where slug = $7 returning id, status, visibility, visited_on`,
-      [request.user.id, caption.trim(), imageUrl, visibility, status, visitedOn, placeSlug],
+       select $1, slug, $2, $3, $4, 'aprobada', coalesce($5::date, current_date)
+       from rutea.places where slug = $6 returning id, status, visibility, visited_on`,
+      [request.user.id, caption.trim(), imageUrl, visibility, visitedOn, placeSlug],
     );
     if (!photo) return response.status(404).json({ error: 'Lugar no encontrado.' });
     return response.status(201).json(photo);

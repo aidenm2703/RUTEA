@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import {
   Accessibility,
   ArrowLeft,
@@ -116,6 +117,7 @@ function PersonalPassport({
   const [prefs, setPrefs] = useState(null)
   const [recommendations, setRecommendations] = useState(null)
   const [userPhotos, setUserPhotos] = useState([])
+  const [activePost, setActivePost] = useState(null)
   const [status, setStatus] = useState('')
   const [error, setError] = useState('')
   const [retry, setRetry] = useState(0)
@@ -1441,18 +1443,21 @@ function PersonalPassport({
                 </div>
               </>
             ) : (
-              <div className="sp-polaroids-grid">
-                {userPhotos.slice(0, 3).map((item, idx) => (
-                  <article key={item.id} className={`sp-polaroid sp-polaroid--instant sp-polaroid--tilt-${idx % 3}`}>
-                    <div className="sp-polaroid-photo">
-                      <img src={item.image_url} alt={item.place_name || item.place_slug} loading="lazy" />
-                    </div>
-                    <div className="sp-polaroid-meta">
-                      <strong>{item.place_name || placeNames.get(item.place_slug) || item.place_slug}</strong>
-                      <span>{formatPhotoDate(item)}</span>
-                    </div>
-                    <p className="sp-polaroid-quote">&ldquo;{item.caption}&rdquo;</p>
-                  </article>
+              <div className="sp-ig-grid">
+                {userPhotos.slice(0, 6).map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className="sp-ig-tile"
+                    onClick={() => setActivePost(item)}
+                    aria-label={`Ver publicación en ${item.place_name || item.place_slug}`}
+                  >
+                    <img src={item.image_url} alt={item.caption || item.place_name || item.place_slug} loading="lazy" />
+                    <span className="sp-ig-overlay">
+                      <strong><MapPin size={13} aria-hidden="true" /> {item.place_name || placeNames.get(item.place_slug) || item.place_slug}</strong>
+                      <small>{formatPhotoDate(item)}</small>
+                    </span>
+                  </button>
                 ))}
               </div>
             )}
@@ -1563,21 +1568,24 @@ function PersonalPassport({
                 </p>
               </div>
             ) : (
-              <div className="sp-polaroids-grid">
-                {userPhotos.map((item, idx) => (
-                  <article key={item.id} className={`sp-polaroid sp-polaroid--instant sp-polaroid--tilt-${idx % 3}`}>
-                    <div className="sp-polaroid-photo">
-                      <img src={item.image_url} alt={item.place_name || item.place_slug} loading="lazy" />
-                      <span className="sp-polaroid-prov">
-                        {item.visibility === 'public' ? 'Pública' : item.visibility === 'friends' ? 'Amistades' : 'Privada'}
-                      </span>
-                    </div>
-                    <div className="sp-polaroid-meta">
-                      <strong>{item.place_name || placeNames.get(item.place_slug) || item.place_slug}</strong>
-                      <span>{formatPhotoDate(item)}</span>
-                    </div>
-                    <p className="sp-polaroid-quote">&ldquo;{item.caption}&rdquo;</p>
-                  </article>
+              <div className="sp-ig-grid">
+                {userPhotos.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className="sp-ig-tile"
+                    onClick={() => setActivePost(item)}
+                    aria-label={`Ver publicación en ${item.place_name || item.place_slug}`}
+                  >
+                    <img src={item.image_url} alt={item.caption || item.place_name || item.place_slug} loading="lazy" />
+                    <span className="sp-ig-vis-pill">
+                      {item.visibility === 'public' ? 'Pública' : item.visibility === 'friends' ? 'Amistades' : 'Privada'}
+                    </span>
+                    <span className="sp-ig-overlay">
+                      <strong><MapPin size={13} aria-hidden="true" /> {item.place_name || placeNames.get(item.place_slug) || item.place_slug}</strong>
+                      <small>{formatPhotoDate(item)}</small>
+                    </span>
+                  </button>
                 ))}
               </div>
             )}
@@ -1788,6 +1796,38 @@ function PersonalPassport({
             <AgentMemoryPanel token={token} />
           </div>
         </div>
+      )}
+
+      {activePost && typeof document !== 'undefined' && createPortal(
+        <div className="sp-ig-backdrop" role="dialog" aria-modal="true" aria-label="Detalle de publicación" onClick={() => setActivePost(null)}>
+          <div className="sp-ig-modal" onClick={(e) => e.stopPropagation()}>
+            <button type="button" className="sp-ig-close" aria-label="Cerrar publicación" onClick={() => setActivePost(null)}>
+              <X size={19} strokeWidth={2.4} />
+            </button>
+            <div className="sp-ig-modal-media">
+              <img src={activePost.image_url} alt={activePost.caption || activePost.place_name || activePost.place_slug} />
+            </div>
+            <div className="sp-ig-modal-info">
+              <div className="sp-ig-modal-author">
+                <div className="sp-ig-modal-av">
+                  {avatarUrl ? <img src={avatarUrl} alt="" /> : <span>{avatarInitial}</span>}
+                </div>
+                <div>
+                  <strong>{profile.display_name}</strong>
+                  <span><MapPin size={12} aria-hidden="true" /> {activePost.place_name || placeNames.get(activePost.place_slug) || activePost.place_slug}</span>
+                </div>
+              </div>
+              <p className="sp-ig-modal-caption">{activePost.caption}</p>
+              <div className="sp-ig-modal-foot">
+                <span>{formatPhotoDate(activePost)}</span>
+                <span className="sp-ig-modal-vis">
+                  {activePost.visibility === 'public' ? 'Pública' : activePost.visibility === 'friends' ? 'Amistades' : 'Privada'}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>,
+        document.body,
       )}
     </div>
   )

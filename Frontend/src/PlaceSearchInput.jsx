@@ -26,13 +26,16 @@ export default function PlaceSearchInput({
     [places, value],
   )
 
+  const sortedPlaces = useMemo(
+    () => [...places].sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'es')),
+    [places],
+  )
+
   const matches = useMemo(() => {
     const q = normalize(query)
-    if (!q) return places.slice(0, 12)
-    return places
-      .filter((p) => normalize(`${p.name} ${p.province || ''} ${p.slug}`).includes(q))
-      .slice(0, 14)
-  }, [places, query])
+    if (!q) return sortedPlaces
+    return sortedPlaces.filter((p) => normalize(`${p.name} ${p.province || ''} ${p.slug}`).includes(q))
+  }, [sortedPlaces, query])
 
   function handleSelect(place) {
     window.clearTimeout(blurTimer.current)
@@ -92,6 +95,9 @@ export default function PlaceSearchInput({
 
       {open && (
         <ul className="place-search-dropdown" role="listbox">
+          <li className="place-search-counter" aria-hidden="true">
+            {matches.length} de {places.length} destinos disponibles
+          </li>
           {matches.length === 0 ? (
             <li className="place-search-empty">No encontramos ningún lugar con &ldquo;{query}&rdquo;.</li>
           ) : (

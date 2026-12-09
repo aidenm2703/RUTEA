@@ -3663,3 +3663,245 @@
     grid-template-columns: 1fr;
   }
 }
+
+.place-search-counter {
+  position: sticky;
+  top: -6px;
+  padding: 6px 10px;
+  margin: -6px -6px 4px;
+  background: #f3f9f6;
+  border-bottom: 1px solid rgba(45, 111, 97, 0.14);
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #2D6F61;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+/* ── Galería tipo Instagram en el perfil (Mi pasaporte) ── */
+.sp-ig-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.sp-ig-tile {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  padding: 0;
+  border: 2px solid #fffdf9;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #143640;
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(23, 63, 74, 0.1);
+}
+
+.sp-ig-tile img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.28s ease;
+}
+
+.sp-ig-tile:hover img {
+  transform: scale(1.05);
+}
+
+.sp-ig-vis-pill {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(13, 39, 46, 0.72);
+  color: #ffffff;
+  font-size: 0.68rem;
+  font-weight: 800;
+}
+
+.sp-ig-overlay {
+  position: absolute;
+  inset: auto 0 0 0;
+  padding: 24px 10px 10px;
+  background: linear-gradient(180deg, transparent 0%, rgba(11, 31, 37, 0.86) 100%);
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  text-align: left;
+}
+
+.sp-ig-overlay strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.8rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.sp-ig-overlay small {
+  font-size: 0.7rem;
+  opacity: 0.84;
+}
+
+.sp-ig-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9450;
+  background: rgba(11, 28, 34, 0.78);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+}
+
+.sp-ig-modal {
+  position: relative;
+  width: min(880px, 100%);
+  max-height: 90dvh;
+  border-radius: 22px;
+  overflow: hidden;
+  background: #ffffff;
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(260px, 340px);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.42);
+}
+
+.sp-ig-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 5;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1.5px solid rgba(23, 63, 74, 0.22);
+  background: rgba(255, 255, 255, 0.94);
+  color: #173F4A;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.sp-ig-close svg {
+  width: 19px;
+  height: 19px;
+}
+
+.sp-ig-modal-media {
+  background: #0d242b;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  max-height: 90dvh;
+}
+
+.sp-ig-modal-media img {
+  width: 100%;
+  height: 100%;
+  max-height: 90dvh;
+  object-fit: contain;
+  display: block;
+}
+
+.sp-ig-modal-info {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow-y: auto;
+}
+
+.sp-ig-modal-author {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(111, 147, 162, 0.22);
+}
+
+.sp-ig-modal-av {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  overflow: hidden;
+  flex-shrink: 0;
+  background: #2D6F61;
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+}
+
+.sp-ig-modal-av img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.sp-ig-modal-author strong {
+  display: block;
+  font-size: 0.94rem;
+  color: #173F4A;
+}
+
+.sp-ig-modal-author span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.78rem;
+  color: #466975;
+}
+
+.sp-ig-modal-caption {
+  margin: 0;
+  font-size: 0.96rem;
+  line-height: 1.55;
+  color: #173F4A;
+  flex: 1;
+}
+
+.sp-ig-modal-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 10px;
+  border-top: 1px solid rgba(111, 147, 162, 0.2);
+  font-size: 0.78rem;
+  color: #5a7d8c;
+}
+
+.sp-ig-modal-vis {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #EAF7F1;
+  color: #1E5E49;
+  font-weight: 800;
+}
+
+@media (max-width: 720px) {
+  .sp-ig-grid {
+    gap: 6px;
+  }
+
+  .sp-ig-modal {
+    grid-template-columns: 1fr;
+    max-height: 92dvh;
+  }
+
+  .sp-ig-modal-media {
+    max-height: 46dvh;
+  }
+
+  .sp-ig-modal-media img {
+    max-height: 46dvh;
+  }
+}
