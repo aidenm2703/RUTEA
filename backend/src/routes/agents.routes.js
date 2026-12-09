@@ -559,6 +559,13 @@ function createAgentsRouter(database, gemini, exchange, forecastService, service
 
     try {
       if (agent.id === 'orquestador') {
+        const memoryState = await loadMemoryContext(database, {
+          userId: request.user.id,
+          agentId: agent.id,
+          prompt: providerPrompt,
+          conversationId: conversationId || null,
+          contextRef: contextRef || { provinceSlug: provinceSlug || null, cantonCode: cantonCode || null },
+        });
         const selectedSlugs = routeIntent(prompt);
         const specialistsUsed = [];
         let weatherResult = null;
@@ -575,7 +582,11 @@ function createAgentsRouter(database, gemini, exchange, forecastService, service
           let specRes;
           let specErr;
           try {
-          specRes = await generateDetailed(gemini, specAgent, providerPrompt, context, database, { specialistSlug: specSlug, lang });
+          specRes = await generateDetailed(gemini, specAgent, providerPrompt, context, database, {
+            specialistSlug: specSlug,
+            memoryBlock: memoryState.memoryBlock,
+            lang,
+          });
             specialistReports.push({ specialist: specSlug, name: specAgent.name, model: specRes.model, summary: specRes.answer });
             specialistsUsed.push(specSlug);
           } catch (error) {
@@ -598,10 +609,26 @@ function createAgentsRouter(database, gemini, exchange, forecastService, service
         }
 
         if (specialistReports.length === 1) {
+          let savedConvId = conversationId || null;
+          if (memoryState.enabled) {
+            const persisted = await persistTurnAndExtract(database, {
+              userId: request.user.id,
+              agentId: agent.id,
+              conversationId: savedConvId,
+              prompt: providerPrompt,
+              answer: specialistReports[0].summary,
+              contextRef: contextRef || { provinceSlug: provinceSlug || null, cantonCode: cantonCode || null },
+              retentionDays: memoryState.settings?.agent_history_retention_days || 180,
+            }).catch(() => ({ conversationId: savedConvId }));
+            savedConvId = persisted.conversationId || savedConvId;
+          }
           return response.json({
             answer: specialistReports[0].summary,
             sources: dedupeSources(sources),
             weather: weatherResult,
+            conversation_id: savedConvId,
+            memoryConsentNeeded: memoryState.needsConsent,
+            usedMemories: memoryState.usedMemories,
             orchestration: { routedTo: specialistsUsed, model: specialistReports[0].model },
           });
         }
@@ -610,7 +637,11 @@ function createAgentsRouter(database, gemini, exchange, forecastService, service
         let orchRes;
         let orchErr;
         try {
-          orchRes = await generateDetailed(gemini, agent, prompt.trim(), { reportesEspecialistas: specialistReports }, database, { specialistSlug: 'orquestador', lang });
+          orchRes = await generateDetailed(gemini, agent, prompt.trim(), { reportesEspecialistas: specialistReports }, database, {
+            specialistSlug: 'orquestador',
+            memoryBlock: memoryState.memoryBlock,
+            lang,
+          });
         } catch (error) {
           orchErr = error;
         }
@@ -624,10 +655,26 @@ function createAgentsRouter(database, gemini, exchange, forecastService, service
           durationMs: Date.now() - startedOrch,
         });
         if (orchErr) throw orchErr;
+        let savedConvId = conversationId || null;
+        if (memoryState.enabled) {
+          const persisted = await persistTurnAndExtract(database, {
+            userId: request.user.id,
+            agentId: agent.id,
+            conversationId: savedConvId,
+            prompt: providerPrompt,
+            answer: orchRes.answer,
+            contextRef: contextRef || { provinceSlug: provinceSlug || null, cantonCode: cantonCode || null },
+            retentionDays: memoryState.settings?.agent_history_retention_days || 180,
+          }).catch(() => ({ conversationId: savedConvId }));
+          savedConvId = persisted.conversationId || savedConvId;
+        }
         return response.json({
           answer: orchRes.answer,
           sources: dedupeSources(sources),
           weather: weatherResult,
+          conversation_id: savedConvId,
+          memoryConsentNeeded: memoryState.needsConsent,
+          usedMemories: memoryState.usedMemories,
           orchestration: { routedTo: specialistsUsed, model: orchRes.model },
         });
       }

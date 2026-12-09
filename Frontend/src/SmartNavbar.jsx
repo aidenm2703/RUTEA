@@ -3,7 +3,6 @@ import { HelpCircle, Menu, Moon, ShieldCheck, Sun, Volume2, VolumeX, X } from 'l
 import logo from './assets/rutea-logo.svg'
 import SettingsMenu from './SettingsMenu'
 import { useTranslation } from 'react-i18next'
-import { changeLanguage, supportedLanguages } from './i18n'
 import { useTheme } from './utils/theme'
 import './SmartNavbar.css'
 
@@ -39,7 +38,7 @@ export default function SmartNavbar({
   const [avatarUrl, setAvatarUrl] = useState(() => localStorage.getItem('rutea-profile-avatar') || '')
   const [avatarInitial, setAvatarInitial] = useState(() => localStorage.getItem('rutea-profile-initial') || 'R')
   const { isDark, toggleTheme } = useTheme()
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const primaryItems = items === DEFAULT_ITEMS ? items.map((item) => ({ ...item, label: t(item.label) })) : items
 
   const headerRef = useRef(null)
@@ -192,12 +191,6 @@ export default function SmartNavbar({
 
           {/* Acciones derecha + CTA + Botón de Ayuda (?) + Botón hamburguesa móvil */}
           <div className="rutea-nav-actions">
-            <label className="rutea-language-picker">
-              <span className="sr-only">{t("navigation.language")}</span>
-              <select aria-label={t("navigation.language")} value={i18n.resolvedLanguage || 'es'} onChange={(event) => changeLanguage(event.target.value, token)}>
-                {supportedLanguages.map((language) => <option key={language} value={language}>{language.toUpperCase()}</option>)}
-              </select>
-            </label>
             {adminMode && <button type="button" className="rutea-nav-admin" aria-current={activeKey === 'admin' ? 'page' : undefined} onClick={() => { setMobileOpen(false); setMoreOpen(false); onOpenAdmin?.() }}><ShieldCheck size={16} />{t("navigation.administration")}</button>}
             <button type="button" className="rutea-nav-cta" onClick={handlePlan}>
               <span className="rutea-nav-cta-dot" aria-hidden="true" />

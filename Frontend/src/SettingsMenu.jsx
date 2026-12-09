@@ -22,8 +22,6 @@ import { api } from './services/api'
 import RuteaLoader from './RuteaLoader'
 import { applyTheme, useTheme } from './utils/theme'
 import { useSettings } from './utils/settings'
-import { useTranslation } from 'react-i18next'
-import { changeLanguage, supportedLanguages } from './i18n'
 import './SettingsMenu.css'
 
 const FONT_OPTIONS = [
@@ -75,7 +73,6 @@ export default function SettingsMenu({
   const wrapRef = useRef(null)
   const { isDark, toggleTheme } = useTheme()
   const { settings, updateSettings, resetSettings } = useSettings()
-  const { t, i18n } = useTranslation()
 
   const activeSounds = typeof soundEnabled === 'boolean' ? soundEnabled : settings.sounds
 
@@ -267,12 +264,6 @@ export default function SettingsMenu({
 
           {tab === 'general' ? (
             <>
-              <div className="rutea-settings-row">
-                <div className="rutea-settings-info"><div><strong>{t('language')}</strong><small>RUTEA</small></div></div>
-                <select aria-label={t('language')} value={i18n.resolvedLanguage || 'es'} onChange={(event) => changeLanguage(event.target.value, token)}>
-                  {supportedLanguages.map((language) => <option key={language} value={language}>{language.toUpperCase()}</option>)}
-                </select>
-              </div>
               <div className="rutea-settings-row">
                 <div className="rutea-settings-info">
                   {isDark ? <Moon size={15} aria-hidden="true" /> : <Sun size={15} aria-hidden="true" />}

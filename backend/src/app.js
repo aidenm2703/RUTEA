@@ -30,7 +30,6 @@ const { createSemanticCatalogService } = require('./services/semanticCatalogServ
 const { createExploreDataService } = require('./services/exploreDataService');
 const { createPushService } = require('./services/pushService');
 const { createPushRouter } = require('./routes/push.routes');
-const { createUiTranslationRouter } = require('./routes/ui-translation.routes');
 
 function createApp(database, { jwtSecret, allowRegistration = false, gemini, googlePlacesKey } = {}) {
   const app = express();
@@ -75,8 +74,6 @@ function createApp(database, { jwtSecret, allowRegistration = false, gemini, goo
   }
 
   app.use('/api/push', createPushRouter(push, authenticate));
-  app.use('/api/ui-translation', createUiTranslationRouter(database, gemini));
-
   app.use('/api', createExchangeRouter(exchange, authenticate));
   app.use('/api/governance', authenticate, createGovernanceRouter(database));
   app.use('/api/admin', authenticate, createAdminRouter(database));

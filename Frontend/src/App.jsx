@@ -36,7 +36,6 @@ import { accessibilityLabels, categories, cuisineLabel, filterPlaces, googlePric
 import { triggerDropletBurst } from './utils/burst'
 import { pulseRouteBar, runViewTransition } from './utils/view-transition'
 import { useTranslation } from 'react-i18next'
-import { hydrateLanguage } from './i18n'
 import './App.css'
 import './Landing.css'
 import './TravelJournal.css'
@@ -270,7 +269,6 @@ export default function App() {
       setAuthView('landing')
       setView(nextView)
     })
-    if (value) void hydrateLanguage(value)
     window.scrollTo({ top: 0 })
   }
 

@@ -300,4 +300,40 @@ describe('Bloque 3: Memoria personal por usuario en los agentes', () => {
     expect(FORBIDDEN_PHRASES_RE.test(res.body.answer)).toBe(false);
     expect(res.body.conversation_id).toBeTruthy();
   });
+
+  test('11. El Orquestador usa y guarda la memoria compartida', async () => {
+    const db = createInMemoryAgentDb();
+    db.prefs.set('user-a', { agent_memory_enabled: true, agent_memory_consent_at: new Date().toISOString(), agent_greeting_enabled: true, agent_history_retention_days: 180 });
+    const activeUser = { current: { id: 'user-a', role: 'traveler' } };
+    let promptBody;
+    global.fetch = jest.fn(async (_url, init) => {
+      promptBody = JSON.parse(init.body);
+      return { ok: true, status: 200, json: async () => ({ candidates: [{ content: { parts: [{ text: 'Te recomiendo explorar naturaleza cerca de Cartago.' }] } }] }) };
+    });
+
+    const res = await apiCall(buildApp(db, activeUser), 'POST', '/orquestador', { prompt: 'Recomiéndame naturaleza cerca de Cartago' }, originalFetch);
+
+    expect(res.status).toBe(200);
+    expect(promptBody.systemInstruction.parts[0].text).toContain('<memoria_usuario>');
+    expect(res.body.conversation_id).toBeTruthy();
+    expect(res.body.memoryConsentNeeded).toBe(false);
+    expect(db.conversations).toHaveLength(1);
+    expect(db.conversations[0].agent_id).toBe('orquestador');
+    expect(db.messages).toHaveLength(2);
+  });
+
+  test('12. Los seis agentes personales y las cuatro capacidades admiten memoria compartida', async () => {
+    const db = createInMemoryAgentDb();
+    db.prefs.set('user-a', { agent_memory_enabled: true, agent_memory_consent_at: new Date().toISOString(), agent_greeting_enabled: true, agent_history_retention_days: 180 });
+    const memoryAgents = [
+      'preguntale', 'itinerario', 'accesibilidad', 'maleta', 'presupuesto', 'recuerdos',
+      'explorador', 'eventos', 'planificador', 'orquestador',
+    ];
+    for (const agentId of memoryAgents) {
+      const state = await loadMemoryContext(db, { userId: 'user-a', agentId, prompt: '¿Qué preferencias tienes guardadas?' });
+      expect(state.enabled).toBe(true);
+      expect(state.excluded).toBe(false);
+      expect(state.memoryBlock).toContain('<memoria_usuario>');
+    }
+  });
 });

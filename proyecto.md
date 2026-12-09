@@ -352,8 +352,14 @@ Comandos de verificaciÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â³n: `npm test` en
 - Aislamiento estricto por `user_id` del JWT, consentimiento explícito inicial, redacción previa con `privacyScanner`, exclusión de categorías sensibles y exclusión total de `moderacion` y `privacidad`.
 - Protección contra inyección de prompts mediante bloque `<memoria_usuario>...</memoria_usuario>`, retención configurable (`AGENT_HISTORY_DEFAULT_RETENTION_DAYS=180`), borrado en cascada al dar de baja la cuenta, exportación JSON y panel «Lo que RUTEA recuerda de ti» en Perfil/Preferencias.
 
-## Cambios recientes de idioma y fotos
-
-La interfaz incorpora i18next con recursos modulares iniciales para español, inglés, francés, alemán, portugués e italiano. El selector está en el encabezado y en Ajustes, recuerda el idioma localmente, actualiza `html lang/dir` y sincroniza la preferencia de cuenta con `/api/me/preferences/language`. La traducción visual está iniciada en el módulo común; aún no cubre todos los textos de la aplicación ni las páginas legales.
+## Fotos y Google Places
 
 Google Places pide campos básicos en Text Search y añade campos de rating, precio u horario únicamente cuando se solicitan esos filtros. Los errores/cuotas muestran una nota amable mientras la página conserva resultados locales. Las fotos de catálogo se cargan por visibilidad, se identifican por slug/ID y se reintentan antes del marcador.
+
+## Estado de idioma y mapa de agentes (actualización)
+
+Se retiró el selector de idioma del encabezado y de Ajustes porque la traducción automática parcial no ofrecía una experiencia fiable. La interfaz queda fijada en español; se conserva i18next para las cadenas españolas ya conectadas. Las preferencias antiguas de idioma de una cuenta ya no cambian la interfaz.
+
+Los ocho agentes base y las cuatro capacidades se describen por función, datos, acceso y pantalla en `docs/agentes.md`. Sus ubicaciones en la interfaz son: `preguntale` (botón global y ficha), `itinerario`, `maleta` y `presupuesto` (Mis viajes), `accesibilidad` (Explorar y ficha), `moderacion` (reseñas y Moderación), `recuerdos` (Pasaporte y Resumen anual), `privacidad` (herramientas de privacidad y administración); las capacidades `explorador` (Explorar/Biodiversidad), `eventos` (Cartelera), `planificador` (Mis viajes) y `orquestador` (Pregunta libre global).
+
+La memoria requiere consentimiento y se aísla por `user_id`. Las preferencias autorizadas son compartidas por los seis agentes personales y las capacidades; el Orquestador ahora las incluye al llamar especialistas y guarda la conversación bajo su propio ID. Los historiales se separan por agente. `moderacion` y `privacidad` no usan memoria personal por diseño, porque analizan contenido de terceros. Hay panel para revisar/desactivar memoria, redacción de datos personales, retención configurable y borrado en cascada. Pruebas: `backend/test/agentMemoryBlock3.test.js`.
