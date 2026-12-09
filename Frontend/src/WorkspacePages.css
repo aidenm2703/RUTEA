@@ -2329,14 +2329,17 @@
   transition: background 0.16s ease, color 0.16s ease, transform 0.14s ease;
 }
 
-.com-tab-btn:hover {
-  background: rgba(184, 92, 56, 0.08);
-  color: #B85C38;
+.com-tab-btn:hover:not(.is-active) {
+  background: #FFF1EA;
+  color: #9E3F1E;
+  filter: none;
 }
 
-.com-tab-btn.is-active {
+.com-tab-btn.is-active,
+.com-tab-btn.is-active:hover {
   background: linear-gradient(135deg, #C85A32, #B4414B);
   color: #ffffff;
+  filter: none;
   box-shadow: 0 6px 16px rgba(184, 65, 75, 0.26);
 }
 
@@ -2345,9 +2348,11 @@
   border: 1px dashed rgba(23, 63, 74, 0.24);
 }
 
-.com-tab-btn--biz.is-active {
+.com-tab-btn--biz.is-active,
+.com-tab-btn--biz.is-active:hover {
   background: #173F4A;
   border-color: #173F4A;
+  color: #ffffff;
 }
 
 .com-tab-count {
