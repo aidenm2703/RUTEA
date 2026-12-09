@@ -17,6 +17,7 @@ import {
   Trees,
 } from 'lucide-react'
 import { api } from './services/api'
+import { photos } from './media'
 import RuteaLoader from './RuteaLoader'
 import AgentAssistant from './AgentAssistant'
 import { triggerDropletBurst } from './utils/burst'
@@ -103,24 +104,57 @@ export default function Agents({ token, provinces, cantons, openPassport, launch
 
   return (
     <section className="p06-agents-page" aria-labelledby="p06-title">
-      <header className="p06-masthead">
-        <div>
-          <p className="eyebrow"><Compass size={15} aria-hidden="true" /> Cuaderno táctico de expedición · Mesa central</p>
-          <h1 id="p06-title">Tu equipo de exploración</h1>
-          <p>
-            El Orquestador activa únicamente al especialista necesario (Explorador, Eventos o Planificador), o consultá
-            directamente los ocho agentes registrados con fuentes verificables de Costa Rica.
-          </p>
-          <div className="p06-disclaimer">
-            <ShieldCheck size={15} aria-hidden="true" />
-            <span>Las respuestas de IA pueden contener errores. Verificá siempre fuentes oficiales y tarifas reales.</span>
+      <header className="rutea-page-hero rutea-page-hero--agents">
+        <img className="rutea-page-hero-bg" src={photos.forest.src} alt="" aria-hidden="true" />
+        <div className="rutea-page-hero-scrim" aria-hidden="true" />
+        <div className="rutea-page-hero-inner">
+          <div className="rutea-page-hero-top">
+            <span className="rutea-page-hero-kicker">
+              <Compass size={13} aria-hidden="true" /> Cuaderno táctico de expedición · Mesa central
+            </span>
+            <aside className="rutea-page-hero-pill rutea-page-hero-pill--live" aria-label="Estado del sistema de IA">
+              <span className="rutea-live-dot" aria-hidden="true" />
+              {catalog?.available ? 'Gemini en línea' : 'Gemini sin configurar'} · {catalog?.credentialsConfigured ?? 0} llaves
+            </aside>
+          </div>
+
+          <div className="rutea-page-hero-grid">
+            <div className="rutea-page-hero-copy">
+              <p className="rutea-page-hero-script">Inteligencia local con fuentes verificadas</p>
+              <h1 id="p06-title">Tu equipo de exploración</h1>
+              <p>
+                El Orquestador activa únicamente al especialista necesario (Explorador, Eventos o Planificador), o consultá
+                directamente los ocho agentes registrados con fuentes verificables de Costa Rica.
+              </p>
+
+              <div className="rutea-page-hero-metrics">
+                <span className="rutea-hero-chip rutea-hero-chip--emerald">
+                  <Sparkles size={14} aria-hidden="true" />
+                  <strong>{specialists.length || 4}</strong> núcleo especialista
+                </span>
+                <span className="rutea-hero-chip rutea-hero-chip--sky">
+                  <Compass size={14} aria-hidden="true" />
+                  <strong>{registered.length || 8}</strong> agentes de campo
+                </span>
+                <span className="rutea-hero-chip rutea-hero-chip--amber">
+                  <ShieldCheck size={14} aria-hidden="true" />
+                  Verificá siempre fuentes y tarifas reales
+                </span>
+              </div>
+            </div>
+
+            <div className="rutea-page-hero-polaroids" aria-hidden="true">
+              <figure className="rutea-hero-polaroid rutea-hero-polaroid--back">
+                <img src={photos.sloth.src} alt="" loading="lazy" />
+                <figcaption>Explorador</figcaption>
+              </figure>
+              <figure className="rutea-hero-polaroid rutea-hero-polaroid--front">
+                <img src={photos.national.src} alt="" loading="lazy" />
+                <figcaption>Cultura y rutas</figcaption>
+              </figure>
+            </div>
           </div>
         </div>
-
-        <aside className="p06-status-badge" aria-label="Estado del sistema de IA">
-          <strong>{catalog?.available ? 'Gemini en línea' : 'Gemini sin configurar'}</strong>
-          <small>{catalog?.credentialsConfigured ?? 0} llaves · 3 especialistas · 8 agentes</small>
-        </aside>
       </header>
 
       {error && (

@@ -14,6 +14,7 @@ import {
   Users,
 } from 'lucide-react'
 import { api } from './services/api'
+import { photos } from './media'
 import { triggerDropletBurst } from './utils/burst'
 import { resizePhoto } from './utils/resizePhoto'
 
@@ -271,17 +272,55 @@ export default function Community({ token, role, provinces = [], places = [] }) 
   }
 
   return (
-    <section className="tn-page" aria-label="Comunidad y gestión de negocios">
-      <header className="tn-masthead">
-        <div className="tn-masthead-copy">
-          <div className="tn-kicker-row">
-            <span className="tn-kicker"><Sparkles size={13} /> Bitácora Compartida · P11</span>
-            <span className="tn-folio-tag">LEY 8968 · PRIVACIDAD ACTIVA</span>
+    <section className="tn-page community-page" aria-label="Comunidad y gestión de negocios">
+      <header className="rutea-page-hero rutea-page-hero--community">
+        <img className="rutea-page-hero-bg" src={photos.ginger.src} alt="" aria-hidden="true" />
+        <div className="rutea-page-hero-scrim" aria-hidden="true" />
+        <div className="rutea-page-hero-inner">
+          <div className="rutea-page-hero-top">
+            <span className="rutea-page-hero-kicker">
+              <Sparkles size={13} aria-hidden="true" /> Bitácora Compartida · Costa Rica
+            </span>
+            <span className="rutea-page-hero-pill">
+              <ShieldCheck size={12} aria-hidden="true" /> Ley 8968 · Moderación activa
+            </span>
           </div>
-          <h2>Comunidad viajera y reclamo de fichas</h2>
-          <p>
-            Descubre recorridos curados por viajeros, conserva postales privadas o públicas con moderación previa, y acredita comercios reales ante RUTEA.
-          </p>
+
+          <div className="rutea-page-hero-grid">
+            <div className="rutea-page-hero-copy">
+              <p className="rutea-page-hero-script">Viajeros reales, rutas vivas</p>
+              <h2>Comunidad viajera y reclamo de fichas</h2>
+              <p>
+                Descubrí recorridos curados por viajeros, conservá postales privadas o públicas con moderación previa y acreditá comercios reales ante RUTEA.
+              </p>
+
+              <div className="rutea-page-hero-metrics">
+                <span className="rutea-hero-chip rutea-hero-chip--coral">
+                  <Users size={14} aria-hidden="true" />
+                  <strong>{friendData.friends?.length ?? 0}</strong> amistades
+                </span>
+                <span className="rutea-hero-chip rutea-hero-chip--emerald">
+                  <RouteIcon size={14} aria-hidden="true" />
+                  <strong>{routes.length}</strong> rutas compartidas
+                </span>
+                <span className="rutea-hero-chip rutea-hero-chip--gold">
+                  <Camera size={14} aria-hidden="true" />
+                  <strong>{photosList.length}</strong> postales
+                </span>
+              </div>
+            </div>
+
+            <div className="rutea-page-hero-polaroids" aria-hidden="true">
+              <figure className="rutea-hero-polaroid rutea-hero-polaroid--back">
+                <img src={photos.beach.src} alt="" loading="lazy" />
+                <figcaption>Postales ticas</figcaption>
+              </figure>
+              <figure className="rutea-hero-polaroid rutea-hero-polaroid--front">
+                <img src={photos.national.src} alt="" loading="lazy" />
+                <figcaption>Comercios locales</figcaption>
+              </figure>
+            </div>
+          </div>
         </div>
       </header>
 
