@@ -245,8 +245,10 @@ function createExploreRouter(database, services) {
         gPhotos = await fetchFreshGooglePhotoList(database, gKey, gId).catch(() => []);
       }
       if (gPhotos.length) {
+        const maxHeightPx = Math.round((maxWidthPx * 5) / 8);
         const mapped = gPhotos.map((p) => ({
-          url: `/api/explore/place-photo/media?name=${encodeURIComponent(p.name)}&w=${maxWidthPx}`,
+          url: `/api/places/${encodeURIComponent(gId)}/photo?name=${encodeURIComponent(p.name)}&w=${maxWidthPx}&h=${maxHeightPx}`,
+          photo_name: p.name,
           title: placeRow?.name || name,
           author: p.authorAttributions?.[0]?.displayName || 'Google',
           authorAttributions: p.authorAttributions ?? [],
@@ -254,18 +256,34 @@ function createExploreRouter(database, services) {
           license: 'Google',
           source: 'Google Places',
           googlePlaceId: gId,
+          google_place_id: gId,
         }));
         response.set('Cache-Control', 'public, max-age=86400');
-        return response.json({ photo: mapped[0], photos: mapped, googlePlaceId: gId });
+        return response.json({ photo: mapped[0], photos: mapped, googlePlaceId: gId, status: 'OK' });
       }
     }
 
-    // 3. Fallback: Wikimedia Commons / Wikipedia del lugar exacto (sin Unsplash/Pexels)
-    const geoResult = await geoExplore.resolvePlacePhoto({ slug, name, province, googlePlaceId: '' }).catch(() => ({ photos: [] }));
+    // 3. Fallback: Wikimedia Commons / Wikipedia del lugar exacto (con validación de ubicación y categoría)
+    const geoResult = await geoExplore.resolvePlacePhoto({
+      id: placeRow?.slug || slug,
+      slug: placeRow?.slug || slug,
+      name: placeRow?.name || name,
+      province: placeRow?.province_name || province,
+      category: placeRow?.category || '',
+      latitude: placeRow?.latitude ?? null,
+      longitude: placeRow?.longitude ?? null,
+      googlePlaceId: '',
+    }).catch(() => ({ photos: [] }));
     const nonStock = (geoResult?.photos ?? []).filter((p) => !['Unsplash', 'Pexels'].includes(p.source));
     if (nonStock.length) {
       response.set('Cache-Control', 'public, max-age=86400');
-      return response.json({ photo: nonStock[0], photos: nonStock });
+      return response.json({
+        placeId: placeRow?.slug || slug,
+        photo: nonStock[0],
+        photoUrl: nonStock[0].url,
+        photos: nonStock,
+        source: nonStock[0].source,
+      });
     }
 
     // 4. Foto comunitaria aprobada
