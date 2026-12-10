@@ -820,3 +820,17 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Pestañas: solo se muestra la sección seleccionada */
+.stg-panel-in {
+  animation: stgPanelIn 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes stgPanelIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stg-panel-in { animation: none; }
+}

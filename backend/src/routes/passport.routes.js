@@ -29,6 +29,15 @@ function isBeachPlace(place) {
   return /\b(playa|bahia|costa|marino|surf|snorkel|isla|litoral)\b/.test(text);
 }
 
+function isSafeProfileImage(value, maxChars = 550000) {
+  if (value === null || value === '') return true;
+  if (typeof value !== 'string' || value.length > maxChars) return false;
+  if (/^\/media\/[a-z0-9._/-]+$/i.test(value)) return true;
+  if (/^https:\/\/\S{8,1000}$/i.test(value)) return true;
+  if (/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]{20,}$/.test(value)) return true;
+  return false;
+}
+
 function createPassportRouter(database, authenticate) {
   const router = Router();
   router.use(authenticate);
@@ -49,15 +58,51 @@ function createPassportRouter(database, authenticate) {
       || !(homeCantonCode === null || (isSlug(homeProvinceSlug) && isCanton(homeCantonCode)))) {
       return response.status(400).json({ error: 'Indica una provincia y, opcionalmente, su cantón' });
     }
+
+    const hasAvatar = Object.hasOwn(body, 'avatarUrl');
+    const nextAvatar = hasAvatar ? (body.avatarUrl || null) : (request.user.avatar_url ?? null);
+    if (hasAvatar && !isSafeProfileImage(body.avatarUrl, 360000)) {
+      return response.status(400).json({ error: 'Imagen de avatar inválida o demasiado pesada.' });
+    }
+
+    const hasBanner = Object.hasOwn(body, 'bannerUrl');
+    const nextBanner = hasBanner ? (body.bannerUrl || null) : (request.user.banner_url ?? null);
+    if (hasBanner && !isSafeProfileImage(body.bannerUrl, 550000)) {
+      return response.status(400).json({ error: 'Imagen de banner inválida o demasiado pesada.' });
+    }
+
+    const hasBannerCaption = Object.hasOwn(body, 'bannerCaption');
+    const nextBannerCaption = hasBannerCaption
+      ? (body.bannerCaption ? String(body.bannerCaption).trim().slice(0, 120) : null)
+      : (request.user.banner_caption ?? null);
+
+    const hasBio = Object.hasOwn(body, 'bio');
+    const nextBio = hasBio
+      ? (body.bio ? String(body.bio).trim().slice(0, 400) : null)
+      : (request.user.bio ?? null);
+
     try {
       const { rows: [profile] } = await database.query(`
         update rutea.users
         set home_province_slug = $2,
             home_canton_code = $3,
-            display_name = coalesce($4, display_name)
+            display_name = coalesce($4, display_name),
+            avatar_url = $5,
+            banner_url = $6,
+            banner_caption = $7,
+            bio = $8
         where id = $1
-        returning id, display_name, role, home_province_slug, home_canton_code
-      `, [request.user.id, homeProvinceSlug, homeCantonCode, cleanName]);
+        returning id, display_name, role, home_province_slug, home_canton_code, avatar_url, banner_url, banner_caption, bio
+      `, [
+        request.user.id,
+        homeProvinceSlug,
+        homeCantonCode,
+        cleanName,
+        nextAvatar,
+        nextBanner,
+        nextBannerCaption,
+        nextBio,
+      ]);
       return response.json(profile);
     } catch (error) {
       if (error.code === '23503') return response.status(400).json({ error: 'Provincia o cantón inválido' });
@@ -77,7 +122,7 @@ function createPassportRouter(database, authenticate) {
       return response.status(400).json({ error: 'Indica un lugar, cantón o provincia y una fecha válida' });
     }
     if (proofPhoto && (placeSlug === null || typeof proofPhoto !== 'object'
-      || !/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]{20,120000}$/.test(proofPhoto.imageUrl ?? '')
+      || !/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]{20,550000}$/.test(proofPhoto.imageUrl ?? '')
       || typeof proofPhoto.caption !== 'string' || proofPhoto.caption.trim().length < 3 || proofPhoto.caption.length > 240
       || !['private', 'friends', 'public'].includes(proofPhoto.visibility))) {
       return response.status(400).json({ error: 'La foto debe ser JPG, PNG o WebP y solo se adjunta a una visita de lugar.' });
@@ -86,12 +131,13 @@ function createPassportRouter(database, authenticate) {
       const created = await addVisit(database, request.user.id, { placeSlug, cantonCode, provinceSlug, visitedOn });
       let photo = null;
       if (proofPhoto) {
-        const photoStatus = proofPhoto.visibility === 'public' ? 'pendiente' : 'aprobada';
+        const accountVisibility = await getAccountVisibility(database, request.user.id);
+        const enforcedVisibility = postVisibilityForAccount(accountVisibility);
         const { rows: [savedPhoto] } = await database.query(`
           insert into rutea.community_photos (user_id, place_slug, caption, image_url, visibility, status, visited_on)
-          select $1, slug, $3, $4, $5, $6, $7::date from rutea.places where slug = $2
+          select $1, slug, $3, $4, $5, 'aprobada', $6::date from rutea.places where slug = $2
           returning id, visibility, status, visited_on
-        `, [request.user.id, placeSlug, proofPhoto.caption.trim(), proofPhoto.imageUrl, proofPhoto.visibility, photoStatus, visitedOn]);
+        `, [request.user.id, placeSlug, proofPhoto.caption.trim(), proofPhoto.imageUrl, enforcedVisibility, visitedOn]);
         photo = savedPhoto ?? null;
       }
       return response.status(created ? 201 : 200).json({ ...(await getPassport(database, request.user.id)), proofPhoto: photo });
@@ -161,6 +207,7 @@ function createPassportRouter(database, authenticate) {
        returning *`,
       [request.user.id, cleanInterests, cleanDiet, cleanAccess, travelStyle, allowPersonalization, passportVisibility, soundEnabled, cleanLanguage],
     );
+    await syncUserPostsVisibility(database, request.user.id, passportVisibility);
     return response.json({ preferences: saved });
   });
 

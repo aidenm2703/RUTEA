@@ -90,7 +90,7 @@ export default function SettingsPage({
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [activeNav, setActiveNav] = useState(initialSection || 'perfil')
-  const [dangerOpen, setDangerOpen] = useState(false)
+  const [dangerOpen, setDangerOpen] = useState(initialSection === 'zona-critica')
 
   const [profile, setProfile] = useState(null)
   const [reviews, setReviews] = useState([])
@@ -148,13 +148,6 @@ export default function SettingsPage({
     return () => { cancelled = true }
   }, [token])
 
-  useEffect(() => {
-    if (loading || !initialSection) return
-    const target = document.getElementById(`settings-sec-${initialSection}`)
-    if (target) {
-      window.setTimeout(() => target.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80)
-    }
-  }, [loading, initialSection])
 
   const isDirty = useMemo(() => {
     if (!initialForm) return false
@@ -164,8 +157,7 @@ export default function SettingsPage({
   function jumpTo(sectionId) {
     setActiveNav(sectionId)
     if (sectionId === 'zona-critica') setDangerOpen(true)
-    const el = document.getElementById(`settings-sec-${sectionId}`)
-    el?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    document.querySelector('.stg-content')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
   }
 
   function toggleChip(chipId) {
@@ -360,7 +352,8 @@ export default function SettingsPage({
         {/* Columna principal de tarjetas */}
         <div className="stg-content">
           {/* 1. Perfil y Pasaporte */}
-          <article id="settings-sec-perfil" className="stg-card">
+          {activeNav === 'perfil' && (
+          <article id="settings-sec-perfil" className="stg-card stg-panel-in">
             <div className="stg-card-head">
               <div>
                 <h2>Perfil y Pasaporte</h2>
@@ -410,9 +403,11 @@ export default function SettingsPage({
               </label>
             </div>
           </article>
+          )}
 
           {/* 2. Visibilidad del pasaporte */}
-          <article id="settings-sec-visibilidad" className="stg-card">
+          {activeNav === 'visibilidad' && (
+          <article id="settings-sec-visibilidad" className="stg-card stg-panel-in">
             <div className="stg-card-head">
               <div>
                 <h2>Visibilidad del pasaporte</h2>
@@ -452,9 +447,11 @@ export default function SettingsPage({
               </button>
             </div>
           </article>
+          )}
 
           {/* 3. Preferencias de viaje y Accesibilidad Ley 7600 */}
-          <article id="settings-sec-preferencias" className="stg-card">
+          {activeNav === 'preferencias' && (
+          <article id="settings-sec-preferencias" className="stg-card stg-panel-in">
             <div className="stg-card-head">
               <div>
                 <h2>Preferencias de viaje y Accesibilidad Ley 7600</h2>
@@ -510,9 +507,11 @@ export default function SettingsPage({
               <span>Usar mis preferencias e historial para recomendarme destinos personalizados</span>
             </label>
           </article>
+          )}
 
           {/* 4. Apariencia y accesibilidad visual */}
-          <article id="settings-sec-apariencia" className="stg-card">
+          {activeNav === 'apariencia' && (
+          <article id="settings-sec-apariencia" className="stg-card stg-panel-in">
             <div className="stg-card-head">
               <div>
                 <h2>Apariencia y accesibilidad</h2>
@@ -580,9 +579,11 @@ export default function SettingsPage({
               </div>
             </div>
           </article>
+          )}
 
           {/* 5. Mis reseñas */}
-          <article id="settings-sec-resenas" className="stg-card">
+          {activeNav === 'resenas' && (
+          <article id="settings-sec-resenas" className="stg-card stg-panel-in">
             <div className="stg-card-head">
               <div>
                 <h2>Mis reseñas ({reviews.length})</h2>
@@ -605,14 +606,18 @@ export default function SettingsPage({
               </ul>
             )}
           </article>
+          )}
 
           {/* 6. Memoria de Agentes IA */}
-          <article id="settings-sec-memoria" className="stg-card">
+          {activeNav === 'memoria' && (
+          <article id="settings-sec-memoria" className="stg-card stg-panel-in">
             <AgentMemoryPanel token={token} />
           </article>
+          )}
 
           {/* 7. RUTEA Negocios banner */}
-          <article id="settings-sec-negocio" className="stg-biz-banner">
+          {activeNav === 'negocio' && (
+          <article id="settings-sec-negocio" className="stg-biz-banner stg-panel-in">
             <div className="stg-biz-left">
               <span className="stg-biz-icon"><Store size={20} aria-hidden="true" /></span>
               <div>
@@ -630,9 +635,11 @@ export default function SettingsPage({
               </button>
             )}
           </article>
+          )}
 
           {/* 8. Zona crítica y Datos ARCO */}
-          <article id="settings-sec-zona-critica" className="stg-danger-card">
+          {activeNav === 'zona-critica' && (
+          <article id="settings-sec-zona-critica" className="stg-danger-card stg-panel-in">
             <button
               type="button"
               className="stg-danger-head"
@@ -665,6 +672,7 @@ export default function SettingsPage({
               </div>
             )}
           </article>
+          )}
         </div>
       </div>
 

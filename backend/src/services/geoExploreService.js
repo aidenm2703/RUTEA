@@ -455,6 +455,144 @@ function createGeoExploreService(database) {
     };
   }
 
+  function nameMatchesTitle(placeName, title) {
+    const { distinctive } = extractDistinctiveTokens(placeName);
+    if (!distinctive.length) return false;
+    const titleNorm = normalizeText(title);
+    const hits = distinctive.filter((t) => titleNorm.includes(t)).length;
+    return hits / distinctive.length >= 0.6;
+  }
+
+  // Wikipedia pages located near this place's coordinates whose title matches its name
+  async function fetchWikipediaGeoPhoto(name, { latitude = null, longitude = null } = {}) {
+    if (latitude == null || longitude == null || !Number.isFinite(Number(latitude)) || !Number.isFinite(Number(longitude))) return null;
+    const url = new URL('https://es.wikipedia.org/w/api.php');
+    url.search = new URLSearchParams({
+      action: 'query',
+      format: 'json',
+      origin: '*',
+      generator: 'geosearch',
+      ggscoord: `${Number(latitude)}|${Number(longitude)}`,
+      ggsradius: '5000',
+      ggslimit: '20',
+      prop: 'pageimages|info',
+      piprop: 'thumbnail',
+      pithumbsize: '800',
+      inprop: 'url',
+    });
+    const response = await fetch(url, {
+      signal: AbortSignal.timeout(6000),
+      headers: { 'User-Agent': 'RUTEA-CostaRica/1.0 (https://rutea.cr)' },
+    });
+    if (!response.ok) return null;
+    const pages = Object.values((await response.json()).query?.pages ?? {});
+    const match = pages.find((p) => p.thumbnail?.source && nameMatchesTitle(name, p.title || ''));
+    if (!match) return null;
+    return {
+      url: match.thumbnail.source,
+      title: match.title,
+      author: 'Wikipedia',
+      license: 'Consulta la licencia de la imagen original',
+      source: 'Wikipedia',
+      sourceUrl: match.fullurl || `https://es.wikipedia.org/wiki/${encodeURIComponent(match.title)}`,
+    };
+  }
+
+  // Wikipedia full-text search: "nombre + provincia + Costa Rica", validated by title and location
+  async function fetchWikipediaSearchPhoto(name, { province = '', latitude = null, longitude = null } = {}) {
+    const { distinctive } = extractDistinctiveTokens(name);
+    if (!distinctive.length) return null;
+    const url = new URL('https://es.wikipedia.org/w/api.php');
+    url.search = new URLSearchParams({
+      action: 'query',
+      format: 'json',
+      origin: '*',
+      generator: 'search',
+      gsrsearch: `${name} ${province} Costa Rica`.trim(),
+      gsrlimit: '6',
+      prop: 'pageimages|coordinates|info',
+      piprop: 'thumbnail',
+      pithumbsize: '800',
+      inprop: 'url',
+    });
+    const response = await fetch(url, {
+      signal: AbortSignal.timeout(6000),
+      headers: { 'User-Agent': 'RUTEA-CostaRica/1.0 (https://rutea.cr)' },
+    });
+    if (!response.ok) return null;
+    const pages = Object.values((await response.json()).query?.pages ?? {})
+      .sort((a, b) => (a.index ?? 99) - (b.index ?? 99));
+    for (const page of pages) {
+      if (!page.thumbnail?.source || !nameMatchesTitle(name, page.title || '')) continue;
+      const coord = page.coordinates?.[0];
+      if (coord) {
+        const inCR = coord.lat >= 7.8 && coord.lat <= 11.4 && coord.lon >= -86.1 && coord.lon <= -82.4;
+        if (!inCR) continue;
+        const dist = haversineKm(latitude, longitude, coord.lat, coord.lon);
+        if (dist !== null && dist > 35) continue;
+      }
+      return {
+        url: page.thumbnail.source,
+        title: page.title,
+        author: 'Wikipedia',
+        license: 'Consulta la licencia de la imagen original',
+        source: 'Wikipedia',
+        sourceUrl: page.fullurl || `https://es.wikipedia.org/wiki/${encodeURIComponent(page.title)}`,
+      };
+    }
+    return null;
+  }
+
+  // Wikimedia Commons photos geotagged within a few hundred meters of this exact place
+  async function searchCommonsGeoPhotos(name, { latitude = null, longitude = null } = {}, limit = 4) {
+    if (latitude == null || longitude == null || !Number.isFinite(Number(latitude)) || !Number.isFinite(Number(longitude))) return [];
+    const url = new URL('https://commons.wikimedia.org/w/api.php');
+    url.search = new URLSearchParams({
+      action: 'query',
+      format: 'json',
+      origin: '*',
+      generator: 'geosearch',
+      ggsnamespace: '6',
+      ggscoord: `${Number(latitude)}|${Number(longitude)}`,
+      ggsradius: '350',
+      ggslimit: '25',
+      prop: 'imageinfo',
+      iiprop: 'url|extmetadata|mime|size',
+      iiurlwidth: '800',
+    });
+    const response = await fetch(url, {
+      signal: AbortSignal.timeout(7000),
+      headers: { 'User-Agent': 'RUTEA-CostaRica/1.0 (https://rutea.cr)' },
+    });
+    if (!response.ok) return [];
+    const badTitle = /(map|mapa|escudo|bandera|flag|logo|coat_of_arms|locator|diagram|stamp|sello|icon|plan|chart|specimen|herbarium|svg|selfie|document|signature)/i;
+    const pages = Object.values((await response.json()).query?.pages ?? {})
+      .sort((a, b) => (a.index ?? 99) - (b.index ?? 99));
+    const items = pages.map((p) => {
+      const info = p.imageinfo?.[0];
+      if (!info || !/^image\/(jpeg|webp|png)$/i.test(info.mime || '')) return null;
+      if (badTitle.test(p.title || '')) return null;
+      if (info.width && info.width < 500) return null;
+      const thumbUrl = info.thumburl || info.url;
+      if (!thumbUrl?.startsWith('https://')) return null;
+      const cleanTitle = (p.title || '').replace(/^File:/i, '').replace(/\.[^.]+$/, '').replace(/_/g, ' ');
+      const artist = (info.extmetadata?.Artist?.value || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60) || 'Wikimedia Commons';
+      return {
+        url: thumbUrl,
+        title: cleanTitle,
+        author: artist,
+        license: info.extmetadata?.LicenseShortName?.value || 'Creative Commons',
+        source: 'Wikimedia Commons',
+        sourceUrl: info.descriptionurl || 'https://commons.wikimedia.org/',
+        nameMatch: nameMatchesTitle(name, cleanTitle),
+      };
+    }).filter(Boolean);
+    // Prefer files whose title also names the place, then nearest geotagged ones
+    return [...items.filter((i) => i.nameMatch), ...items.filter((i) => !i.nameMatch)]
+      .slice(0, limit)
+      .map(({ nameMatch: _nameMatch, ...rest }) => rest);
+  }
+
   async function resolvePlacePhoto({
     id = '',
     slug = '',
@@ -464,41 +602,67 @@ function createGeoExploreService(database) {
     latitude = null,
     longitude = null,
     googlePlaceId = '',
+    skipGoogle = false,
   } = {}) {
     const rawUniqueId = String(id || slug || '').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 120);
-    if (!rawUniqueId) return { photo: null, photos: [], cached: false };
+    if (!rawUniqueId) return { photo: null, photos: [], cached: false, diagnostics: [] };
     const PHOTO_TTL_MS = 7 * 24 * 60 * 60 * 1000;
-    const googleId = googlePlaceId || await findGooglePlaceIdForPhoto({ name, province, latitude, longitude, category });
-    if (googleId && process.env.GOOGLE_PLACES_API_KEY?.trim()) {
-      const googlePhotos = await fetchGooglePlacePhotosList(googleId);
-      if (googlePhotos.length) {
-        const cloned = googlePhotos.map((item) => ({ ...item, placeId: rawUniqueId }));
-        return { photo: cloned[0], photos: cloned, cached: false, noStore: true };
+    if (!skipGoogle) {
+      const googleId = googlePlaceId || await findGooglePlaceIdForPhoto(name, province);
+      if (googleId && process.env.GOOGLE_PLACES_API_KEY?.trim()) {
+        const googlePhotos = await fetchGooglePlacePhotosList(googleId);
+        if (googlePhotos.length) {
+          const cloned = googlePhotos.map((item) => ({ ...item, placeId: rawUniqueId }));
+          return { photo: cloned[0], photos: cloned, cached: false, noStore: true, diagnostics: [] };
+        }
       }
     }
 
     // Per-place unique cache key: photo:${place.id} (never a shared generic key)
-    const cached = await cachedExternal(database, `photo:${rawUniqueId}:v5`, `Place Photo ${rawUniqueId}`, PHOTO_TTL_MS, async () => {
+    const cached = await cachedExternal(database, `photo:${rawUniqueId}:v6`, `Place Photo ${rawUniqueId}`, PHOTO_TTL_MS, async () => {
       const collected = [];
       const seenUrls = new Set();
+      const diagnostics = [];
       const addPhoto = (item) => {
         if (!item?.url || seenUrls.has(item.url)) return;
         seenUrls.add(item.url);
         collected.push({ ...item, placeId: rawUniqueId, category: category || undefined });
       };
+      const attempt = async (sourceLabel, query, fn) => {
+        try {
+          const result = await fn();
+          const list = Array.isArray(result) ? result : (result ? [result] : []);
+          list.forEach(addPhoto);
+          diagnostics.push({ source: sourceLabel, query, photos: list.length, error: null });
+        } catch (error) {
+          diagnostics.push({ source: sourceLabel, query, photos: 0, error: error?.message || 'error' });
+        }
+      };
 
-      // Free, keyless fallback when Google Places is not configured or has no photo.
-      if (!collected.length && name) {
-        const wikipedia = await tracked(database, 'Wikipedia', '/api/rest_v1/page/summary', () =>
-          fetchWikipediaPhoto(name, { province, latitude, longitude })).catch(() => null);
-        if (wikipedia) addPhoto(wikipedia);
+      if (name) {
+        await attempt('Wikipedia (título exacto)', name, () =>
+          tracked(database, 'Wikipedia', '/api/rest_v1/page/summary', () =>
+            fetchWikipediaPhoto(name, { province, latitude, longitude })));
       }
-
-      // Wikimedia Commons STRICT exact-place photos (no generic canton/province fallback!)
+      if (!collected.length && name) {
+        await attempt('Wikipedia (coordenadas)', `${latitude},${longitude}`, () =>
+          tracked(database, 'Wikipedia', '/w/api.php:geosearch', () =>
+            fetchWikipediaGeoPhoto(name, { latitude, longitude })));
+      }
+      if (!collected.length && name) {
+        await attempt('Wikipedia (búsqueda)', `${name} ${province} Costa Rica`, () =>
+          tracked(database, 'Wikipedia', '/w/api.php:search', () =>
+            fetchWikipediaSearchPhoto(name, { province, latitude, longitude })));
+      }
       if (collected.length < 6 && name) {
-        const commons = await tracked(database, 'Wikimedia Commons', '/w/api.php:exact-place', () =>
-          searchCommonsExactPhotos(name, province, 12)).catch(() => []);
-        commons.forEach(addPhoto);
+        await attempt('Wikimedia Commons (nombre)', `${name} Costa Rica`, () =>
+          tracked(database, 'Wikimedia Commons', '/w/api.php:exact-place', () =>
+            searchCommonsExactPhotos(name, province, 12)));
+      }
+      if (!collected.length) {
+        await attempt('Wikimedia Commons (geolocalizada)', `${latitude},${longitude} r=350m`, () =>
+          tracked(database, 'Wikimedia Commons', '/w/api.php:geosearch', () =>
+            searchCommonsGeoPhotos(name, { latitude, longitude }, 4)));
       }
 
       if (collected.length < 6 && process.env.UNSPLASH_ACCESS_KEY?.trim() && name) {
@@ -553,11 +717,15 @@ function createGeoExploreService(database) {
       }
 
       const photos = collected.slice(0, 6);
-      return { photo: photos[0] ?? null, photos };
+      return { photo: photos[0] ?? null, photos, diagnostics };
     }, { ttlForData: (data) => data?.photos?.length ? PHOTO_TTL_MS : 15 * 60 * 1000 });
 
     const data = cached.data ?? { photo: null, photos: [] };
-    return { photo: data.photo ?? data.photos?.[0] ?? null, photos: data.photos ?? [] };
+    return {
+      photo: data.photo ?? data.photos?.[0] ?? null,
+      photos: data.photos ?? [],
+      diagnostics: data.diagnostics ?? [],
+    };
   }
 
   return { discoverNearby, geocode, resolvePlacePhoto };

@@ -4,11 +4,14 @@ const { rateLimit } = require('express-rate-limit');
 const { tracked } = require('../services/integrationLogs');
 const { cachedExternal } = require('../services/externalCache');
 const base = 'https://places.googleapis.com/v1';
-const baseSearchFields = 'places.id,places.displayName,places.location,places.types,places.photos';
+// Places API (New) only returns fields explicitly named in X-Goog-FieldMask.
+// Keep the identity, location and photos together so a result can never borrow
+// a photo from a different place.
+const baseSearchFields = 'places.id,places.displayName,places.formattedAddress,places.location,places.googleMapsUri,places.rating,places.userRatingCount,places.types,places.photos,places.attributions,places.priceLevel,places.priceRange,places.currentOpeningHours.openNow';
 const priceLevels = ['PRICE_LEVEL_FREE', 'PRICE_LEVEL_INEXPENSIVE', 'PRICE_LEVEL_MODERATE', 'PRICE_LEVEL_EXPENSIVE', 'PRICE_LEVEL_VERY_EXPENSIVE'];
 const detailFields = [
   'id', 'displayName', 'formattedAddress', 'googleMapsUri', 'websiteUri', 'nationalPhoneNumber',
-  'rating', 'userRatingCount', 'regularOpeningHours.weekdayDescriptions', 'currentOpeningHours.openNow',
+  'location', 'photos', 'rating', 'userRatingCount', 'regularOpeningHours.weekdayDescriptions', 'currentOpeningHours.openNow',
   'priceLevel', 'priceRange', 'reviews', 'attributions',
 ].join(',');
 const placeIdPattern = /^[A-Za-z0-9_-]{1,255}$/;
@@ -32,8 +35,11 @@ async function readGoogle(key, path, { fields, body, timeout }) {
     body: body ? JSON.stringify(body) : undefined,
   });
   if (!response.ok) {
-    const error = new Error('Google Places request failed');
+    let payload = null;
+    try { payload = await response.json(); } catch { /* Non-JSON Google error. */ }
+    const error = new Error(payload?.error?.message || 'Google Places request failed');
     error.upstreamStatus = response.status;
+    error.googleStatus = payload?.error?.status || (response.status === 403 ? 'REQUEST_DENIED' : 'UPSTREAM_ERROR');
     throw error;
   }
   return response.json();
@@ -145,7 +151,11 @@ function createGooglePlacesRouter(key, database) {
         let references = photos;
         if (!references.length && (checkDetailPhotos || withPhotos) && placeIdPattern.test(place.id ?? '')) {
           try {
-            const details = await requestGoogle(key, `places/${place.id}`, { fields: 'photos', timeout: 3500, database });
+            const details = await requestGoogle(key, `places/${place.id}`, {
+              fields: 'id,displayName,formattedAddress,location,photos',
+              timeout: 3500,
+              database,
+            });
             references = details.photos ?? [];
           } catch { /* Continue to the free fallback when Google has no photo references. */ }
         }

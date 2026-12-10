@@ -1,6 +1,16 @@
 const { tracked } = require('./integrationLogs');
+const { cachedExternal } = require('./externalCache');
 
 const PLACES_API_BASE = 'https://places.googleapis.com/v1';
+// Campos obligatorios para la búsqueda: sin places.location la distancia no se valida
+// y sin places.photos no llega ninguna referencia de foto.
+const SEARCH_TEXT_FIELDS = 'places.id,places.displayName,places.formattedAddress,places.location,places.types,places.photos';
+// The Details response is also used to repair a stale/omitted search photo list.
+// Request the complete identity set, not only photos, so diagnostics can prove
+// that the photo belongs to the same place.
+const DETAIL_PHOTO_FIELDS = 'id,displayName,formattedAddress,location,photos';
+const PHOTO_LIST_TTL_MS = 24 * 60 * 60 * 1000;
+const PHOTO_LIST_EMPTY_TTL_MS = 10 * 60 * 1000;
 const GENERIC_WORDS_RE = /\b(hotel|cabinas|cabanas|hostel|lodge|resort|restaurante|soda|cafe|cafeteria|bar|parque|nacional|reserva|biologica|museo|mirador|finca|centro|turistico|de|del|la|el|los|las|en|y|cr|costa|rica)\b/gi;
 
 const CATEGORY_COMPATIBLE_TYPES = {
@@ -11,14 +21,17 @@ const CATEGORY_COMPATIBLE_TYPES = {
 };
 
 function normalizePlaceName(value) {
-  return String(value ?? '')
+  const base = String(value ?? '')
     .toLowerCase()
     .normalize('NFD')
     .replace(/\p{Diacritic}/gu, '')
     .replace(/[^a-z0-9\s]/g, ' ')
-    .replace(GENERIC_WORDS_RE, ' ')
     .replace(/\s+/g, ' ')
     .trim();
+  const distinctive = base.replace(GENERIC_WORDS_RE, ' ').replace(/\s+/g, ' ').trim();
+  // Nombres formados solo por palabras genéricas ("Museo Nacional de Costa Rica") conservan su forma completa;
+  // antes quedaban vacíos y nunca coincidían con Google.
+  return distinctive || base;
 }
 
 function nameSimilarity(a, b) {
@@ -90,6 +103,54 @@ function getDailyLimit() {
 
 const currentDateCR = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Costa_Rica' }).format(new Date());
 
+// Per-endpoint circuit breaker: when Google answers 429 (quota) or 403 (denied)
+// we stop calling that specific endpoint for a while instead of burning quota
+// and silently returning "no photo" for every card.
+const googleBlocks = new Map(); // kind -> { until, status, reason }
+const searchMisses = new Map(); // slug -> expiry ms (no confident Google match)
+const SEARCH_MISS_TTL_MS = 24 * 60 * 60 * 1000;
+
+function endpointKind(path) {
+  if (path.includes('/media')) return 'media';
+  if (path === 'places:searchText') return 'searchText';
+  return 'details';
+}
+
+function getGoogleBlock(kind) {
+  const block = googleBlocks.get(kind);
+  if (!block) return null;
+  if (Date.now() > block.until) {
+    googleBlocks.delete(kind);
+    return null;
+  }
+  return block;
+}
+
+function registerGoogleFailure(kind, status, reason) {
+  if (status === 429) {
+    googleBlocks.set(kind, { until: Date.now() + 60 * 60 * 1000, status, reason: reason || 'RESOURCE_EXHAUSTED' });
+  } else if (status === 403) {
+    googleBlocks.set(kind, { until: Date.now() + 30 * 60 * 1000, status, reason: reason || 'REQUEST_DENIED' });
+  }
+}
+
+function getGoogleStatusSummary() {
+  return Object.fromEntries(['searchText', 'details', 'media'].map((kind) => {
+    const block = getGoogleBlock(kind);
+    return [kind, block ? { blocked: true, status: block.status, reason: block.reason } : { blocked: false }];
+  }));
+}
+
+function isSearchMiss(slug) {
+  const expiry = searchMisses.get(slug);
+  if (!expiry) return false;
+  if (Date.now() > expiry) {
+    searchMisses.delete(slug);
+    return false;
+  }
+  return true;
+}
+
 async function checkAndConsumeQuota(database, amount = 1) {
   const limit = getDailyLimit();
   if (!database?.query) return { allowed: true, used: 0, limit };
@@ -115,6 +176,15 @@ async function checkAndConsumeQuota(database, amount = 1) {
 }
 
 async function callPlacesApi(key, path, { fields, body, database, timeout = 9000 } = {}) {
+  const kind = endpointKind(path);
+  const block = getGoogleBlock(kind);
+  if (block) {
+    const blocked = new Error(`Google Places ${kind} temporalmente bloqueado (${block.reason}).`);
+    blocked.upstreamStatus = block.status;
+    blocked.googleStatus = block.reason;
+    blocked.circuitOpen = true;
+    throw blocked;
+  }
   const endpoint = path.includes('/media') ? '/v1/places/:id/photos/:name/media'
     : path === 'places:searchText' ? '/v1/places:searchText' : '/v1/places/:id';
   return tracked(database, 'Google Places', endpoint, async () => {
@@ -136,6 +206,7 @@ async function callPlacesApi(key, path, { fields, body, database, timeout = 9000
       error.upstreamStatus = response.status;
       error.googleStatus = detail?.error?.status || (response.status === 403 ? 'REQUEST_DENIED' : 'UPSTREAM_ERROR');
       error.googleMessage = detail?.error?.message || '';
+      registerGoogleFailure(kind, response.status, error.googleStatus);
       throw error;
     }
     return response.json();
@@ -197,10 +268,17 @@ async function fetchGooglePhotoBinary({ photoName = '', photoReference = '', max
 
 async function resolveGooglePlaceForCatalogItem(database, key, place) {
   if (!key || !place?.name) return { matched: false, calls: 0 };
+  if (place.slug && isSearchMiss(place.slug)) return { matched: false, cachedMiss: true, calls: 0 };
   const quota = await checkAndConsumeQuota(database, 1);
   if (!quota.allowed) return { matched: false, quotaExceeded: true, calls: 0 };
 
-  const textQuery = [place.name, place.canton, place.province, 'Costa Rica'].filter(Boolean).join(' ');
+  const categoryHint = {
+    nature: 'parque natural',
+    culture: 'museo cultura',
+    restaurant: 'restaurante',
+    lodging: 'hospedaje',
+  }[place.category] || '';
+  const textQuery = [place.name, place.canton, place.province, 'Costa Rica', categoryHint].filter(Boolean).join(' ');
   const body = {
     textQuery,
     languageCode: 'es',
@@ -217,13 +295,16 @@ async function resolveGooglePlaceForCatalogItem(database, key, place) {
   };
 
   const payload = await callPlacesApi(key, 'places:searchText', {
-    fields: 'places.id,places.displayName,places.formattedAddress,places.location,places.types,places.photos',
+    fields: SEARCH_TEXT_FIELDS,
     body,
     database,
   });
 
   const best = pickBestGoogleCandidate(place, payload.places ?? []);
-  if (!best) return { matched: false, calls: 1 };
+  if (!best) {
+    if (place.slug) searchMisses.set(place.slug, Date.now() + SEARCH_MISS_TTL_MS);
+    return { matched: false, calls: 1, candidates: (payload.places ?? []).length, textQuery };
+  }
 
   const googlePlaceId = best.candidate.id;
 
@@ -263,15 +344,29 @@ async function resolveGooglePlaceForCatalogItem(database, key, place) {
   };
 }
 
+/**
+ * Lista de fotos de un Place ID de Google. Se cachea por place_id: una consulta de detalles
+ * cuesta cuota diaria, así que recargar la ficha no debe volver a gastarla.
+ * Los errores (403, 429, cuota local agotada) se lanzan para que el llamador los registre;
+ * no se convierten en "sin fotos".
+ */
 async function fetchFreshGooglePhotoList(database, key, googlePlaceId) {
   if (!key || !googlePlaceId) return [];
-  const quota = await checkAndConsumeQuota(database, 1);
-  if (!quota.allowed) return [];
-  const details = await callPlacesApi(key, `places/${googlePlaceId}`, { fields: 'photos', database });
-  return (details.photos ?? []).slice(0, 6).map((p) => ({
-    name: p.name,
-    authorAttributions: p.authorAttributions ?? [],
-  }));
+  const cached = await cachedExternal(database, `google-photos:${googlePlaceId}`, 'Google Places', PHOTO_LIST_TTL_MS, async () => {
+    const quota = await checkAndConsumeQuota(database, 1);
+    if (!quota.allowed) {
+      throw Object.assign(new Error('Cuota diaria local de fotos agotada (GOOGLE_PHOTOS_DAILY_LIMIT).'), {
+        upstreamStatus: 429,
+        googleStatus: 'QUOTA_EXCEEDED_LOCAL',
+      });
+    }
+    const details = await callPlacesApi(key, `places/${googlePlaceId}`, { fields: DETAIL_PHOTO_FIELDS, database });
+    return (details.photos ?? []).filter((p) => typeof p?.name === 'string').slice(0, 6).map((p) => ({
+      name: p.name,
+      authorAttributions: p.authorAttributions ?? [],
+    }));
+  }, { ttlForData: (data) => (Array.isArray(data) && data.length ? PHOTO_LIST_TTL_MS : PHOTO_LIST_EMPTY_TTL_MS) });
+  return Array.isArray(cached.data) ? cached.data : [];
 }
 
 async function resolveGooglePhotoMediaUrl(database, key, photoName, maxWidthPx = 800, allowRefresh = true, maxHeightPx = 500) {
@@ -309,6 +404,7 @@ module.exports = {
   scoreGoogleCandidate,
   pickBestGoogleCandidate,
   checkAndConsumeQuota,
+  getGoogleStatusSummary,
   buildGooglePhotoUrl,
   fetchGooglePhotoBinary,
   resolveGooglePlaceForCatalogItem,

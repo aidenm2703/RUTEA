@@ -6,6 +6,7 @@ const {
   fetchGooglePhotoBinary,
   resolveGooglePlaceForCatalogItem,
 } = require('../services/googlePhotoResolver');
+const { createGeoExploreService } = require('../services/geoExploreService');
 
 const slugPattern = /^[a-z0-9-]{2,130}$/;
 const legacyPhotoRefPattern = /^[A-Za-z0-9_-]{20,2048}$/;
@@ -28,7 +29,10 @@ function photoError(response, error) {
 }
 
 async function listPhotos(key, id, database) {
-  const { photos = [] } = await requestGoogle(key, 'places/' + id, { fields: 'photos', database });
+  const { photos = [] } = await requestGoogle(key, 'places/' + id, {
+    fields: 'id,displayName,formattedAddress,location,photos',
+    database,
+  });
   return photos
     .filter(({ name }) => typeof name === 'string' && photoNamePattern.test(name) && name.startsWith('places/' + id + '/photos/'))
     .slice(0, 6)
@@ -94,7 +98,7 @@ function createPublicPlacePhotoRouter(key, database) {
       if (database?.query) {
         const { rows } = await database.query(
           `select p.slug, p.name, p.category, p.latitude::float8, p.longitude::float8,
-             p.google_place_id, p.photo_url, p.photo_source,
+             p.google_place_id, p.photo_url, p.photo_source, p.photo_verified,
              pr.name as province_name, c.name as canton_name
            from rutea.places p
            left join rutea.provinces pr on pr.slug = p.province_slug
@@ -107,7 +111,7 @@ function createPublicPlacePhotoRouter(key, database) {
       }
 
       // If catalog has a non-Google verified photo_url
-      if (placeRow?.photo_url && placeRow.photo_source !== 'google_places') {
+      if (placeRow?.photo_url && placeRow.photo_source !== 'google_places' && request.query.preferOwn === 'true') {
         if (wantsJson) {
           return response.json({
             url: placeRow.photo_url,
@@ -119,7 +123,10 @@ function createPublicPlacePhotoRouter(key, database) {
         return response.redirect(302, placeRow.photo_url);
       }
 
-      if (!apiKey) {
+      // A catalog place can still continue through Wikimedia/Wikipedia when
+      // Google is temporarily unavailable. A bare external ID has no name to
+      // search, so report its configuration error directly.
+      if (!apiKey && !placeRow) {
         return response.status(503).json({
           error: 'Google Places API no está configurada.',
           code: 'NOT_CONFIGURED',
@@ -129,8 +136,9 @@ function createPublicPlacePhotoRouter(key, database) {
 
       let gId = placeRow?.google_place_id || (isGoogleId ? rawId : '');
       let photosList = [];
+      let googleError = !apiKey ? 'NOT_CONFIGURED' : null;
 
-      if (!gId && placeRow) {
+      if (!gId && placeRow && apiKey) {
         const resolved = await resolveGooglePlaceForCatalogItem(database, apiKey, {
           slug: placeRow.slug,
           name: placeRow.name,
@@ -139,6 +147,9 @@ function createPublicPlacePhotoRouter(key, database) {
           longitude: placeRow.longitude,
           province: placeRow.province_name,
           canton: placeRow.canton_name,
+        }).catch((error) => {
+          googleError = error.googleStatus || error.message;
+          return { matched: false };
         });
         if (resolved.matched) {
           gId = resolved.googlePlaceId;
@@ -146,12 +157,53 @@ function createPublicPlacePhotoRouter(key, database) {
         }
       }
 
-      if (gId && photosList.length === 0) {
-        photosList = await fetchFreshGooglePhotoList(database, apiKey, gId);
+      if (gId && photosList.length === 0 && apiKey) {
+        photosList = await fetchFreshGooglePhotoList(database, apiKey, gId).catch((error) => {
+          googleError = error.googleStatus || error.message;
+          return [];
+        });
       }
 
       const firstPhotoName = photosList[0]?.name;
       if (!firstPhotoName) {
+        const query = `${placeRow?.name || rawId} ${placeRow?.province_name || ''} Costa Rica`.trim();
+        const publicResult = await createGeoExploreService(database).resolvePlacePhoto({
+          id: placeRow?.slug || rawId,
+          slug: placeRow?.slug || rawId,
+          name: placeRow?.name || rawId,
+          province: placeRow?.province_name || '',
+          category: placeRow?.category || '',
+          latitude: placeRow?.latitude ?? null,
+          longitude: placeRow?.longitude ?? null,
+          skipGoogle: true,
+        }).catch((error) => ({ photos: [], diagnostics: [{ source: 'Wikimedia/Wikipedia', query, photos: 0, error: error.message }] }));
+        const publicPhotos = publicResult.photos ?? [];
+        if (publicPhotos.length) {
+          if (wantsJson) return response.json({ url: publicPhotos[0].url, photos: publicPhotos, source: publicPhotos[0].source, status: 'OK' });
+          response.set('Cache-Control', 'public, max-age=86400');
+          return response.redirect(302, publicPhotos[0].url);
+        }
+        if (placeRow?.photo_url && placeRow.photo_source !== 'google_places' && placeRow.photo_verified) {
+          if (wantsJson) return response.json({
+            url: placeRow.photo_url,
+            photos: [{ url: placeRow.photo_url, title: placeRow.name, source: placeRow.photo_source || 'RUTEA' }],
+            status: 'OK',
+          });
+          response.set('Cache-Control', 'public, max-age=86400');
+          return response.redirect(302, placeRow.photo_url);
+        }
+        console.warn('[RUTEA Photo] Fotografia no disponible', {
+          id: gId || placeRow?.slug || rawId,
+          nombre: placeRow?.name || rawId,
+          consulta: query,
+          respuesta: [...(publicResult.diagnostics ?? []), ...(googleError ? [{ source: 'Google Places', query, photos: 0, error: googleError }] : [])],
+          cantidadFotos: 0,
+          fuente: 'placeholder',
+          error: googleError || 'Google, Wikimedia/Wikipedia e imagen propia no devolvieron una foto valida.',
+        });
+        if (googleError === 'REQUEST_DENIED') {
+          return photoError(response, { upstreamStatus: 403, googleStatus: googleError });
+        }
         return response.status(404).json({
           error: 'Fotografía no disponible',
           code: 'ZERO_RESULTS',

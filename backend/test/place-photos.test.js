@@ -102,7 +102,7 @@ test('checks Place Details for the same ID when search omits public photos', asy
   });
   expect(response.status).toBe(200);
   expect(request.mock.calls[1][0].endsWith('/v1/places/A')).toBe(true);
-  expect(request.mock.calls[1][1].headers['x-goog-fieldmask']).toBe('photos');
+  expect(request.mock.calls[1][1].headers['x-goog-fieldmask']).toBe('id,displayName,formattedAddress,location,photos');
   expect(request.mock.calls[2][0]).toContain('/places/A/photos/Valid/media');
   expect(await response.json()).toMatchObject({ photoReferences: 1, photoLookupFailed: false,
     places: [{ id: 'A', photo: { authors: [{ displayName: 'Google contributor' }] } }],
