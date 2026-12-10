@@ -151,19 +151,32 @@
   justify-content: center;
   width: 38px;
   height: 38px;
+  min-width: 38px;
+  min-height: 38px;
+  padding: 0;
+  margin: 0;
+  flex-shrink: 0;
   border-radius: 999px;
-  border: 1px solid rgba(26, 77, 46, 0.16);
-  background: rgba(255, 255, 255, 0.9);
-  color: var(--rutea-night, #173f4a);
+  border: 1.5px solid rgba(148, 107, 73, 0.42);
+  background: rgba(252, 253, 254, 0.92);
+  color: #173F4A;
+  line-height: 1;
   cursor: pointer;
-  transition: transform 0.18s ease, background-color 0.18s ease, border-color 0.18s ease;
+  transition: transform 180ms ease, background-color 180ms ease, border-color 180ms ease, color 180ms ease;
 }
 
-.tn-notif-btn:hover,
+.tn-notif-btn svg {
+  width: 19px;
+  height: 19px;
+  flex-shrink: 0;
+  display: block;
+}
+
+.tn-notif-btn:hover:not(:disabled),
 .tn-notif-btn.is-active {
-  background: #e8f3ec;
-  border-color: var(--rutea-forest, #1a4d2e);
-  color: var(--rutea-forest, #1a4d2e);
+  background: #EAF5EE;
+  border-color: #2F6E49;
+  color: #2F6E49;
   transform: translateY(-1px);
 }
 
