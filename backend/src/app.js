@@ -1,4 +1,7 @@
 const express = require('express');
+const cors = require('cors');
+const helmet = require('helmet');
+const compression = require('compression');
 const { errorHandler } = require('./middlewares/errorHandler');
 const { createCatalogRouter } = require('./routes/catalog.routes');
 const { createAuthRouter, createAuthentication } = require('./routes/auth.routes');
@@ -6,7 +9,7 @@ const { createAdminRouter } = require('./routes/admin.routes');
 const { createPassportRouter } = require('./routes/passport.routes');
 const { createAgentsRouter } = require('./routes/agents.routes');
 const { createGooglePlacesRouter } = require('./routes/google-places.routes');
-const { createPlacePhotosRouter } = require('./routes/place-photos.routes');
+const { createPlacePhotosRouter, createPublicPlacePhotoRouter } = require('./routes/place-photos.routes');
 const { createReviewsRouter } = require('./routes/reviews.routes');
 const { createGovernanceRouter } = require('./routes/governance.routes');
 const { createExchangeRouter } = require('./routes/exchange.routes');
@@ -62,6 +65,17 @@ function createApp(database, { jwtSecret, allowRegistration = false, gemini, goo
   const sharedServices = { weather, exchange, recope, events, biodiversity, geoExplore, routing, elevation, earthquakes, snitLayers, semanticCatalog, exploreData, push, googlePlacesKey, gemini };
 
   app.disable('x-powered-by');
+  app.use(helmet({
+    contentSecurityPolicy: false,
+    crossOriginEmbedderPolicy: false,
+    crossOriginResourcePolicy: { policy: 'cross-origin' },
+    referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
+  }));
+  app.use(compression());
+  if (process.env.CORS_ORIGIN) {
+    const origins = process.env.CORS_ORIGIN.split(',').map((item) => item.trim()).filter(Boolean);
+    app.use(cors({ origin: origins, credentials: true }));
+  }
   app.use((request, response, next) => {
     response.set('X-Content-Type-Options', 'nosniff');
     response.set('X-Frame-Options', 'DENY');
@@ -72,7 +86,7 @@ function createApp(database, { jwtSecret, allowRegistration = false, gemini, goo
     }
     next();
   });
-  app.use(express.json({ limit: '160kb' }));
+  app.use(express.json({ limit: '1mb' }));
   app.get('/health', (_request, response) => response.json({ status: 'ok' }));
 
   let authenticate = (_request, response) => response.status(503).json({ error: 'El acceso a RUTEA todavía no está configurado.' });
@@ -89,6 +103,7 @@ function createApp(database, { jwtSecret, allowRegistration = false, gemini, goo
   app.use('/api/governance', authenticate, createGovernanceRouter(database));
   app.use('/api/admin', authenticate, createAdminRouter(database));
   app.use('/api/reviews', authenticate, createReviewsRouter(database, gemini));
+  app.use('/api/places', createPublicPlacePhotoRouter(googlePlacesKey, database));
   app.use('/api/places', authenticate, createPlacePhotosRouter(googlePlacesKey, database));
   app.use('/api/catalog', authenticate, createCatalogRouter(database, gemini));
   app.use('/api/google-places', authenticate, createGooglePlacesRouter(googlePlacesKey, database));
