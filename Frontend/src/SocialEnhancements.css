@@ -15,6 +15,10 @@
   cursor: pointer;
 }
 
+.com-author-trigger:hover {
+  background: transparent;
+}
+
 .com-author-trigger:hover strong {
   color: var(--rutea-forest, #1a4d2e);
   text-decoration: underline;
@@ -31,6 +35,7 @@
 }
 
 .com-author-inline-btn:hover {
+  background: transparent;
   color: var(--rutea-forest, #1a4d2e);
   text-decoration: underline;
 }
@@ -662,6 +667,12 @@
   font-size: 0.72rem;
 }
 
+.notif-tab:hover:not(.is-active) {
+  background: #eef6f1;
+  border-color: rgba(26, 77, 46, 0.35);
+  color: #173f4a;
+}
+
 .notif-tab.is-active {
   background: var(--rutea-forest, #1a4d2e);
   border-color: var(--rutea-forest, #1a4d2e);
@@ -695,13 +706,20 @@
 
 .notif-card:hover {
   transform: translateY(-2px);
+  background: #f8fbf9;
+  color: var(--rutea-night, #173f4a);
   box-shadow: 0 10px 22px rgba(15, 28, 20, 0.08);
-  border-color: rgba(26, 77, 46, 0.35);
+  border-color: rgba(26, 77, 46, 0.42);
 }
 
 .notif-card.is-unread {
-  background: #f4fbf6;
-  border-color: rgba(26, 77, 46, 0.32);
+  background: #f2faf4;
+  border-color: rgba(26, 77, 46, 0.34);
+}
+
+.notif-card.is-unread:hover {
+  background: #e9f6ec;
+  border-color: #1a4d2e;
 }
 
 .notif-icon-wrap {
