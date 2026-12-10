@@ -7,6 +7,7 @@ const {
   resolveGooglePlaceForCatalogItem,
   fetchFreshGooglePhotoList,
   resolveGooglePhotoMediaUrl,
+  getGoogleStatusSummary,
 } = require('../services/googlePhotoResolver');
 
 function createExploreRouter(database, services) {
@@ -194,26 +195,24 @@ function createExploreRouter(database, services) {
       placeRow = rows[0] ?? null;
     }
 
-    // 1. Foto propia del catálogo (fuente no Google)
-    if (placeRow?.photo_url && placeRow.photo_source !== 'google_places') {
-      const ownPhoto = {
-        url: placeRow.photo_url,
-        title: placeRow.name,
-        author: placeRow.photo_credit || 'Catálogo RUTEA',
-        license: placeRow.photo_license || 'Licencia',
-        source: placeRow.photo_source || 'Catálogo RUTEA',
-      };
-      response.set('Cache-Control', 'public, max-age=86400');
-      return response.json({ photo: ownPhoto, photos: [ownPhoto] });
-    }
-
-    // 2. Google Places (usando google_place_id guardado o resolviendo por Text Search)
+    // Resolution order: Details -> individual Text Search -> Wikimedia/Wikipedia
+    // -> validated RUTEA image -> placeholder. A failed Google request must never
+    // turn directly into a "no photo" result.
+    const diagnostics = [];
     const gKey = process.env.GOOGLE_PLACES_API_KEY?.trim();
     if (gKey) {
       let gId = placeRow?.google_place_id || googlePlaceIdParam || '';
       let gPhotos = [];
-      if (!gId) {
-        const resolved = await resolveGooglePlaceForCatalogItem(database, gKey, {
+      if (gId) {
+        try {
+          gPhotos = await fetchFreshGooglePhotoList(database, gKey, gId);
+          diagnostics.push({ source: 'Google Places Details', query: `places/${gId}`, photos: gPhotos.length, error: null });
+        } catch (error) {
+          diagnostics.push({ source: 'Google Places Details', query: `places/${gId}`, photos: 0, error: `${error.upstreamStatus || ''} ${error.googleStatus || error.message}`.trim() });
+        }
+      }
+      if (!gPhotos.length) {
+        const searchPlace = {
           slug: placeRow?.slug || slug,
           name: placeRow?.name || name,
           category: placeRow?.category || '',
@@ -221,14 +220,30 @@ function createExploreRouter(database, services) {
           longitude: placeRow?.longitude ?? null,
           province: placeRow?.province_name || province,
           canton: placeRow?.canton_name || canton,
-        }).catch(() => ({ matched: false }));
-        if (resolved.matched) {
-          gId = resolved.googlePlaceId;
-          gPhotos = resolved.photos ?? [];
+        };
+        try {
+          const resolved = await resolveGooglePlaceForCatalogItem(database, gKey, searchPlace);
+          if (resolved.matched) {
+            gId = resolved.googlePlaceId;
+            gPhotos = resolved.photos ?? [];
+          }
+          diagnostics.push({
+            source: 'Google Places Search',
+            query: resolved.textQuery || `${searchPlace.name} ${searchPlace.province} Costa Rica`,
+            photos: gPhotos.length,
+            error: resolved.matched ? null
+              : resolved.cachedMiss ? 'ZERO_RESULTS (sin coincidencia confiable, en caché 24 h)'
+                : resolved.quotaExceeded ? 'Cuota diaria interna de RUTEA agotada'
+                  : `ZERO_RESULTS (${resolved.candidates ?? 0} candidatos sin coincidencia)`,
+          });
+        } catch (error) {
+          diagnostics.push({
+            source: 'Google Places Search',
+            query: `${searchPlace.name} ${searchPlace.province} Costa Rica`,
+            photos: 0,
+            error: `${error.upstreamStatus || ''} ${error.googleStatus || error.message}`.trim(),
+          });
         }
-      }
-      if (gId && !gPhotos.length) {
-        gPhotos = await fetchFreshGooglePhotoList(database, gKey, gId).catch(() => []);
       }
       if (gPhotos.length) {
         const maxHeightPx = Math.round((maxWidthPx * 5) / 8);
@@ -245,11 +260,13 @@ function createExploreRouter(database, services) {
           google_place_id: gId,
         }));
         response.set('Cache-Control', 'public, max-age=86400');
-        return response.json({ photo: mapped[0], photos: mapped, googlePlaceId: gId, status: 'OK' });
+        return response.json({ photo: mapped[0], photos: mapped, googlePlaceId: gId, status: 'OK', diagnostics });
       }
+    } else {
+      diagnostics.push({ source: 'Google Places', query: '-', photos: 0, error: 'GOOGLE_PLACES_API_KEY no configurada' });
     }
 
-    // 3. Fallback: Wikimedia Commons / Wikipedia del lugar exacto (con validación de ubicación y categoría)
+    // 3. Fuentes públicas individuales: Wikipedia (título / coordenadas / búsqueda) y Wikimedia Commons
     const geoResult = await geoExplore.resolvePlacePhoto({
       id: placeRow?.slug || slug,
       slug: placeRow?.slug || slug,
@@ -259,7 +276,9 @@ function createExploreRouter(database, services) {
       latitude: placeRow?.latitude ?? null,
       longitude: placeRow?.longitude ?? null,
       googlePlaceId: '',
-    }).catch(() => ({ photos: [] }));
+      skipGoogle: true,
+    }).catch((error) => ({ photos: [], diagnostics: [{ source: 'Wikimedia/Wikipedia', query: name, photos: 0, error: error.message }] }));
+    diagnostics.push(...(geoResult?.diagnostics ?? []));
     const nonStock = (geoResult?.photos ?? []).filter((p) => !['Unsplash', 'Pexels'].includes(p.source));
     if (nonStock.length) {
       response.set('Cache-Control', 'public, max-age=86400');
@@ -269,10 +288,26 @@ function createExploreRouter(database, services) {
         photoUrl: nonStock[0].url,
         photos: nonStock,
         source: nonStock[0].source,
+        diagnostics,
       });
     }
 
-    // 4. Foto comunitaria aprobada
+    // 4. Validated RUTEA-owned image. It comes after the individual public
+    // sources so a generic catalog image cannot hide an available place photo.
+    if (placeRow?.photo_url && placeRow.photo_source !== 'google_places' && placeRow.photo_verified) {
+      const ownPhoto = {
+        url: placeRow.photo_url,
+        title: placeRow.name,
+        author: placeRow.photo_credit || 'Catálogo RUTEA',
+        license: placeRow.photo_license || 'Licencia',
+        source: placeRow.photo_source || 'Catálogo RUTEA',
+      };
+      diagnostics.push({ source: 'Imagen propia validada', query: placeRow.slug, photos: 1, error: null });
+      response.set('Cache-Control', 'public, max-age=86400');
+      return response.json({ photo: ownPhoto, photos: [ownPhoto], diagnostics });
+    }
+
+    // 5. Foto comunitaria aprobada
     if (slug && database?.query) {
       const { rows: commRows } = await database.query(
         `select ph.caption, ph.image_url, u.display_name as author_name
@@ -291,13 +326,31 @@ function createExploreRouter(database, services) {
           source: 'Comunidad RUTEA',
         }));
         response.set('Cache-Control', 'public, max-age=3600');
-        return response.json({ photo: mapped[0], photos: mapped });
+        return response.json({ photo: mapped[0], photos: mapped, diagnostics });
       }
     }
 
-    // 5. Marcador de categoría
+    // 6. Placeholder: record the full individual trail before React renders it.
+    console.warn('[RUTEA Photo] Fotografia no disponible', {
+      id: placeRow?.google_place_id || placeRow?.slug || googlePlaceIdParam || slug,
+      nombre: placeRow?.name || name,
+      consulta: `${placeRow?.name || name} ${placeRow?.province_name || province} Costa Rica`,
+      respuesta: diagnostics,
+      cantidadFotos: 0,
+      fuente: 'placeholder',
+      error: diagnostics.map((item) => item.error).filter(Boolean),
+    });
+
+    // 6. Marcador de categoría
     response.set('Cache-Control', 'no-store');
-    return response.json({ photo: null, photos: [], fallback: 'marker', category: placeRow?.category || null });
+    return response.json({
+      photo: null,
+      photos: [],
+      fallback: 'marker',
+      category: placeRow?.category || null,
+      diagnostics,
+      google: getGoogleStatusSummary(),
+    });
   });
 
   router.get('/place-photo/media', rateLimit({ windowMs: 60000, limit: 180 }), async (request, response) => {

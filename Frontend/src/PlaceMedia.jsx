@@ -14,6 +14,7 @@ const CATEGORY_MARKERS = {
 
 // Per-place isolated cache keyed strictly by `photo:${placeId}:${maxWidthPx}`
 const photoListCache = new Map()
+const diagnosticsCache = new Map()
 const inflight = new Map()
 const loggedDiagnostics = new Set()
 
@@ -31,7 +32,7 @@ function fetchExactPlacePhotos(place, token, { canton = '', maxWidthPx = 800 } =
   if (inflight.has(cacheKey)) return inflight.get(cacheKey)
 
   const params = new URLSearchParams({
-    v: 'exact5',
+    v: 'exact6',
     slug: place.slug || placeId,
     name: place.name || '',
     province: place.province || '',
@@ -43,8 +44,10 @@ function fetchExactPlacePhotos(place, token, { canton = '', maxWidthPx = 800 } =
     ...(place.google_place_id ? { googlePlaceId: place.google_place_id } : {}),
   })
 
+  // The backend walks Google Details → Google Search → Wikipedia → Commons, which can take several
+  // seconds. A short client timeout used to mark places as "no photo" before the chain finished.
   const timeoutPromise = new Promise((resolve) => {
-    window.setTimeout(() => resolve([]), 6500)
+    window.setTimeout(() => resolve({ timedOut: true, list: [] }), 20000)
   })
 
   const requestPromise = api(`explore/place-photo?${params.toString()}`, { token })
@@ -52,14 +55,23 @@ function fetchExactPlacePhotos(place, token, { canton = '', maxWidthPx = 800 } =
       const rawList = Array.isArray(res?.photos) ? res.photos : (res?.photo ? [res.photo] : [])
       const clonedList = rawList.map((item) => ({ ...item, placeId }))
       photoListCache.set(cacheKey, clonedList)
-      return clonedList
+      diagnosticsCache.set(cacheKey, { diagnostics: res?.diagnostics ?? [], google: res?.google ?? null })
+      return { timedOut: false, list: clonedList }
     })
-    .catch(() => [])
+    .catch((error) => {
+      diagnosticsCache.set(cacheKey, { diagnostics: [{ source: 'RUTEA API', query: 'explore/place-photo', photos: 0, error: error?.message || 'error' }] })
+      return { timedOut: false, list: [] }
+    })
     .finally(() => {
       inflight.delete(cacheKey)
     })
 
-  const promise = Promise.race([requestPromise, timeoutPromise])
+  const promise = Promise.race([requestPromise, timeoutPromise]).then((result) => {
+    if (result.timedOut) {
+      diagnosticsCache.set(cacheKey, { diagnostics: [{ source: 'RUTEA API', query: 'explore/place-photo', photos: 0, error: 'Tiempo de espera agotado (20 s)' }] })
+    }
+    return result.list
+  })
   inflight.set(cacheKey, promise)
   return promise
 }
@@ -99,10 +111,11 @@ export default function PlaceMedia({ place, canton = '', token, variant = 'card'
     return () => observer.disconnect()
   }, [visible])
 
-  // Fetch per-place photos when no curated/direct image exists (or always in hero gallery)
+  // Always ask the backend for this exact place once it is visible. Curated images
+  // remain a visual fallback, but must not prevent Google/Wikimedia from resolving
+  // an individual image for a place that actually has one.
   useEffect(() => {
-    const shouldFetch = variant === 'hero' || (!curated && !directImage)
-    if (!shouldFetch || !visible || !token || remoteList !== undefined) return undefined
+    if (!visible || !token || remoteList !== undefined) return undefined
     let active = true
     fetchExactPlacePhotos(place, token, { canton, maxWidthPx }).then((list) => {
       if (active) setRemoteList(list)
@@ -114,7 +127,15 @@ export default function PlaceMedia({ place, canton = '', token, variant = 'card'
     const merged = []
     const seen = new Set()
 
-    // 1. Photos attached directly to this place object
+    // 1. Per-place remote photos resolved by backend. Its source order is
+    // Google Details -> Google Search -> Wikimedia/Wikipedia -> own image.
+    for (const item of remoteList ?? []) {
+      if (!item?.url || seen.has(item.url)) continue
+      seen.add(item.url)
+      merged.push({ ...item })
+    }
+
+    // 2. Photos attached directly to this place object
     for (const item of Array.isArray(place.photos) ? place.photos : []) {
       const url = item?.url
       if (!url || seen.has(url)) continue
@@ -129,7 +150,7 @@ export default function PlaceMedia({ place, canton = '', token, variant = 'card'
       })
     }
 
-    // 2. Direct place.imageUrl or place.photoUrl field
+    // 3. Direct place.imageUrl or place.photoUrl field
     const directFieldUrl = place.imageUrl || place.photoUrl
     if (directFieldUrl && !seen.has(directFieldUrl)) {
       seen.add(directFieldUrl)
@@ -142,7 +163,7 @@ export default function PlaceMedia({ place, canton = '', token, variant = 'card'
       })
     }
 
-    // 3. Curated editorial photo mapped strictly by this place's slug
+    // 4. Curated editorial photo mapped strictly by this place's slug
     if (curated?.src && !seen.has(curated.src)) {
       seen.add(curated.src)
       merged.push({
@@ -154,13 +175,6 @@ export default function PlaceMedia({ place, canton = '', token, variant = 'card'
         source: 'Catálogo editorial RUTEA',
         sourceUrl: curated.source,
       })
-    }
-
-    // 4. Per-place remote photos resolved by backend
-    for (const item of remoteList ?? []) {
-      if (!item?.url || seen.has(item.url)) continue
-      seen.add(item.url)
-      merged.push({ ...item })
     }
 
     return merged.filter((item) => !brokenUrls.has(item.url))
@@ -181,19 +195,34 @@ export default function PlaceMedia({ place, canton = '', token, variant = 'card'
   const isPlaceholder = image === PLACEHOLDER_URL
   const resolvedSource = isPlaceholder ? 'Placeholder local (Fotografía no disponible)' : (current?.source || 'Catálogo RUTEA')
 
-  // Console diagnostic per place (ID, name, source, final URL)
+  // Console diagnostic per place (ID, name, source, final URL) — and the full
+  // per-source trail before falling back to the placeholder.
   useEffect(() => {
     if (loading || !placeId) return
     const diagKey = `${variant}:${placeId}:${image}`
     if (loggedDiagnostics.has(diagKey)) return
     loggedDiagnostics.add(diagKey)
+    if (isPlaceholder) {
+      const trail = diagnosticsCache.get(cacheKey)
+      console.warn('[RUTEA Photo] Fotografía no disponible', {
+        id: placeId,
+        nombre: place.name,
+        consultas: trail?.diagnostics ?? [],
+        totalFotos: 0,
+        estadoGoogle: trail?.google ?? null,
+        fuente: resolvedSource,
+        url: image,
+      })
+      return
+    }
     console.info('[RUTEA Photo]', {
       id: placeId,
       nombre: place.name,
       fuente: resolvedSource,
+      totalFotos: allPhotos.length,
       url: image,
     })
-  }, [loading, placeId, place.name, resolvedSource, image, variant])
+  }, [loading, placeId, place.name, resolvedSource, image, variant, isPlaceholder, cacheKey, allPhotos.length])
 
   const MarkerIcon = CATEGORY_MARKERS[place.category] || MapPin
 
