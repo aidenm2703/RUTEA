@@ -4,7 +4,6 @@ import {
   ArrowRight,
   BookOpen,
   Compass,
-  Database,
   Leaf,
   LockKeyhole,
   MapPin,
@@ -15,6 +14,8 @@ import {
   Users,
 } from 'lucide-react'
 import { api } from './services/api'
+import { photos } from './media'
+import { CUSTOM_STAMPS } from './data/sellosManifest'
 import { RecommendationReason } from './PlaceReviews'
 import { Carousel } from './Landing'
 import { triggerDropletBurst } from './utils/burst'
@@ -23,9 +24,11 @@ const PILLARS = [
   {
     id: 'territorio',
     eyebrow: '01 · Cartografía verificable',
-    title: 'Descubrí Costa Rica sin inventar datos',
+    title: 'Mapa vivo de las 7 provincias',
     description:
-      'Combinamos un catálogo editorial revisado con OpenStreetMap, MapTiler, OpenTripMap y Wikidata para explorar las 7 provincias y sus 84 cantones sobre un mapa interactivo en vivo.',
+      'Catálogo editorial unido a OpenStreetMap, MapTiler y Wikidata para recorrer los 84 cantones sin datos inventados.',
+    image: photos.forest.src,
+    imageAlt: photos.forest.title,
     icon: MapPin,
     tone: 'forest',
     cta: 'Abrir Adónde ir',
@@ -33,10 +36,12 @@ const PILLARS = [
   },
   {
     id: 'accesibilidad',
-    eyebrow: '02 · Regla Dorada · Ley 7600',
-    title: 'Turismo accesible con honestidad total',
+    eyebrow: '02 · Ley 7600',
+    title: 'Accesibilidad con honestidad total',
     description:
-      'Nunca suponemos rampas, baños adaptados, parqueos ni fotos. Cada condición se marca como Confirmada solo si existe evidencia verificable; de lo contrario, se declara como Desconocida.',
+      'Solo confirmamos rampas, baños o accesos con evidencia real; cuando falta información, se indica honestamente.',
+    image: photos.national.src,
+    imageAlt: photos.national.title,
     icon: Accessibility,
     tone: 'lagoon',
     cta: 'Ver lugares accesibles',
@@ -44,21 +49,25 @@ const PILLARS = [
   },
   {
     id: 'ia',
-    eyebrow: '03 · IA distribuida',
-    title: 'Orquestador, 3 especialistas y 8 agentes',
+    eyebrow: '03 · IA especializada',
+    title: 'Agentes expertos en Costa Rica',
     description:
-      'El Orquestador analiza tu consulta y activa únicamente al especialista necesario (Explorador, Eventos o Planificador), conectado a los 8 agentes registrados con auditoría de consumo.',
+      'Los asistentes aparecen junto al mapa, los eventos, tus viajes, el pasaporte y las fichas que ayudan a completar.',
+    image: photos.sloth.src,
+    imageAlt: photos.sloth.title,
     icon: Sparkles,
     tone: 'terracotta',
-    cta: 'Consultar agentes',
-    action: { view: 'agentes' },
+    cta: 'Explorar destinos',
+    action: { view: 'explorar' },
   },
   {
     id: 'pasaporte',
-    eyebrow: '04 · Bitácora viva y viajes',
-    title: 'Sellos reales, rutas y costos claros',
+    eyebrow: '04 · Bitácora y sellos',
+    title: 'Pasaporte digital coleccionable',
     description:
-      'Ganás sellos de tinta por lugares visitados, comida típica, actividades y días de viaje. Planificá rutas con precios oficiales RECOPE, tipo de cambio Hacienda y clima Open-Meteo.',
+      'Registrá visitas, subí tus postales instantáneas y desbloqueá sellos ilustrados a color por todo el país.',
+    image: photos.beach.src,
+    imageAlt: photos.beach.title,
     icon: Stamp,
     tone: 'earth',
     cta: 'Ver mis sellos',
@@ -66,63 +75,41 @@ const PILLARS = [
   },
 ]
 
-const AGENT_TEAMS = [
-  {
-    name: 'Agente Explorador',
-    tag: 'Naturaleza, patrimonio y lugares',
-    apis: 'OpenTripMap · Wikidata · Overpass · iNaturalist · GBIF · eBird · Flickr · Google Places',
-    summary: 'Encuentra atractivos culturales, museos, parques nacionales, aves y biodiversidad verificada.',
-  },
-  {
-    name: 'Agente Eventos y Experiencias',
-    tag: 'Agenda cultural y gratuita',
-    apis: 'Agenda MCJ · Ticketmaster · Catálogo local · Google Places',
-    summary: 'Filtra conciertos, ferias, exposiciones, actividades familiares y eventos gratuitos por provincia y fecha.',
-  },
-  {
-    name: 'Agente Planificador',
-    tag: 'Rutas, clima, presupuesto y seguridad',
-    apis: 'OpenRouteService · Google Routes · Open-Meteo · Hacienda · RECOPE · Bomberos CR',
-    summary: 'Organiza itinerarios por días diferenciando siempre tarifas reales oficiales de estimaciones.',
-  },
-]
+const FEATURED_STAMPS = CUSTOM_STAMPS.slice(0, 6)
 
 const WORKFLOW_STEPS = [
   {
     step: '01',
     title: 'Explorá el mapa vivo',
-    text: 'Filtrá por provincia, cantón, categoría, entrada gratuita o accesibilidad Ley 7600 y revisá fichas verificadas.',
+    text: 'Filtrá por provincia, cantón, clima actual o accesibilidad Ley 7600.',
   },
   {
     step: '02',
-    title: 'Preguntá al especialista ideal',
-    text: 'El Orquestador selecciona solo los agentes necesarios para responder con fuentes citadas y sin datos inventados.',
+    title: 'Recibí ayuda en contexto',
+    text: 'Encontrá sugerencias cerca del mapa, consejos de equipaje en tus viajes y recuerdos en tu pasaporte.',
   },
   {
     step: '03',
-    title: 'Planificá tu viaje y costos',
-    text: 'Calculá distancias reales, combustible RECOPE, tipo de cambio Hacienda, clima, calidad del aire y gastos compartidos.',
+    title: 'Armá tu viaje real',
+    text: 'Calculá distancias, combustible RECOPE, clima y presupuesto.',
   },
   {
     step: '04',
-    title: 'Sellá tu pasaporte y aportá',
-    text: 'Registrá tus visitas para coleccionar sellos de tinta, reportá correcciones útiles y compartí rutas con moderación humana.',
+    title: 'Sellá tu pasaporte',
+    text: 'Coleccioná sellos a color y guardá tus postales instantáneas.',
   },
 ]
 
-const DATA_GROUPS = [
-  {
-    title: 'Instituciones de Costa Rica',
-    items: ['Ministerio de Hacienda (Tipo de cambio)', 'RECOPE (Precios de combustible)', 'Ministerio de Cultura y Juventud (Agenda)', 'Bomberos de Costa Rica (Seguridad)', 'SINAC · Ley 7600'],
-  },
-  {
-    title: 'Naturaleza y ciencia ciudadana',
-    items: ['iNaturalist (Observaciones)', 'GBIF (Registros biológicos)', 'eBird (Avistamiento de aves)', 'Open-Meteo (Clima y calidad del aire)'],
-  },
-  {
-    title: 'Cartografía, rutas y patrimonio',
-    items: ['MapTiler (Mosaicos y geocodificación)', 'OpenStreetMap & Overpass', 'OpenRouteService & Google Routes', 'OpenTripMap & Wikidata', 'Wikimedia Commons & Flickr CC'],
-  },
+const DATA_CHIPS = [
+  'Ministerio de Hacienda',
+  'RECOPE',
+  'Agenda MCJ',
+  'SINAC · Ley 7600',
+  'iNaturalist',
+  'GBIF & eBird',
+  'Open-Meteo',
+  'OpenStreetMap & MapTiler',
+  'Wikidata & Commons',
 ]
 
 export default function AboutRutea({
@@ -152,75 +139,85 @@ export default function AboutRutea({
 
   return (
     <div className="about-rutea">
-      {/* 1. Editorial Masthead */}
-      <header className="about-hero-card">
-        <div className="about-hero-copy">
-          <span className="about-kicker">
-            <BookOpen size={14} aria-hidden="true" /> Manifiesto de Bitácora · Edición Costa Rica 2026
-          </span>
-          <h1>Qué es RUTEA</h1>
-          <p className="about-handwriting">
-            &ldquo;Una guía viva, verificable y accesible para conocer Costa Rica con respeto.&rdquo;
-          </p>
-          <p className="about-lead">
-            <strong>RUTEA</strong> es una plataforma turística inteligente enfocada en Costa Rica que une cartografía
-            interactiva, fuentes oficiales en tiempo real, ciencia ciudadana, accesibilidad documentada bajo la{' '}
-            <strong>Ley 7600</strong>, inteligencia artificial distribuida y un <strong>pasaporte digital de sellos</strong>{' '}
-            para que cada recorrido sea informado, seguro y memorable.
-          </p>
-          <div className="about-hero-actions">
-            <button type="button" className="about-btn-primary" onClick={(event) => {
-              triggerDropletBurst(event, 'nature', { count: 14, radius: 52 })
-              onNavigate('explorar')
-            }}>
-              <Compass size={16} aria-hidden="true" /> Explorar Adónde ir
-            </button>
-            <button type="button" className="about-btn-secondary" onClick={(event) => {
-              triggerDropletBurst(event, 'stamp', { count: 14, radius: 52 })
-              onStartExhibition()
-            }}>
-              <Navigation size={16} aria-hidden="true" /> Iniciar recorrido guiado
-            </button>
-            <button type="button" className="about-btn-ghost" onClick={(event) => {
-              triggerDropletBurst(event, 'stamp', { count: 12, radius: 46 })
-              onNavigate('pasaporte')
-            }}>
-              <Stamp size={16} aria-hidden="true" /> Ir a Mi pasaporte
-            </button>
+      {/* 1. Hero Visual Panorámico con Fotografía de Costa Rica + Postales */}
+      <header className="about-hero-visual">
+        <img src={photos.volcano.src} alt={photos.volcano.title} className="about-hero-bg" />
+        <div className="about-hero-scrim" aria-hidden="true" />
+
+        <div className="about-hero-inner">
+          <div className="about-hero-copy">
+            <span className="about-hero-kicker">
+              <BookOpen size={14} aria-hidden="true" /> Bitácora de Expedición · Costa Rica 2026
+            </span>
+            <h1>Qué es RUTEA</h1>
+            <p className="about-hero-handwriting">
+              &ldquo;Una guía viva, visual y accesible para conocer Costa Rica con respeto.&rdquo;
+            </p>
+            <p className="about-hero-lead">
+              Unimos mapa vivo, fuentes oficiales en tiempo real, accesibilidad <strong>Ley 7600</strong>, agentes
+              inteligentes y un <strong>pasaporte digital de sellos</strong> para planificar y recordar cada viaje.
+            </p>
+            <div className="about-hero-actions">
+              <button type="button" className="about-btn-primary" onClick={(event) => {
+                triggerDropletBurst(event, 'nature', { count: 14, radius: 52 })
+                onNavigate('explorar')
+              }}>
+                <Compass size={16} aria-hidden="true" /> Explorar Adónde ir
+              </button>
+              <button type="button" className="about-btn-light" onClick={(event) => {
+                triggerDropletBurst(event, 'stamp', { count: 14, radius: 52 })
+                onStartExhibition()
+              }}>
+                <Navigation size={16} aria-hidden="true" /> Recorrido guiado
+              </button>
+              <button type="button" className="about-btn-glass" onClick={(event) => {
+                triggerDropletBurst(event, 'stamp', { count: 12, radius: 46 })
+                onNavigate('pasaporte')
+              }}>
+                <Stamp size={16} aria-hidden="true" /> Mi pasaporte
+              </button>
+            </div>
+          </div>
+
+          {/* Collage Polaroid flotante */}
+          <div className="about-hero-polaroids" aria-hidden="true">
+            <figure className="about-polaroid is-top">
+              <img src={photos.beach.src} alt="" />
+              <figcaption>Manuel Antonio</figcaption>
+            </figure>
+            <figure className="about-polaroid is-bottom">
+              <img src={photos.sloth.src} alt="" />
+              <figcaption>Fauna silvestre</figcaption>
+            </figure>
           </div>
         </div>
 
-        {/* Live Platform Pulse */}
-        <aside className="about-pulse-grid" aria-label="Indicadores reales de la plataforma">
-          <div className="about-pulse-tile">
-            <span>Catálogo vivo</span>
-            <strong>{placesCount || '—'}</strong>
-            <small>destinos documentados</small>
+        {/* Barra de indicadores reales */}
+        <div className="about-hero-metrics" aria-label="Indicadores de la plataforma">
+          <div className="about-metric-pill">
+            <strong>{placesCount || '60+'}</strong>
+            <span>Destinos</span>
           </div>
-          <div className="about-pulse-tile">
-            <span>Cobertura nacional</span>
+          <div className="about-metric-pill">
             <strong>{provincesCount} · {cantonsCount}</strong>
-            <small>provincias y cantones</small>
+            <span>Provincias y cantones</span>
           </div>
-          <div className="about-pulse-tile">
-            <span>Inteligencia Artificial</span>
-            <strong>12</strong>
-            <small>1 orquestador · 3 especialistas · 8 agentes</small>
+          <div className="about-metric-pill">
+            <strong>{CUSTOM_STAMPS.length}</strong>
+            <span>Sellos ilustrados</span>
           </div>
-          <div className="about-pulse-tile">
-            <span>Integraciones API</span>
-            <strong>{apiSummary ? `${apiSummary.active} / ${apiSummary.total}` : '20'}</strong>
-            <small>fuentes reales preparadas</small>
+          <div className="about-metric-pill">
+            <strong>{apiSummary ? `${apiSummary.active}/${apiSummary.total}` : '20'}</strong>
+            <span>Fuentes en vivo</span>
           </div>
-        </aside>
+        </div>
       </header>
 
-      {/* 2. 4 Core Pillars */}
+      {/* 2. Los 4 Pilares con Fotografía Real */}
       <section className="about-section" aria-labelledby="about-pillars-title">
         <div className="about-section-head">
-          <span className="about-eyebrow">Arquitectura de experiencia</span>
-          <h2 id="about-pillars-title">Los cuatro pilares de RUTEA</h2>
-          <p>Cada función existe con backend real, persistencia en PostgreSQL y fuentes trazables.</p>
+          <span className="about-eyebrow">Experiencia RUTEA</span>
+          <h2 id="about-pillars-title">Cuatro pilares para explorar Costa Rica</h2>
         </div>
 
         <div className="about-pillars-grid">
@@ -228,30 +225,63 @@ export default function AboutRutea({
             const Icon = pillar.icon
             return (
               <article key={pillar.id} className={`about-pillar-card about-pillar--${pillar.tone}`}>
-                <div className="about-pillar-top">
-                  <span className="about-pillar-icon"><Icon size={20} aria-hidden="true" /></span>
-                  <span className="about-pillar-eyebrow">{pillar.eyebrow}</span>
+                <div className="about-pillar-media">
+                  <img src={pillar.image} alt={pillar.imageAlt} loading="lazy" />
+                  <span className="about-pillar-badge">
+                    <Icon size={14} aria-hidden="true" /> {pillar.eyebrow}
+                  </span>
                 </div>
-                <h3>{pillar.title}</h3>
-                <p>{pillar.description}</p>
-                <button
-                  type="button"
-                  className="about-pillar-link"
-                  onClick={() => onNavigate(pillar.action.view, pillar.action.preset)}
-                >
-                  {pillar.cta} <ArrowRight size={15} aria-hidden="true" />
-                </button>
+                <div className="about-pillar-body">
+                  <h3>{pillar.title}</h3>
+                  <p>{pillar.description}</p>
+                  <button
+                    type="button"
+                    className="about-pillar-link"
+                    onClick={() => onNavigate(pillar.action.view, pillar.action.preset)}
+                  >
+                    {pillar.cta} <ArrowRight size={15} aria-hidden="true" />
+                  </button>
+                </div>
               </article>
             )
           })}
         </div>
       </section>
 
-      {/* 3. How RUTEA Works (4-step Timeline) */}
-      <section className="about-section about-paper-band" aria-labelledby="about-flow-title">
+      {/* 3. Vitrina Visual de Sellos Coleccionables */}
+      <section className="about-stamps-band" aria-labelledby="about-stamps-title">
+        <div className="about-stamps-head">
+          <div>
+            <span className="about-eyebrow">Pasaporte digital ilustrado</span>
+            <h2 id="about-stamps-title">Coleccioná sellos reales en cada destino</h2>
+            <p>Todos inician en gris con candado y cobran color en tu pasaporte cuando completás cada visita o reto.</p>
+          </div>
+          <button type="button" className="about-btn-primary" onClick={() => onNavigate('postales')}>
+            <Stamp size={15} aria-hidden="true" /> Ver los {CUSTOM_STAMPS.length} sellos
+          </button>
+        </div>
+
+        <div className="about-stamps-strip">
+          {FEATURED_STAMPS.map((stamp, idx) => (
+            <button
+              key={stamp.id}
+              type="button"
+              className="about-stamp-preview"
+              style={{ '--tilt': `${idx % 2 === 0 ? -3 : 3}deg` }}
+              onClick={() => onNavigate('postales')}
+            >
+              <img src={stamp.src} alt={`Sello ${stamp.title}`} loading="lazy" />
+              <span>{stamp.title}</span>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {/* 4. Flujo del Viajero en 4 Pasos */}
+      <section className="about-section" aria-labelledby="about-flow-title">
         <div className="about-section-head">
-          <span className="about-eyebrow">Flujo del viajero</span>
-          <h2 id="about-flow-title">Cómo funciona tu bitácora paso a paso</h2>
+          <span className="about-eyebrow">Cómo funciona</span>
+          <h2 id="about-flow-title">Tu bitácora en cuatro pasos</h2>
         </div>
         <ol className="about-steps-grid">
           {WORKFLOW_STEPS.map((item) => (
@@ -264,84 +294,51 @@ export default function AboutRutea({
         </ol>
       </section>
 
-      {/* 4. Multi-Agent Architecture Explanation */}
-      <section className="about-section" aria-labelledby="about-agents-title">
-        <div className="about-section-head">
-          <span className="about-eyebrow">Sistema de agentes especializados</span>
-          <h2 id="about-agents-title">Cómo se distribuye la inteligencia artificial</h2>
-          <p>
-            En lugar de sobrecargar un único agente, el <strong>Orquestador RUTEA</strong> enruta tu consulta solo al
-            especialista que hace falta y conserva los <strong>8 agentes registrados</strong> (Pregúntale, Itinerario,
-            Accesibilidad, Maleta y clima, Presupuesto, Moderación, Recuerdos y Privacidad).
-          </p>
-        </div>
-
-        <div className="about-agents-grid">
-          {AGENT_TEAMS.map((team) => (
-            <article key={team.name} className="about-agent-card">
-              <span className="about-agent-tag">{team.tag}</span>
-              <h3>{team.name}</h3>
-              <p>{team.summary}</p>
-              <div className="about-agent-apis">
-                <Database size={13} aria-hidden="true" />
-                <span>{team.apis}</span>
-              </div>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      {/* 5. Real Data Ecosystem + Privacy / Ethics */}
+      {/* 5. Fuentes Oficiales + Privacidad & Compromiso Ético */}
       <section className="about-split-info">
         <article className="about-info-box">
           <h3><Leaf size={18} aria-hidden="true" /> Fuentes oficiales y ciencia abierta</h3>
-          <div className="about-sources-list">
-            {DATA_GROUPS.map((group) => (
-              <div key={group.title} className="about-source-group">
-                <strong>{group.title}</strong>
-                <div className="about-source-chips">
-                  {group.items.map((item) => (
-                    <span key={item} className="about-source-chip">{item}</span>
-                  ))}
-                </div>
-              </div>
+          <p className="about-info-sub">Datos verificables y actualizados para Costa Rica:</p>
+          <div className="about-source-chips">
+            {DATA_CHIPS.map((item) => (
+              <span key={item} className="about-source-chip">{item}</span>
             ))}
           </div>
         </article>
 
         <article className="about-info-box about-info-box--ethics">
-          <h3><LockKeyhole size={18} aria-hidden="true" /> Privacidad, roles y compromiso ético</h3>
+          <h3><LockKeyhole size={18} aria-hidden="true" /> Privacidad y compromiso ético</h3>
           <ul className="about-ethics-list">
             <li>
               <ShieldCheck size={16} aria-hidden="true" />
-              <span><strong>Ley 8968 de Costa Rica:</strong> tu pasaporte es privado por defecto, podés desactivar la personalización o eliminar tu cuenta en cualquier momento.</span>
+              <span><strong>Ley 8968:</strong> tu pasaporte es privado por defecto y podés borrar tu cuenta cuando querás.</span>
             </li>
             <li>
               <Accessibility size={16} aria-hidden="true" />
-              <span><strong>Ley 7600 sin datos inventados:</strong> distinguimos siempre evidencia verificada de información desconocida, y estimaciones de precios oficiales.</span>
+              <span><strong>Ley 7600:</strong> diferenciamos siempre evidencia verificada de información desconocida.</span>
             </li>
             <li>
               <Users size={16} aria-hidden="true" />
-              <span><strong>Comunidad moderada:</strong> reseñas, fotos públicas, rutas compartidas y correcciones pasan por revisión humana con apoyo de roles (viajero, negocio, moderación, auditoría y administración).</span>
+              <span><strong>Comunidad cuidada:</strong> fotos públicas, reseñas y correcciones pasan por moderación humana.</span>
             </li>
           </ul>
           <div className="about-legal-links">
-            <a href="/privacidad.html">Política de privacidad</a>
-            <a href="/terminos.html">Términos de uso</a>
+            <a href="/privacidad.html">Privacidad</a>
+            <a href="/terminos.html">Términos</a>
             <button type="button" className="about-inline-btn" onClick={() => onNavigate('comunidad')}>
-              Explorar comunidad →
+              Comunidad →
             </button>
           </div>
         </article>
       </section>
 
-      {/* 6. Preserved Interactive Exhibition + Recommendations */}
+      {/* 7. Exposición guiada + Recomendado */}
       <section className="about-preserved-row">
         <article className="about-exhibit-card">
           <div>
-            <span className="about-eyebrow">Demostración guiada</span>
+            <span className="about-eyebrow">Demostración interactiva</span>
             <h2>Recorre RUTEA en la exposición</h2>
-            <p>Encontrá un destino, consultá un agente especializado y mirá cómo cambia tu pasaporte con cada visita.</p>
+            <p>Probá el mapa, consultá un agente y mirá cómo evoluciona tu pasaporte digital.</p>
           </div>
           <button type="button" className="about-btn-primary" onClick={onStartExhibition}>
             Iniciar recorrido guiado
@@ -351,7 +348,7 @@ export default function AboutRutea({
         <article className="about-recs-card" aria-label="Recomendado por RUTEA">
           <h2>Recomendado por RUTEA</h2>
           {recommendedPlaces.length === 0 ? (
-            <p>Aún no hay lugares con suficientes visitas, favoritos y opiniones verificadas. ¡Sé de las primeras personas en registrar visitas y reseñas!</p>
+            <p>Registrá tus primeras visitas y reseñas para impulsar los destinos favoritos de la comunidad.</p>
           ) : (
             <div className="about-recs-list">
               {recommendedPlaces.map((place) => (
@@ -365,7 +362,7 @@ export default function AboutRutea({
                     className="secondary"
                     onClick={() => onNavigate('explorar', { search: place.name })}
                   >
-                    Buscar ficha
+                    Ver ficha
                   </button>
                 </div>
               ))}
@@ -374,7 +371,7 @@ export default function AboutRutea({
         </article>
       </section>
 
-      {/* 7. Visual Costa Rica Wonders Carousel */}
+      {/* 8. Galería de Hermosuras de Costa Rica */}
       <section className="about-section" aria-label="Hermosuras que guarda Costa Rica">
         <div className="about-section-head">
           <span className="about-eyebrow">Tesoro vivo de nuestra tierra</span>

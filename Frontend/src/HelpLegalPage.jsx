@@ -2,87 +2,48 @@ import { useState } from 'react'
 import { ArrowLeft, Compass, ExternalLink, HelpCircle, ShieldCheck } from 'lucide-react'
 import logo from './assets/rutea-logo.svg'
 import SettingsMenu from './SettingsMenu'
+import AccountRemoval from './AccountRemoval'
 import './AuthPage.css'
 
-export default function HelpLegalPage({ initialTab = 'faq', onBack, onStartTrip }) {
+export default function HelpLegalPage({ initialTab = 'faq', onBack, onStartTrip, embedded = false }) {
   const [tab, setTab] = useState(initialTab === 'legal' ? 'legal' : 'faq')
 
-  return (
-    <div className="help-page-shell">
-      <header className="auth-page-topbar">
-        <div className="auth-page-topbar-inner">
+  const content = (
+    <>
+      <header className="help-legal-header">
+        <div>
+          <span className="auth-page-kicker">
+            <Compass size={12} aria-hidden="true" /> Guía del Viajero · Costa Rica
+          </span>
+          <h1>Preguntas frecuentes y Privacidad (Ley 8968)</h1>
+          <p>
+            Respuestas claras sobre el funcionamiento de RUTEA, accesibilidad verificada Ley 7600 y protección de tus datos personales.
+          </p>
+        </div>
+
+        <div className="tn-pill-strip" role="tablist" aria-label="Cambiar sección">
           <button
             type="button"
-            className="auth-page-brand"
-            onClick={onBack}
-            aria-label="Volver a la portada de RUTEA"
+            role="tab"
+            aria-selected={tab === 'faq'}
+            className={`tn-pill ${tab === 'faq' ? 'active' : ''}`}
+            onClick={() => setTab('faq')}
           >
-            <img src={logo} alt="" />
-            <span className="auth-page-brand-text">
-              <strong>RUTEA</strong>
-              <small>Bitácora de Costa Rica</small>
-            </span>
+            <HelpCircle size={14} aria-hidden="true" /> Preguntas frecuentes
           </button>
-
-          <div className="auth-page-top-actions">
-            <SettingsMenu />
-            {onStartTrip && (
-              <button
-                type="button"
-                className="rutea-nav-cta"
-                style={{ padding: '7px 13px', fontSize: '0.8rem' }}
-                onClick={onStartTrip}
-              >
-                <span className="rutea-nav-cta-dot" aria-hidden="true" />
-                Empezar viaje
-              </button>
-            )}
-            <button type="button" className="auth-page-back" onClick={onBack}>
-              <ArrowLeft size={15} aria-hidden="true" />
-              Volver a la portada
-            </button>
-          </div>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'legal'}
+            className={`tn-pill ${tab === 'legal' ? 'active' : ''}`}
+            onClick={() => setTab('legal')}
+          >
+            <ShieldCheck size={14} aria-hidden="true" /> Privacidad y términos (Ley 8968)
+          </button>
         </div>
       </header>
 
-      <div className="journal-desk">
-        <main className="journal-notebook help-legal-sheet rutea-page-turn--sheet" aria-label="Preguntas frecuentes y marco legal RUTEA">
-          <div className="journal-corner-ribbon" aria-hidden="true"><span>CR &apos;26</span></div>
-
-          <header className="help-legal-header">
-            <div>
-              <span className="auth-page-kicker">
-                <Compass size={12} aria-hidden="true" /> Guía del Viajero · Costa Rica
-              </span>
-              <h1>Preguntas frecuentes y Privacidad (Ley 8968)</h1>
-              <p>
-                Respuestas claras sobre el funcionamiento de RUTEA, accesibilidad verificada Ley 7600 y protección de tus datos personales.
-              </p>
-            </div>
-
-            <div className="tn-pill-strip" role="tablist" aria-label="Cambiar sección">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={tab === 'faq'}
-                className={`tn-pill ${tab === 'faq' ? 'active' : ''}`}
-                onClick={() => setTab('faq')}
-              >
-                <HelpCircle size={14} aria-hidden="true" /> Preguntas frecuentes
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={tab === 'legal'}
-                className={`tn-pill ${tab === 'legal' ? 'active' : ''}`}
-                onClick={() => setTab('legal')}
-              >
-                <ShieldCheck size={14} aria-hidden="true" /> Privacidad y términos (Ley 8968)
-              </button>
-            </div>
-          </header>
-
-          <div key={tab} className="help-legal-grid rutea-page-turn--tab">
+      <div key={tab} className="help-legal-grid rutea-page-turn--tab">
             {/* Columna izquierda: Preguntas frecuentes */}
             <section
               className={`tn-card ${tab === 'faq' ? 'help-card-focus' : ''}`}
@@ -143,7 +104,7 @@ export default function HelpLegalPage({ initialTab = 'faq', onBack, onStartTrip 
 
               <ul className="help-legal-points">
                 <li>
-                  <strong>Sesión en tu pestaña:</strong> tu token de acceso se guarda únicamente en <code>sessionStorage</code> mientras navegas.
+                  <strong>Sesión de 3 días:</strong> tu token de acceso se guarda localmente durante 3 días y se cierra automáticamente al vencer o al cerrar sesión.
                 </li>
                 <li>
                   <strong>Derechos ARCO garantizados:</strong> puedes consultar, corregir o eliminar definitivamente tu cuenta y registros desde <em>Pasaporte → Cerrar mi bitácora</em>.
@@ -163,6 +124,63 @@ export default function HelpLegalPage({ initialTab = 'faq', onBack, onStartTrip 
               </div>
             </aside>
           </div>
+
+          <div style={{ marginTop: 22 }}>
+            <AccountRemoval mode="privacy" />
+          </div>
+    </>
+  )
+
+  if (embedded) {
+    return (
+      <section className="help-legal-embedded" aria-label="Preguntas frecuentes y marco legal RUTEA">
+        {content}
+      </section>
+    )
+  }
+
+  return (
+    <div className="help-page-shell">
+      <header className="auth-page-topbar">
+        <div className="auth-page-topbar-inner">
+          <button
+            type="button"
+            className="auth-page-brand"
+            onClick={onBack}
+            aria-label="Volver a la portada de RUTEA"
+          >
+            <img src={logo} alt="" />
+            <span className="auth-page-brand-text">
+              <strong>RUTEA</strong>
+              <small>Bitácora de Costa Rica</small>
+            </span>
+          </button>
+
+          <div className="auth-page-top-actions">
+            <SettingsMenu />
+            {onStartTrip && (
+              <button
+                type="button"
+                className="rutea-nav-cta"
+                style={{ padding: '7px 13px', fontSize: '0.8rem' }}
+                onClick={onStartTrip}
+              >
+                <span className="rutea-nav-cta-dot" aria-hidden="true" />
+                Empezar viaje
+              </button>
+            )}
+            <button type="button" className="auth-page-back" onClick={onBack}>
+              <ArrowLeft size={15} aria-hidden="true" />
+              Volver a la portada
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <div className="journal-desk">
+        <main className="journal-notebook help-legal-sheet rutea-page-turn--sheet" aria-label="Preguntas frecuentes y marco legal RUTEA">
+          <div className="journal-corner-ribbon" aria-hidden="true"><span>CR &apos;26</span></div>
+          {content}
         </main>
       </div>
     </div>

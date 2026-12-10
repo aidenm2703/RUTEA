@@ -262,57 +262,69 @@ html[data-theme='dark'] .rutea-loader-pill {
   gap: 8px;
 }
 
-.rutea-star-stage {
+.rutea-leaf-stage {
   position: relative;
-  width: 170px;
-  height: 112px;
+  width: 190px;
+  height: 120px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: flex-end;
   padding-bottom: 10px;
   margin-bottom: 4px;
+  overflow: hidden;
 }
 
-.rutea-star-sparkle {
+.rutea-breeze-dot {
   position: absolute;
-  color: #e09f3e;
-  opacity: 0.85;
-}
-
-.rutea-star-sparkle.is-left {
-  top: 16px;
-  left: 20px;
-  animation: ruteaSparkleTwinkle 1.4s ease-in-out infinite;
-}
-
-.rutea-star-sparkle.is-right {
-  top: 26px;
-  right: 22px;
-  color: #2d6f61;
-  animation: ruteaSparkleTwinkle 1.7s ease-in-out infinite 0.4s;
-}
-
-.rutea-star-jumper {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  animation: ruteaStarJump 0.92s cubic-bezier(0.32, 0.04, 0.25, 1) infinite;
-}
-
-.rutea-star-svg {
-  display: block;
-  filter: drop-shadow(0 8px 14px rgba(224, 122, 47, 0.34));
-  animation: ruteaStarSpin 1.84s linear infinite;
-}
-
-.rutea-star-shadow {
-  width: 44px;
-  height: 9px;
-  margin-top: 6px;
   border-radius: 999px;
-  background: rgba(23, 63, 74, 0.18);
-  animation: ruteaStarShadow 0.92s cubic-bezier(0.32, 0.04, 0.25, 1) infinite;
+  background: rgba(70, 145, 86, 0.34);
+  animation: ruteaBreezeFloat 2.4s ease-in-out infinite;
+}
+
+.rutea-breeze-dot.is-a {
+  width: 6px;
+  height: 6px;
+  top: 22px;
+  left: 34px;
+}
+
+.rutea-breeze-dot.is-b {
+  width: 5px;
+  height: 5px;
+  top: 46px;
+  right: 30px;
+  background: rgba(158, 227, 125, 0.55);
+  animation-delay: 0.7s;
+}
+
+.rutea-breeze-dot.is-c {
+  width: 4px;
+  height: 4px;
+  top: 72px;
+  left: 48px;
+  animation-delay: 1.3s;
+}
+
+.rutea-leaf-faller {
+  position: absolute;
+  top: 4px;
+  left: 50%;
+  margin-left: -33px;
+  animation: ruteaLeafFall 2.4s ease-in-out infinite;
+}
+
+.rutea-leaf-svg {
+  display: block;
+  filter: drop-shadow(0 8px 14px rgba(31, 86, 52, 0.25));
+}
+
+.rutea-leaf-shadow {
+  width: 46px;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(23, 63, 74, 0.16);
+  animation: ruteaLeafShadow 2.4s ease-in-out infinite;
 }
 
 .rutea-screen-title {
@@ -352,49 +364,63 @@ html[data-theme='dark'] .rutea-loader-pill {
   to { opacity: 1; }
 }
 
-@keyframes ruteaStarJump {
-  0%, 100% {
-    transform: translateY(0) scale(1.06, 0.92);
+@keyframes ruteaLeafFall {
+  0% {
+    transform: translate(-18px, -18px) rotate(-26deg) scale(0.92);
+    opacity: 0;
   }
-  18% {
-    transform: translateY(-22px) scale(0.95, 1.07);
+  15% {
+    opacity: 1;
   }
-  50% {
-    transform: translateY(-28px) scale(1, 1);
+  35% {
+    transform: translate(22px, 14px) rotate(18deg) scale(1);
+    opacity: 1;
   }
-  82% {
-    transform: translateY(-4px) scale(0.98, 1.04);
+  65% {
+    transform: translate(-16px, 34px) rotate(-20deg) scale(0.98);
+    opacity: 1;
+  }
+  88% {
+    transform: translate(6px, 46px) rotate(8deg) scale(0.95);
+    opacity: 0.95;
+  }
+  100% {
+    transform: translate(12px, 52px) rotate(14deg) scale(0.9);
+    opacity: 0;
   }
 }
 
-@keyframes ruteaStarSpin {
-  from {
-    transform: rotate(0deg);
+@keyframes ruteaLeafShadow {
+  0% {
+    transform: translateX(-14px) scaleX(0.45);
+    opacity: 0.06;
   }
-  to {
-    transform: rotate(360deg);
+  35% {
+    transform: translateX(16px) scaleX(0.7);
+    opacity: 0.12;
   }
-}
-
-@keyframes ruteaStarShadow {
-  0%, 100% {
-    transform: scaleX(1.1);
+  65% {
+    transform: translateX(-12px) scaleX(0.92);
+    opacity: 0.18;
+  }
+  88% {
+    transform: translateX(6px) scaleX(1.1);
     opacity: 0.24;
   }
-  50% {
-    transform: scaleX(0.58);
-    opacity: 0.1;
+  100% {
+    transform: translateX(10px) scaleX(0.6);
+    opacity: 0;
   }
 }
 
-@keyframes ruteaSparkleTwinkle {
+@keyframes ruteaBreezeFloat {
   0%, 100% {
-    transform: scale(0.75) rotate(-10deg);
-    opacity: 0.35;
+    transform: translate(0, 0) scale(0.8);
+    opacity: 0.25;
   }
   50% {
-    transform: scale(1.15) rotate(12deg);
-    opacity: 1;
+    transform: translate(8px, 6px) scale(1.15);
+    opacity: 0.85;
   }
 }
 
@@ -404,10 +430,9 @@ html[data-theme='dark'] .rutea-loader-pill {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .rutea-star-jumper,
-  .rutea-star-svg,
-  .rutea-star-shadow,
-  .rutea-star-sparkle,
+  .rutea-leaf-faller,
+  .rutea-leaf-shadow,
+  .rutea-breeze-dot,
   .rutea-screen-bar span {
     animation: none !important;
   }

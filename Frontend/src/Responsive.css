@@ -1,0 +1,700 @@
+/* ==========================================================================
+   RUTEA · Sistema Responsive Integral (Tablets, Teléfonos y Pantallas Pequeñas)
+   Proporciones pensadas para móvil: sin bloques gigantes, sin desbordamiento
+   horizontal, navegación táctil fluida y tarjetas bien equilibradas.
+   ========================================================================== */
+
+/* Seguridad global contra scroll horizontal en cualquier dispositivo */
+html,
+body,
+#root {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+img,
+svg,
+video,
+iframe,
+canvas {
+  max-width: 100%;
+}
+
+/* Desactivar cursor personalizado en dispositivos táctiles */
+@media (hover: none), (pointer: coarse) {
+  .rutea-custom-pointer,
+  .custom-pointer,
+  [data-custom-pointer='true'] {
+    display: none !important;
+  }
+}
+
+/* ==========================================================================
+   TABLETS Y PANTALLAS MEDIANAS (<= 900px)
+   ========================================================================== */
+@media (max-width: 900px) {
+  .journal-desk {
+    padding: 12px 10px 28px;
+  }
+
+  .journal-app-pages {
+    padding: 20px 18px 28px 34px;
+  }
+
+  .p03-hero-inner,
+  .bio-hero-inner,
+  .glo-hero-inner,
+  .rutea-page-hero-inner {
+    padding: 18px 18px 20px;
+    gap: 14px;
+  }
+
+  .p03-hero-polaroids,
+  .bio-hero-polaroids,
+  .glo-hero-polaroids,
+  .rutea-page-hero-polaroids {
+    display: none;
+  }
+
+  .bio-columns,
+  .com-two-col,
+  .com-social-shell,
+  .passport-forms,
+  .p03-weather-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .com-social-sidebar {
+    position: static;
+  }
+
+  .p07-kpi-strip,
+  .stamps-stats-bar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ==========================================================================
+   TELÉFONOS (<= 640px)
+   ========================================================================== */
+@media (max-width: 640px) {
+  /* 1. Contenedor de libreta compacto para aprovechar el ancho del teléfono */
+  .journal-desk {
+    padding: 6px 6px 22px;
+  }
+
+  .journal-notebook {
+    border-radius: 12px;
+    border-width: 1.5px;
+    box-shadow:
+      0 10px 24px -8px rgba(23, 63, 74, 0.2),
+      inset 0 1px 0 rgba(255, 255, 255, 0.96);
+  }
+
+  .journal-notebook::before {
+    left: 4px;
+    width: 6px;
+    top: 12px;
+    bottom: 12px;
+    background-size: 6px 13px;
+  }
+
+  .journal-notebook::after {
+    left: 14px;
+  }
+
+  .journal-app-pages {
+    padding: 14px 12px 24px 22px;
+  }
+
+  .journal-corner-ribbon {
+    width: 46px;
+    height: 46px;
+  }
+
+  .journal-corner-ribbon span {
+    top: 7px;
+    right: -18px;
+    width: 66px;
+    font-size: 0.56rem;
+    padding: 2px 0;
+  }
+
+  /* 2. Tipografía global proporcionada para móvil (evita títulos gigantes) */
+  h1 {
+    font-size: clamp(1.4rem, 6vw, 1.85rem);
+  }
+
+  h2 {
+    font-size: clamp(1.18rem, 4.8vw, 1.45rem);
+  }
+
+  h3 {
+    font-size: 1.02rem;
+  }
+
+  /* Evita zoom automático en iOS al enfocar campos */
+  input:not([type='checkbox']):not([type='radio']):not([type='file']),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+
+  /* 3. Navbar compacto en móvil */
+  .rutea-smart-nav-inner {
+    min-height: 56px;
+    padding-inline: 10px;
+    gap: 8px;
+  }
+
+  .rutea-nav-brand img {
+    width: 34px;
+    height: 34px;
+  }
+
+  /* 4. Portadas panorámicas proporcionadas (no tapan toda la pantalla) */
+  .p03-hero-banner,
+  .bio-hero,
+  .glo-hero,
+  .rutea-page-hero,
+  .about-hero {
+    border-radius: 16px;
+    margin-bottom: 12px;
+    border-width: 1.5px;
+  }
+
+  .p03-hero-inner,
+  .bio-hero-inner,
+  .glo-hero-inner,
+  .rutea-page-hero-inner {
+    padding: 14px 14px 16px;
+    gap: 10px;
+  }
+
+  .p03-crumb-row,
+  .bio-hero-top,
+  .glo-hero-top,
+  .rutea-page-hero-top {
+    gap: 6px;
+  }
+
+  .p03-breadcrumb,
+  .bio-hero-kicker,
+  .glo-hero-kicker,
+  .rutea-page-hero-kicker {
+    padding: 4px 9px;
+    font-size: 0.64rem;
+    letter-spacing: 0.06em;
+  }
+
+  .p03-sync-pill,
+  .rutea-page-hero-pill,
+  .bio-source-pill,
+  .glo-ict-pill {
+    padding: 4px 9px;
+    font-size: 0.68rem;
+  }
+
+  .p03-handwritten-tag,
+  .bio-hero-script,
+  .glo-hero-script,
+  .rutea-page-hero-script {
+    font-size: 1.12rem;
+  }
+
+  .p03-title-copy h1,
+  .bio-hero-copy h2,
+  .glo-hero-copy h2,
+  .rutea-page-hero-copy h1,
+  .rutea-page-hero-copy h2 {
+    font-size: clamp(1.35rem, 5.8vw, 1.72rem);
+    line-height: 1.1;
+  }
+
+  .p03-title-copy p,
+  .bio-hero-copy p,
+  .glo-hero-copy p,
+  .rutea-page-hero-copy p {
+    font-size: 0.83rem;
+    line-height: 1.42;
+  }
+
+  .p03-hero-stats,
+  .bio-hero-metrics,
+  .glo-hero-metrics,
+  .rutea-page-hero-metrics {
+    gap: 6px;
+    margin-top: 2px;
+  }
+
+  .p03-hero-stat,
+  .bio-metric,
+  .glo-metric,
+  .rutea-hero-chip {
+    padding: 4px 8px;
+    border-radius: 8px;
+    font-size: 0.72rem;
+    gap: 4px;
+  }
+
+  .rutea-page-hero-actions {
+    gap: 7px;
+    margin-top: 4px;
+  }
+
+  .rutea-hero-btn {
+    padding: 8px 12px;
+    border-radius: 10px;
+    font-size: 0.78rem;
+    gap: 5px;
+  }
+
+  /* 5. Strips de filtros y pestañas: scroll horizontal limpio en 1 sola fila */
+  .p03-category-strip,
+  .p03-province-strip,
+  .bio-taxon-strip,
+  .glo-cat-strip,
+  .com-theme-strip,
+  .com-social-tabs,
+  .stamps-filter-bar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 4px;
+    gap: 6px;
+  }
+
+  .p03-category-strip::-webkit-scrollbar,
+  .p03-province-strip::-webkit-scrollbar,
+  .bio-taxon-strip::-webkit-scrollbar,
+  .glo-cat-strip::-webkit-scrollbar,
+  .com-theme-strip::-webkit-scrollbar,
+  .com-social-tabs::-webkit-scrollbar,
+  .stamps-filter-bar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .p03-cat-btn,
+  .p03-prov-chip,
+  .bio-taxon-pill,
+  .glo-cat-pill,
+  .com-theme-chip,
+  .com-tab-btn,
+  .p03-province-label {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  .p03-cat-btn {
+    padding: 6px 11px;
+    font-size: 0.78rem;
+  }
+
+  .p03-prov-chip {
+    padding: 4px 9px;
+    font-size: 0.74rem;
+  }
+
+  /* 6. Paneles de búsqueda y control compactos */
+  .p03-masthead {
+    gap: 12px;
+    padding-bottom: 12px;
+    margin-bottom: 14px;
+  }
+
+  .p03-control-deck,
+  .tn-card,
+  .panel {
+    padding: 12px;
+    border-radius: 15px;
+  }
+
+  .p03-search-dock {
+    padding: 8px;
+    gap: 8px;
+    border-radius: 13px;
+  }
+
+  .p03-search-input-wrap {
+    flex: 1 1 100%;
+    padding: 5px 10px;
+  }
+
+  .p03-dock-actions {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 7px;
+  }
+
+  .p03-btn-pill,
+  .p03-btn-terracotta {
+    width: 100%;
+    justify-content: center;
+    padding: 8px 10px;
+    font-size: 0.8rem;
+  }
+
+  .p03-catalog-header {
+    margin: 6px 0 12px;
+    padding-bottom: 8px;
+    gap: 8px;
+  }
+
+  .p03-catalog-title-group h2 {
+    font-size: 1.25rem;
+  }
+
+  .p03-catalog-count,
+  .p03-catalog-reset {
+    padding: 4px 10px;
+    font-size: 0.74rem;
+  }
+
+  /* 7. Mapas interactivos con altura equilibrada (dejan hacer scroll fácil) */
+  .p03-map-shell {
+    padding: 11px 12px;
+    border-radius: 15px;
+    gap: 8px;
+  }
+
+  .p03-map-shell--collapsed {
+    padding: 12px 13px;
+  }
+
+  .p03-map-heading h2 {
+    font-size: 1.02rem;
+  }
+
+  .p03-map-collapsed-note {
+    font-size: 0.78rem;
+  }
+
+  .p03-map-canvas,
+  .p03-map-shell .leaflet-container,
+  .lm-map-canvas,
+  .lm-map-viewport {
+    height: 255px !important;
+    min-height: 220px !important;
+    max-height: 44vh;
+  }
+
+  /* 8. Tarjetas del catálogo y resultados (proporcionadas, no enormes) */
+  .card-grid,
+  .place-results-grid,
+  .glo-grid,
+  .evt-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .p03-place-card,
+  .place-card {
+    border-radius: 15px;
+  }
+
+  .p03-place-media,
+  .place-card figure img,
+  .google-list .google-photo img {
+    height: 165px !important;
+  }
+
+  .p03-place-body {
+    padding: 12px;
+    gap: 7px;
+  }
+
+  .p03-place-title {
+    font-size: 1rem;
+  }
+
+  .p03-place-desc {
+    font-size: 0.82rem;
+    -webkit-line-clamp: 2;
+  }
+
+  .p03-place-actions {
+    gap: 6px;
+  }
+
+  .p03-place-actions button {
+    padding: 8px 10px;
+    font-size: 0.78rem;
+  }
+
+  /* 9. Comunidad · Feed Social estilo Instagram / X en móvil */
+  .com-social-tabs {
+    padding: 6px;
+    border-radius: 14px;
+  }
+
+  .com-tab-btn {
+    padding: 7px 11px;
+    font-size: 0.78rem;
+  }
+
+  .com-composer-card {
+    padding: 12px;
+    border-radius: 16px;
+    gap: 10px;
+  }
+
+  .com-composer-avatar {
+    width: 34px;
+    height: 34px;
+  }
+
+  .com-composer-trigger {
+    padding: 9px 12px;
+    font-size: 0.82rem;
+  }
+
+  .com-shortcut-btn {
+    padding: 6px 11px;
+    font-size: 0.76rem;
+  }
+
+  .com-social-feed {
+    gap: 14px;
+  }
+
+  .com-social-card {
+    border-radius: 16px;
+  }
+
+  .com-card-head {
+    padding: 10px 12px;
+    gap: 8px;
+  }
+
+  .com-avatar-badge {
+    width: 36px;
+    height: 36px;
+    font-size: 0.8rem;
+  }
+
+  .com-author-line strong {
+    font-size: 0.88rem;
+  }
+
+  .com-author-sub {
+    font-size: 0.72rem;
+  }
+
+  .com-media-frame img {
+    max-height: 270px;
+  }
+
+  .com-route-cover {
+    height: 150px;
+  }
+
+  .com-card-caption {
+    padding: 10px 12px 6px;
+    font-size: 0.86rem;
+  }
+
+  .com-route-content {
+    padding: 10px 12px 12px;
+  }
+
+  .com-route-title {
+    font-size: 1.04rem;
+  }
+
+  .com-route-summary {
+    font-size: 0.84rem;
+  }
+
+  .com-card-actions {
+    padding: 7px 10px;
+  }
+
+  .com-action-btn {
+    padding: 6px 8px;
+    font-size: 0.76rem;
+    gap: 4px;
+  }
+
+  .com-side-card {
+    padding: 13px;
+    border-radius: 16px;
+  }
+
+  /* 10. Sellos en cuadrícula compacta de 2 columnas en móvil */
+  .stamps-grid,
+  .stamps-collection-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+
+  .stamp-card {
+    padding: 10px !important;
+    border-radius: 14px !important;
+  }
+
+  .stamp-card-title {
+    font-size: 0.84rem !important;
+  }
+
+  .stamp-card-sub {
+    font-size: 0.72rem !important;
+  }
+
+  .stamp-card-btn {
+    padding: 6px 8px !important;
+    font-size: 0.72rem !important;
+  }
+
+  /* 11. Glosario & Biodiversidad compactos */
+  .glo-card {
+    padding: 14px 15px;
+    border-radius: 15px;
+    gap: 8px;
+  }
+
+  .glo-word {
+    font-size: 1.06rem;
+  }
+
+  .glo-meaning {
+    font-size: 0.86rem;
+  }
+
+  .glo-note {
+    font-size: 0.8rem;
+  }
+
+  .glo-example {
+    padding: 7px 10px;
+    font-size: 1.02rem;
+  }
+
+  .bio-obs-item {
+    padding: 8px 10px;
+    gap: 10px;
+  }
+
+  .bio-obs-img {
+    width: 48px;
+    height: 48px;
+  }
+
+  .bio-search-form {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .bio-search-btn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  /* 12. Resumen anual: 2 tarjetas por fila, compactas */
+  .year-review-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin: 12px 0;
+  }
+
+  .yr-stat-card {
+    padding: 12px 13px;
+    border-radius: 14px;
+  }
+
+  .yr-stat-card span {
+    font-size: 0.68rem;
+  }
+
+  .yr-stat-card strong {
+    font-size: 1.32rem;
+  }
+
+  /* 13. Mi pasaporte & Perfil en móvil */
+  .sp-banner {
+    height: 165px !important;
+  }
+
+  .sp-avatar {
+    width: 86px !important;
+    height: 86px !important;
+  }
+
+  .sp-profile-identity h1,
+  .sp-profile-identity h2 {
+    font-size: 1.3rem !important;
+  }
+
+  /* 14. Agentes RUTEA */
+  .p06-agent-card {
+    padding: 13px !important;
+    border-radius: 15px !important;
+  }
+
+  .p06-agent-card h3 {
+    font-size: 0.98rem !important;
+  }
+
+  /* 15. Modales y hojas de detalle: siempre caben dentro de la pantalla */
+  .p03-fm-shell,
+  .p04-sheet,
+  .stamp-detail-modal {
+    width: calc(100vw - 16px) !important;
+    max-width: 100% !important;
+    max-height: 90dvh !important;
+    border-radius: 16px !important;
+  }
+
+  .p03-fm-header,
+  .p03-fm-body,
+  .p03-fm-footer {
+    padding-inline: 14px !important;
+  }
+
+  /* 16. Formularios en columna única limpia */
+  .tn-field-grid {
+    grid-template-columns: 1fr !important;
+    gap: 10px;
+  }
+
+  /* 17. Landing y Qué es RUTEA: tarjetas y héroe equilibrados */
+  .about-hero-media {
+    min-height: 240px !important;
+  }
+
+  .about-pillars-grid,
+  .about-agents-grid {
+    grid-template-columns: 1fr !important;
+    gap: 12px !important;
+  }
+
+  .about-pillar-media {
+    height: 145px !important;
+  }
+}
+
+/* ==========================================================================
+   TELÉFONOS MUY PEQUEÑOS (<= 390px)
+   ========================================================================== */
+@media (max-width: 390px) {
+  .journal-app-pages {
+    padding: 12px 10px 20px 18px;
+  }
+
+  .p03-dock-actions {
+    grid-template-columns: 1fr;
+  }
+
+  .p03-page-btn {
+    min-width: 32px;
+    height: 32px;
+    padding: 0 8px;
+    font-size: 0.78rem;
+  }
+
+  .p03-page-arrow {
+    width: 32px;
+    padding: 0;
+  }
+}

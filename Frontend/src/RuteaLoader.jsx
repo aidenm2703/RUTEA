@@ -1,40 +1,49 @@
-import { Compass, MapPin, Sparkles } from 'lucide-react'
+import { Compass, MapPin } from 'lucide-react'
 import './RuteaLoader.css'
 
-function JumpingStarScene() {
+function FallingLeafScene() {
   return (
-    <div className="rutea-star-stage" aria-hidden="true">
-      {/* Destellos laterales */}
-      <span className="rutea-star-sparkle is-left"><Sparkles size={16} /></span>
-      <span className="rutea-star-sparkle is-right"><Sparkles size={14} /></span>
+    <div className="rutea-leaf-stage" aria-hidden="true">
+      {/* Brisa suave y destellos naturales */}
+      <span className="rutea-breeze-dot is-a" />
+      <span className="rutea-breeze-dot is-b" />
+      <span className="rutea-breeze-dot is-c" />
 
-      {/* Estrella saltando y girando */}
-      <div className="rutea-star-jumper">
-        <svg className="rutea-star-svg" viewBox="0 0 96 96" width="76" height="76" fill="none">
+      {/* Hojita tropical cayendo con vaivén natural */}
+      <div className="rutea-leaf-faller">
+        <svg className="rutea-leaf-svg" viewBox="0 0 96 96" width="66" height="66" fill="none">
           <defs>
-            <linearGradient id="ruteaStarGrad" x1="16" y1="10" x2="80" y2="86" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#FFE066" />
-              <stop offset="55%" stopColor="#F4B400" />
-              <stop offset="100%" stopColor="#E07A2F" />
+            <linearGradient id="ruteaLeafGrad" x1="18" y1="14" x2="78" y2="82" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#9EE37D" />
+              <stop offset="52%" stopColor="#469156" />
+              <stop offset="100%" stopColor="#1F5634" />
             </linearGradient>
           </defs>
+          {/* Silueta de hoja tropical */}
           <path
-            d="M48 9.5L58.7 31.2L82.6 34.7L65.3 51.6L69.4 75.4L48 64.1L26.6 75.4L30.7 51.6L13.4 34.7L37.3 31.2L48 9.5Z"
-            fill="url(#ruteaStarGrad)"
-            stroke="#C76A1A"
-            strokeWidth="3"
+            d="M78 16C48 16 24 34 20 66C19 72 22 76 28 75C58 72 78 48 78 16Z"
+            fill="url(#ruteaLeafGrad)"
+            stroke="#1B472B"
+            strokeWidth="2.8"
             strokeLinejoin="round"
           />
+          {/* Tallo y nervadura central */}
           <path
-            d="M48 20L54.4 33L68.7 35.1L58.4 45.2L60.8 59.4L48 52.7L35.2 59.4L37.6 45.2L27.3 35.1L41.6 33L48 20Z"
-            fill="#FFF7CC"
-            opacity="0.45"
+            d="M14 82C26 70 48 48 72 22"
+            stroke="#E7F9DC"
+            strokeWidth="2.6"
+            strokeLinecap="round"
           />
+          {/* Nervaduras laterales */}
+          <path d="M36 59C35 50 38 43 44 37" stroke="#D4F2C4" strokeWidth="1.9" strokeLinecap="round" opacity="0.85" />
+          <path d="M51 44C50 36 53 30 59 25" stroke="#D4F2C4" strokeWidth="1.9" strokeLinecap="round" opacity="0.85" />
+          <path d="M39 58C48 59 55 56 61 50" stroke="#D4F2C4" strokeWidth="1.9" strokeLinecap="round" opacity="0.85" />
+          <path d="M53 43C61 44 67 41 71 36" stroke="#D4F2C4" strokeWidth="1.8" strokeLinecap="round" opacity="0.8" />
         </svg>
       </div>
 
-      {/* Sombra sincronizada con el salto */}
-      <span className="rutea-star-shadow" />
+      {/* Sombra sutil en el suelo */}
+      <span className="rutea-leaf-shadow" />
     </div>
   )
 }
@@ -49,7 +58,7 @@ export default function RuteaLoader({
     return (
       <div className="rutea-screen-overlay" role="status" aria-live="polite" aria-label={title}>
         <div className="rutea-screen-card">
-          <JumpingStarScene />
+          <FallingLeafScene />
           <span className="rutea-loader-kicker">RUTEA · Bitácora de Costa Rica</span>
           <strong className="rutea-screen-title">{title}</strong>
           {subtitle && <p className="rutea-screen-sub">{subtitle}</p>}

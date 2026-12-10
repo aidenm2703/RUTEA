@@ -1,15 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
-import { HelpCircle, Menu, Moon, ShieldCheck, Sun, Volume2, VolumeX, X } from 'lucide-react'
+import { Bell, HelpCircle, Menu, Moon, ShieldCheck, Sun, Volume2, VolumeX, X } from 'lucide-react'
 import logo from './assets/rutea-logo.svg'
 import SettingsMenu from './SettingsMenu'
-import { useTranslation } from 'react-i18next'
 import { useTheme } from './utils/theme'
 import './SmartNavbar.css'
 
 const DEFAULT_ITEMS = [
-  { id: 'explorar', label: 'navigation.explorar' },
-  { id: 'mapa', label: 'navigation.mapa' },
-  { id: 'pasaporte', label: 'navigation.postales' },
+  { id: 'explorar', label: 'Explorar' },
+  { id: 'mapa', label: 'Mapa vivo' },
+  { id: 'pasaporte', label: 'Pasaporte' },
 ]
 
 export default function SmartNavbar({
@@ -24,10 +23,18 @@ export default function SmartNavbar({
   onToggleSound,
   onLogout,
   token = '',
+  role = '',
+  profileName = '',
+  profileAvatar = '',
+  profileInitial = 'R',
   onOpenProfile,
+  onOpenNotifications,
+  unreadNotifications = 0,
+  onOpenBusiness,
+  onOpenSettings,
   adminMode = false,
   onOpenAdmin,
-  ctaLabel = '',
+  ctaLabel = 'Planificar viaje',
   withSpacer = true,
 }) {
   const [hidden, setHidden] = useState(false)
@@ -35,11 +42,11 @@ export default function SmartNavbar({
   const [mobileOpen, setMobileOpen] = useState(false)
   const [moreOpen, setMoreOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
-  const [avatarUrl, setAvatarUrl] = useState(() => localStorage.getItem('rutea-profile-avatar') || '')
-  const [avatarInitial, setAvatarInitial] = useState(() => localStorage.getItem('rutea-profile-initial') || 'R')
+  const [liveAvatar, setLiveAvatar] = useState(null)
   const { isDark, toggleTheme } = useTheme()
-  const { t } = useTranslation()
-  const primaryItems = items === DEFAULT_ITEMS ? items.map((item) => ({ ...item, label: t(item.label) })) : items
+
+  const avatarUrl = liveAvatar?.token === token && 'avatarUrl' in liveAvatar ? liveAvatar.avatarUrl : profileAvatar
+  const avatarInitial = liveAvatar?.token === token && liveAvatar.initial ? liveAvatar.initial : profileInitial
 
   const headerRef = useRef(null)
   const moreWrapRef = useRef(null)
@@ -93,18 +100,18 @@ export default function SmartNavbar({
 
   useEffect(() => {
     const syncAvatar = (event) => {
-      if (event?.detail && 'avatarUrl' in event.detail) setAvatarUrl(event.detail.avatarUrl || '')
-      else setAvatarUrl(localStorage.getItem('rutea-profile-avatar') || '')
-      if (event?.detail?.initial) setAvatarInitial(event.detail.initial)
-      else setAvatarInitial(localStorage.getItem('rutea-profile-initial') || 'R')
+      if (!event?.detail) return
+      setLiveAvatar((prev) => ({
+        token,
+        avatarUrl: 'avatarUrl' in event.detail ? (event.detail.avatarUrl || '') : (prev?.token === token ? prev.avatarUrl : profileAvatar),
+        initial: event.detail.initial || (prev?.token === token ? prev.initial : profileInitial),
+      }))
     }
     window.addEventListener('rutea-profile-avatar-updated', syncAvatar)
-    window.addEventListener('storage', syncAvatar)
     return () => {
       window.removeEventListener('rutea-profile-avatar-updated', syncAvatar)
-      window.removeEventListener('storage', syncAvatar)
     }
-  }, [])
+  }, [token, profileAvatar, profileInitial])
 
   // Cerrar menús con Escape o clic fuera
   useEffect(() => {
@@ -153,7 +160,7 @@ export default function SmartNavbar({
 
       <header
         ref={headerRef}
-        className={`rutea-smart-nav ${primaryItems.length > 5 ? 'is-dense' : ''} ${scrolled ? 'is-scrolled' : ''} ${hidden && !mobileOpen && !moreOpen && !settingsOpen ? 'is-hidden' : ''}`}
+        className={`rutea-smart-nav ${items.length > 5 ? 'is-dense' : ''} ${scrolled ? 'is-scrolled' : ''} ${hidden && !mobileOpen && !moreOpen && !settingsOpen ? 'is-hidden' : ''}`}
       >
         <div className="rutea-nav-inner">
           {/* Isotipo oficial intacto + nombre RUTEA (siempre visible) */}
@@ -165,18 +172,18 @@ export default function SmartNavbar({
               setMoreOpen(false)
               onBrandClick?.()
             }}
-            aria-label={t("navigation.brandHome")}
+            aria-label="RUTEA, volver al inicio de la bitácora"
           >
             <img src={logo} alt="" />
             <span className="rutea-nav-brand-text">
               <span className="rutea-nav-brand-name">RUTEA</span>
-              <small className="rutea-nav-brand-sub">{t("navigation.brandSub")}</small>
+              <small className="rutea-nav-brand-sub">Bitácora de Costa Rica</small>
             </span>
           </button>
 
           {/* Opciones principales */}
-          <nav className="rutea-nav-links" aria-label={t("navigation.primaryNavigation")} >
-            {primaryItems.map((item) => (
+          <nav className="rutea-nav-links" aria-label="Navegación principal">
+            {items.map((item) => (
               <button
                 key={item.id}
                 type="button"
@@ -191,10 +198,15 @@ export default function SmartNavbar({
 
           {/* Acciones derecha + CTA + Botón de Ayuda (?) + Botón hamburguesa móvil */}
           <div className="rutea-nav-actions">
-            {adminMode && <button type="button" className="rutea-nav-admin" aria-current={activeKey === 'admin' ? 'page' : undefined} onClick={() => { setMobileOpen(false); setMoreOpen(false); onOpenAdmin?.() }}><ShieldCheck size={16} />{t("navigation.administration")}</button>}
-            <button type="button" className="rutea-nav-cta" onClick={handlePlan}>
+            {adminMode && <button type="button" className="rutea-nav-admin" aria-current={activeKey === 'admin' ? 'page' : undefined} onClick={() => { setMobileOpen(false); setMoreOpen(false); onOpenAdmin?.() }}><ShieldCheck size={16} />Administración</button>}
+            <button
+              type="button"
+              className={`rutea-nav-cta${activeKey === 'viajes' ? ' is-active' : ''}`}
+              aria-current={activeKey === 'viajes' ? 'page' : undefined}
+              onClick={handlePlan}
+            >
               <span className="rutea-nav-cta-dot" aria-hidden="true" />
-              {ctaLabel || t("navigation.planTrip")}
+              {ctaLabel}
             </button>
 
             {secondaryItems.length > 0 && (
@@ -204,15 +216,15 @@ export default function SmartNavbar({
                   className={`rutea-nav-help-btn ${isSecondaryActive || moreOpen ? 'is-active' : ''}`}
                   aria-expanded={moreOpen}
                   aria-haspopup="menu"
-                  aria-label={t("navigation.helpLabel")}
-                  title={t("navigation.helpLabel")}
+                  aria-label="Ayuda, preguntas frecuentes y privacidad"
+                  title="Ayuda y privacidad"
                   onClick={() => setMoreOpen((v) => !v)}
                 >
                   <HelpCircle size={20} strokeWidth={2.2} aria-hidden="true" />
                 </button>
                 {moreOpen && (
-                  <div className="rutea-nav-dropdown" role="menu" aria-label={t("navigation.helpLabel")}>
-                    <span className="rutea-nav-dropdown-label">{t("navigation.helpLabel")}</span>
+                  <div className="rutea-nav-dropdown" role="menu" aria-label="Ayuda y privacidad">
+                    <span className="rutea-nav-dropdown-label">Ayuda y privacidad</span>
                     {secondaryItems.map((sec) => (
                       <button
                         key={sec.id}
@@ -231,12 +243,34 @@ export default function SmartNavbar({
               </div>
             )}
 
+            {onOpenNotifications && (
+              <button
+                type="button"
+                className={`tn-notif-btn${activeKey === 'notificaciones' ? ' is-active' : ''}`}
+                aria-label={`Notificaciones${unreadNotifications > 0 ? ` (${unreadNotifications} sin leer)` : ''}`}
+                title="Notificaciones"
+                aria-current={activeKey === 'notificaciones' ? 'page' : undefined}
+                onClick={() => {
+                  setMobileOpen(false)
+                  setMoreOpen(false)
+                  onOpenNotifications()
+                }}
+              >
+                <Bell size={18} strokeWidth={2.2} aria-hidden="true" />
+                {unreadNotifications > 0 && (
+                  <span className="tn-notif-badge">
+                    {unreadNotifications > 9 ? '9+' : unreadNotifications}
+                  </span>
+                )}
+              </button>
+            )}
+
             {onOpenProfile && (
               <button
                 type="button"
                 className={`rutea-nav-avatar-btn ${activeKey === 'pasaporte' ? 'is-active' : ''}`}
-                aria-label={t("navigation.myPassport")}
-                title={t("navigation.passportTitle")}
+                aria-label="Ir a Mi pasaporte"
+                title="Mi pasaporte"
                 aria-current={activeKey === 'pasaporte' ? 'page' : undefined}
                 onClick={() => {
                   setMobileOpen(false)
@@ -245,7 +279,7 @@ export default function SmartNavbar({
                 }}
               >
                 {avatarUrl ? (
-                  <img src={avatarUrl} alt={t("navigation.passportTitle")} />
+                  <img src={avatarUrl} alt="Mi pasaporte" />
                 ) : (
                   <span>{avatarInitial}</span>
                 )}
@@ -254,17 +288,23 @@ export default function SmartNavbar({
 
             <SettingsMenu
               token={token}
+              role={role}
+              profileName={profileName}
+              profileAvatar={avatarUrl}
+              profileInitial={avatarInitial}
               soundEnabled={soundEnabled}
               onToggleSound={onToggleSound}
               onLogout={onLogout}
               onOpenProfile={onOpenProfile}
+              onOpenBusiness={onOpenBusiness}
+              onOpenSettings={onOpenSettings}
               onOpenChange={setSettingsOpen}
             />
 
             <button
               type="button"
               className="rutea-nav-burger"
-              aria-label={mobileOpen ? t("navigation.closeMenu") : t("navigation.openMenu")}
+              aria-label={mobileOpen ? 'Cerrar menú de navegación' : 'Abrir menú de navegación'}
               aria-expanded={mobileOpen}
               aria-controls="rutea-mobile-drawer"
               onClick={() => {
@@ -284,9 +324,9 @@ export default function SmartNavbar({
         className={`rutea-mobile-drawer ${mobileOpen ? 'is-open' : ''}`}
         aria-hidden={!mobileOpen}
       >
-        <span className="rutea-mobile-section-label">{t("navigation.primaryNavigation")}</span>
+        <span className="rutea-mobile-section-label">Navegación principal</span>
         <div className="rutea-mobile-grid">
-          {primaryItems.map((item) => (
+          {items.map((item) => (
             <button
               key={item.id}
               type="button"
@@ -301,7 +341,7 @@ export default function SmartNavbar({
           ))}
         </div>
 
-        {adminMode && <button type="button" className="rutea-nav-admin rutea-mobile-admin" tabIndex={mobileOpen ? 0 : -1} onClick={() => { setMobileOpen(false); onOpenAdmin?.() }}><ShieldCheck size={16} />{t("navigation.mobileAdmin")}</button>}
+        {adminMode && <button type="button" className="rutea-nav-admin rutea-mobile-admin" tabIndex={mobileOpen ? 0 : -1} onClick={() => { setMobileOpen(false); onOpenAdmin?.() }}><ShieldCheck size={16} />Panel de administración</button>}
 
         <button
           type="button"
@@ -311,12 +351,12 @@ export default function SmartNavbar({
           onClick={handlePlan}
         >
           <span className="rutea-nav-cta-dot" aria-hidden="true" />
-          {ctaLabel || t("navigation.planTrip")}
+          {ctaLabel}
         </button>
 
         {secondaryItems.length > 0 && (
           <>
-            <span className="rutea-mobile-section-label">{t("navigation.helpLabel")}</span>
+            <span className="rutea-mobile-section-label">Ayuda y privacidad</span>
             <div className="rutea-mobile-secondary">
               {secondaryItems.map((sec) => (
                 <button
@@ -344,7 +384,7 @@ export default function SmartNavbar({
             onClick={toggleTheme}
           >
             {isDark ? <Sun size={15} /> : <Moon size={15} />}
-            {isDark ? t("navigation.lightMode") : t("navigation.darkMode")}
+            {isDark ? 'Modo claro' : 'Modo oscuro'}
           </button>
           {typeof soundEnabled === 'boolean' && onToggleSound && (
             <button
@@ -354,7 +394,7 @@ export default function SmartNavbar({
               onClick={onToggleSound}
             >
               {soundEnabled ? <Volume2 size={15} /> : <VolumeX size={15} />}
-              {soundEnabled ? t("navigation.soundOn") : t("navigation.soundOff")}
+              {soundEnabled ? 'Sonidos activados' : 'Sonidos silenciados'}
             </button>
           )}
           {onLogout && (
@@ -366,7 +406,9 @@ export default function SmartNavbar({
                 setMobileOpen(false)
                 onLogout()
               }}
-            >{t("navigation.logout")}</button>
+            >
+              Cerrar sesión
+            </button>
           )}
         </div>
       </div>
