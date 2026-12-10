@@ -1,12 +1,12 @@
-﻿.shell { width: min(1160px, 92%); margin-inline: auto; }
+.shell { width: min(1160px, 92%); margin-inline: auto; }
 .site-header { background: #103d3c; color: #fff7e9; }
 .masthead { display: flex; gap: 26px; align-items: center; min-height: 78px; }
 .brand { display: flex; align-items: center; gap: 10px; text-align: left; font-weight: 800; letter-spacing: .13em; }
 .brand small { display: block; font-size: .69rem; font-weight: 400; letter-spacing: .03em; }
 .brand img { width: 48px; height: 48px; object-fit: contain; border-radius: 7px; background: #fff6e3; padding: 3px; }
 .masthead nav { display: flex; flex: 1; gap: 6px; flex-wrap: wrap; }
-button { border: 1px solid transparent; border-radius: 6px; background: #1d5947; color: #fffdf7; padding: .65rem .9rem; font-weight: 700; }
-button:hover:not(:disabled) { filter: brightness(1.13); }
+:where(button) { border: 1px solid transparent; border-radius: 6px; background: #1d5947; color: #fffdf7; padding: .65rem .9rem; font-weight: 700; }
+:where(button:hover:not(:disabled)) { filter: brightness(1.13); }
 .masthead button { background: transparent; }
 .masthead [aria-current] { background: #316354; }
 .masthead .quiet { border-color: #64837a; }
