@@ -19,4 +19,6 @@ Ejemplo de nombres para backend/env/.env o para el servicio backend de Render (s
 
 Cada variable de pareja debe contener su clave Gemini correspondiente. Si una clave no esta configurada, el cargador conserva la compatibilidad con GEMINI_API_KEY como respaldo. Sin una clave principal ni claves de pareja, los agentes responden con el error de configuracion del proveedor; las contrasenas de admin y viajero no habilitan Gemini.
 
+El backend tambien reconoce los nombres heredados `GEMINI_API_KEY_4` a `GEMINI_API_KEY_7`, asignados en orden a `PAIR_1` a `PAIR_4`. Si existen ambos nombres para una pareja, tiene prioridad `GEMINI_API_KEY_PAIR_n`.
+
 En Render, estas variables deben agregarse al servicio del backend. En el entorno local, protege el archivo con backend/scripts/secure-env.ps1 segun seguridad-claves-locales.md. Nunca guardes claves reales en Git o en documentacion.
