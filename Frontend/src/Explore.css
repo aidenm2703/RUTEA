@@ -3,14 +3,52 @@
    Identidad: Cuaderno de BitÃ¡coras / ExpediciÃ³n Naturalista Â· Costa Rica
    ========================================================================== */
 
-/* ---------- P03 Top Breadcrumb & Masthead ---------- */
+/* ---------- P03 Top Breadcrumb, Editorial Hero & Masthead ---------- */
 .p03-masthead {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 18px;
   padding-bottom: 18px;
   margin-bottom: 20px;
-  border-bottom: 1.5px dashed rgba(111, 147, 162, 0.45);
+  border-bottom: 1.5px dashed rgba(111, 147, 162, 0.42);
+}
+
+.p03-hero-banner {
+  position: relative;
+  border-radius: 22px;
+  overflow: hidden;
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 18px 38px rgba(14, 41, 49, 0.16), 0 3px 10px rgba(14, 41, 49, 0.08);
+  background: #143640;
+  color: #ffffff;
+}
+
+.p03-hero-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 42%;
+  transform: scale(1.03);
+  filter: saturate(1.12) contrast(1.02);
+}
+
+.p03-hero-scrim {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(112deg, rgba(13, 39, 46, 0.92) 0%, rgba(23, 63, 74, 0.78) 50%, rgba(32, 78, 43, 0.46) 100%),
+    radial-gradient(circle at 86% 24%, rgba(244, 197, 114, 0.22), transparent 52%);
+}
+
+.p03-hero-inner {
+  position: relative;
+  z-index: 1;
+  padding: 22px 26px 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
 }
 
 .p03-crumb-row {
@@ -25,26 +63,32 @@
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  font-size: 0.78rem;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.13);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  font-size: 0.72rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.09em;
-  color: var(--rutea-earth, #6F93A2);
+  color: rgba(236, 248, 245, 0.88);
 }
 
 .p03-breadcrumb strong {
-  color: var(--rutea-lagoon, #24728A);
+  color: #ffffff;
 }
 
 .p03-sync-pill {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  padding: 5px 12px;
+  padding: 5px 13px;
   border-radius: 999px;
-  background: #E5F4FA;
-  border: 1px solid #A8D8E8;
-  color: #165D6F;
+  background: rgba(14, 41, 49, 0.62);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(168, 224, 212, 0.42);
+  color: #e4faf4;
   font-size: 0.78rem;
   font-weight: 700;
 }
@@ -53,40 +97,288 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #2EA3BD;
-  box-shadow: 0 0 0 3px rgba(46, 163, 189, 0.24);
+  background: #5ce1b8;
+  box-shadow: 0 0 0 3px rgba(92, 225, 184, 0.28);
 }
 
-.p03-title-row {
+.p03-hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) auto;
+  align-items: center;
+  gap: 24px;
+}
+
+.p03-title-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.p03-handwritten-tag {
+  font-family: 'Caveat', cursive;
+  font-size: 1.42rem;
+  color: #f6c98e;
+  margin: 0;
+  line-height: 1.05;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+.p03-title-copy h1 {
+  margin: 0;
+  font-family: var(--font-display, 'Epilogue', sans-serif);
+  font-size: clamp(2rem, 3.6vw, 2.85rem);
+  font-weight: 800;
+  color: #ffffff;
+  letter-spacing: -0.025em;
+  line-height: 1.04;
+  text-shadow: 0 4px 18px rgba(0, 0, 0, 0.28);
+}
+
+.p03-title-copy p {
+  margin: 0;
+  color: rgba(240, 249, 248, 0.9);
+  font-size: 0.96rem;
+  line-height: 1.5;
+  max-width: 56ch;
+}
+
+.p03-hero-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.p03-hero-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #f4fbf9;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.p03-hero-stat strong {
+  color: #ffffff;
+  font-weight: 800;
+}
+
+.p03-hero-polaroids {
+  position: relative;
+  width: 248px;
+  height: 162px;
+  flex-shrink: 0;
+}
+
+.p03-polaroid {
+  position: absolute;
+  margin: 0;
+  width: 142px;
+  padding: 7px 7px 24px;
+  background: #fffdf8;
+  border-radius: 5px;
+  box-shadow: 0 14px 28px rgba(10, 25, 30, 0.38);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+}
+
+.p03-polaroid img {
+  display: block;
+  width: 100%;
+  height: 92px;
+  object-fit: cover;
+  border-radius: 2px;
+}
+
+.p03-polaroid figcaption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 4px;
+  text-align: center;
+  font-family: 'Caveat', cursive;
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: #173F4A;
+}
+
+.p03-polaroid--back {
+  top: 4px;
+  left: 4px;
+  transform: rotate(-6deg);
+}
+
+.p03-polaroid--front {
+  bottom: 2px;
+  right: 4px;
+  transform: rotate(5deg);
+  z-index: 2;
+}
+
+/* ---------- P03 Control Deck (Search + Categories + Provinces) ---------- */
+.p03-control-deck {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 20px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.92), rgba(246, 250, 249, 0.88));
+  border: 1.5px solid rgba(45, 111, 97, 0.2);
+  box-shadow: 0 10px 26px rgba(23, 63, 74, 0.06);
+}
+
+.p03-province-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  padding-top: 10px;
+  border-top: 1px dashed rgba(111, 147, 162, 0.34);
+}
+
+.p03-province-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.74rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: #5a7d8c;
+  margin-right: 4px;
+}
+
+.p03-prov-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(111, 147, 162, 0.35);
+  background: #ffffff;
+  color: var(--rutea-night, #173F4A);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
+}
+
+.p03-prov-chip:hover {
+  border-color: var(--rutea-terracotta, #B85C38);
+  color: var(--rutea-terracotta, #B85C38);
+  transform: translateY(-1px);
+}
+
+.p03-prov-chip.is-active {
+  background: var(--rutea-terracotta, #B85C38);
+  border-color: var(--rutea-terracotta, #B85C38);
+  color: #ffffff;
+  box-shadow: 0 4px 10px rgba(184, 92, 56, 0.24);
+}
+
+.p03-prov-count {
+  font-size: 0.7rem;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(23, 63, 74, 0.08);
+  color: #466975;
+}
+
+.p03-prov-chip.is-active .p03-prov-count {
+  background: rgba(255, 255, 255, 0.24);
+  color: #ffffff;
+}
+
+/* ---------- P03 Catalog Header ---------- */
+.p03-catalog-header {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 16px;
+  gap: 12px;
+  margin: 10px 0 18px;
+  padding-bottom: 12px;
+  border-bottom: 1.5px solid rgba(45, 111, 97, 0.16);
 }
 
-.p03-title-copy h1 {
-  margin: 0 0 4px;
+.p03-catalog-title-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.p03-catalog-eyebrow {
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: var(--rutea-forest, #2D6F61);
+}
+
+.p03-catalog-title-group h2 {
+  margin: 0;
   font-family: var(--font-display, 'Epilogue', sans-serif);
-  font-size: clamp(1.75rem, 3vw, 2.35rem);
+  font-size: clamp(1.45rem, 2.4vw, 1.85rem);
   font-weight: 800;
   color: var(--rutea-night, #173F4A);
   letter-spacing: -0.02em;
 }
 
-.p03-title-copy p {
-  margin: 0;
-  color: rgba(23, 63, 74, 0.76);
-  font-size: 0.96rem;
-  max-width: 56ch;
+.p03-catalog-meta {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
 }
 
-.p03-handwritten-tag {
-  font-family: 'Caveat', cursive;
-  font-size: 1.3rem;
+.p03-catalog-count {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 13px;
+  border-radius: 999px;
+  background: rgba(45, 111, 97, 0.1);
+  border: 1px solid rgba(45, 111, 97, 0.22);
+  color: var(--rutea-forest, #2D6F61);
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.p03-catalog-reset {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(184, 92, 56, 0.35);
+  background: rgba(184, 92, 56, 0.08);
   color: var(--rutea-terracotta, #B85C38);
-  margin: 0;
-  line-height: 1.1;
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.p03-catalog-reset:hover {
+  background: var(--rutea-terracotta, #B85C38);
+  color: #ffffff;
+}
+
+@media (max-width: 860px) {
+  .p03-hero-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .p03-hero-polaroids {
+    display: none;
+  }
+
+  .p03-hero-inner {
+    padding: 18px 18px 20px;
+  }
 }
 
 .p03-search-dock {
@@ -282,6 +574,34 @@
   gap: 12px;
 }
 
+.p03-map-shell--collapsed {
+  padding: 16px 20px;
+  background:
+    radial-gradient(circle at 92% 20%, rgba(45, 111, 97, 0.14), transparent 46%),
+    linear-gradient(135deg, #ffffff 0%, #f1f8f6 100%);
+  border-color: rgba(45, 111, 97, 0.28);
+  border-left: 4px solid var(--rutea-forest, #2D6F61);
+  box-shadow: 0 10px 24px rgba(23, 63, 74, 0.06);
+}
+
+.p03-map-collapsed-note {
+  margin: 4px 0 0;
+  font-size: 0.84rem;
+  color: rgba(23, 63, 74, 0.72);
+}
+
+.p03-map-tool-btn--show {
+  background: #2D6F61;
+  border-color: #2D6F61;
+  color: #ffffff;
+}
+
+.p03-map-tool-btn--show:hover {
+  background: #204E2B;
+  border-color: #204E2B;
+  color: #ffffff;
+}
+
 .p03-map-header {
   display: flex;
   flex-wrap: wrap;
@@ -318,6 +638,42 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
+}
+
+.p03-location-guide {
+  margin: 0 0 16px;
+  padding: 16px 18px;
+  border: 1px solid rgba(47, 96, 73, .18);
+  border-radius: 18px;
+  background: linear-gradient(135deg, #f4f8ed, #fffdf7 68%);
+  color: #284536;
+}
+.p03-location-guide-heading,
+.p03-location-guide-content,
+.p03-location-agent-buttons {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+.p03-location-guide-heading h3 { margin: 4px 0 0; font: 600 1.05rem/1.25 var(--font-display, Georgia, serif); }
+.p03-location-guide p { margin: 9px 0 0; color: #5d6e62; font-size: .9rem; }
+.p03-location-guide-content { align-items: stretch; margin-top: 12px; }
+.p03-location-suggestions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; flex: 1; margin: 0; padding: 0; list-style: none; }
+.p03-location-suggestions li,
+.p03-location-packing { display: flex; flex-direction: column; gap: 5px; padding: 11px 12px; border: 1px solid #e1e8dc; border-radius: 13px; background: rgba(255,255,255,.8); }
+.p03-location-suggestions li strong,
+.p03-location-packing strong { font-size: .88rem; }
+.p03-location-suggestions li span,
+.p03-location-suggestions li small,
+.p03-location-packing span,
+.p03-location-packing small { color: #637166; font-size: .78rem; line-height: 1.4; }
+.p03-location-packing { min-width: 190px; max-width: 240px; }
+.p03-location-agent-buttons { justify-content: flex-start; flex-wrap: wrap; }
+@media (max-width: 760px) {
+  .p03-location-guide-content { flex-direction: column; }
+  .p03-location-suggestions { grid-template-columns: 1fr; }
+  .p03-location-packing { max-width: none; }
 }
 
 .p03-map-tool-btn {
@@ -1073,6 +1429,48 @@
   object-fit: cover;
   display: block;
   animation: p04PhotoFade 0.35s ease-out;
+}
+
+.p04-placeholder-wrap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+}
+
+.p04-placeholder-img {
+  filter: grayscale(0.35) brightness(0.62) blur(1.5px);
+  transform: scale(1.04);
+}
+
+.p04-placeholder-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: rgba(18, 42, 34, 0.34);
+  color: #FCFDFE;
+  text-align: center;
+  padding: 12px;
+}
+
+.p04-placeholder-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(23, 63, 74, 0.86);
+  border: 1px solid rgba(252, 253, 254, 0.25);
+  backdrop-filter: blur(6px);
+  color: #FCFDFE;
+  font-size: 0.74rem;
+  font-weight: 700;
 }
 
 @keyframes p04PhotoFade {
@@ -2839,5 +3237,105 @@
 @media (max-width: 600px) {
   .p03-weather-panel {
     padding: 16px;
+  }
+}
+
+/* ── Paginación centrada del catálogo ─────────────────────────────────── */
+.p03-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 26px auto 12px;
+  padding: 6px 0;
+  flex-wrap: wrap;
+}
+
+.p03-page-numbers {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.p03-page-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 12px;
+  border: 1.5px solid rgba(23, 63, 74, 0.22);
+  background: var(--rutea-ivory, #ffffff);
+  color: var(--rutea-night, #173F4A);
+  font-size: 0.9rem;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(23, 63, 74, 0.06);
+  transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.p03-page-arrow {
+  width: 40px;
+  padding: 0;
+}
+
+.p03-page-arrow svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.p03-page-btn:hover:not(:disabled):not(.is-active) {
+  background: rgba(45, 111, 97, 0.1);
+  border-color: var(--rutea-forest, #2D6F61);
+  color: var(--rutea-forest, #2D6F61);
+}
+
+.p03-page-btn.is-active {
+  background: var(--rutea-forest, #2D6F61);
+  border-color: var(--rutea-forest, #2D6F61);
+  color: #ffffff;
+  box-shadow: 0 6px 14px rgba(45, 111, 97, 0.26);
+}
+
+.p03-page-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.p03-page-ellipsis {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  height: 40px;
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: rgba(23, 63, 74, 0.55);
+  user-select: none;
+}
+
+@media (max-width: 600px) {
+  .p03-pagination {
+    gap: 6px;
+    margin: 20px auto 10px;
+  }
+
+  .p03-page-btn {
+    min-width: 36px;
+    height: 36px;
+    padding: 0 10px;
+    font-size: 0.84rem;
+    border-radius: 10px;
+  }
+
+  .p03-page-arrow {
+    width: 36px;
+    padding: 0;
   }
 }

@@ -156,13 +156,11 @@ export default function ProvinceMap({
   const canvas = useRef(null)
   const paths = useRef([])
   const visited = new Set(visits.map(({ province_slug }) => province_slug))
-  const progress = [...visited].sort().join(',')
   const selectedVisits = visits.filter((visit) => visit.province_slug === selected)
 
   useEffect(() => {
     const ctx = canvas.current?.getContext('2d')
     if (!ctx) return
-    const visitedSet = new Set(progress.split(',').filter(Boolean))
     ctx.clearRect(0, 0, width, height)
 
     drawAtlasBackdrop(ctx)
@@ -196,17 +194,14 @@ export default function ProvinceMap({
     let selectedShape = null
     paths.current = shapes.map(({ id, path }) => {
       const theme = PROVINCE_THEMES[id] || DEFAULT_THEME
-      const isVisited = visitedSet.has(id)
       const isSelected = id === selected
       const isHovered = id === hovered
 
-      ctx.fillStyle = isVisited
+      ctx.fillStyle = isSelected
         ? theme.color
-        : isSelected
-          ? theme.selectedFill
-          : isHovered
-            ? theme.tint
-            : '#DFDAC8'
+        : isHovered
+          ? theme.tint
+          : '#DFDAC8'
 
       ctx.strokeStyle = '#FFFDF7'
       ctx.lineWidth = 1.9
@@ -224,7 +219,7 @@ export default function ProvinceMap({
       ctx.stroke(selectedShape)
       ctx.restore()
     }
-  }, [progress, selected, hovered])
+  }, [selected, hovered])
 
   function findProvinceAt(event) {
     const element = event.currentTarget
