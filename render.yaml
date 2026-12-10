@@ -1,0 +1,49 @@
+databases:
+  - name: rutea-db
+    databaseName: rutea
+    user: rutea_user
+    plan: free
+
+services:
+  - type: web
+    name: rutea-web
+    runtime: node
+    plan: free
+    autoDeploy: true
+    buildCommand: npm run render:build
+    startCommand: npm run render:start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: 20.18.1
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: rutea-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: INTERNAL_API_KEY
+        generateValue: true
+      - key: ALLOW_DEMO_REGISTRATION
+        value: "true"
+      - key: REQUIRE_EMAIL_VERIFICATION
+        value: "false"
+      - key: RUTEA_AUTO_MIGRATE
+        value: "true"
+      - key: RUTEA_INDEX_CATALOG_EMBEDDINGS
+        value: "false"
+      - key: GEMINI_MODEL
+        value: gemini-2.5-flash
+      # Completa estas llaves opcionales desde el panel de Render (Environment):
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GOOGLE_PLACES_API_KEY
+        sync: false
+      - key: OPENROUTESERVICE_API_KEY
+        sync: false
+      - key: EBIRD_API_KEY
+        sync: false
+      - key: RUTEA_ADMIN_EMAILS
+        sync: false

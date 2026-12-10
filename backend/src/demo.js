@@ -4,6 +4,9 @@ const { tmpdir } = require('node:os');
 const { join, resolve } = require('node:path');
 const { PGlite } = require('@electric-sql/pglite');
 const { createApp } = require('./app');
+const { provisionConfiguredAccounts } = require('../scripts/provision-accounts');
+
+require('./config/loadEnv').loadEnv();
 
 process.env.NODE_ENV ??= 'development';
 
@@ -39,7 +42,6 @@ const migrations = [
   ['resenas.sql', "to_regclass('rutea.reviews') is not null"],
   ['catalogo-actualizacion.sql', "to_regclass('rutea.visits_user_date_idx') is not null"],
   ['expansion-v2.sql', "to_regclass('rutea.trips') is not null"],
-  ['sound-place-photos.sql', "exists (select 1 from information_schema.columns where table_schema = 'rutea' and table_name = 'user_preferences' and column_name = 'sound_enabled') and exists (select 1 from information_schema.columns where table_schema = 'rutea' and table_name = 'places' and column_name = 'photo_verified')"],
   ['social-year-review.sql', "to_regclass('rutea.friendships') is not null and to_regclass('rutea.catalog_embeddings') is not null and exists (select 1 from information_schema.columns where table_schema = 'rutea' and table_name = 'community_photos' and column_name = 'visited_on')"],
   ['google-oauth.sql', "exists (select 1 from information_schema.columns where table_schema = 'rutea' and table_name = 'users' and column_name = 'google_sub')"],
   ['push-subscriptions.sql', "to_regclass('rutea.push_subscriptions') is not null"],
@@ -49,6 +51,9 @@ const migrations = [
   ['agent-memory.sql', "to_regclass('rutea.agent_conversations') is not null"],
   ['google-places-photos.sql', "to_regclass('rutea.google_photo_quota') is not null"],
   ['i18n-translations.sql', "to_regclass('rutea.content_translations') is not null"],
+  ['business-profiles.sql', "to_regclass('rutea.business_profiles') is not null"],
+  ['user-profile-media.sql', "exists (select 1 from information_schema.columns where table_schema = 'rutea' and table_name = 'users' and column_name = 'avatar_url')"],
+  ['social-likes-notifications.sql', "to_regclass('rutea.community_likes') is not null and to_regclass('rutea.user_notifications') is not null and exists (select 1 from information_schema.columns where table_schema = 'rutea' and table_name = 'shared_routes' and column_name = 'visibility')"],
 ];
 
 async function openDatabase() {
@@ -89,12 +94,14 @@ async function getSecret() {
 }
 
 async function start() {
-  require('./config/loadEnv').loadEnv();
   const db = await openDatabase();
   const database = { async query(sql, params) {
     const result = await db.query(sql, params);
     return { ...result, rowCount: result.affectedRows ?? result.rows.length };
   } };
+  await provisionConfiguredAccounts(database, { apply: true, silentIfEmpty: true }).catch((error) => {
+    console.error('[accounts] Error en aprovisionamiento inicial:', error.message);
+  });
   if (process.argv.includes('--accounts-only')) {
     try { await require('../scripts/seed-demo-accounts').seedDemoAccounts(database); }
     finally { await db.close(); }
