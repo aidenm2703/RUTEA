@@ -1,11 +1,102 @@
-.year-review-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 14px 0; }
-.year-review-toolbar label { display: flex; align-items: center; gap: 8px; }
-.year-review-toolbar input { width: 7rem; }
-.year-review-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 12px; margin: 16px 0; }
-.year-review-stats article { display: grid; gap: 8px; }
-.year-review-stats strong { font-size: 1.55rem; color: var(--rutea-forest, #386641); }
-.year-review-photos { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
-.year-review-photos figure { margin: 0; display: grid; gap: 8px; }
-.year-review-photos img { width: 100%; aspect-ratio: 4/3; object-fit: cover; border-radius: 10px; }
-.year-review-photos label { display: grid; gap: 4px; }
-.year-review-share, .year-review-friends { margin-top: 16px; }
+.year-review-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin: 14px 0;
+  border-top: 4px solid #7C3F8C;
+  background: linear-gradient(180deg, #faf4fc 0%, #ffffff 42%);
+}
+
+.year-review-toolbar label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  color: var(--rutea-night, #173F4A);
+}
+
+.year-review-toolbar input {
+  width: 7rem;
+}
+
+.year-review-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 14px;
+  margin: 18px 0;
+}
+
+.yr-stat-card {
+  --yr-accent: #2D6F61;
+  --yr-wash: #EFFAF4;
+  --yr-ink: #1B5440;
+  display: grid;
+  gap: 6px;
+  padding: 16px 18px;
+  border-radius: 18px;
+  background: linear-gradient(180deg, var(--yr-wash) 0%, #ffffff 48%);
+  border: 1.5px solid color-mix(in srgb, var(--yr-accent) 28%, transparent);
+  border-top: 4px solid var(--yr-accent);
+  box-shadow: 0 8px 20px rgba(23, 63, 74, 0.06);
+}
+
+.yr-stat-card span {
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--yr-ink);
+}
+
+.yr-stat-card strong {
+  font-size: 1.7rem;
+  font-weight: 800;
+  color: var(--yr-accent);
+}
+
+.yr-stat-card--emerald { --yr-accent: #266D4E; --yr-wash: #EFFAF4; --yr-ink: #1A5038; }
+.yr-stat-card--sky     { --yr-accent: #0E7C94; --yr-wash: #EAF8FB; --yr-ink: #0B596A; }
+.yr-stat-card--coral   { --yr-accent: #C85A32; --yr-wash: #FFF3EC; --yr-ink: #993B1B; }
+.yr-stat-card--plum    { --yr-accent: #7C3F8C; --yr-wash: #FAF2FC; --yr-ink: #5A2867; }
+.yr-stat-card--gold    { --yr-accent: #C47A14; --yr-wash: #FFF9EC; --yr-ink: #8C5306; }
+
+.year-review-photos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+}
+
+.year-review-photos figure {
+  margin: 0;
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 14px;
+  background: #fffdf9;
+  border: 1px solid rgba(124, 63, 140, 0.18);
+}
+
+.year-review-photos img {
+  width: 100%;
+  aspect-ratio: 4/3;
+  object-fit: cover;
+  border-radius: 10px;
+}
+
+.year-review-photos label {
+  display: grid;
+  gap: 4px;
+}
+
+.year-review-share {
+  margin-top: 16px;
+  border-top: 4px solid #0E7C94;
+  background: linear-gradient(180deg, #eef8fb 0%, #ffffff 34%);
+}
+
+.year-review-friends {
+  margin-top: 16px;
+  border-top: 4px solid #C85A32;
+  background: linear-gradient(180deg, #fff5ef 0%, #ffffff 34%);
+}

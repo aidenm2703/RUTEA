@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
-import { ArrowLeft, CalendarDays, Camera, Search, Share2, Users } from 'lucide-react'
+import { ArrowLeft, CalendarDays, Camera, Compass, MapPin, Search, Share2, Sparkles, Users } from 'lucide-react'
 import { api } from './services/api'
+import { photos } from './media'
 import RuteaLoader from './RuteaLoader'
 import './YearReview.css'
 
 const currentYear = new Date().getFullYear()
-const visibilityLabels = { private: 'Privada', friends: 'Solo amigos', public: 'Pública' }
+const visibilityLabels = { friends: 'Privada', public: 'Pública' }
 
 export default function YearReview({ token }) {
   const [year, setYear] = useState(currentYear)
@@ -51,11 +52,64 @@ export default function YearReview({ token }) {
   }
 
   const readOnly = Boolean(friendId)
+  const statCards = review ? [
+    { label: 'Destinos', value: review.stats.places, tone: 'emerald' },
+    { label: 'Visitas', value: review.stats.visits, tone: 'sky' },
+    { label: 'Provincias', value: review.stats.provinces, tone: 'coral' },
+    { label: 'Cantones', value: review.stats.cantons, tone: 'plum' },
+    { label: 'Kilómetros estimados', value: `${review.stats.estimatedKm} km`, tone: 'gold' },
+  ] : []
+
   return <section className="year-review" aria-labelledby="year-review-title">
-    <header className="page-heading">
-      <p className="eyebrow"><CalendarDays size={16} aria-hidden="true" /> Tu año viajero</p>
-      <h1 id="year-review-title">Resumen del año en Costa Rica</h1>
-      <p>Recorridos, cantones, provincias, sellos y recuerdos que guardaste en RUTEA.</p>
+    <header className="rutea-page-hero rutea-page-hero--year">
+      <img className="rutea-page-hero-bg" src={photos.sphere.src} alt="" aria-hidden="true" />
+      <div className="rutea-page-hero-scrim" aria-hidden="true" />
+      <div className="rutea-page-hero-inner">
+        <div className="rutea-page-hero-top">
+          <span className="rutea-page-hero-kicker">
+            <CalendarDays size={13} aria-hidden="true" /> Tu año viajero · {year}
+          </span>
+          <span className="rutea-page-hero-pill">
+            <Sparkles size={12} aria-hidden="true" /> Memoria de expedición
+          </span>
+        </div>
+
+        <div className="rutea-page-hero-grid">
+          <div className="rutea-page-hero-copy">
+            <p className="rutea-page-hero-script">Tus huellas por Costa Rica en {year}</p>
+            <h1 id="year-review-title">Resumen del año en Costa Rica</h1>
+            <p>Recorridos, cantones, provincias, sellos y recuerdos que guardaste en RUTEA.</p>
+
+            {review && (
+              <div className="rutea-page-hero-metrics">
+                <span className="rutea-hero-chip rutea-hero-chip--gold">
+                  <MapPin size={14} aria-hidden="true" />
+                  <strong>{review.stats.provinces} / 7</strong> provincias
+                </span>
+                <span className="rutea-hero-chip rutea-hero-chip--emerald">
+                  <Compass size={14} aria-hidden="true" />
+                  <strong>{review.stats.estimatedKm} km</strong> estimados
+                </span>
+                <span className="rutea-hero-chip rutea-hero-chip--sky">
+                  <Camera size={14} aria-hidden="true" />
+                  <strong>{review.photos.length}</strong> recuerdos
+                </span>
+              </div>
+            )}
+          </div>
+
+          <div className="rutea-page-hero-polaroids" aria-hidden="true">
+            <figure className="rutea-hero-polaroid rutea-hero-polaroid--back">
+              <img src={photos.volcano.src} alt="" loading="lazy" />
+              <figcaption>Tus rutas {year}</figcaption>
+            </figure>
+            <figure className="rutea-hero-polaroid rutea-hero-polaroid--front">
+              <img src={photos.beach.src} alt="" loading="lazy" />
+              <figcaption>Recuerdos</figcaption>
+            </figure>
+          </div>
+        </div>
+      </div>
     </header>
     {!review && !error && (
       <RuteaLoader
@@ -76,10 +130,12 @@ export default function YearReview({ token }) {
     </div>
     {review && <>
       <div className="year-review-stats">
-        {[
-          ['Destinos', review.stats.places], ['Visitas', review.stats.visits], ['Provincias', review.stats.provinces],
-          ['Cantones', review.stats.cantons], ['Kilómetros estimados', `${review.stats.estimatedKm} km`],
-        ].map(([label, value]) => <article className="panel" key={label}><span>{label}</span><strong>{value}</strong></article>)}
+        {statCards.map(({ label, value, tone }) => (
+          <article className={`panel yr-stat-card yr-stat-card--${tone}`} key={label}>
+            <span>{label}</span>
+            <strong>{value}</strong>
+          </article>
+        ))}
       </div>
       <div className="passport-forms">
         <section className="panel">
@@ -95,7 +151,7 @@ export default function YearReview({ token }) {
           {review.photos.length ? <div className="year-review-photos">{review.photos.map((photo) => <figure key={photo.id}>
             <img src={photo.image_url} alt={photo.caption} loading="lazy" />
             <figcaption>{photo.place_name} · {photo.visited_on}<br />{photo.caption}</figcaption>
-            {!readOnly && <label>Privacidad <select value={photo.visibility} onChange={(event) => mutate(`me/community-photos/${photo.id}/visibility`, 'PATCH', { visibility: event.target.value })}>
+            {!readOnly && <label>Privacidad <select value={photo.visibility === 'public' ? 'public' : 'friends'} onChange={(event) => mutate(`me/community-photos/${photo.id}/visibility`, 'PATCH', { visibility: event.target.value })}>
               {Object.entries(visibilityLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </select></label>}
           </figure>)}</div> : <p>No hay fotos de visitas en {year}. Puedes agregarlas desde Comunidad.</p>}

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Award, Calendar, CheckCircle2, Compass, Download, Info, Lock, MapPin, Stamp, X } from 'lucide-react'
 import { api } from './services/api'
+import { photos } from './media'
 import PassportStamp from './PassportStamp'
 import RuteaLoader from './RuteaLoader'
 import { CUSTOM_STAMPS, STAMP_COLLECTIONS, resolveStampImage } from './data/sellosManifest'
@@ -324,41 +325,72 @@ export default function StampCollection({
           <span className="sp-pill-badge">{earnedCount} sellados</span>
         </div>
       ) : (
-        <header className="stamps-header">
-          <div className="stamps-header-top">
-            <div>
-              <p className="eyebrow"><Stamp size={15} aria-hidden="true" /> Colección Oficial · Pasaporte Digital</p>
-              <h1 id="stamps-page-title">Sellos de tu bitácora</h1>
-              <p>
-                Todos los sellos comienzan en gris con candado hasta que completes su misión en Costa Rica. Toca
-                <strong> «Cómo conseguirlo»</strong> para ver la ficha y el sello a color.
-              </p>
+        <header className="rutea-page-hero rutea-page-hero--stamps">
+          <img className="rutea-page-hero-bg" src={photos.beach.src} alt="" aria-hidden="true" />
+          <div className="rutea-page-hero-scrim" aria-hidden="true" />
+          <div className="rutea-page-hero-inner">
+            <div className="rutea-page-hero-top">
+              <span className="rutea-page-hero-kicker">
+                <Stamp size={13} aria-hidden="true" /> Colección Oficial · Pasaporte Digital
+              </span>
+              <span className="rutea-page-hero-pill">
+                {earnedCount} / {unifiedStamps.length} sellos desbloqueados
+              </span>
             </div>
-            <button type="button" className="stamp-action-btn stamp-action-btn--primary" onClick={() => onNavigate?.('pasaporte')}>
-              Registrar nueva visita
-            </button>
-          </div>
 
-          {passport && (
-            <div className="stamps-stats-bar">
-              <div className="stamps-stat-tile">
-                <strong>{earnedCount} / {unifiedStamps.length}</strong>
-                <span>Sellos logrados</span>
+            <div className="rutea-page-hero-grid">
+              <div className="rutea-page-hero-copy">
+                <p className="rutea-page-hero-script">Cada ruta deja su marca a color</p>
+                <h1 id="stamps-page-title">Sellos de tu bitácora</h1>
+                <p>
+                  Todos los sellos comienzan en gris con candado hasta que completés su misión en Costa Rica. Tocá
+                  <strong> «Cómo conseguirlo»</strong> para ver la ficha y el sello a color.
+                </p>
+
+                {passport && (
+                  <div className="rutea-page-hero-metrics" aria-label="Progreso de sellos">
+                    <span className="rutea-hero-chip rutea-hero-chip--gold">
+                      <Award size={14} aria-hidden="true" />
+                      <strong>{earnedCount} / {unifiedStamps.length}</strong> sellos
+                    </span>
+                    <span className="rutea-hero-chip rutea-hero-chip--emerald">
+                      <MapPin size={14} aria-hidden="true" />
+                      <strong>{passport.progress?.provinces ?? 0} / 7</strong> provincias
+                    </span>
+                    <span className="rutea-hero-chip rutea-hero-chip--sky">
+                      <Compass size={14} aria-hidden="true" />
+                      <strong>{passport.progress?.cantons ?? 0} / 84</strong> cantones
+                    </span>
+                    <span className="rutea-hero-chip rutea-hero-chip--coral">
+                      <Calendar size={14} aria-hidden="true" />
+                      <strong>{passport.travelStats?.tripDays ?? 0}</strong> días de viaje
+                    </span>
+                  </div>
+                )}
+
+                <div className="rutea-page-hero-actions">
+                  <button
+                    type="button"
+                    className="rutea-hero-btn rutea-hero-btn--primary"
+                    onClick={() => onNavigate?.('pasaporte')}
+                  >
+                    <Stamp size={16} aria-hidden="true" /> Registrar nueva visita
+                  </button>
+                </div>
               </div>
-              <div className="stamps-stat-tile">
-                <strong>{passport.progress?.provinces ?? 0} / 7</strong>
-                <span>Provincias</span>
-              </div>
-              <div className="stamps-stat-tile">
-                <strong>{passport.progress?.cantons ?? 0} / 84</strong>
-                <span>Cantones</span>
-              </div>
-              <div className="stamps-stat-tile">
-                <strong>{passport.travelStats?.tripDays ?? 0}</strong>
-                <span>Días de viaje</span>
+
+              <div className="rutea-page-hero-polaroids" aria-hidden="true">
+                <figure className="rutea-hero-polaroid rutea-hero-polaroid--back">
+                  <img src={photos.volcano.src} alt="" loading="lazy" />
+                  <figcaption>Volcanes</figcaption>
+                </figure>
+                <figure className="rutea-hero-polaroid rutea-hero-polaroid--front">
+                  <img src={photos.sphere.src} alt="" loading="lazy" />
+                  <figcaption>Patrimonio CR</figcaption>
+                </figure>
               </div>
             </div>
-          )}
+          </div>
         </header>
       )}
 
