@@ -4,6 +4,7 @@ const { tmpdir } = require('node:os');
 const { join, resolve } = require('node:path');
 const { PGlite } = require('@electric-sql/pglite');
 const { createApp } = require('./app');
+const { provisionConfiguredAccounts } = require('../scripts/provision-accounts');
 
 require('./config/loadEnv').loadEnv();
 
@@ -95,6 +96,9 @@ async function start() {
     const result = await db.query(sql, params);
     return { ...result, rowCount: result.affectedRows ?? result.rows.length };
   } };
+  await provisionConfiguredAccounts(database, { apply: true, silentIfEmpty: true }).catch((error) => {
+    console.error('[accounts] Error en aprovisionamiento inicial:', error.message);
+  });
   if (process.argv.includes('--accounts-only')) {
     try { await require('../scripts/seed-demo-accounts').seedDemoAccounts(database); }
     finally { await db.close(); }
