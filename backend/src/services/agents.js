@@ -4,13 +4,6 @@ const { buildSystemInstruction, sanitizeContext } = require('./agents/responseGu
 
 const legacyAgents = require('./agents/registered');
 
-const PRIMARY_APIS = {
-  explorador: ['OpenTripMap', 'iNaturalist'],
-  eventos: ['Agenda Cultural MCJ', 'Ticketmaster'],
-  planificador: ['Google Routes', 'Open-Meteo'],
-  orquestador: ['Gemini API', 'APIs de hasta dos especialistas activados'],
-};
-
 const specialistAgents = [
   ['explorador', 'Agente Explorador', 'Especialista', 'standard', 'explorador',
     'Descubre destinos, museos, parques, lugares poco conocidos, naturaleza, biodiversidad y cultura.',
@@ -25,9 +18,7 @@ const specialistAgents = [
     'Analiza tu solicitud completa y coordina únicamente los especialistas y agentes necesarios.',
     'Sintetiza de forma clara y accionable las respuestas de los especialistas activados para la consulta, citando cada fuente y evitando redundancias.'],
 ].map(([id, name, audience, complexity, specialist, description, instruction]) => ({
-  id, name, audience, complexity, specialist, kind: 'specialist', description,
-  instruction: `${instruction} Fuentes principales asignadas: ${PRIMARY_APIS[id].join(' y ')}. Úsalas solo cuando sus resultados estén presentes en el contexto y cita las fuentes verificables.`,
-  primaryApis: PRIMARY_APIS[id],
+  id, name, audience, complexity, specialist, kind: 'specialist', description, instruction,
   credentialSlot: specialist === 'orquestador' ? 'planificador' : specialist,
 }));
 
@@ -92,7 +83,6 @@ async function generateDetailed(gemini, agent, prompt, context, database, option
     const systemInstruction = buildSystemInstruction(agent, {
       reinforced: Boolean(options.reinforced),
       memoryBlock: options.memoryBlock || '',
-      lang: options.lang || 'es',
     });
     return tracked(database, 'Gemini', '/models/:model:generateContent', async () => {
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(gemini.model)}:generateContent`;
@@ -123,7 +113,6 @@ async function generateDetailed(gemini, agent, prompt, context, database, option
     credentialSlot: options.credentialSlot ?? agent.credentialSlot ?? agent.specialist ?? null,
     reinforced: Boolean(options.reinforced),
     memoryBlock: options.memoryBlock || '',
-    lang: options.lang || 'es',
   }, database);
 }
 

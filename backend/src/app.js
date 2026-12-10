@@ -2,8 +2,8 @@ const { existsSync } = require('node:fs');
 const { join, resolve } = require('node:path');
 const express = require('express');
 const cors = require('cors');
-const helmet = require('helmet');
 const compression = require('compression');
+const helmet = require('helmet');
 const { errorHandler } = require('./middlewares/errorHandler');
 const { createCatalogRouter } = require('./routes/catalog.routes');
 const { createAuthRouter, createAuthentication } = require('./routes/auth.routes');
@@ -38,7 +38,6 @@ const { createPushRouter } = require('./routes/push.routes');
 
 function createApp(database, { jwtSecret, allowRegistration = false, gemini, googlePlacesKey } = {}) {
   const app = express();
-  if (process.env.RENDER === 'true') app.set('trust proxy', 1);
   const weather = createWeatherService(database);
   const exchange = createExchangeRateService(database);
   const recope = createRecopeService(database);
@@ -64,7 +63,7 @@ function createApp(database, { jwtSecret, allowRegistration = false, gemini, goo
     ])).catch(() => console.warn('No se pudo precalcular el índice semántico local; Pregúntale usará búsqueda léxica.'));
   }
 
-  const sharedServices = { weather, exchange, recope, events, biodiversity, geoExplore, routing, elevation, earthquakes, snitLayers, semanticCatalog, exploreData, push, googlePlacesKey, gemini };
+  const sharedServices = { weather, exchange, recope, events, biodiversity, geoExplore, routing, elevation, earthquakes, snitLayers, semanticCatalog, exploreData, push, googlePlacesKey };
 
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
@@ -79,36 +78,27 @@ function createApp(database, { jwtSecret, allowRegistration = false, gemini, goo
     const origins = process.env.CORS_ORIGIN.split(',').map((item) => item.trim()).filter(Boolean);
     app.use(cors({ origin: origins, credentials: true }));
   }
-  app.use((request, response, next) => {
-    response.set('X-Content-Type-Options', 'nosniff');
-    response.set('X-Frame-Options', 'DENY');
-    response.set('Referrer-Policy', 'strict-origin-when-cross-origin');
-    response.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(self)');
-    if (request.secure) {
-      response.set('Strict-Transport-Security', 'max-age=31536000');
-    }
-    next();
-  });
   app.use(express.json({ limit: '1mb' }));
   app.get('/health', (_request, response) => response.json({ status: 'ok' }));
 
   let authenticate = (_request, response) => response.status(503).json({ error: 'El acceso a RUTEA todavía no está configurado.' });
   if (jwtSecret) {
     if (Buffer.byteLength(jwtSecret) < 32) throw new Error('JWT_SECRET debe tener al menos 32 bytes');
+    app.use('/api/auth', createAuthRouter(database, jwtSecret, allowRegistration));
     authenticate = createAuthentication(database, jwtSecret);
-    app.use('/api/auth', createAuthRouter(database, jwtSecret, allowRegistration, authenticate));
     app.use('/api/me', createSocialRouter(database, authenticate, routing));
     app.use('/api/me', createPassportRouter(database, authenticate));
   }
 
   app.use('/api/push', createPushRouter(push, authenticate));
+
   app.use('/api', createExchangeRouter(exchange, authenticate));
   app.use('/api/governance', authenticate, createGovernanceRouter(database));
   app.use('/api/admin', authenticate, createAdminRouter(database));
   app.use('/api/reviews', authenticate, createReviewsRouter(database, gemini));
   app.use('/api/places', createPublicPlacePhotoRouter(googlePlacesKey, database));
   app.use('/api/places', authenticate, createPlacePhotosRouter(googlePlacesKey, database));
-  app.use('/api/catalog', authenticate, createCatalogRouter(database, gemini));
+  app.use('/api/catalog', authenticate, createCatalogRouter(database));
   app.use('/api/google-places', authenticate, createGooglePlacesRouter(googlePlacesKey, database));
   app.use('/api/weather', authenticate, createWeatherRouter(weather));
   app.use('/api/agents', authenticate, createAgentsRouter(database, gemini, exchange, weather, sharedServices));

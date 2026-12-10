@@ -314,15 +314,6 @@ Comandos de verificaciÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â³n: `npm test` en
 
 **Límites conocidos:** las fotos se transmiten como data URL compacta en JSON, por lo que se comprimen a menos de 110 KB de texto; no reemplaza almacenamiento de objetos para galerías de alta resolución. El número de amistad tiene 10 dígitos y se calcula de manera estable a partir del UUID; ante una colisión extremadamente improbable podrían aparecer perfiles con el mismo número.
 
-## Asistentes contextuales, logros y fotos verificadas
-
-- La antigua vista independiente de agentes se retiró. El hash heredado `#vista=agentes` redirige a Explorar. `Frontend/src/AgentAssistant.jsx` es un panel reutilizable que envía el contexto de la pantalla al endpoint existente `/api/agents/:id`, consulta permisos y muestra fuentes y errores de cuota. Los asistentes aparecen junto a las tareas donde aportan: destinos y accesibilidad en Explorar, eventos en Cartelera, naturaleza en Biodiversidad, planificación/itinerario/presupuesto/equipaje en Mis viajes, recuerdos en el pasaporte, privacidad en administración y moderación junto a reseñas. La ayuda incluye un directorio. Se mantienen los ocho agentes base y los especialistas ya registrados; el componente no concede permisos que el backend no otorgue.
-- `Frontend/src/lib/sounds.js` centraliza el sonido de logros con Web Audio, deduplicación, tolerancia a navegadores sin audio y preferencia `user_preferences.sound_enabled` (activa por defecto). La preferencia se guarda en `/api/me/preferences`; las insignias y sellos activados por visitas usan el mismo módulo.
-- Las fichas de lugares solo aceptan imágenes vinculadas a ese lugar: catálogo editorial, Google Places verificado por nombre y coordenadas, Wikimedia Commons con título coincidente, o aportes comunitarios aprobados. Se retiraron las fuentes de fotografía de stock de la cadena de fotos de lugar. Si no se encuentra una foto verificable se presenta **Sin foto verificada** y un acceso para sugerir una imagen desde Comunidad. Cada imagen presenta fuente, crédito y licencia cuando están disponibles.
-- `database/sound-place-photos.sql` agrega la preferencia de sonido y metadatos `photo_url`, `photo_source`, `photo_credit`, `photo_license` y `photo_verified` a lugares, con índice único parcial para impedir asignar la misma URL a más de un destino. La migración se incorpora a la inicialización demo PGlite. Ejecuta `node scripts/audit-photos.js` desde `backend/` para obtener conteos y ejemplos; `node scripts/repair-place-photos.js --dry-run` simula la limpieza/revalidación y, sin esa opción, aplica la reparación. Los scripts necesitan `DATABASE_URL` PostgreSQL disponible.
-- Google Places puede devolver una URI temporal para mostrar el recurso; por ello no se conserva esa URI como `photo_url` permanente. El crédito, la fuente y la verificación sí quedan registrados; la imagen vuelve a consultarse por backend. Las imágenes comunitarias públicas requieren aprobación de moderación; fotos privadas/de amistades se rigen por las reglas de Comunidad.
-- Pruebas nuevas: `backend/test/photoIntegrity.test.js` cubre afinidad de nombre/distancia, deduplicación y bloqueo de stock; `backend/test/soundPreference.test.js` cubre preferencia predeterminada y persistencia. La comprobación visual debe incluir móvil, tableta y escritorio.
-
 ## Documentos relacionados
 
 - [`contexto.md`](contexto.md): contexto y decisiones de diseÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â±o.
@@ -351,15 +342,3 @@ Comandos de verificaciÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â³n: `npm test` en
 - Tablas nuevas en `database/agent-memory.sql`: `rutea.agent_conversations`, `rutea.agent_messages`, `rutea.agent_memories`, y columnas de consentimiento/retención en `rutea.user_preferences`.
 - Aislamiento estricto por `user_id` del JWT, consentimiento explícito inicial, redacción previa con `privacyScanner`, exclusión de categorías sensibles y exclusión total de `moderacion` y `privacidad`.
 - Protección contra inyección de prompts mediante bloque `<memoria_usuario>...</memoria_usuario>`, retención configurable (`AGENT_HISTORY_DEFAULT_RETENTION_DAYS=180`), borrado en cascada al dar de baja la cuenta, exportación JSON y panel «Lo que RUTEA recuerda de ti» en Perfil/Preferencias.
-
-## Fotos y Google Places
-
-Google Places pide campos básicos en Text Search y añade campos de rating, precio u horario únicamente cuando se solicitan esos filtros. Los errores/cuotas muestran una nota amable mientras la página conserva resultados locales. Las fotos de catálogo se cargan por visibilidad, se identifican por slug/ID y se reintentan antes del marcador.
-
-## Estado de idioma y mapa de agentes (actualización)
-
-Se retiró el selector de idioma del encabezado y de Ajustes porque la traducción automática parcial no ofrecía una experiencia fiable. La interfaz queda fijada en español; se conserva i18next para las cadenas españolas ya conectadas. Las preferencias antiguas de idioma de una cuenta ya no cambian la interfaz.
-
-Los ocho agentes base y las cuatro capacidades se describen por función, datos, acceso y pantalla en `docs/agentes.md`. Sus ubicaciones en la interfaz son: `preguntale` (botón global y ficha), `itinerario`, `maleta` y `presupuesto` (Mis viajes), `accesibilidad` (Explorar y ficha), `moderacion` (reseñas y Moderación), `recuerdos` (Pasaporte y Resumen anual), `privacidad` (herramientas de privacidad y administración); las capacidades `explorador` (Explorar/Biodiversidad), `eventos` (Cartelera), `planificador` (Mis viajes) y `orquestador` (Pregunta libre global).
-
-La memoria requiere consentimiento y se aísla por `user_id`. Las preferencias autorizadas son compartidas por los seis agentes personales y las capacidades; el Orquestador ahora las incluye al llamar especialistas y guarda la conversación bajo su propio ID. Los historiales se separan por agente. `moderacion` y `privacidad` no usan memoria personal por diseño, porque analizan contenido de terceros. Hay panel para revisar/desactivar memoria, redacción de datos personales, retención configurable y borrado en cascada. Pruebas: `backend/test/agentMemoryBlock3.test.js`.

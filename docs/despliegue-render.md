@@ -19,14 +19,9 @@ RUTEA está configurado para desplegarse en **Render** como un **Blueprint (`ren
    - **rutea-db** (PostgreSQL)
    - **rutea-web** (Web Service con `DATABASE_URL`, `JWT_SECRET` e `INTERNAL_API_KEY` generados automáticamente)
 5. En el paso de variables de entorno, pega tus llaves opcionales si las usas:
-   - `GEMINI_API_KEY_PAIR_1` a `GEMINI_API_KEY_PAIR_4` (una clave por pareja de agentes)
-   - También se admiten los nombres existentes `GEMINI_API_KEY_4` a `GEMINI_API_KEY_7`.
+   - `GEMINI_API_KEY` (para Agentes RUTEA)
    - `GOOGLE_PLACES_API_KEY` (para fotos y lugares de Google)
    - `OPENROUTESERVICE_API_KEY`, `EBIRD_API_KEY`, `RUTEA_ADMIN_EMAILS`
 6. Haz clic en **Apply** y espera ~3 minutos mientras compila el frontend, instala dependencias y aplica las migraciones iniciales.
 
 Una vez arriba, verifica `https://<tu-app>.onrender.com/health` → `{"status":"ok"}`.
-
-### Servicio de Render ya creado
-
-El archivo local `backend/env/.env` no se publica ni se carga en Render. En el Dashboard, abre el servicio `rutea-web` → **Environment** y agrega las cuatro llaves como `GEMINI_API_KEY_4` a `GEMINI_API_KEY_7` (o usa los nombres `GEMINI_API_KEY_PAIR_1` a `GEMINI_API_KEY_PAIR_4`). Guarda con **Save, rebuild, and deploy**. Render no sincroniza automáticamente nuevos valores `sync: false` al actualizar un Blueprint existente; hay que agregarlos en Environment.

@@ -10,15 +10,15 @@ module.exports = [
 ].map((agent) => ({
   ...agent,
   kind: 'registered',
-  // The eight registered agents share four Gemini credentials, two agents per key.
+  // Keep the eight public agents evenly assigned across the three Gemini keys.
   credentialSlot: ({
-    preguntale: 'pair1',
-    accesibilidad: 'pair1',
-    itinerario: 'pair2',
-    maleta: 'pair2',
-    presupuesto: 'pair3',
-    recuerdos: 'pair3',
-    moderacion: 'pair4',
-    privacidad: 'pair4',
+    preguntale: 'explorador',
+    accesibilidad: 'explorador',
+    recuerdos: 'explorador',
+    moderacion: 'eventos',
+    privacidad: 'eventos',
+    itinerario: 'planificador',
+    maleta: 'planificador',
+    presupuesto: 'planificador',
   })[agent.id],
 }));

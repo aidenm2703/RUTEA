@@ -39,22 +39,6 @@ services:
       # Completa estas llaves opcionales desde el panel de Render (Environment):
       - key: GEMINI_API_KEY
         sync: false
-      - key: GEMINI_API_KEY_4
-        sync: false
-      - key: GEMINI_API_KEY_5
-        sync: false
-      - key: GEMINI_API_KEY_6
-        sync: false
-      - key: GEMINI_API_KEY_7
-        sync: false
-      - key: GEMINI_API_KEY_PAIR_1
-        sync: false
-      - key: GEMINI_API_KEY_PAIR_2
-        sync: false
-      - key: GEMINI_API_KEY_PAIR_3
-        sync: false
-      - key: GEMINI_API_KEY_PAIR_4
-        sync: false
       - key: GOOGLE_PLACES_API_KEY
         sync: false
       - key: OPENROUTESERVICE_API_KEY
