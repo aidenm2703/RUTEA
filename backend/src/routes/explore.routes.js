@@ -20,7 +20,11 @@ function createExploreRouter(database, services) {
     const snitLayersConfigured = await snitLayers.list().then((layers) => layers.length > 0).catch(() => false);
     response.json({
       apis: {
-        gemini: { configured: geminiCreds.length > 0, credentialsCount: geminiCreds.length, missing: geminiCreds.length ? [] : ['GEMINI_API_KEY'] },
+        gemini: {
+          configured: geminiCreds.length > 0,
+          credentialsCount: geminiCreds.length,
+          missing: geminiCreds.length ? [] : ['GEMINI_API_KEY_PAIR_1..4 o GEMINI_API_KEY_4..7'],
+        },
         hacienda: integrationStatus('hacienda'),
         openMeteo: integrationStatus('openMeteo'),
         openMeteoAirQuality: integrationStatus('openMeteoAirQuality'),
