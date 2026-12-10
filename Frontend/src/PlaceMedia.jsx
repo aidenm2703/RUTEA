@@ -2,6 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { BedDouble, Camera, ChevronLeft, ChevronRight, Landmark, MapPin, Trees, Utensils } from 'lucide-react'
 import { api } from './services/api'
 import { catalogPhoto } from './media'
+
+const PLACEHOLDER_URL = '/images/rutea-placeholder.jpg'
+
 const CATEGORY_MARKERS = {
   nature: Trees,
   restaurant: Utensils,
@@ -9,51 +12,70 @@ const CATEGORY_MARKERS = {
   lodging: BedDouble,
 }
 
-// Client-side cache of exact-place photo arrays shared between PlaceCard and PlaceDetailSheet
+// Per-place isolated cache keyed strictly by `photo:${placeId}:${maxWidthPx}`
 const photoListCache = new Map()
 const inflight = new Map()
-const categoryIcons = { nature: Trees, culture: Landmark, restaurant: Utensils, lodging: BedDouble }
+const loggedDiagnostics = new Set()
 
-function fetchExactPlacePhotos(place, token, { canton = '', maxWidthPx = 640 } = {}) {
-  const key = `${place.slug || place.name}:${maxWidthPx}`
-  if (photoListCache.has(key)) return Promise.resolve(photoListCache.get(key))
-  if (inflight.has(key)) return inflight.get(key)
+function getUniquePlaceId(place) {
+  return String(place?.id || place?.slug || '').trim()
+}
+
+function fetchExactPlacePhotos(place, token, { canton = '', maxWidthPx = 800 } = {}) {
+  const placeId = getUniquePlaceId(place)
+  if (!placeId) return Promise.resolve([])
+  const cacheKey = `photo:${placeId}:${maxWidthPx}`
+  if (photoListCache.has(cacheKey)) {
+    return Promise.resolve(photoListCache.get(cacheKey).map((item) => ({ ...item })))
+  }
+  if (inflight.has(cacheKey)) return inflight.get(cacheKey)
 
   const params = new URLSearchParams({
-    v: 'exact3',
-    slug: place.slug || '',
+    v: 'exact5',
+    slug: place.slug || placeId,
     name: place.name || '',
     province: place.province || '',
+    ...(place.category ? { category: place.category } : {}),
     ...(canton ? { canton } : {}),
+    ...(place.latitude != null ? { lat: String(place.latitude) } : {}),
+    ...(place.longitude != null ? { lng: String(place.longitude) } : {}),
     maxWidthPx: String(maxWidthPx),
     ...(place.google_place_id ? { googlePlaceId: place.google_place_id } : {}),
   })
 
-  const promise = api(`explore/place-photo?${params.toString()}`, { token })
+  const timeoutPromise = new Promise((resolve) => {
+    window.setTimeout(() => resolve([]), 6500)
+  })
+
+  const requestPromise = api(`explore/place-photo?${params.toString()}`, { token })
     .then((res) => {
-      const list = Array.isArray(res?.photos) ? res.photos : (res?.photo ? [res.photo] : [])
-      // Google photoUri values are temporary and must not be cached.
-      if (list.length > 0 && !list.some((photo) => photo.source === 'Google Places')) photoListCache.set(key, list)
-      return list
+      const rawList = Array.isArray(res?.photos) ? res.photos : (res?.photo ? [res.photo] : [])
+      const clonedList = rawList.map((item) => ({ ...item, placeId }))
+      photoListCache.set(cacheKey, clonedList)
+      return clonedList
     })
     .catch(() => [])
     .finally(() => {
-      inflight.delete(key)
+      inflight.delete(cacheKey)
     })
 
-  inflight.set(key, promise)
+  const promise = Promise.race([requestPromise, timeoutPromise])
+  inflight.set(cacheKey, promise)
   return promise
 }
 
 export default function PlaceMedia({ place, canton = '', token, variant = 'card', onSuggestPhoto }) {
+  const placeId = getUniquePlaceId(place)
   const curated = catalogPhoto(place.slug)
-  const maxWidthPx = variant === 'hero' ? 1200 : 640
-  const cacheKey = `${place.slug || place.name}:${maxWidthPx}`
+  const directImage = place.photos?.[0]?.url || place.imageUrl || place.photoUrl || ''
+  const maxWidthPx = variant === 'hero' ? 1200 : 800
+  const cacheKey = `photo:${placeId}:${maxWidthPx}`
   const containerRef = useRef(null)
-  const [visible, setVisible] = useState(variant === 'hero' || photoListCache.has(cacheKey))
-  const [remoteList, setRemoteList] = useState(() => (photoListCache.has(cacheKey) ? photoListCache.get(cacheKey) : undefined))
+  const [visible, setVisible] = useState(variant === 'hero' || Boolean(directImage) || photoListCache.has(cacheKey))
+  const [remoteList, setRemoteList] = useState(() => (
+    photoListCache.has(cacheKey) ? photoListCache.get(cacheKey).map((item) => ({ ...item })) : undefined
+  ))
   const [brokenUrls, setBrokenUrls] = useState(() => new Set())
-  const [retryUrls, setRetryUrls] = useState(() => new Set())
   const [slide, setSlide] = useState(0)
 
   // Observe card visibility before querying backend so we don't fire offscreen requests
@@ -77,21 +99,51 @@ export default function PlaceMedia({ place, canton = '', token, variant = 'card'
     return () => observer.disconnect()
   }, [visible])
 
-  // Fetch exact-place photos: on cards when no curated photo exists, and ALWAYS in hero to gather full gallery
+  // Fetch per-place photos when no curated/direct image exists (or always in hero gallery)
   useEffect(() => {
-    const shouldFetch = variant === 'hero' || !curated
+    const shouldFetch = variant === 'hero' || (!curated && !directImage)
     if (!shouldFetch || !visible || !token || remoteList !== undefined) return undefined
     let active = true
     fetchExactPlacePhotos(place, token, { canton, maxWidthPx }).then((list) => {
       if (active) setRemoteList(list)
     })
     return () => { active = false }
-  }, [variant, curated, visible, token, remoteList, place, canton, maxWidthPx])
+  }, [variant, curated, directImage, visible, token, remoteList, place, canton, maxWidthPx])
 
   const allPhotos = useMemo(() => {
     const merged = []
     const seen = new Set()
-    if (curated?.src) {
+
+    // 1. Photos attached directly to this place object
+    for (const item of Array.isArray(place.photos) ? place.photos : []) {
+      const url = item?.url
+      if (!url || seen.has(url)) continue
+      seen.add(url)
+      merged.push({
+        url,
+        title: item.title || place.name,
+        author: item.author || 'Google',
+        license: item.license || 'Google',
+        source: item.source || 'Google Places',
+        sourceUrl: item.sourceUrl,
+      })
+    }
+
+    // 2. Direct place.imageUrl or place.photoUrl field
+    const directFieldUrl = place.imageUrl || place.photoUrl
+    if (directFieldUrl && !seen.has(directFieldUrl)) {
+      seen.add(directFieldUrl)
+      merged.push({
+        url: directFieldUrl,
+        title: place.name,
+        author: place.photo_credit || 'Catálogo RUTEA',
+        license: place.photo_license || 'Licencia',
+        source: place.photo_source || 'Catálogo RUTEA',
+      })
+    }
+
+    // 3. Curated editorial photo mapped strictly by this place's slug
+    if (curated?.src && !seen.has(curated.src)) {
       seen.add(curated.src)
       merged.push({
         url: curated.src,
@@ -99,25 +151,57 @@ export default function PlaceMedia({ place, canton = '', token, variant = 'card'
         author: curated.author,
         license: 'Licencia',
         licenseUrl: curated.license,
+        source: 'Catálogo editorial RUTEA',
         sourceUrl: curated.source,
       })
     }
+
+    // 4. Per-place remote photos resolved by backend
     for (const item of remoteList ?? []) {
       if (!item?.url || seen.has(item.url)) continue
       seen.add(item.url)
-      merged.push(item)
+      merged.push({ ...item })
     }
+
     return merged.filter((item) => !brokenUrls.has(item.url))
-  }, [curated, remoteList, brokenUrls])
+  }, [place.photos, place.imageUrl, place.photoUrl, place.photo_credit, place.photo_license, place.photo_source, place.name, curated, remoteList, brokenUrls])
 
   const safeIndex = allPhotos.length ? slide % allPhotos.length : 0
   const current = allPhotos[safeIndex] ?? null
-  const MarkerIcon = CATEGORY_MARKERS[place.category] ?? categoryIcons[place.category] ?? MapPin
+  const loading = !current && remoteList === undefined && Boolean(token)
 
-  const handleBroken = (url) => {
-    if (!retryUrls.has(url)) {
-      setRetryUrls((prev) => new Set(prev).add(url))
-      return
+  // Resolution order matching specification (never mutating shared objects)
+  const image =
+    current?.url ||
+    (!brokenUrls.has(place.photos?.[0]?.url) && place.photos?.[0]?.url) ||
+    (!brokenUrls.has(place.imageUrl) && place.imageUrl) ||
+    (!brokenUrls.has(place.photoUrl) && place.photoUrl) ||
+    PLACEHOLDER_URL
+
+  const isPlaceholder = image === PLACEHOLDER_URL
+  const resolvedSource = isPlaceholder ? 'Placeholder local (Fotografía no disponible)' : (current?.source || 'Catálogo RUTEA')
+
+  // Console diagnostic per place (ID, name, source, final URL)
+  useEffect(() => {
+    if (loading || !placeId) return
+    const diagKey = `${variant}:${placeId}:${image}`
+    if (loggedDiagnostics.has(diagKey)) return
+    loggedDiagnostics.add(diagKey)
+    console.info('[RUTEA Photo]', {
+      id: placeId,
+      nombre: place.name,
+      fuente: resolvedSource,
+      url: image,
+    })
+  }, [loading, placeId, place.name, resolvedSource, image, variant])
+
+  const MarkerIcon = CATEGORY_MARKERS[place.category] || MapPin
+
+  const handleImageError = (event, url) => {
+    const img = event?.currentTarget
+    if (img && !img.dataset.fallbackApplied && url !== PLACEHOLDER_URL) {
+      img.dataset.fallbackApplied = '1'
+      img.src = PLACEHOLDER_URL
     }
     setBrokenUrls((prev) => {
       const next = new Set(prev)
@@ -126,9 +210,22 @@ export default function PlaceMedia({ place, canton = '', token, variant = 'card'
     })
   }
 
+  const descriptiveAlt = current?.title
+    ? `${current.title} — ${place.province || 'Costa Rica'}`
+    : `Fotografía de ${place.name}${place.province ? ` en ${place.province}` : ''}, Costa Rica`
+
   // ---------- CARD VARIANT ----------
   if (variant === 'card') {
-    if (current) {
+    if (loading) {
+      return (
+        <div ref={containerRef} className="p04-media-fallback p04-media-fallback--loading">
+          <MarkerIcon size={24} aria-hidden="true" />
+          <span className="p04-placeholder-label">Cargando fotografía…</span>
+        </div>
+      )
+    }
+
+    if (!isPlaceholder && current) {
       return (
         <figure ref={containerRef} className="place-photo catalog-photo">
           {allPhotos.length > 1 && (
@@ -137,17 +234,22 @@ export default function PlaceMedia({ place, canton = '', token, variant = 'card'
             </span>
           )}
           <img
-            src={retryUrls.has(current.url) ? `${current.url}${current.url?.includes('?') ? '&' : '?'}rutea_retry=1` : current.url ?? current.src}
-            alt={current.title || place.name}
+            src={image}
+            alt={descriptiveAlt}
             loading="lazy"
+            decoding="async"
             referrerPolicy="no-referrer"
             className="p04-media-img"
-            onError={() => handleBroken(current.url)}
+            onError={(e) => handleImageError(e, image)}
           />
           <figcaption>
-            <a href={current.sourceUrl ?? current.source} target="_blank" rel="noopener noreferrer">
-              {current.author || 'Google'}
-            </a>
+            {current.sourceUrl ? (
+              <a href={current.sourceUrl} target="_blank" rel="noopener noreferrer">
+                {current.author || 'Google'}
+              </a>
+            ) : (
+              <span>{current.author || 'Google'}</span>
+            )}
             {' · '}
             <span>{current.source === 'Google Places' ? 'Google' : current.license || 'Licencia'}</span>
             {current.placeUrl && <> · <a href={current.placeUrl} target="_blank" rel="noopener noreferrer">Ver en Google Maps</a></>}
@@ -156,43 +258,58 @@ export default function PlaceMedia({ place, canton = '', token, variant = 'card'
       )
     }
 
-    const loading = remoteList === undefined && Boolean(token)
+    // Distinct placeholder state — never presented as a real photo of the place
     return (
-      <div
-        ref={containerRef}
-        className={`p04-media-fallback ${loading ? 'p04-media-fallback--loading' : ''}`}
-      >
-        <MarkerIcon size={24} aria-hidden="true" />
-        <span className="p04-placeholder-label">
-          {loading ? 'Buscando fotografía del lugar…' : 'Foto no disponible'}
-        </span>
-        {!loading && (onSuggestPhoto ? (
+      <figure ref={containerRef} className="place-photo catalog-photo p04-placeholder-wrap">
+        <img
+          src={PLACEHOLDER_URL}
+          alt={`Fotografía no disponible para ${place.name}`}
+          loading="lazy"
+          decoding="async"
+          className="p04-media-img p04-placeholder-img"
+        />
+        <div className="p04-placeholder-overlay">
+          <MarkerIcon size={22} aria-hidden="true" />
+          <span className="p04-placeholder-badge">Fotografía no disponible</span>
+        </div>
+        {onSuggestPhoto && (
           <button type="button" className="p04-suggest-photo-btn" onClick={() => onSuggestPhoto(place)}>
             Sugerir una foto
           </button>
-        ) : (
-          <a href="#vista=comunidad" aria-label={`Sugerir una foto verificada para ${place.name}`}>Sugerir una foto</a>
-        ))}
-      </div>
+        )}
+      </figure>
     )
   }
 
   // ---------- HERO GALLERY VARIANT (P04 Detail Sheet) ----------
-  if (!current) {
-    const loading = remoteList === undefined && Boolean(token)
+  if (loading) {
     return (
-      <div className="p04-gallery p04-gallery--reference p04-media-fallback">
+      <div className="p04-gallery p04-gallery--reference p04-media-fallback p04-media-fallback--loading">
         <MarkerIcon size={32} aria-hidden="true" />
-        <span className="p04-gallery-credit">
-          {loading ? 'Buscando foto del sitio…' : 'Foto no disponible'}
-        </span>
-        {!loading && (onSuggestPhoto ? (
+        <span className="p04-gallery-credit">Cargando fotografía…</span>
+      </div>
+    )
+  }
+
+  if (isPlaceholder || !current) {
+    return (
+      <div className="p04-gallery p04-placeholder-wrap">
+        <img
+          src={PLACEHOLDER_URL}
+          alt={`Fotografía no disponible para ${place.name}`}
+          loading="lazy"
+          decoding="async"
+          className="p04-media-img p04-gallery-img p04-placeholder-img"
+        />
+        <div className="p04-placeholder-overlay">
+          <MarkerIcon size={28} aria-hidden="true" />
+          <span className="p04-placeholder-badge">Fotografía no disponible</span>
+        </div>
+        {onSuggestPhoto && (
           <button type="button" className="p04-suggest-photo-btn" onClick={() => onSuggestPhoto(place)}>
             Sugerir una foto
           </button>
-        ) : (
-          <a href="#vista=comunidad" aria-label={`Sugerir una foto verificada para ${place.name}`}>Sugerir una foto</a>
-        ))}
+        )}
       </div>
     )
   }
@@ -204,12 +321,14 @@ export default function PlaceMedia({ place, canton = '', token, variant = 'card'
   return (
     <div className="p04-gallery">
       <img
-        key={current.url}
-        src={retryUrls.has(current.url) ? `${current.url}${current.url?.includes('?') ? '&' : '?'}rutea_retry=1` : current.url}
-        alt={current.title || place.name}
+        key={image}
+        src={image}
+        alt={descriptiveAlt}
+        loading="lazy"
+        decoding="async"
         referrerPolicy="no-referrer"
         className="p04-media-img p04-gallery-img"
-        onError={() => handleBroken(current.url)}
+        onError={(e) => handleImageError(e, image)}
       />
 
       {hasMultiple && (
@@ -253,11 +372,15 @@ export default function PlaceMedia({ place, canton = '', token, variant = 'card'
 
       <span className="p04-gallery-credit">
         Foto:{' '}
-        <a href={current.sourceUrl} target="_blank" rel="noopener noreferrer">{current.author}</a>
+        {current.sourceUrl ? (
+          <a href={current.sourceUrl} target="_blank" rel="noopener noreferrer">{current.author}</a>
+        ) : (
+          <span>{current.author || 'Google'}</span>
+        )}
         {' · '}
         {current.licenseUrl
           ? <a href={current.licenseUrl} target="_blank" rel="noopener noreferrer">{current.license}</a>
-          : <span>{current.license}</span>}
+          : <span>{current.license || 'Google'}</span>}
         {current.placeUrl && <> · <a href={current.placeUrl} target="_blank" rel="noopener noreferrer">Ver en Google Maps</a></>}
       </span>
     </div>
