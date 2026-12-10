@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { HelpCircle, Menu, Moon, ShieldCheck, Sun, Volume2, VolumeX, X } from 'lucide-react'
+import { Bell, HelpCircle, Menu, Moon, ShieldCheck, Sun, Volume2, VolumeX, X } from 'lucide-react'
 import logo from './assets/rutea-logo.svg'
 import SettingsMenu from './SettingsMenu'
 import { useTheme } from './utils/theme'
@@ -28,6 +28,8 @@ export default function SmartNavbar({
   profileAvatar = '',
   profileInitial = 'R',
   onOpenProfile,
+  onOpenNotifications,
+  unreadNotifications = 0,
   onOpenBusiness,
   onOpenSettings,
   adminMode = false,
@@ -239,6 +241,28 @@ export default function SmartNavbar({
                   </div>
                 )}
               </div>
+            )}
+
+            {onOpenNotifications && (
+              <button
+                type="button"
+                className={`tn-notif-btn${activeKey === 'notificaciones' ? ' is-active' : ''}`}
+                aria-label={`Notificaciones${unreadNotifications > 0 ? ` (${unreadNotifications} sin leer)` : ''}`}
+                title="Notificaciones"
+                aria-current={activeKey === 'notificaciones' ? 'page' : undefined}
+                onClick={() => {
+                  setMobileOpen(false)
+                  setMoreOpen(false)
+                  onOpenNotifications()
+                }}
+              >
+                <Bell size={18} strokeWidth={2.2} aria-hidden="true" />
+                {unreadNotifications > 0 && (
+                  <span className="tn-notif-badge">
+                    {unreadNotifications > 9 ? '9+' : unreadNotifications}
+                  </span>
+                )}
+              </button>
             )}
 
             {onOpenProfile && (

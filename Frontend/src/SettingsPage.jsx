@@ -217,7 +217,7 @@ export default function SettingsPage({
         }),
         api('me/preferences', {
           token,
-          method: 'PATCH',
+          method: 'PUT',
           body: {
             interests: form.interests,
             dietaryPrefs: [],
@@ -235,6 +235,9 @@ export default function SettingsPage({
       const nextInitial = String(updatedProfile.display_name || 'R').slice(0, 1).toUpperCase()
       window.dispatchEvent(new CustomEvent('rutea-profile-avatar-updated', {
         detail: { avatarUrl: updatedProfile.avatar_url || '', initial: nextInitial },
+      }))
+      window.dispatchEvent(new CustomEvent('rutea-visibility-updated', {
+        detail: { visibility: form.visibility === 'public' ? 'public' : 'private' },
       }))
       onProfileSynced?.(updatedProfile)
       setNotice('Cambios guardados en tu bitácora.')

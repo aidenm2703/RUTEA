@@ -1,5 +1,10 @@
 const { Router } = require('express');
 const { getPassport, addVisit } = require('../repositories/passport.repository');
+const {
+  getAccountVisibility,
+  postVisibilityForAccount,
+  syncUserPostsVisibility,
+} = require('../services/notificationsService');
 
 function isSlug(value) {
   return typeof value === 'string' && /^[a-z0-9-]{1,100}$/.test(value);
@@ -119,12 +124,13 @@ function createPassportRouter(database, authenticate) {
       const created = await addVisit(database, request.user.id, { placeSlug, cantonCode, provinceSlug, visitedOn });
       let photo = null;
       if (proofPhoto) {
-        const photoStatus = proofPhoto.visibility === 'public' ? 'pendiente' : 'aprobada';
+        const accountVisibility = await getAccountVisibility(database, request.user.id);
+        const enforcedVisibility = postVisibilityForAccount(accountVisibility);
         const { rows: [savedPhoto] } = await database.query(`
           insert into rutea.community_photos (user_id, place_slug, caption, image_url, visibility, status, visited_on)
-          select $1, slug, $3, $4, $5, $6, $7::date from rutea.places where slug = $2
+          select $1, slug, $3, $4, $5, 'aprobada', $6::date from rutea.places where slug = $2
           returning id, visibility, status, visited_on
-        `, [request.user.id, placeSlug, proofPhoto.caption.trim(), proofPhoto.imageUrl, proofPhoto.visibility, photoStatus, visitedOn]);
+        `, [request.user.id, placeSlug, proofPhoto.caption.trim(), proofPhoto.imageUrl, enforcedVisibility, visitedOn]);
         photo = savedPhoto ?? null;
       }
       return response.status(created ? 201 : 200).json({ ...(await getPassport(database, request.user.id)), proofPhoto: photo });
@@ -184,6 +190,7 @@ function createPassportRouter(database, authenticate) {
        returning *`,
       [request.user.id, cleanInterests, cleanDiet, cleanAccess, travelStyle, allowPersonalization, passportVisibility],
     );
+    await syncUserPostsVisibility(database, request.user.id, passportVisibility);
     return response.json({ preferences: saved });
   });
 

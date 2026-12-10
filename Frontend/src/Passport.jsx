@@ -221,6 +221,9 @@ function PersonalPassport({
         },
       })
       setPrefs(updated.preferences)
+      window.dispatchEvent(new CustomEvent('rutea-visibility-updated', {
+        detail: { visibility: nextVisibility === 'public' ? 'public' : 'private' },
+      }))
       triggerDropletBurst(origin, 'nature', { count: 10, radius: 42 })
       setStatus(
         `Visibilidad del pasaporte actualizada a: ${

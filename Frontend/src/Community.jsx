@@ -81,9 +81,18 @@ function readStoredSet(key) {
   }
 }
 
-export default function Community({ token, userId = '', provinces = [], places = [], onOpenPublish = null }) {
-  const likesStorageKey = userId ? `rutea-com-likes:${userId}` : ''
+export default function Community({
+  token,
+  userId = '',
+  provinces = [],
+  places = [],
+  onOpenPublish = null,
+  onOpenUserProfile = null,
+  accountVisibility = 'private',
+  realtimeTick = 0,
+}) {
   const savedStorageKey = userId ? `rutea-com-saved:${userId}` : ''
+  const enforcedVisibility = accountVisibility === 'public' ? 'public' : 'friends'
   const [feedTab, setFeedTab] = useState('all') // 'all' | 'photos' | 'routes' | 'saved'
   const [composerMode, setComposerMode] = useState('') // '' | 'photo' | 'route'
   const [theme, setTheme] = useState('')
@@ -95,9 +104,10 @@ export default function Community({ token, userId = '', provinces = [], places =
   const [friendQuery, setFriendQuery] = useState('')
   const [friendResults, setFriendResults] = useState([])
   const [friendNotice, setFriendNotice] = useState('')
-  const [likedIds, setLikedIds] = useState(() => (likesStorageKey ? readStoredSet(likesStorageKey) : new Set()))
   const [savedIds, setSavedIds] = useState(() => (savedStorageKey ? readStoredSet(savedStorageKey) : new Set()))
   const [copiedPostId, setCopiedPostId] = useState('')
+  const [poppingLikeKey, setPoppingLikeKey] = useState('')
+  const [doubleTapKey, setDoubleTapKey] = useState('')
 
   // Publicar ruta compartida
   const [routeForm, setRouteForm] = useState({
@@ -186,19 +196,76 @@ export default function Community({ token, userId = '', provinces = [], places =
         if (!cancelled) notify(err.message || 'No se pudo cargar comunidad.', true)
       })
     return () => { cancelled = true }
-  }, [token, theme])
+  }, [token, theme, realtimeTick])
 
-  function toggleLike(postKey, event) {
-    setLikedIds((prev) => {
-      const next = new Set(prev)
-      if (next.has(postKey)) next.delete(postKey)
-      else {
-        next.add(postKey)
-        if (event?.currentTarget) triggerDropletBurst(event.currentTarget, 'star', { count: 8, radius: 28 })
+  useEffect(() => {
+    const onLikeUpdated = (event) => {
+      const { postType, postId, likeCount, actorId, liked } = event?.detail || {}
+      if (!postId) return
+      if (postType === 'photo') {
+        setPhotosList((prev) => prev.map((ph) => (
+          ph.id === postId
+            ? { ...ph, like_count: likeCount, ...(actorId === userId ? { liked_by_me: liked } : {}) }
+            : ph
+        )))
+      } else if (postType === 'route') {
+        setRoutes((prev) => prev.map((r) => (
+          r.id === postId
+            ? { ...r, like_count: likeCount, ...(actorId === userId ? { liked_by_me: liked } : {}) }
+            : r
+        )))
       }
-      if (likesStorageKey) localStorage.setItem(likesStorageKey, JSON.stringify([...next]))
-      return next
-    })
+    }
+    window.addEventListener('rutea-like-updated', onLikeUpdated)
+    return () => window.removeEventListener('rutea-like-updated', onLikeUpdated)
+  }, [userId])
+
+  async function toggleLike(post, event, fromDoubleTap = false) {
+    if (!token || !post?.id) return
+    const willLike = !post.likedByMe
+    setPoppingLikeKey(post.key)
+    window.setTimeout(() => setPoppingLikeKey((curr) => (curr === post.key ? '' : curr)), 540)
+
+    if (fromDoubleTap && willLike) {
+      setDoubleTapKey(post.key)
+      window.setTimeout(() => setDoubleTapKey((curr) => (curr === post.key ? '' : curr)), 740)
+    }
+    if (willLike && event?.currentTarget) {
+      triggerDropletBurst(event.currentTarget, 'star', { count: 10, radius: 34 })
+    }
+
+    const applyOptimistic = (likedVal, countDelta) => {
+      if (post.kind === 'photo') {
+        setPhotosList((prev) => prev.map((ph) => (
+          ph.id === post.id
+            ? { ...ph, liked_by_me: likedVal, like_count: Math.max(0, Number(ph.like_count || 0) + countDelta) }
+            : ph
+        )))
+      } else {
+        setRoutes((prev) => prev.map((r) => (
+          r.id === post.id
+            ? { ...r, liked_by_me: likedVal, like_count: Math.max(0, Number(r.like_count || 0) + countDelta) }
+            : r
+        )))
+      }
+    }
+
+    applyOptimistic(willLike, willLike ? 1 : -1)
+
+    try {
+      const res = await api(`community/posts/${post.kind}/${post.id}/like`, { method: 'POST', token })
+      if (post.kind === 'photo') {
+        setPhotosList((prev) => prev.map((ph) => (
+          ph.id === post.id ? { ...ph, liked_by_me: res.liked, like_count: res.likeCount } : ph
+        )))
+      } else {
+        setRoutes((prev) => prev.map((r) => (
+          r.id === post.id ? { ...r, liked_by_me: res.liked, like_count: res.likeCount } : r
+        )))
+      }
+    } catch {
+      loadAll()
+    }
   }
 
   function toggleSave(postKey) {
@@ -242,6 +309,7 @@ export default function Community({ token, userId = '', provinces = [], places =
           theme: routeForm.theme,
           durationDays: Number(routeForm.durationDays || 1),
           summary: routeForm.summary,
+          visibility: enforcedVisibility,
           stops,
         },
       })
@@ -273,15 +341,15 @@ export default function Community({ token, userId = '', provinces = [], places =
       await api('community/photos', {
         method: 'POST',
         token,
-        body: photoForm,
+        body: { ...photoForm, visibility: enforcedVisibility },
       })
       triggerDropletBurst(btn, 'star', { count: 12 })
-      setPhotoForm({ placeSlug: '', caption: '', imageUrl: '', visibility: 'public' })
+      setPhotoForm({ placeSlug: '', caption: '', imageUrl: '', visibility: enforcedVisibility })
       setComposerMode('')
       notify(
-        photoForm.visibility === 'public'
-          ? 'Publicación enviada: pasará por moderación antes de verse para todos.'
-          : 'Postal guardada en tu álbum.',
+        enforcedVisibility === 'public'
+          ? '¡Postal publicada en tiempo real para toda la comunidad!'
+          : 'Postal privada guardada en tu perfil y amistades.',
       )
       await loadAll()
     } catch (err) {
@@ -303,7 +371,9 @@ export default function Community({ token, userId = '', provinces = [], places =
       key: `photo-${ph.id}`,
       kind: 'photo',
       id: ph.id,
+      authorId: ph.author_id,
       author: ph.author_name || 'Viajero RUTEA',
+      authorAvatar: ph.author_avatar || '',
       location: ph.place_name || 'Costa Rica',
       dateRaw: ph.created_at || ph.visited_on || '',
       timestamp: Date.parse(ph.created_at || ph.visited_on || '') || 0,
@@ -311,6 +381,8 @@ export default function Community({ token, userId = '', provinces = [], places =
       caption: ph.caption,
       visibility: ph.visibility,
       status: ph.status,
+      likeCount: Number(ph.like_count || 0),
+      likedByMe: Boolean(ph.liked_by_me),
     }))
 
     const routePosts = routes.map((r) => {
@@ -320,7 +392,9 @@ export default function Community({ token, userId = '', provinces = [], places =
         key: `route-${r.id}`,
         kind: 'route',
         id: r.id,
+        authorId: r.author_id,
         author: r.author_name || 'Viajero RUTEA',
+        authorAvatar: r.author_avatar || '',
         location: r.province_name || (r.stops?.[0]?.place_name) || 'Costa Rica',
         dateRaw: r.created_at || '',
         timestamp: Date.parse(r.created_at || '') || 0,
@@ -330,7 +404,10 @@ export default function Community({ token, userId = '', provinces = [], places =
         durationDays: r.duration_days || 1,
         stops: Array.isArray(r.stops) ? r.stops : [],
         coverUrl: cover,
+        visibility: r.visibility || 'public',
         status: r.status,
+        likeCount: Number(r.like_count || 0),
+        likedByMe: Boolean(r.liked_by_me),
       }
     })
 
@@ -542,16 +619,17 @@ export default function Community({ token, userId = '', provinces = [], places =
                         ))}
                       </select>
                     </label>
-                    <label className="tn-field">
+                    <div className="tn-field">
                       ¿Quién puede verla?
-                      <select
-                        value={photoForm.visibility === 'public' ? 'public' : 'friends'}
-                        onChange={(e) => setPhotoForm((p) => ({ ...p, visibility: e.target.value }))}
-                      >
-                        <option value="public">Pública</option>
-                        <option value="friends">Privada</option>
-                      </select>
-                    </label>
+                      <span className={`vis-locked-pill${enforcedVisibility !== 'public' ? ' is-private' : ''}`}>
+                        {enforcedVisibility === 'public'
+                          ? <><Globe size={14} /> Pública (cuenta pública)</>
+                          : <><Lock size={14} /> Privada (cuenta privada)</>}
+                      </span>
+                      <span className="vis-locked-hint">
+                        Se sincroniza con la visibilidad de tu perfil en Ajustes.
+                      </span>
+                    </div>
                   </div>
 
                   <label className="tn-field">
@@ -737,8 +815,9 @@ export default function Community({ token, userId = '', provinces = [], places =
               <div className="com-social-feed">
                 {displayedFeed.map((post) => {
                   const [fg, bg] = avatarToneFor(post.author)
-                  const isLiked = likedIds.has(post.key)
+                  const isLiked = post.likedByMe
                   const isSaved = savedIds.has(post.key)
+                  const isPopping = poppingLikeKey === post.key
                   const themeMeta = post.kind === 'route' ? (THEME_MAP[post.theme] || THEME_MAP.general) : null
 
                   return (
@@ -749,31 +828,39 @@ export default function Community({ token, userId = '', provinces = [], places =
                       {/* Cabecera estilo Instagram / X */}
                       <header className="com-card-head">
                         <div className="com-card-author">
-                          <span
-                            className="com-avatar-badge"
-                            style={{ background: bg, color: fg, borderColor: `${fg}44` }}
-                            aria-hidden="true"
+                          <button
+                            type="button"
+                            className="com-author-trigger"
+                            onClick={() => post.authorId && onOpenUserProfile?.(post.authorId)}
+                            title={`Ver perfil de ${post.author}`}
                           >
-                            {getInitials(post.author)}
-                          </span>
-                          <div className="com-author-meta">
-                            <div className="com-author-line">
-                              <strong>{post.author}</strong>
-                              <span className="com-post-type-tag">
-                                {post.kind === 'photo' ? 'Postal' : 'Ruta'}
+                            <span
+                              className="com-avatar-badge"
+                              style={{ background: bg, color: fg, borderColor: `${fg}44` }}
+                            >
+                              {post.authorAvatar ? (
+                                <img src={post.authorAvatar} alt={post.author} />
+                              ) : (
+                                getInitials(post.author)
+                              )}
+                            </span>
+                            <div className="com-author-meta">
+                              <div className="com-author-line">
+                                <strong>{post.author}</strong>
+                                <span className="com-post-type-tag">
+                                  {post.kind === 'photo' ? 'Postal' : 'Ruta'}
+                                </span>
+                              </div>
+                              <span className="com-author-sub">
+                                <MapPin size={12} aria-hidden="true" /> {post.location} · {formatPostDate(post.dateRaw)}
                               </span>
                             </div>
-                            <span className="com-author-sub">
-                              <MapPin size={12} aria-hidden="true" /> {post.location} · {formatPostDate(post.dateRaw)}
-                            </span>
-                          </div>
+                          </button>
                         </div>
 
                         <span className={`com-status-chip ${post.status === 'aprobada' ? 'is-ok' : 'is-pending'}`}>
-                          {post.kind === 'photo' && post.visibility === 'private' ? (
+                          {post.visibility !== 'public' ? (
                             <><Lock size={11} aria-hidden="true" /> Privada</>
-                          ) : post.kind === 'photo' && post.visibility === 'friends' ? (
-                            <><Users size={11} aria-hidden="true" /> Amigos</>
                           ) : (
                             <><Globe size={11} aria-hidden="true" /> {STATUS_LABEL[post.status] || post.status}</>
                           )}
@@ -785,16 +872,28 @@ export default function Community({ token, userId = '', provinces = [], places =
                         <>
                           <div
                             className="com-media-frame"
-                            onDoubleClick={(e) => { if (!isLiked) toggleLike(post.key, e) }}
+                            onDoubleClick={(e) => { if (!isLiked) toggleLike(post, e, true) }}
                           >
                             <img src={post.imageUrl} alt={post.caption || post.location} loading="lazy" />
+                            {doubleTapKey === post.key && (
+                              <span className="com-media-heart-burst" aria-hidden="true">
+                                <Heart size={76} fill="#f43f5e" color="#ffffff" strokeWidth={1.6} />
+                              </span>
+                            )}
                             <span className="com-media-location">
                               <MapPin size={12} aria-hidden="true" /> {post.location}
                             </span>
                           </div>
                           {post.caption && (
                             <p className="com-card-caption">
-                              <strong>{post.author}</strong> {post.caption}
+                              <button
+                                type="button"
+                                className="com-author-inline-btn"
+                                onClick={() => post.authorId && onOpenUserProfile?.(post.authorId)}
+                              >
+                                {post.author}
+                              </button>{' '}
+                              {post.caption}
                             </p>
                           )}
                         </>
@@ -843,12 +942,13 @@ export default function Community({ token, userId = '', provinces = [], places =
                       <footer className="com-card-actions">
                         <button
                           type="button"
-                          className={`com-action-btn com-action--like${isLiked ? ' is-active' : ''}`}
-                          onClick={(e) => toggleLike(post.key, e)}
+                          className={`com-action-btn com-action--like${isLiked ? ' is-active' : ''}${isPopping ? ' is-popping' : ''}`}
+                          onClick={(e) => toggleLike(post, e)}
                           aria-pressed={isLiked}
                         >
                           <Heart size={17} fill={isLiked ? 'currentColor' : 'none'} aria-hidden="true" />
                           <span>{isLiked ? 'Te gusta' : 'Me gusta'}</span>
+                          {post.likeCount > 0 && <span className="com-like-count">{post.likeCount}</span>}
                         </button>
 
                         <button

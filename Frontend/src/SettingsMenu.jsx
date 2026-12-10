@@ -107,7 +107,7 @@ export default function SettingsMenu({
     try {
       const updated = await api('me/preferences', {
         token,
-        method: 'PATCH',
+        method: 'PUT',
         body: {
           interests: prefs?.interests ?? [],
           dietaryPrefs: prefs?.dietary_prefs ?? [],
@@ -118,6 +118,9 @@ export default function SettingsMenu({
         },
       })
       if (updated?.preferences) setPrefs(updated.preferences)
+      window.dispatchEvent(new CustomEvent('rutea-visibility-updated', {
+        detail: { visibility: nextVis === 'public' ? 'public' : 'private' },
+      }))
     } catch {
       setVisibility(prefs?.passport_visibility === 'public' ? 'public' : 'friends')
     } finally {

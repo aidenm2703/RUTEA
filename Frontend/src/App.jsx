@@ -14,6 +14,8 @@ import Community from './Community'
 import BusinessPortal from './BusinessPortal'
 import PublishPage from './PublishPage'
 import SettingsPage from './SettingsPage'
+import UserProfileView from './UserProfileView'
+import NotificationsPage from './NotificationsPage'
 import InteractiveMap from './InteractiveMap'
 import Exhibition from './Exhibition'
 import PlaceComparison from './PlaceComparison'
@@ -35,6 +37,7 @@ import RuteaLoader from './RuteaLoader'
 import { accessibilityLabels, categories, cuisineLabel, filterPlaces, googlePriceLabels, serviceLabels } from './utils/catalog-filters'
 import { triggerDropletBurst } from './utils/burst'
 import { pulseRouteBar, runViewTransition } from './utils/view-transition'
+import { subscribeCommunityStream } from './utils/realtime'
 import './App.css'
 import './Landing.css'
 import './TravelJournal.css'
@@ -46,6 +49,7 @@ import './WorkspacePages.css'
 import './Motion.css'
 import './AuthPage.css'
 import './DarkTheme.css'
+import './SocialEnhancements.css'
 import './Responsive.css'
 
 const emptyFilters = {
@@ -137,6 +141,10 @@ export default function App() {
   const [catalog, setCatalog] = useState(emptyCatalog)
   const [extra, setExtra] = useState({ userId: '', displayName: '', role: '', avatarUrl: '', initial: 'R', places: [] })
   const [settingsSection, setSettingsSection] = useState('perfil')
+  const [selectedProfileUserId, setSelectedProfileUserId] = useState('')
+  const [accountVisibility, setAccountVisibility] = useState('private')
+  const [unreadNotifications, setUnreadNotifications] = useState(0)
+  const [realtimeTick, setRealtimeTick] = useState(0)
   const [retry, setRetry] = useState(0)
   const [filters, setFilters] = useState(emptyFilters)
   const [page, setPage] = useState(1)
@@ -166,6 +174,56 @@ export default function App() {
   const [soundEnabled, setSoundEnabled] = useState(() => localStorage.getItem('rutea-sounds') !== 'off')
   const notebookRef = useRef(null)
   const [showFiltersModal, setShowFiltersModal] = useState(false)
+
+  useEffect(() => {
+    if (!token) return undefined
+    let cancelled = false
+    api('me/preferences', { token })
+      .then((res) => {
+        if (!cancelled) setAccountVisibility(res?.preferences?.passport_visibility === 'public' ? 'public' : 'private')
+      })
+      .catch(() => {})
+    api('community/notifications', { token })
+      .then((res) => {
+        if (!cancelled) setUnreadNotifications(Number(res?.unreadCount || 0))
+      })
+      .catch(() => {})
+
+    const onVisibilityEvent = (event) => {
+      if (event?.detail?.visibility) {
+        setAccountVisibility(event.detail.visibility === 'public' ? 'public' : 'private')
+        setRealtimeTick((n) => n + 1)
+      }
+    }
+    window.addEventListener('rutea-visibility-updated', onVisibilityEvent)
+
+    const unsubscribe = subscribeCommunityStream(token, (eventName, payload) => {
+      if (eventName === 'like_updated') {
+        window.dispatchEvent(new CustomEvent('rutea-like-updated', { detail: payload }))
+      } else if (eventName === 'feed_updated') {
+        setRealtimeTick((n) => n + 1)
+      } else if (eventName === 'notification') {
+        setUnreadNotifications((n) => n + 1)
+        setRealtimeTick((n) => n + 1)
+      }
+    })
+
+    return () => {
+      cancelled = true
+      window.removeEventListener('rutea-visibility-updated', onVisibilityEvent)
+      unsubscribe()
+    }
+  }, [token])
+
+  const openUserProfile = (targetId) => {
+    if (!targetId) return
+    if (extra.userId && targetId === extra.userId) {
+      navigate('pasaporte')
+      return
+    }
+    setSelectedProfileUserId(targetId)
+    navigate('perfil-usuario')
+  }
 
   useEffect(() => {
     if (!showFiltersModal) return undefined
@@ -597,6 +655,8 @@ export default function App() {
         profileAvatar={extra.avatarUrl}
         profileInitial={extra.initial}
         onOpenProfile={() => navigate('pasaporte')}
+        onOpenNotifications={() => navigate('notificaciones')}
+        unreadNotifications={unreadNotifications}
         onOpenBusiness={() => navigate('mi-negocio')}
         onOpenSettings={(sec = 'perfil') => {
           setSettingsSection(sec)
@@ -1457,12 +1517,35 @@ export default function App() {
                 userId={extra.userId}
                 provinces={catalog.provinces}
                 places={places}
+                accountVisibility={accountVisibility}
+                realtimeTick={realtimeTick}
+                onOpenUserProfile={openUserProfile}
                 onOpenPublish={(mode = 'photo') => {
                   setPublishContext({ mode, returnTo: 'comunidad' })
                   navigate('publicar')
                 }}
               />
             ))}
+            {view === 'perfil-usuario' && selectedProfileUserId && (
+              <UserProfileView
+                key={selectedProfileUserId}
+                token={token}
+                targetUserId={selectedProfileUserId}
+                provinces={catalog.provinces}
+                realtimeTick={realtimeTick}
+                onBack={() => navigate('comunidad')}
+                onOpenOwnPassport={() => navigate('pasaporte')}
+              />
+            )}
+            {view === 'notificaciones' && (
+              <NotificationsPage
+                token={token}
+                realtimeTick={realtimeTick}
+                onUnreadChange={setUnreadNotifications}
+                onNavigate={(nextView) => navigate(nextView)}
+                onOpenUserProfile={openUserProfile}
+              />
+            )}
             {view === 'publicar' && (catalogStatus ?? (
               <PublishPage
                 key={`${publishContext.mode}-${publishContext.returnTo}`}
@@ -1470,6 +1553,7 @@ export default function App() {
                 initialMode={publishContext.mode}
                 provinces={catalog.provinces}
                 places={places}
+                accountVisibility={accountVisibility}
                 onBack={() => navigate(publishContext.returnTo || 'comunidad')}
                 onPublished={() => navigate(publishContext.returnTo || 'comunidad')}
               />

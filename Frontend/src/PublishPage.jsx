@@ -38,9 +38,11 @@ export default function PublishPage({
   initialMode = 'photo',
   provinces = [],
   places = [],
+  accountVisibility = 'private',
   onBack,
   onPublished,
 }) {
+  const enforcedVisibility = accountVisibility === 'public' ? 'public' : 'friends'
   const [mode, setMode] = useState(initialMode === 'route' ? 'route' : 'photo')
   const [busy, setBusy] = useState(false)
   const [status, setStatus] = useState('')
@@ -111,15 +113,15 @@ export default function PublishPage({
           placeSlug: photoForm.placeSlug,
           caption: photoForm.caption.trim(),
           imageUrl: photoForm.imageUrl,
-          visibility: photoForm.visibility,
+          visibility: enforcedVisibility,
           visitedOn: photoForm.visitedOn || todayIso(),
         },
       })
       triggerDropletBurst(btn, 'star', { count: 16 })
       notify(
-        photoForm.visibility === 'public'
-          ? '¡Postal publicada! Ya aparece en tu bitácora y pasará por revisión para todo el feed.'
-          : '¡Postal guardada correctamente en tu álbum!',
+        enforcedVisibility === 'public'
+          ? '¡Postal publicada! Ya aparece en Comunidad para todos los exploradores.'
+          : '¡Postal privada guardada para tu perfil y amistades!',
       )
       setPhotoForm({
         placeSlug: '',
@@ -158,6 +160,7 @@ export default function PublishPage({
         body: {
           title: routeForm.title.trim(),
           provinceSlug: routeForm.provinceSlug || null,
+          visibility: enforcedVisibility,
           theme: routeForm.theme,
           durationDays: Number(routeForm.durationDays || 1),
           summary: routeForm.summary.trim(),
@@ -288,23 +291,16 @@ export default function PublishPage({
 
             <div className="pub-field-block">
               <span className="tn-field-label">Visibilidad de la publicación</span>
-              <div className="pub-vis-grid" role="radiogroup" aria-label="Visibilidad">
-                {[
-                  { id: 'public', label: 'Pública', icon: Globe },
-                  { id: 'friends', label: 'Privada', icon: Lock },
-                ].map(({ id, label, icon: Icon }) => (
-                  <button
-                    key={id}
-                    type="button"
-                    role="radio"
-                    aria-checked={photoForm.visibility === id}
-                    className={`pub-vis-btn${photoForm.visibility === id ? ' is-active' : ''}`}
-                    onClick={() => setPhotoForm((prev) => ({ ...prev, visibility: id }))}
-                  >
-                    <Icon size={15} aria-hidden="true" /> {label}
-                  </button>
-                ))}
-              </div>
+              <span className={`vis-locked-pill${enforcedVisibility !== 'public' ? ' is-private' : ''}`}>
+                {enforcedVisibility === 'public'
+                  ? <><Globe size={15} aria-hidden="true" /> Pública — Tu perfil es público</>
+                  : <><Lock size={15} aria-hidden="true" /> Privada — Tu perfil es privado</>}
+              </span>
+              <span className="vis-locked-hint">
+                {enforcedVisibility === 'public'
+                  ? 'Con cuenta pública todas tus publicaciones son públicas. Para publicar en privado, cambiá tu cuenta en Ajustes.'
+                  : 'Con cuenta privada todas tus publicaciones son privadas. Para publicar para todos, cambiá tu cuenta a pública en Ajustes.'}
+              </span>
             </div>
 
             <label className="tn-field">
