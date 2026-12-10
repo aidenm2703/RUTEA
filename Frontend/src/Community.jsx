@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   Bookmark,
+  BookOpen,
   Camera,
+  ChevronRight,
   Clock,
   Compass,
   Copy,
@@ -9,15 +11,13 @@ import {
   Heart,
   ImagePlus,
   Lock,
-  Map as MapIcon,
   MapPin,
   Plus,
   Route as RouteIcon,
+  Search,
   Share2,
-  ShieldCheck,
-  Sparkles,
+  TrendingUp,
   UserRoundPlus,
-  Users,
   X,
 } from 'lucide-react'
 import { api } from './services/api'
@@ -35,15 +35,6 @@ const THEMES = [
   { id: 'accessible', label: 'Accesible', tone: 'teal' },
   { id: 'free', label: 'Entrada gratuita', tone: 'gold' },
 ]
-
-const THEME_MAP = Object.fromEntries(THEMES.map((t) => [t.id, t]))
-
-const STATUS_LABEL = {
-  pendiente: 'En revisión',
-  aprobada: 'Publicada',
-  oculta: 'Oculta',
-  rechazada: 'Rechazada',
-}
 
 const AVATAR_COLORS = [
   ['#2D6F61', '#D6EEE5'],
@@ -451,83 +442,42 @@ export default function Community({
   }
 
   return (
-    <section className="tn-page community-page" aria-label="Comunidad y feed viajero">
-      <header className="rutea-page-hero rutea-page-hero--community">
-        <img className="rutea-page-hero-bg" src={photos.ginger.src} alt="" aria-hidden="true" />
-        <div className="rutea-page-hero-scrim" aria-hidden="true" />
-        <div className="rutea-page-hero-inner">
-          <div className="rutea-page-hero-top">
-            <span className="rutea-page-hero-kicker">
-              <Sparkles size={13} aria-hidden="true" /> Feed Social Viajero · Costa Rica
+    <section className="stc-com-page" aria-label="Comunidad y feed viajero">
+      {/* Hero compacto estilo Libreta de Campo (Stitch) */}
+      <header className="stc-com-hero">
+        <img className="stc-com-hero-bg" src={photos.volcano.src} alt="" aria-hidden="true" />
+        <div className="stc-com-hero-scrim" aria-hidden="true" />
+        <div className="stc-com-hero-inner">
+          <div className="stc-com-hero-copy">
+            <span className="stc-com-kicker">
+              <BookOpen size={12} aria-hidden="true" /> LIBRETA DE CAMPO · COSTA RICA
             </span>
-            <span className="rutea-page-hero-pill">
-              <ShieldCheck size={12} aria-hidden="true" /> Ley 8968 · Moderación activa
-            </span>
+            <h1>Comunidad Viajera</h1>
+            <p>Postales y rutas reales compartidas por exploradores en las 7 provincias.</p>
           </div>
-
-          <div className="rutea-page-hero-grid">
-            <div className="rutea-page-hero-copy">
-              <p className="rutea-page-hero-script">Viajeros reales, rutas vivas y postales al instante</p>
-              <h2>Comunidad viajera RUTEA</h2>
-              <p>
-                Explorá publicaciones de viajes por Costa Rica, compartí tus mejores fotos y rutas favoritas, y conectá con otros exploradores.
-              </p>
-
-              <div className="rutea-page-hero-metrics">
-                <span className="rutea-hero-chip rutea-hero-chip--coral">
-                  <Sparkles size={14} aria-hidden="true" />
-                  <strong>{unifiedFeed.length}</strong> publicaciones
-                </span>
-                <span className="rutea-hero-chip rutea-hero-chip--emerald">
-                  <RouteIcon size={14} aria-hidden="true" />
-                  <strong>{routes.length}</strong> rutas
-                </span>
-                <span className="rutea-hero-chip rutea-hero-chip--gold">
-                  <Camera size={14} aria-hidden="true" />
-                  <strong>{photosList.length}</strong> postales
-                </span>
-                <span className="rutea-hero-chip rutea-hero-chip--sky">
-                  <Users size={14} aria-hidden="true" />
-                  <strong>{friendData.friends?.length ?? 0}</strong> amigos
-                </span>
-              </div>
-
-              <div className="rutea-page-hero-actions">
-                <button
-                  type="button"
-                  className="rutea-hero-btn rutea-hero-btn--primary"
-                  onClick={() => {
-                    if (onOpenPublish) { onOpenPublish('photo'); return }
-                    setFeedTab('all')
-                    setComposerMode((m) => (m === 'photo' ? '' : 'photo'))
-                  }}
-                >
-                  <ImagePlus size={16} aria-hidden="true" /> Publicar foto de viaje
-                </button>
-                <button
-                  type="button"
-                  className="rutea-hero-btn rutea-hero-btn--glass"
-                  onClick={() => {
-                    if (onOpenPublish) { onOpenPublish('route'); return }
-                    setFeedTab('all')
-                    setComposerMode((m) => (m === 'route' ? '' : 'route'))
-                  }}
-                >
-                  <RouteIcon size={16} aria-hidden="true" /> Compartir ruta
-                </button>
-              </div>
-            </div>
-
-            <div className="rutea-page-hero-polaroids" aria-hidden="true">
-              <figure className="rutea-hero-polaroid rutea-hero-polaroid--back">
-                <img src={photos.beach.src} alt="" loading="lazy" />
-                <figcaption>Postales ticas</figcaption>
-              </figure>
-              <figure className="rutea-hero-polaroid rutea-hero-polaroid--front">
-                <img src={photos.volcano.src} alt="" loading="lazy" />
-                <figcaption>Rutas compartidas</figcaption>
-              </figure>
-            </div>
+          <div className="stc-com-hero-actions">
+            <button
+              type="button"
+              className="stc-btn-forest"
+              onClick={() => {
+                if (onOpenPublish) { onOpenPublish('photo'); return }
+                setFeedTab('all')
+                setComposerMode((m) => (m === 'photo' ? '' : 'photo'))
+              }}
+            >
+              <Camera size={15} aria-hidden="true" /> + Publicar foto
+            </button>
+            <button
+              type="button"
+              className="stc-btn-cream"
+              onClick={() => {
+                if (onOpenPublish) { onOpenPublish('route'); return }
+                setFeedTab('all')
+                setComposerMode((m) => (m === 'route' ? '' : 'route'))
+              }}
+            >
+              <RouteIcon size={15} aria-hidden="true" /> Compartir ruta
+            </button>
           </div>
         </div>
       </header>
@@ -538,69 +488,52 @@ export default function Community({
         </div>
       )}
 
-      {/* Barra de pestañas sociales tipo Instagram / X */}
-      <nav className="com-social-tabs" aria-label="Secciones de comunidad">
-        <button type="button" className={`com-tab-btn${feedTab === 'all' ? ' is-active' : ''}`} onClick={() => setFeedTab('all')}>
-          <Sparkles size={15} aria-hidden="true" /> Para ti
-          <span className="com-tab-count">{unifiedFeed.length}</span>
-        </button>
-        <button type="button" className={`com-tab-btn${feedTab === 'photos' ? ' is-active' : ''}`} onClick={() => setFeedTab('photos')}>
-          <Camera size={15} aria-hidden="true" /> Fotos
-          <span className="com-tab-count">{photosList.length}</span>
-        </button>
-        <button type="button" className={`com-tab-btn${feedTab === 'routes' ? ' is-active' : ''}`} onClick={() => setFeedTab('routes')}>
-          <RouteIcon size={15} aria-hidden="true" /> Rutas
-          <span className="com-tab-count">{routes.length}</span>
-        </button>
-        <button type="button" className={`com-tab-btn${feedTab === 'saved' ? ' is-active' : ''}`} onClick={() => setFeedTab('saved')}>
-          <Bookmark size={15} aria-hidden="true" /> Guardados
-          <span className="com-tab-count">{savedIds.size}</span>
-        </button>
-      </nav>
-
-      <div className="com-social-shell">
-          {/* Columna principal: Composer rápido + Feed tipo Instagram/X */}
-          <div className="com-social-main">
-            {/* Caja rápida "Compartí tu viaje" */}
-            <section className="com-composer-card" aria-label="Crear publicación">
-              <div className="com-composer-prompt">
-                <div className="com-composer-avatar" aria-hidden="true">
-                  <Compass size={19} />
-                </div>
-                <button
-                  type="button"
-                  className="com-composer-trigger"
-                  onClick={() => (onOpenPublish ? onOpenPublish('photo') : setComposerMode((m) => (m ? '' : 'photo')))}
-                >
-                  ¿Qué rincón de Costa Rica visitaste hoy? Compartí tu foto o ruta…
+      <div className="stc-com-layout">
+        {/* Columna principal: Filtros + Feed */}
+        <div className="stc-com-main">
+          {/* Tarjeta de filtros (2 filas estilo Stitch) */}
+          <div className="stc-filter-card">
+            <div className="stc-filter-row-top">
+              <div className="stc-tab-group" role="tablist" aria-label="Filtros del feed">
+                <button type="button" role="tab" aria-selected={feedTab === 'all'} className={`stc-feed-tab${feedTab === 'all' ? ' is-active' : ''}`} onClick={() => setFeedTab('all')}>
+                  Para ti <span className="stc-tab-num">{unifiedFeed.length}</span>
+                </button>
+                <button type="button" role="tab" aria-selected={feedTab === 'photos'} className={`stc-feed-tab${feedTab === 'photos' ? ' is-active' : ''}`} onClick={() => setFeedTab('photos')}>
+                  Fotos <span className="stc-tab-num">{photosList.length}</span>
+                </button>
+                <button type="button" role="tab" aria-selected={feedTab === 'routes'} className={`stc-feed-tab${feedTab === 'routes' ? ' is-active' : ''}`} onClick={() => setFeedTab('routes')}>
+                  Rutas <span className="stc-tab-num">{routes.length}</span>
+                </button>
+                <button type="button" role="tab" aria-selected={feedTab === 'saved'} className={`stc-feed-tab${feedTab === 'saved' ? ' is-active' : ''}`} onClick={() => setFeedTab('saved')}>
+                  Guardados <span className="stc-tab-num">{savedIds.size}</span>
                 </button>
               </div>
+              <span className="stc-order-note">Orden: Más recientes</span>
+            </div>
 
-              <div className="com-composer-shortcuts">
-                <button
-                  type="button"
-                  className={`com-shortcut-btn com-shortcut--photo${composerMode === 'photo' ? ' is-open' : ''}`}
-                  onClick={() => (onOpenPublish ? onOpenPublish('photo') : setComposerMode((m) => (m === 'photo' ? '' : 'photo')))}
-                >
-                  <ImagePlus size={16} aria-hidden="true" /> Foto de viaje
-                </button>
-                <button
-                  type="button"
-                  className={`com-shortcut-btn com-shortcut--route${composerMode === 'route' ? ' is-open' : ''}`}
-                  onClick={() => (onOpenPublish ? onOpenPublish('route') : setComposerMode((m) => (m === 'route' ? '' : 'route')))}
-                >
-                  <RouteIcon size={16} aria-hidden="true" /> Crónica de ruta
-                </button>
-                {composerMode && (
+            {(feedTab === 'all' || feedTab === 'routes') && (
+              <div className="stc-theme-row" role="group" aria-label="Filtrar por temática">
+                {THEMES.map((item) => (
                   <button
+                    key={item.id || 'all'}
                     type="button"
-                    className="com-shortcut-close"
-                    onClick={() => setComposerMode('')}
-                    aria-label="Cerrar editor"
+                    className={`stc-theme-pill stc-tone--${item.tone}${theme === item.id ? ' is-active' : ''}`}
+                    onClick={() => setTheme(item.id)}
                   >
-                    <X size={15} /> Cerrar
+                    {item.label}
                   </button>
-                )}
+                ))}
+              </div>
+            )}
+          </div>
+
+          {composerMode && (
+            <section className="com-composer-card" aria-label="Crear publicación">
+              <div className="stc-composer-head">
+                <strong>{composerMode === 'photo' ? 'Nueva postal viajera' : 'Nueva ruta compartida'}</strong>
+                <button type="button" className="com-shortcut-close" onClick={() => setComposerMode('')} aria-label="Cerrar editor">
+                  <X size={15} /> Cerrar
+                </button>
               </div>
 
               {composerMode === 'photo' && (
@@ -767,24 +700,9 @@ export default function Community({
                 </form>
               )}
             </section>
+          )}
 
-            {/* Filtros por temática */}
-            {(feedTab === 'all' || feedTab === 'routes') && (
-              <div className="com-theme-strip" role="group" aria-label="Filtrar rutas por tema">
-                {THEMES.map((item) => (
-                  <button
-                    key={item.id || 'all'}
-                    type="button"
-                    className={`com-theme-chip com-tone--${item.tone}${theme === item.id ? ' active' : ''}`}
-                    onClick={() => setTheme(item.id)}
-                  >
-                    {item.label}
-                  </button>
-                ))}
-              </div>
-            )}
-
-            {/* Timeline social */}
+          {/* Timeline social estilo Stitch */}
             {displayedFeed.length === 0 ? (
               <div className="com-feed-empty">
                 <div className="com-feed-empty-icon">
@@ -818,60 +736,59 @@ export default function Community({
                   const isLiked = post.likedByMe
                   const isSaved = savedIds.has(post.key)
                   const isPopping = poppingLikeKey === post.key
-                  const themeMeta = post.kind === 'route' ? (THEME_MAP[post.theme] || THEME_MAP.general) : null
 
                   return (
                     <article
                       key={post.key}
-                      className={`com-social-card com-social-card--${post.kind}${themeMeta ? ` com-route-tone--${themeMeta.tone}` : ''}`}
+                      className={`stc-post-card stc-post-card--${post.kind}`}
                     >
-                      {/* Cabecera estilo Instagram / X */}
-                      <header className="com-card-head">
-                        <div className="com-card-author">
-                          <button
-                            type="button"
-                            className="com-author-trigger"
-                            onClick={() => post.authorId && onOpenUserProfile?.(post.authorId)}
-                            title={`Ver perfil de ${post.author}`}
+                      {post.kind === 'photo' && <span className="stc-washi-strip" aria-hidden="true" />}
+
+                      {/* Cabecera estilo Stitch */}
+                      <header className="stc-post-head">
+                        <button
+                          type="button"
+                          className="com-author-trigger"
+                          onClick={() => post.authorId && onOpenUserProfile?.(post.authorId)}
+                          title={`Ver perfil de ${post.author}`}
+                        >
+                          <span
+                            className="com-avatar-badge"
+                            style={{ background: bg, color: fg, borderColor: `${fg}44` }}
                           >
-                            <span
-                              className="com-avatar-badge"
-                              style={{ background: bg, color: fg, borderColor: `${fg}44` }}
-                            >
-                              {post.authorAvatar ? (
-                                <img src={post.authorAvatar} alt={post.author} />
-                              ) : (
-                                getInitials(post.author)
-                              )}
-                            </span>
-                            <div className="com-author-meta">
-                              <div className="com-author-line">
-                                <strong>{post.author}</strong>
-                                <span className="com-post-type-tag">
-                                  {post.kind === 'photo' ? 'Postal' : 'Ruta'}
-                                </span>
-                              </div>
-                              <span className="com-author-sub">
-                                <MapPin size={12} aria-hidden="true" /> {post.location} · {formatPostDate(post.dateRaw)}
+                            {post.authorAvatar ? (
+                              <img src={post.authorAvatar} alt={post.author} />
+                            ) : (
+                              getInitials(post.author)
+                            )}
+                          </span>
+                          <div className="com-author-meta">
+                            <div className="com-author-line">
+                              <strong>{post.author}</strong>
+                              <span className={`stc-kind-pill stc-kind-pill--${post.kind}`}>
+                                {post.kind === 'photo' ? 'Postal' : 'Ruta'}
                               </span>
                             </div>
-                          </button>
-                        </div>
+                            <span className="com-author-sub">
+                              <MapPin size={12} aria-hidden="true" /> {post.location} · {formatPostDate(post.dateRaw)}
+                            </span>
+                          </div>
+                        </button>
 
-                        <span className={`com-status-chip ${post.status === 'aprobada' ? 'is-ok' : 'is-pending'}`}>
+                        <span className={`stc-vis-pill ${post.visibility !== 'public' ? 'is-private' : 'is-public'}`}>
                           {post.visibility !== 'public' ? (
                             <><Lock size={11} aria-hidden="true" /> Privada</>
                           ) : (
-                            <><Globe size={11} aria-hidden="true" /> {STATUS_LABEL[post.status] || post.status}</>
+                            <><Globe size={11} aria-hidden="true" /> Pública</>
                           )}
                         </span>
                       </header>
 
-                      {/* Contenido de Postal (Instagram) */}
+                      {/* Contenido de Postal (Marco Polaroid con nota debajo) */}
                       {post.kind === 'photo' ? (
-                        <>
+                        <div className="stc-photo-sheet">
                           <div
-                            className="com-media-frame"
+                            className="stc-photo-frame"
                             onDoubleClick={(e) => { if (!isLiked) toggleLike(post, e, true) }}
                           >
                             <img src={post.imageUrl} alt={post.caption || post.location} loading="lazy" />
@@ -880,12 +797,12 @@ export default function Community({
                                 <Heart size={76} fill="#f43f5e" color="#ffffff" strokeWidth={1.6} />
                               </span>
                             )}
-                            <span className="com-media-location">
+                            <span className="stc-photo-loc-pill">
                               <MapPin size={12} aria-hidden="true" /> {post.location}
                             </span>
                           </div>
                           {post.caption && (
-                            <p className="com-card-caption">
+                            <p className="stc-photo-caption">
                               <button
                                 type="button"
                                 className="com-author-inline-btn"
@@ -896,40 +813,35 @@ export default function Community({
                               {post.caption}
                             </p>
                           )}
-                        </>
+                        </div>
                       ) : (
-                        /* Contenido de Ruta (X / Hilo viajero) */
-                        <div className="com-route-body">
-                          {post.coverUrl && (
-                            <div className="com-route-cover">
+                        /* Contenido de Ruta (Tarjeta beige dividida estilo Stitch) */
+                        <div className="stc-route-split">
+                          <div className="stc-route-media">
+                            {post.coverUrl ? (
                               <img src={post.coverUrl} alt={post.title} loading="lazy" />
-                              <span className="com-route-duration">
-                                <Clock size={12} aria-hidden="true" /> {post.durationDays} {post.durationDays === 1 ? 'día' : 'días'}
-                              </span>
-                            </div>
-                          )}
-                          <div className="com-route-content">
-                            <div className="com-route-pills">
-                              <span className="com-route-theme-pill">
-                                <RouteIcon size={12} aria-hidden="true" /> {themeMeta?.label || 'Ruta'}
-                              </span>
-                              {!post.coverUrl && (
-                                <span className="com-route-days-pill">
-                                  <Clock size={12} aria-hidden="true" /> {post.durationDays} {post.durationDays === 1 ? 'día' : 'días'}
-                                </span>
-                              )}
-                            </div>
-                            <h3 className="com-route-title">{post.title}</h3>
-                            <p className="com-route-summary">{post.summary}</p>
+                            ) : (
+                              <div className="stc-route-media-fallback">
+                                <RouteIcon size={28} />
+                              </div>
+                            )}
+                            <span className="stc-route-days-badge">
+                              <Clock size={12} aria-hidden="true" /> {post.durationDays} {post.durationDays === 1 ? 'día' : 'días'}
+                            </span>
+                          </div>
+                          <div className="stc-route-details">
+                            <h3>{post.title}</h3>
+                            <p>{post.summary}</p>
                             {post.stops.length > 0 && (
-                              <ol className="com-route-stops">
+                              <ol className="stc-route-stops">
                                 {post.stops.map((s) => (
                                   <li key={`${post.id}-${s.stop_order}`}>
-                                    <span className="com-stop-dot">{s.stop_order}</span>
-                                    <div>
-                                      <strong><MapIcon size={12} aria-hidden="true" /> {s.place_name}</strong>
-                                      {s.note && <small>{s.note}</small>}
-                                    </div>
+                                    <span className="stc-stop-num">{s.stop_order}</span>
+                                    <MapPin size={13} className="stc-stop-pin" aria-hidden="true" />
+                                    <span className="stc-stop-label">
+                                      {s.place_name}
+                                      {s.note ? ` · ${s.note}` : ''}
+                                    </span>
                                   </li>
                                 ))}
                               </ol>
@@ -939,34 +851,36 @@ export default function Community({
                       )}
 
                       {/* Barra de interacciones sociales */}
-                      <footer className="com-card-actions">
-                        <button
-                          type="button"
-                          className={`com-action-btn com-action--like${isLiked ? ' is-active' : ''}${isPopping ? ' is-popping' : ''}`}
-                          onClick={(e) => toggleLike(post, e)}
-                          aria-pressed={isLiked}
-                        >
-                          <Heart size={17} fill={isLiked ? 'currentColor' : 'none'} aria-hidden="true" />
-                          <span>{isLiked ? 'Te gusta' : 'Me gusta'}</span>
-                          {post.likeCount > 0 && <span className="com-like-count">{post.likeCount}</span>}
-                        </button>
+                      <footer className="stc-post-footer">
+                        <div className="stc-post-footer-left">
+                          <button
+                            type="button"
+                            className={`stc-pill-action com-action--like${isLiked ? ' is-active' : ''}${isPopping ? ' is-popping' : ''}`}
+                            onClick={(e) => toggleLike(post, e)}
+                            aria-pressed={isLiked}
+                          >
+                            <Heart size={15} fill={isLiked ? 'currentColor' : 'none'} aria-hidden="true" />
+                            <span>{isLiked ? 'Te gusta' : 'Me gusta'}</span>
+                            {post.likeCount > 0 && <span className="com-like-count">{post.likeCount}</span>}
+                          </button>
+
+                          <button
+                            type="button"
+                            className="stc-pill-action"
+                            onClick={() => sharePost(post)}
+                          >
+                            <Share2 size={14} aria-hidden="true" />
+                            <span>{copiedPostId === post.key ? '¡Copiado!' : 'Compartir'}</span>
+                          </button>
+                        </div>
 
                         <button
                           type="button"
-                          className="com-action-btn"
-                          onClick={() => sharePost(post)}
-                        >
-                          <Share2 size={16} aria-hidden="true" />
-                          <span>{copiedPostId === post.key ? '¡Copiado!' : 'Compartir'}</span>
-                        </button>
-
-                        <button
-                          type="button"
-                          className={`com-action-btn com-action--save${isSaved ? ' is-active' : ''}`}
+                          className={`stc-pill-action stc-pill-save${isSaved ? ' is-saved' : ''}`}
                           onClick={() => toggleSave(post.key)}
                           aria-pressed={isSaved}
                         >
-                          <Bookmark size={16} fill={isSaved ? 'currentColor' : 'none'} aria-hidden="true" />
+                          <Bookmark size={14} fill={isSaved ? 'currentColor' : 'none'} aria-hidden="true" />
                           <span>{isSaved ? 'Guardado' : 'Guardar'}</span>
                         </button>
                       </footer>
@@ -975,103 +889,113 @@ export default function Community({
                 })}
               </div>
             )}
-          </div>
-
-          {/* Barra lateral derecha: Amistades + Destinos tendencia */}
-          <aside className="com-social-sidebar" aria-label="Red de amistades y tendencias">
-            <section className="com-side-card com-side-friends">
-              <div className="com-side-head">
-                <h3><Users size={17} aria-hidden="true" /> Tu círculo viajero</h3>
-                <span className="tn-badge tn-badge-ok">{friendData.friends?.length ?? 0}</span>
-              </div>
-
-              <div className="com-code-box">
-                <div>
-                  <small>Tu código de amistad</small>
-                  <strong>{friendData.friendCode || 'Cargando…'}</strong>
-                </div>
-                <button
-                  type="button"
-                  className="com-copy-code-btn"
-                  onClick={copyFriendCode}
-                  disabled={!friendData.friendCode}
-                  title="Copiar código"
-                >
-                  <Copy size={15} aria-hidden="true" />
-                </button>
-              </div>
-
-              <form className="com-side-search" onSubmit={searchFriends}>
-                <input
-                  aria-label="Buscar viajeros por nombre o código"
-                  value={friendQuery}
-                  onChange={(event) => setFriendQuery(event.target.value)}
-                  minLength={2}
-                  maxLength={80}
-                  placeholder="Buscar viajero o código…"
-                />
-                <button type="submit" className="com-side-search-btn" aria-label="Buscar">
-                  <UserRoundPlus size={16} aria-hidden="true" />
-                </button>
-              </form>
-
-              {friendNotice && <p role="status" className="com-friend-notice">{friendNotice}</p>}
-
-              {friendResults.map((person) => (
-                <div className="com-friend-row" key={person.id}>
-                  <span><strong>{person.display_name}</strong> <small>#{person.friend_code}</small></span>
-                  <button className="tn-btn tn-btn-lagoon" type="button" onClick={() => updateFriend('request', person.id)}>
-                    Agregar
-                  </button>
-                </div>
-              ))}
-
-              {friendData.incoming?.map((friend) => (
-                <div className="com-friend-row com-friend-row--incoming" key={friend.other_id}>
-                  <span><strong>{friend.other_name}</strong> te envió solicitud</span>
-                  <button className="tn-btn tn-btn-primary" type="button" onClick={() => updateFriend('accept', friend.other_id)}>
-                    Aceptar
-                  </button>
-                </div>
-              ))}
-
-              {friendData.friends?.length > 0 && (
-                <div className="com-friends-chips">
-                  {friendData.friends.map((friend) => {
-                    const [fg, bg] = avatarToneFor(friend.other_name)
-                    return (
-                      <span key={friend.other_id} className="com-friend-chip">
-                        <span className="com-friend-mini-av" style={{ background: bg, color: fg }}>
-                          {getInitials(friend.other_name)}
-                        </span>
-                        {friend.other_name}
-                      </span>
-                    )
-                  })}
-                </div>
-              )}
-            </section>
-
-            {trendingPlaces.length > 0 && (
-              <section className="com-side-card com-side-trending">
-                <div className="com-side-head">
-                  <h3><Sparkles size={16} aria-hidden="true" /> Destinos en tendencia</h3>
-                </div>
-                <ul className="com-trending-list">
-                  {trendingPlaces.map(([placeName, count], idx) => (
-                    <li key={placeName}>
-                      <span className="com-trend-rank">0{idx + 1}</span>
-                      <div className="com-trend-copy">
-                        <strong>{placeName}</strong>
-                        <small>{count} {count === 1 ? 'publicación' : 'publicaciones'}</small>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )}
-          </aside>
         </div>
+
+        {/* Barra lateral derecha estilo Stitch: Tu círculo viajero + Destinos en tendencia */}
+        <aside className="stc-com-sidebar" aria-label="Red de amistades y tendencias">
+          <section className="stc-side-card">
+            <div className="stc-side-head">
+              <h3>Tu círculo viajero</h3>
+              <span className="stc-friends-badge">{friendData.friends?.length ?? 0} amigos</span>
+            </div>
+
+            <div className="stc-code-card">
+              <div>
+                <small>TU CÓDIGO DE EXPLORADOR</small>
+                <strong>{friendData.friendCode || 'Cargando…'}</strong>
+              </div>
+              <button
+                type="button"
+                className="stc-copy-btn"
+                onClick={copyFriendCode}
+                disabled={!friendData.friendCode}
+              >
+                <Copy size={13} aria-hidden="true" /> Copiar
+              </button>
+            </div>
+
+            <form className="stc-side-search" onSubmit={searchFriends}>
+              <Search size={14} className="stc-side-search-icon" aria-hidden="true" />
+              <input
+                aria-label="Buscar explorador por nombre o código"
+                value={friendQuery}
+                onChange={(event) => setFriendQuery(event.target.value)}
+                minLength={2}
+                maxLength={80}
+                placeholder="Buscar explorador…"
+              />
+              <button type="submit" className="stc-side-search-go" aria-label="Buscar">
+                <UserRoundPlus size={14} aria-hidden="true" />
+              </button>
+            </form>
+
+            {friendNotice && <p role="status" className="com-friend-notice">{friendNotice}</p>}
+
+            {friendResults.map((person) => (
+              <div className="com-friend-row" key={person.id}>
+                <button type="button" className="com-author-inline-btn" onClick={() => onOpenUserProfile?.(person.id)}>
+                  {person.display_name} <small>#{person.friend_code}</small>
+                </button>
+                <button className="stc-mini-accept" type="button" onClick={() => updateFriend('request', person.id)}>
+                  Agregar
+                </button>
+              </div>
+            ))}
+
+            {friendData.incoming?.map((friend) => (
+              <div className="com-friend-row com-friend-row--incoming" key={friend.other_id}>
+                <span><strong>{friend.other_name}</strong> te envió solicitud</span>
+                <button className="stc-mini-accept" type="button" onClick={() => updateFriend('accept', friend.other_id)}>
+                  Aceptar
+                </button>
+              </div>
+            ))}
+
+            {friendData.friends?.length > 0 && (
+              <div className="stc-friends-list">
+                {friendData.friends.map((friend) => {
+                  const [fg, bg] = avatarToneFor(friend.other_name)
+                  return (
+                    <button
+                      key={friend.other_id}
+                      type="button"
+                      className="stc-friend-item"
+                      onClick={() => onOpenUserProfile?.(friend.other_id)}
+                    >
+                      <span className="stc-friend-av" style={{ background: bg, color: fg }}>
+                        {getInitials(friend.other_name)}
+                      </span>
+                      <span className="stc-friend-copy">
+                        <strong>{friend.other_name}</strong>
+                        <small>Explorador RUTEA</small>
+                      </span>
+                      <ChevronRight size={15} className="stc-friend-chev" aria-hidden="true" />
+                    </button>
+                  )
+                })}
+              </div>
+            )}
+          </section>
+
+          {trendingPlaces.length > 0 && (
+            <section className="stc-side-card">
+              <div className="stc-side-head">
+                <h3>Destinos en tendencia</h3>
+                <TrendingUp size={16} color="#1E4D2B" aria-hidden="true" />
+              </div>
+              <ol className="stc-trending-list">
+                {trendingPlaces.map(([placeName, count], idx) => (
+                  <li key={placeName}>
+                    <span className={`stc-trend-num${idx === 0 ? ' is-top' : ''}`}>{idx + 1}</span>
+                    <strong className="stc-trend-name">{placeName}</strong>
+                    <small className="stc-trend-count">{count} {count === 1 ? 'postal' : 'postales'}</small>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          )}
+        </aside>
+      </div>
     </section>
   )
 }

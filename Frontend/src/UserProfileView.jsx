@@ -2,13 +2,13 @@ import { useCallback, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
   ArrowLeft,
-  Camera,
   Check,
-  Clock,
+  ChevronRight,
   Globe,
   Heart,
   Lock,
   MapPin,
+  Mountain,
   Route as RouteIcon,
   UserCheck,
   UserPlus,
@@ -27,6 +27,11 @@ function formatDate(raw) {
   const d = new Date(raw)
   if (Number.isNaN(d.getTime())) return String(raw).slice(0, 10)
   return new Intl.DateTimeFormat('es-CR', { day: 'numeric', month: 'short', year: 'numeric' }).format(d)
+}
+
+function folioCodeFor(index, provinceSlug = '') {
+  const prefix = (provinceSlug || 'cr').slice(0, 3).toUpperCase()
+  return `#CR-${prefix}-${String(index + 1).padStart(2, '0')}`
 }
 
 export default function UserProfileView({
@@ -105,7 +110,6 @@ export default function UserProfileView({
       triggerDropletBurst(event.currentTarget, 'star', { count: 10, radius: 34 })
     }
 
-    // Optimistic update
     setData((prev) => {
       if (!prev) return prev
       const updated = (prev[listKey] ?? []).map((item) => {
@@ -148,22 +152,22 @@ export default function UserProfileView({
 
   if (loading && !data) {
     return (
-      <section className="upv-page">
-        <button type="button" className="upv-back-btn" onClick={onBack}>
-          <ArrowLeft size={16} /> Volver
+      <section className="stc-upv-page">
+        <button type="button" className="stc-back-pill" onClick={onBack}>
+          <ArrowLeft size={15} /> Volver a Comunidad
         </button>
-        <div className="upv-skeleton">Cargando perfil de viajero…</div>
+        <div className="stc-empty-box">Cargando perfil de explorador…</div>
       </section>
     )
   }
 
   if (error && !data) {
     return (
-      <section className="upv-page">
-        <button type="button" className="upv-back-btn" onClick={onBack}>
-          <ArrowLeft size={16} /> Volver
+      <section className="stc-upv-page">
+        <button type="button" className="stc-back-pill" onClick={onBack}>
+          <ArrowLeft size={15} /> Volver a Comunidad
         </button>
-        <div className="upv-error">{error}</div>
+        <div className="stc-empty-box">{error}</div>
       </section>
     )
   }
@@ -172,126 +176,154 @@ export default function UserProfileView({
   const provinceName = provinces.find((p) => p.slug === profile.home_province_slug)?.name || 'Costa Rica'
 
   return (
-    <section className="upv-page" aria-label={`Perfil de ${profile.display_name}`}>
-      <div className="upv-top-bar">
-        <button type="button" className="upv-back-btn" onClick={onBack}>
-          <ArrowLeft size={16} /> Volver a Comunidad
+    <section className="stc-upv-page" aria-label={`Perfil de ${profile.display_name}`}>
+      <div className="stc-upv-top">
+        <button type="button" className="stc-back-pill" onClick={onBack}>
+          <ArrowLeft size={15} aria-hidden="true" /> Volver a Comunidad
         </button>
         {data.isSelf && onOpenOwnPassport && (
-          <button type="button" className="tn-btn tn-btn-secondary" onClick={onOpenOwnPassport}>
+          <button type="button" className="stc-btn-cream" onClick={onOpenOwnPassport}>
             Abrir mi pasaporte completo
           </button>
         )}
       </div>
 
-      {/* Cabecera estilo pasaporte */}
-      <article className="upv-hero-card">
-        <div className="upv-banner">
+      {/* Tarjeta Pasaporte de Explorador (Stitch) */}
+      <article className="stc-upv-card">
+        <div className="stc-upv-banner">
           {profile.banner_url ? (
             <img src={profile.banner_url} alt={`Portada de ${profile.display_name}`} />
           ) : (
-            <div className="upv-banner-fallback" />
+            <div className="stc-upv-banner-fallback" />
           )}
-          <span className={`upv-vis-badge ${profile.passport_visibility === 'public' ? 'is-public' : 'is-private'}`}>
+          <span className={`stc-upv-vis-pill ${profile.passport_visibility === 'public' ? 'is-public' : 'is-private'}`}>
             {profile.passport_visibility === 'public'
-              ? <><Globe size={12} /> Perfil público</>
-              : <><Lock size={12} /> Perfil privado</>}
+              ? <><Globe size={12} aria-hidden="true" /> Perfil público</>
+              : <><Lock size={12} aria-hidden="true" /> Perfil privado</>}
           </span>
         </div>
 
-        <div className="upv-identity-row">
-          <div className="upv-avatar-box">
-            {profile.avatar_url ? (
-              <img src={profile.avatar_url} alt={profile.display_name} />
-            ) : (
-              <span>{getInitials(profile.display_name)}</span>
+        <div className="stc-upv-body">
+          <div className="stc-upv-identity">
+            <div className="stc-upv-avatar">
+              {profile.avatar_url ? (
+                <img src={profile.avatar_url} alt={profile.display_name} />
+              ) : (
+                <span>{getInitials(profile.display_name)}</span>
+              )}
+            </div>
+
+            <div className="stc-upv-name-col">
+              <h1>{profile.display_name}</h1>
+              <p className="stc-upv-location">
+                <MapPin size={13} aria-hidden="true" /> {provinceName}
+              </p>
+            </div>
+
+            {!data.isSelf && (
+              <div className="stc-upv-friend-col">
+                {data.friendshipStatus === 'accepted' ? (
+                  <span className="stc-friend-status is-accepted">
+                    <UserCheck size={15} /> Amigos
+                  </span>
+                ) : data.friendshipStatus === 'pending_outgoing' ? (
+                  <span className="stc-friend-status is-pending">
+                    <Check size={15} /> Solicitud enviada
+                  </span>
+                ) : data.friendshipStatus === 'pending_incoming' ? (
+                  <button type="button" className="stc-btn-forest" disabled={busyFriend} onClick={handleFriendAction}>
+                    <UserCheck size={15} /> Aceptar solicitud
+                  </button>
+                ) : (
+                  <button type="button" className="stc-btn-forest" disabled={busyFriend} onClick={handleFriendAction}>
+                    <UserPlus size={15} /> Agregar amigo
+                  </button>
+                )}
+              </div>
             )}
           </div>
 
-          <div className="upv-identity-meta">
-            <h1>{profile.display_name}</h1>
-            <p className="upv-sub">
-              <MapPin size={14} /> {provinceName}
-              {profile.banner_caption ? ` · "${profile.banner_caption}"` : ''}
-            </p>
-            {profile.bio && <p className="upv-bio">{profile.bio}</p>}
-          </div>
+          {profile.bio && <p className="stc-upv-bio">{profile.bio}</p>}
 
-          {!data.isSelf && (
-            <div className="upv-friend-actions">
-              {data.friendshipStatus === 'accepted' ? (
-                <span className="upv-friend-pill is-accepted">
-                  <UserCheck size={15} /> Amigos
-                </span>
-              ) : data.friendshipStatus === 'pending_outgoing' ? (
-                <span className="upv-friend-pill is-pending">
-                  <Check size={15} /> Solicitud enviada
-                </span>
-              ) : data.friendshipStatus === 'pending_incoming' ? (
-                <button type="button" className="tn-btn tn-btn-primary" disabled={busyFriend} onClick={handleFriendAction}>
-                  <UserCheck size={15} /> Aceptar solicitud
-                </button>
-              ) : (
-                <button type="button" className="tn-btn tn-btn-primary" disabled={busyFriend} onClick={handleFriendAction}>
-                  <UserPlus size={15} /> Agregar amigo
-                </button>
-              )}
+          <div className="stc-upv-stats">
+            <div>
+              <strong>{data.stats?.posts ?? 0}</strong>
+              <span>Publicaciones</span>
             </div>
-          )}
-        </div>
-
-        <div className="upv-stats-row">
-          <div><strong>{data.stats?.posts ?? 0}</strong><span>Publicaciones</span></div>
-          <div><strong>{data.stats?.visits ?? 0}</strong><span>Visitas</span></div>
-          <div><strong>{data.stats?.provinces ?? 0}/7</strong><span>Provincias</span></div>
-          <div><strong>{data.stats?.likesReceived ?? 0}</strong><span>Me gusta</span></div>
+            <div>
+              <strong>{data.stats?.visits ?? 0}</strong>
+              <span>Visitas</span>
+            </div>
+            <div>
+              <strong>{data.stats?.provinces ?? 0}/7</strong>
+              <span>Provincias</span>
+            </div>
+            <div>
+              <strong>{data.stats?.likesReceived ?? 0}</strong>
+              <span>Me gusta recibidos</span>
+            </div>
+          </div>
         </div>
       </article>
 
       {data.locked ? (
-        <div className="upv-locked-card">
-          <Lock size={30} />
-          <h2>Este perfil es privado</h2>
-          <p>
-            {profile.display_name} comparte sus postales y rutas únicamente con sus amistades.
-            Enviale una solicitud para conectar en RUTEA.
-          </p>
+        <div className="stc-upv-locked">
+          <span className="stc-lock-badge" aria-hidden="true">
+            <Lock size={22} />
+          </span>
+          <h2>Este perfil es privado – Enviá una solicitud de amistad para ver sus postales</h2>
+          {data.friendshipStatus === 'pending_outgoing' ? (
+            <span className="stc-friend-status is-pending"><Check size={15} /> Solicitud enviada</span>
+          ) : (
+            <button type="button" className="stc-btn-forest" disabled={busyFriend} onClick={handleFriendAction}>
+              {data.friendshipStatus === 'pending_incoming' ? 'Aceptar solicitud de amistad' : 'Enviar solicitud de amistad'}
+            </button>
+          )}
         </div>
       ) : (
-        <div className="upv-content-sections">
-          <section className="upv-section">
-            <h2><Camera size={18} /> Postales de viaje ({data.photos?.length ?? 0})</h2>
+        <>
+          {/* Postales de viaje (Polaroids 3 columnas estilo Stitch) */}
+          <section className="stc-upv-section">
+            <div className="stc-upv-section-head">
+              <h2>Postales de viaje</h2>
+              <span className="stc-count-pill">{data.photos?.length ?? 0} registros recientes</span>
+            </div>
+
             {(!data.photos || data.photos.length === 0) ? (
-              <p className="upv-empty">Todavía no hay postales publicadas en este perfil.</p>
+              <div className="stc-empty-box">Todavía no hay postales publicadas en este perfil.</div>
             ) : (
-              <div className="upv-polaroid-grid">
-                {data.photos.map((photo) => {
+              <div className="stc-polaroid-grid">
+                {data.photos.map((photo, idx) => {
                   const likeKey = `photo-${photo.id}`
                   return (
-                    <article key={photo.id} className="upv-polaroid">
+                    <article key={photo.id} className="stc-polaroid-card">
                       <button
                         type="button"
-                        className="upv-polaroid-img-btn"
+                        className="stc-polaroid-media"
                         onClick={() => setActivePhoto(photo)}
                       >
                         <img src={photo.image_url} alt={photo.caption || photo.place_name} loading="lazy" />
                       </button>
-                      <div className="upv-polaroid-foot">
-                        <div>
+
+                      <div className="stc-polaroid-body">
+                        <div className="stc-polaroid-title-row">
                           <strong>{photo.place_name}</strong>
                           <small>{formatDate(photo.created_at)}</small>
                         </div>
-                        <button
-                          type="button"
-                          className={`com-action-btn com-action--like${photo.liked_by_me ? ' is-active' : ''}${poppingId === likeKey ? ' is-popping' : ''}`}
-                          onClick={(e) => togglePostLike('photo', photo.id, e)}
-                          aria-pressed={Boolean(photo.liked_by_me)}
-                        >
-                          <Heart size={15} fill={photo.liked_by_me ? 'currentColor' : 'none'} />
-                          <span className="com-like-count">{photo.like_count ?? 0}</span>
-                        </button>
+                        {photo.caption && <p className="stc-polaroid-caption">{photo.caption}</p>}
+                        <div className="stc-polaroid-foot">
+                          <span className="stc-folio-pill">{folioCodeFor(idx, profile.home_province_slug)}</span>
+                          <button
+                            type="button"
+                            className={`stc-polaroid-like com-action--like${photo.liked_by_me ? ' is-active' : ''}${poppingId === likeKey ? ' is-popping' : ''}`}
+                            onClick={(e) => togglePostLike('photo', photo.id, e)}
+                            aria-pressed={Boolean(photo.liked_by_me)}
+                          >
+                            <Heart size={14} fill={photo.liked_by_me ? 'currentColor' : 'none'} />
+                            <span>{photo.like_count ?? 0}</span>
+                          </button>
+                        </div>
                       </div>
-                      {photo.caption && <p className="upv-polaroid-caption">{photo.caption}</p>}
                     </article>
                   )
                 })}
@@ -299,38 +331,40 @@ export default function UserProfileView({
             )}
           </section>
 
+          {/* Rutas compartidas (2 columnas compactas estilo Stitch) */}
           {data.routes?.length > 0 && (
-            <section className="upv-section">
-              <h2><RouteIcon size={18} /> Rutas compartidas ({data.routes.length})</h2>
-              <div className="upv-routes-grid">
-                {data.routes.map((route) => {
-                  const likeKey = `route-${route.id}`
-                  return (
-                    <article key={route.id} className="upv-route-card">
-                      <div className="upv-route-head">
-                        <h3>{route.title}</h3>
-                        <span className="upv-route-days"><Clock size={12} /> {route.duration_days} d</span>
-                      </div>
-                      <p>{route.summary}</p>
-                      <div className="upv-route-foot">
-                        <small>{formatDate(route.created_at)}</small>
-                        <button
-                          type="button"
-                          className={`com-action-btn com-action--like${route.liked_by_me ? ' is-active' : ''}${poppingId === likeKey ? ' is-popping' : ''}`}
-                          onClick={(e) => togglePostLike('route', route.id, e)}
-                          aria-pressed={Boolean(route.liked_by_me)}
-                        >
-                          <Heart size={15} fill={route.liked_by_me ? 'currentColor' : 'none'} />
-                          <span className="com-like-count">{route.like_count ?? 0}</span>
-                        </button>
-                      </div>
-                    </article>
-                  )
-                })}
+            <section className="stc-upv-section">
+              <div className="stc-upv-section-head">
+                <h2>Rutas compartidas</h2>
+              </div>
+              <div className="stc-upv-routes-grid">
+                {data.routes.map((route, idx) => (
+                  <article key={route.id} className="stc-upv-route-item">
+                    <span className="stc-route-icon-box" aria-hidden="true">
+                      {idx % 2 === 0 ? <RouteIcon size={18} /> : <Mountain size={18} />}
+                    </span>
+                    <div className="stc-upv-route-copy">
+                      <strong>{route.title}</strong>
+                      <small>
+                        {route.duration_days} {route.duration_days === 1 ? 'día' : 'días'} · {provinceName}
+                      </small>
+                    </div>
+                    <button
+                      type="button"
+                      className={`stc-polaroid-like com-action--like${route.liked_by_me ? ' is-active' : ''}`}
+                      onClick={(e) => togglePostLike('route', route.id, e)}
+                      aria-label="Me gusta"
+                    >
+                      <Heart size={14} fill={route.liked_by_me ? 'currentColor' : 'none'} />
+                      <span>{route.like_count ?? 0}</span>
+                    </button>
+                    <ChevronRight size={16} className="stc-friend-chev" aria-hidden="true" />
+                  </article>
+                ))}
               </div>
             </section>
           )}
-        </div>
+        </>
       )}
 
       {activePhoto && createPortal(
@@ -348,10 +382,10 @@ export default function UserProfileView({
                 </div>
                 <button
                   type="button"
-                  className={`com-action-btn com-action--like${activePhoto.liked_by_me ? ' is-active' : ''}`}
+                  className={`stc-pill-action com-action--like${activePhoto.liked_by_me ? ' is-active' : ''}`}
                   onClick={(e) => togglePostLike('photo', activePhoto.id, e)}
                 >
-                  <Heart size={16} fill={activePhoto.liked_by_me ? 'currentColor' : 'none'} />
+                  <Heart size={15} fill={activePhoto.liked_by_me ? 'currentColor' : 'none'} />
                   <span>{activePhoto.like_count ?? 0}</span>
                 </button>
               </div>
