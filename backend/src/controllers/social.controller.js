@@ -1,6 +1,11 @@
 const model = require('../models/social.model');
 const { getPassport } = require('../repositories/passport.repository');
 const { httpError } = require('../utils/httpError');
+const {
+  createNotification,
+  getAccountVisibility,
+  postVisibilityForAccount,
+} = require('../services/notificationsService');
 
 const currentDateCR = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Costa_Rica' }).format(new Date());
 
@@ -57,11 +62,31 @@ function createSocialController(database, routing) {
     requestFriend: async (request, response) => {
       const friendship = await model.requestFriendship(database, request.user.id, request.params.friendId);
       if (!friendship) throw httpError(409, 'No se pudo enviar la solicitud; puede existir ya o el viajero no está disponible.');
+      await createNotification(database, {
+        userId: request.params.friendId,
+        actorId: request.user.id,
+        category: 'interaccion',
+        type: 'friend_request',
+        title: `${request.user.display_name} te envió una solicitud de amistad`,
+        body: 'Abrí Comunidad o su perfil para aceptarla y compartir bitácoras.',
+        targetType: 'user_profile',
+        targetId: request.user.id,
+      });
       return response.status(friendship.status === 'accepted' ? 200 : 201).json({ friendship });
     },
     acceptFriend: async (request, response) => {
       const friendship = await model.acceptFriendship(database, request.user.id, request.params.friendId);
       if (!friendship) throw httpError(404, 'No existe una solicitud pendiente de esa persona.');
+      await createNotification(database, {
+        userId: request.params.friendId,
+        actorId: request.user.id,
+        category: 'interaccion',
+        type: 'friend_accepted',
+        title: `${request.user.display_name} aceptó tu solicitud de amistad`,
+        body: 'Ahora pueden ver sus publicaciones y compartir su círculo viajero en RUTEA.',
+        targetType: 'user_profile',
+        targetId: request.user.id,
+      });
       return response.json({ friendship });
     },
     yearReview: async (request, response) => {
@@ -90,7 +115,14 @@ function createSocialController(database, routing) {
     updatePhotoVisibility: async (request, response) => {
       const visibility = request.body?.visibility;
       if (!['private', 'friends', 'public'].includes(visibility)) throw httpError(400, 'Privacidad de foto inválida.');
-      const photo = await model.updatePhotoVisibility(database, request.user.id, request.params.photoId, visibility);
+      const accountVisibility = await getAccountVisibility(database, request.user.id);
+      const enforced = postVisibilityForAccount(accountVisibility);
+      if ((accountVisibility !== 'public' && visibility === 'public') || (accountVisibility === 'public' && visibility !== 'public')) {
+        throw httpError(403, accountVisibility === 'public'
+          ? 'Tu cuenta es pública: las publicaciones deben ser públicas.'
+          : 'Tu cuenta es privada: las publicaciones deben ser privadas.');
+      }
+      const photo = await model.updatePhotoVisibility(database, request.user.id, request.params.photoId, enforced);
       if (!photo) throw httpError(404, 'No se encontró una foto propia con ese identificador.');
       return response.json({ photo });
     },
