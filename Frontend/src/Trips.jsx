@@ -473,36 +473,74 @@ export default function Trips({ token, role, provinces = [], cantons = [], place
   }
 
   return (
-    <section className="tn-page" aria-label="Planificador de viajes y presupuesto P07">
-      <header className="tn-masthead">
-        <div className="tn-masthead-copy">
-          <div className="tn-kicker-row">
-            <span className="tn-kicker"><RouteIcon size={13} /> Expedición & Presupuesto · P07</span>
-            <span className="tn-folio-tag">FOLIO #{String(trips.length).padStart(2, '0')} · CR</span>
+    <section className="tn-page trips-page" aria-label="Planificador de viajes y presupuesto P07">
+      <header className="rutea-page-hero rutea-page-hero--trips">
+        <img className="rutea-page-hero-bg" src={photos.volcano.src} alt="" aria-hidden="true" />
+        <div className="rutea-page-hero-scrim" aria-hidden="true" />
+        <div className="rutea-page-hero-inner">
+          <div className="rutea-page-hero-top">
+            <span className="rutea-page-hero-kicker">
+              <RouteIcon size={13} aria-hidden="true" /> Expedición &amp; Presupuesto · Costa Rica
+            </span>
+            <span className="rutea-page-hero-pill">
+              FOLIO #{String(trips.length).padStart(2, '0')} · RECOPE &amp; BCCR
+            </span>
           </div>
-          <h2>Mis viajes, costos y modo viaje</h2>
-          <p>
-            Calcula distancias de ruta, combustible con tarifa oficial RECOPE, tipo de cambio BCCR y división grupal sin cifras ocultas ni inventadas.
-          </p>
-        </div>
 
-        <div className="tn-masthead-actions">
-          <button
-            type="button"
-            className={`tn-btn ${showComparator ? 'tn-btn-lagoon' : 'tn-btn-secondary'}`}
-            onClick={() => setShowComparator((v) => !v)}
-          >
-            <Calculator size={16} />
-            {showComparator ? 'Ocultar comparador' : 'Calcular ruta y costos'}
-          </button>
-          <button
-            type="button"
-            className="tn-btn tn-btn-primary"
-            onClick={() => setShowCreate((v) => !v)}
-          >
-            <Plus size={16} />
-            {showCreate ? 'Cerrar formulario' : 'Nueva expedición'}
-          </button>
+          <div className="rutea-page-hero-grid">
+            <div className="rutea-page-hero-copy">
+              <p className="rutea-page-hero-script">Planificá cada kilómetro sin sorpresas</p>
+              <h2>Mis viajes, costos y modo viaje</h2>
+              <p>
+                Calculá distancias de ruta, combustible con tarifa oficial RECOPE, tipo de cambio BCCR y división grupal sin cifras ocultas ni inventadas.
+              </p>
+
+              <div className="rutea-page-hero-metrics">
+                <span className="rutea-hero-chip rutea-hero-chip--sky">
+                  <Compass size={14} aria-hidden="true" />
+                  <strong>{trips.length}</strong> {trips.length === 1 ? 'viaje activo' : 'viajes activos'}
+                </span>
+                <span className="rutea-hero-chip rutea-hero-chip--amber">
+                  <MapPin size={14} aria-hidden="true" />
+                  <strong>{stops.length}</strong> {stops.length === 1 ? 'parada' : 'paradas'} en ruta
+                </span>
+                <span className="rutea-hero-chip rutea-hero-chip--emerald">
+                  <Wallet size={14} aria-hidden="true" />
+                  <strong>{expenses.length}</strong> {expenses.length === 1 ? 'gasto' : 'gastos'}
+                </span>
+              </div>
+
+              <div className="rutea-page-hero-actions">
+                <button
+                  type="button"
+                  className="rutea-hero-btn rutea-hero-btn--primary"
+                  onClick={() => setShowCreate((v) => !v)}
+                >
+                  <Plus size={16} aria-hidden="true" />
+                  {showCreate ? 'Cerrar formulario' : 'Nueva expedición'}
+                </button>
+                <button
+                  type="button"
+                  className={`rutea-hero-btn rutea-hero-btn--glass${showComparator ? ' is-active' : ''}`}
+                  onClick={() => setShowComparator((v) => !v)}
+                >
+                  <Calculator size={16} aria-hidden="true" />
+                  {showComparator ? 'Ocultar comparador' : 'Calcular ruta y costos'}
+                </button>
+              </div>
+            </div>
+
+            <div className="rutea-page-hero-polaroids" aria-hidden="true">
+              <figure className="rutea-hero-polaroid rutea-hero-polaroid--back">
+                <img src={photos.beach.src} alt="" loading="lazy" />
+                <figcaption>Costa Pacífico</figcaption>
+              </figure>
+              <figure className="rutea-hero-polaroid rutea-hero-polaroid--front">
+                <img src={photos.forest.src} alt="" loading="lazy" />
+                <figcaption>Rutas verdes</figcaption>
+              </figure>
+            </div>
+          </div>
         </div>
       </header>
 
