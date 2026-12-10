@@ -1,4 +1,4 @@
-const profileColumns = 'id, display_name, role, home_province_slug, home_canton_code';
+const profileColumns = 'id, display_name, role, home_province_slug, home_canton_code, avatar_url, banner_url, banner_caption, bio';
 
 async function createUser(database, { name, email, passwordHash, termsVersion }) {
   const { rows } = await database.query(`

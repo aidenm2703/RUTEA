@@ -1,6 +1,6 @@
-/* ============================================================================
-   RUTEA · Botón y Panel Desplegable de Ajustes (Tuerquita en barra superior)
-   ============================================================================ */
+/* ==========================================================================
+   RUTEA · Quick Settings Popover (Diseño Stitch)
+   ========================================================================== */
 .rutea-settings-wrap {
   position: relative;
   display: inline-flex;
@@ -8,588 +8,336 @@
 }
 
 .rutea-settings-trigger {
-  border-radius: 999px !important;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border-radius: 11px;
+  border: 1.5px solid rgba(45, 111, 97, 0.24);
+  background: rgba(255, 253, 249, 0.92);
+  color: #173F4A;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
 }
 
-.rutea-settings-trigger svg {
-  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.rutea-settings-trigger:hover svg,
-.rutea-settings-trigger.is-open svg {
-  transform: rotate(45deg);
-}
-
+.rutea-settings-trigger:hover,
 .rutea-settings-trigger.is-open {
-  background: #EAF5EE;
-  border-color: #2F6E49;
-  color: #2F6E49;
+  background: #DCEEE5;
+  border-color: #2D6F61;
+  color: #1E5445;
+  filter: none;
 }
 
-.rutea-settings-panel {
+.rutea-qs-popover {
   position: absolute;
   top: calc(100% + 10px);
   right: 0;
-  width: min(312px, calc(100vw - 24px));
-  padding: 12px 14px;
-  border-radius: 16px;
-  background: rgba(255, 253, 248, 0.98);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1.5px solid rgba(148, 107, 73, 0.42);
-  box-shadow: 0 20px 42px -10px rgba(23, 63, 74, 0.24);
+  z-index: 9300;
+  width: min(336px, calc(100vw - 20px));
+  border-radius: 20px;
+  background: #FFFDF9;
+  border: 1.5px solid #DCE7E3;
+  box-shadow: 0 22px 50px -12px rgba(23, 63, 74, 0.24), 0 4px 14px rgba(23, 63, 74, 0.08);
   color: #173F4A;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  z-index: 990;
-  animation: ruteaBinderLeafTurn 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  overflow: hidden;
+  animation: qsDropIn 0.16s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.rutea-settings-head {
+@keyframes qsDropIn {
+  from { opacity: 0; transform: translateY(-6px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* Cabecera mini usuario */
+.rutea-qs-user {
+  width: 100%;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding-bottom: 8px;
-  border-bottom: 1px dashed rgba(148, 107, 73, 0.34);
-}
-
-.rutea-settings-title {
-  font-family: var(--font-display, 'Epilogue', sans-serif);
-  font-size: 0.76rem;
-  font-weight: 800;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-  color: #2F6E49;
-}
-
-.rutea-settings-reset {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 3px 8px;
-  border-radius: 7px;
-  border: 1px solid rgba(148, 107, 73, 0.35);
+  gap: 11px;
+  padding: 14px 16px;
+  border: none;
+  border-bottom: 1px solid #ECE7DC;
   background: transparent;
-  color: #46616A;
-  font-size: 0.7rem;
-  font-weight: 700;
+  color: #173F4A;
+  text-align: left;
   cursor: pointer;
 }
 
-.rutea-settings-reset:hover:not(:disabled) {
-  background: #EAF5EE;
-  border-color: #2F6E49;
-  color: #2F6E49;
+.rutea-qs-user:hover {
+  background: #F6F3EB;
+  filter: none;
 }
 
-.rutea-settings-row {
+.rutea-qs-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: #235339;
+  color: #FFFFFF;
+  font-family: var(--font-display, 'Epilogue', sans-serif);
+  font-size: 1.05rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.rutea-qs-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.rutea-qs-user-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.rutea-qs-user-copy strong {
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: #173F4A;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rutea-qs-user-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.rutea-qs-role-pill {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #C4E9A5;
+  color: #1F5127;
+  font-size: 0.68rem;
+  font-weight: 800;
+}
+
+.rutea-qs-user-meta small {
+  font-size: 0.74rem;
+  color: #5A767E;
+  font-weight: 600;
+}
+
+.rutea-qs-chev {
+  color: #6B8289;
+  flex-shrink: 0;
+}
+
+/* Sección toggles rápidos */
+.rutea-qs-section {
+  padding: 13px 16px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.rutea-qs-label {
+  font-size: 0.67rem;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  color: #70858C;
+}
+
+.rutea-qs-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
 }
 
-.rutea-settings-block {
+.rutea-qs-row-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #173F4A;
+}
+
+.rutea-qs-seg {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  border-radius: 10px;
+  background: #EFE7D8;
+  gap: 2px;
+}
+
+.rutea-qs-seg--full {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+.rutea-qs-seg button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 5px 9px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: #486168;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.rutea-qs-seg button:hover {
+  color: #173F4A;
+  filter: none;
+}
+
+.rutea-qs-seg button.is-active {
+  background: #FFFFFF;
+  color: #173F4A;
+  box-shadow: 0 2px 6px rgba(23, 63, 74, 0.12);
+}
+
+.rutea-qs-switch {
+  position: relative;
+  width: 40px;
+  height: 22px;
+  padding: 0;
+  border-radius: 999px;
+  border: none;
+  background: #D9D2C5;
+  cursor: pointer;
+  transition: background 0.18s ease;
+  flex-shrink: 0;
+}
+
+.rutea-qs-switch span {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #FFFFFF;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+  transition: transform 0.18s ease;
+}
+
+.rutea-qs-switch.is-on {
+  background: #235339;
+}
+
+.rutea-qs-switch.is-on span {
+  transform: translateX(18px);
+}
+
+.rutea-qs-vis-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 2px;
+}
+
+/* Accesos rápidos */
+.rutea-qs-shortcuts {
+  padding: 0 16px 12px;
   display: flex;
   flex-direction: column;
   gap: 7px;
 }
 
-.rutea-settings-info {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  min-width: 0;
-  color: #2F6E49;
-}
-
-.rutea-settings-info > div {
-  display: flex;
-  flex-direction: column;
-  line-height: 1.2;
-}
-
-.rutea-settings-info strong {
-  font-family: var(--font-display, 'Epilogue', sans-serif);
-  font-size: 0.8rem;
-  font-weight: 700;
-  color: #173F4A;
-}
-
-.rutea-settings-info small {
-  font-size: 0.69rem;
-  color: #46616A;
-}
-
-.rutea-switch {
-  position: relative;
-  width: 40px;
-  height: 22px;
-  padding: 2px;
-  border-radius: 999px;
-  border: 1px solid rgba(148, 107, 73, 0.42);
-  background: #E2ECE8;
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  cursor: pointer;
-  transition: background-color 180ms ease, border-color 180ms ease;
-}
-
-.rutea-switch span {
-  width: 16px;
-  height: 16px;
-  border-radius: 999px;
-  background: #FFFDF8;
-  box-shadow: 0 1px 4px rgba(23, 63, 74, 0.25);
-  transform: translateX(0);
-  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.rutea-switch.is-on {
-  background: #2F6E49;
-  border-color: #2F6E49;
-}
-
-.rutea-switch.is-on span {
-  transform: translateX(18px);
-}
-
-.rutea-font-seg {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 4px;
-  padding: 3px;
-  border-radius: 9px;
-  background: #EDF5F1;
-  border: 1px solid rgba(148, 107, 73, 0.3);
-}
-
-.rutea-font-seg button {
-  padding: 5px 6px;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: #173F4A;
-  font-size: 0.72rem;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.rutea-font-seg button.is-active {
-  background: #2F6E49;
-  color: #FFFDF8;
-}
-
-.rutea-settings-tabs {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 4px;
-  padding: 3px;
-  border-radius: 10px;
-  background: #EDF5F1;
-  border: 1px solid rgba(148, 107, 73, 0.3);
-}
-
-.rutea-settings-tabs button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  padding: 6px 8px;
-  border: 0;
-  border-radius: 7px;
-  background: transparent;
-  color: #173F4A;
-  font-family: var(--font-display, 'Epilogue', sans-serif);
-  font-size: 0.74rem;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.rutea-settings-tabs button.is-active {
-  background: #2F6E49;
-  color: #FFFDF8;
-}
-
-.rutea-profile-form {
-  display: flex;
-  flex-direction: column;
-  gap: 9px;
-}
-
-.rutea-profile-badge {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  padding: 7px 9px;
-  border-radius: 10px;
-  background: #F4F9F6;
-  border: 1px solid rgba(148, 107, 73, 0.28);
-}
-
-.rutea-profile-avatar {
-  width: 30px;
-  height: 30px;
-  border-radius: 999px;
-  background: #2F6E49;
-  color: #FFFDF8;
-  font-family: var(--font-display, 'Epilogue', sans-serif);
-  font-size: 0.82rem;
-  font-weight: 800;
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-}
-
-.rutea-profile-badge > div {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  line-height: 1.2;
-}
-
-.rutea-profile-badge strong {
-  font-size: 0.8rem;
-  color: #173F4A;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.rutea-profile-badge small {
-  font-size: 0.68rem;
-  color: #46616A;
-}
-
-.rutea-profile-field {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.rutea-profile-field > span {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-family: var(--font-display, 'Epilogue', sans-serif);
-  font-size: 0.7rem;
-  font-weight: 700;
-  color: #2F6E49;
-}
-
-.rutea-profile-field input,
-.rutea-profile-field select {
+.rutea-qs-link {
   width: 100%;
-  padding: 7px 9px;
-  border-radius: 8px;
-  border: 1px solid rgba(148, 107, 73, 0.42);
-  background: #FFFDF9;
-  color: #173F4A;
-  font-size: 0.8rem;
-}
-
-.rutea-profile-save {
-  width: 100%;
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 8px 10px;
-  border-radius: 9px;
-  border: 0;
-  background: #2F6E49;
-  color: #FFFDF8;
-  font-family: var(--font-display, 'Epilogue', sans-serif);
-  font-size: 0.78rem;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.rutea-profile-save:hover:not(:disabled) {
-  background: #215236;
-}
-
-.rutea-profile-link {
-  width: 100%;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 6px 8px;
-  border-radius: 8px;
-  border: 1px solid rgba(148, 107, 73, 0.34);
-  background: transparent;
-  color: #2A7992;
-  font-size: 0.73rem;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.rutea-profile-link:hover:not(:disabled) {
-  background: #EAF5EE;
-  color: #2F6E49;
-}
-
-.rutea-profile-msg,
-.rutea-profile-note {
-  margin: 0;
-  font-size: 0.72rem;
-  font-weight: 600;
-}
-
-.rutea-profile-msg.is-ok {
-  color: #2F6E49;
-}
-
-.rutea-profile-msg.is-error {
-  color: #BA1A1A;
-}
-
-.rutea-settings-foot {
-  padding-top: 8px;
-  border-top: 1px dashed rgba(148, 107, 73, 0.34);
-}
-
-.rutea-settings-logout {
-  width: 100%;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  justify-content: space-between;
   gap: 8px;
-  padding: 8px 12px;
-  border-radius: 10px;
-  border: 1px solid rgba(184, 92, 56, 0.42);
-  background: rgba(184, 92, 56, 0.1);
-  color: #8F3D1C;
-  font-family: var(--font-display, 'Epilogue', sans-serif);
-  font-size: 0.78rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease;
-}
-
-.rutea-settings-logout:hover:not(:disabled) {
-  background: #B85C38;
-  border-color: #B85C38;
-  color: #FFFDF8;
-}
-
-/* Preferencias globales aplicadas en <html> */
-html[data-font-scale='large'] {
-  font-size: 109%;
-}
-
-html[data-font-scale='xlarge'] {
-  font-size: 118%;
-}
-
-html[data-reduced-motion='true'] *,
-html[data-reduced-motion='true'] *::before,
-html[data-reduced-motion='true'] *::after {
-  animation-duration: 0.01ms !important;
-  animation-iteration-count: 1 !important;
-  transition-duration: 0.01ms !important;
-  scroll-behavior: auto !important;
-}
-
-/* Adaptación al Modo Oscuro nocturno */
-html[data-theme='dark'] .rutea-settings-trigger.is-open {
-  background: #204E2B;
-  border-color: #A7C957;
-  color: #FFF9F0;
-}
-
-html[data-theme='dark'] .rutea-settings-panel {
-  background: rgba(16, 44, 52, 0.98);
-  border-color: rgba(176, 137, 104, 0.45);
-  color: #FFF9F0;
-}
-
-html[data-theme='dark'] .rutea-settings-title,
-html[data-theme='dark'] .rutea-settings-info {
-  color: #A7C957;
-}
-
-html[data-theme='dark'] .rutea-settings-info strong {
-  color: #FFF9F0;
-}
-
-html[data-theme='dark'] .rutea-settings-info small,
-html[data-theme='dark'] .rutea-settings-reset {
-  color: #C7DCDF;
-}
-
-html[data-theme='dark'] .rutea-settings-reset:hover:not(:disabled) {
-  background: rgba(167, 201, 87, 0.16);
-  border-color: #A7C957;
-  color: #A7C957;
-}
-
-html[data-theme='dark'] .rutea-switch {
-  background: rgba(255, 255, 255, 0.14);
-  border-color: rgba(176, 137, 104, 0.4);
-}
-
-html[data-theme='dark'] .rutea-switch.is-on {
-  background: #386641;
-  border-color: #A7C957;
-}
-
-html[data-theme='dark'] .rutea-font-seg {
-  background: rgba(14, 38, 45, 0.9);
-  border-color: rgba(176, 137, 104, 0.35);
-}
-
-html[data-theme='dark'] .rutea-font-seg button {
-  color: #E2EEF0;
-}
-
-html[data-theme='dark'] .rutea-font-seg button.is-active {
-  background: #386641;
-  color: #FFF9F0;
-}
-
-html[data-theme='dark'] .rutea-settings-logout {
-  background: rgba(184, 92, 56, 0.24);
-  border-color: rgba(216, 132, 98, 0.52);
-  color: #FAD8CB;
-}
-
-html[data-theme='dark'] .rutea-settings-logout:hover:not(:disabled) {
-  background: #B85C38;
-  border-color: #B85C38;
-  color: #FFF9F0;
-}
-
-html[data-theme='dark'] .rutea-settings-tabs {
-  background: rgba(14, 38, 45, 0.9);
-  border-color: rgba(176, 137, 104, 0.35);
-}
-
-html[data-theme='dark'] .rutea-settings-tabs button {
-  color: #E2EEF0;
-}
-
-html[data-theme='dark'] .rutea-settings-tabs button.is-active {
-  background: #386641;
-  color: #FFF9F0;
-}
-
-html[data-theme='dark'] .rutea-profile-badge {
-  background: rgba(23, 59, 69, 0.75);
-  border-color: rgba(176, 137, 104, 0.38);
-}
-
-html[data-theme='dark'] .rutea-profile-badge strong {
-  color: #FFF9F0;
-}
-
-html[data-theme='dark'] .rutea-profile-badge small {
-  color: #C7DCDF;
-}
-
-html[data-theme='dark'] .rutea-profile-field > span,
-html[data-theme='dark'] .rutea-profile-msg.is-ok {
-  color: #A7C957;
-}
-
-html[data-theme='dark'] .rutea-profile-field input,
-html[data-theme='dark'] .rutea-profile-field select {
-  background: #102B33;
-  border-color: rgba(176, 137, 104, 0.44);
-  color: #FFF9F0;
-}
-
-html[data-theme='dark'] .rutea-profile-link {
-  border-color: rgba(176, 137, 104, 0.4);
-  color: #A7C957;
-}
-
-@media (max-width: 980px) {
-  .rutea-nav-actions .rutea-settings-wrap {
-    display: none;
-  }
-}
-
-/* Mis reseñas y comentarios en Ajustes */
-.rutea-reviews-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  max-height: 290px;
-  overflow-y: auto;
-  padding-right: 2px;
-}
-
-.rutea-review-item {
   padding: 10px 12px;
   border-radius: 12px;
-  background: rgba(252, 242, 228, 0.72);
-  border: 1px solid rgba(193, 201, 190, 0.55);
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
+  border: none;
+  font-size: 0.82rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.12s ease, background 0.14s ease;
 }
 
-.rutea-review-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 0.84rem;
-  color: #173F4A;
-}
-
-.rutea-review-stars {
+.rutea-qs-link span {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
-  color: #D9822B;
-  font-weight: 800;
-  font-size: 0.78rem;
+  gap: 8px;
 }
 
-.rutea-review-comment {
-  margin: 0;
-  font-size: 0.8rem;
-  line-height: 1.4;
-  color: #414941;
+.rutea-qs-link--mint {
+  background: #DCF2E5;
+  color: #184D37;
 }
 
-.rutea-review-foot {
-  display: flex;
+.rutea-qs-link--mint:hover {
+  background: #CAE9D7;
+  filter: none;
+}
+
+.rutea-qs-link--ochre {
+  background: #F4EAD8;
+  color: #5E431E;
+}
+
+.rutea-qs-link--ochre:hover {
+  background: #EBDEC4;
+  filter: none;
+}
+
+.rutea-qs-link--plain {
+  background: transparent;
+  color: #173F4A;
+  padding-inline: 8px;
+}
+
+.rutea-qs-link--plain:hover {
+  background: #F3EFE6;
+  filter: none;
+}
+
+/* Footer Cerrar sesión */
+.rutea-qs-foot {
+  padding: 10px 16px 12px;
+  border-top: 1px solid #ECE7DC;
+}
+
+.rutea-qs-logout {
+  width: 100%;
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  font-size: 0.72rem;
-  color: #5c645c;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: none;
+  background: transparent;
+  color: #BA1A1A;
+  font-size: 0.84rem;
+  font-weight: 800;
+  cursor: pointer;
 }
 
-.rutea-review-status {
-  padding: 2px 8px;
-  border-radius: 999px;
-  font-weight: 700;
-  background: #ebe1d3;
-  color: #414941;
+.rutea-qs-logout:hover {
+  background: #FDECEC;
+  filter: none;
 }
 
-.rutea-review-status.is-aprobada {
-  background: rgba(186, 238, 153, 0.65);
-  color: #204e2b;
-}
-
-html[data-theme='dark'] .rutea-review-item {
-  background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(157, 208, 226, 0.25);
-}
-
-html[data-theme='dark'] .rutea-review-head {
-  color: #f5ebdd;
-}
-
-html[data-theme='dark'] .rutea-review-comment,
-html[data-theme='dark'] .rutea-review-foot {
-  color: rgba(245, 235, 221, 0.82);
+/* Modo oscuro navbar trigger */
+html[data-theme='dark'] .rutea-settings-trigger {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.22);
+  color: #F5EBDD;
 }

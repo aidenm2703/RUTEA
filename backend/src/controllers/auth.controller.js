@@ -74,7 +74,7 @@ function createAuthController(database, secret, requireEmail) {
       if (requireEmail && !user.email_verified_at && !isAdministratorEmail(input.email)) return response.status(403).json({ error: 'Confirma tu correo antes de iniciar sesión.' });
       user = await applyAdministratorAccess({ ...user, email: input.email });
       const accessToken = jwt.sign({ role: user.role, version: user.credential_version }, secret,
-        { issuer, subject: user.id, algorithm: 'HS256', expiresIn: '30m' });
+        { issuer, subject: user.id, algorithm: 'HS256', expiresIn: '3d' });
       return response.json({ accessToken });
     },
     logout: async (request, response) => {
@@ -124,7 +124,7 @@ function createAuthController(database, secret, requireEmail) {
       user.email = profile.email;
       user = await applyAdministratorAccess(user);
       const accessToken = jwt.sign({ role: user.role, version: user.credential_version }, secret,
-        { issuer, subject: user.id, algorithm: 'HS256', expiresIn: '30m' });
+        { issuer, subject: user.id, algorithm: 'HS256', expiresIn: '3d' });
       return response.json({ accessToken, isNewAccount: !user.google_sub });
     },
   };
