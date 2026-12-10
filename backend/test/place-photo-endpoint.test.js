@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const express = require('express');
 const { createPublicPlacePhotoRouter } = require('../src/routes/place-photos.routes');
 const { buildGooglePhotoUrl } = require('../src/services/googlePhotoResolver');
+const { createGeoExploreService } = require('../src/services/geoExploreService');
 
 const FAKE_KEY = 'AIzaSyTestSecretKeyNeverExpose123456789';
 const FAKE_JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46]);
@@ -130,5 +131,89 @@ test('GET /api/places/:id/photo maneja con fotos, sin fotos, ID inválido, 403/R
   } finally {
     global.fetch = originalFetch;
     server.close();
+  }
+});
+
+test('resolvePlacePhoto devuelve URL única por lugar y bloquea imágenes genéricas repetidas de Wikipedia', async () => {
+  const originalFetch = global.fetch;
+  const originalGoogleKey = process.env.GOOGLE_PLACES_API_KEY;
+  process.env.GOOGLE_PLACES_API_KEY = '';
+
+  const wikiPages = {
+    'Volcán Arenal': {
+      title: 'Volcán Arenal',
+      description: 'Volcán de Costa Rica en Alajuela',
+      extract: 'El volcán Arenal está situado en Costa Rica.',
+      coordinates: { lat: 10.4633, lon: -84.7032 },
+      thumbnail: { source: 'https://upload.wikimedia.org/wikipedia/commons/arenal-unique.jpg' },
+    },
+    'Parque Nacional Manuel Antonio': {
+      title: 'Parque Nacional Manuel Antonio',
+      description: 'Parque nacional en Puntarenas, Costa Rica',
+      extract: 'Ubicado en Quepos, Costa Rica.',
+      coordinates: { lat: 9.3892, lon: -84.1417 },
+      thumbnail: { source: 'https://upload.wikimedia.org/wikipedia/commons/manuel-antonio-unique.jpg' },
+    },
+    'Museo del Jade': {
+      title: 'Museo del Jade',
+      description: 'Museo en San José, Costa Rica',
+      extract: 'Colección precolombina de Costa Rica.',
+      coordinates: { lat: 9.9331, lon: -84.0728 },
+      thumbnail: { source: 'https://upload.wikimedia.org/wikipedia/commons/museo-jade-unique.jpg' },
+    },
+    'Catarata Río Celeste': {
+      title: 'Río Celeste',
+      description: 'Río volcánico en Alajuela, Costa Rica',
+      extract: 'Famosa catarata turquesa en el Parque Nacional Volcán Tenorio, Costa Rica.',
+      coordinates: { lat: 10.7064, lon: -84.9912 },
+      thumbnail: { source: 'https://upload.wikimedia.org/wikipedia/commons/rio-celeste-unique.jpg' },
+    },
+    Biblioteca: {
+      title: 'Biblioteca',
+      description: 'Edificio con libros',
+      extract: 'Una biblioteca es un lugar donde se conservan libros.',
+      thumbnail: { source: 'https://upload.wikimedia.org/wikipedia/commons/generic-library.jpg' },
+    },
+  };
+
+  global.fetch = async (url) => {
+    const str = String(url);
+    if (str.includes('es.wikipedia.org/api/rest_v1/page/summary/')) {
+      const title = decodeURIComponent(str.split('/page/summary/')[1]);
+      const entry = wikiPages[title];
+      if (!entry) return new Response('{}', { status: 404 });
+      return new Response(JSON.stringify(entry), { status: 200, headers: { 'content-type': 'application/json' } });
+    }
+    if (str.includes('commons.wikimedia.org')) {
+      return new Response(JSON.stringify({ query: { pages: {} } }), { status: 200, headers: { 'content-type': 'application/json' } });
+    }
+    return new Response('{}', { status: 404 });
+  };
+
+  const geo = createGeoExploreService(null);
+  const testPlaces = [
+    { id: 'volcan-arenal', name: 'Volcán Arenal', province: 'Alajuela', category: 'nature', latitude: 10.4633, longitude: -84.7032 },
+    { id: 'manuel-antonio', name: 'Parque Nacional Manuel Antonio', province: 'Puntarenas', category: 'nature', latitude: 9.3892, longitude: -84.1417 },
+    { id: 'museo-jade', name: 'Museo del Jade', province: 'San José', category: 'culture', latitude: 9.9331, longitude: -84.0728 },
+    { id: 'rio-celeste', name: 'Catarata Río Celeste', province: 'Alajuela', category: 'nature', latitude: 10.7064, longitude: -84.9912 },
+    { id: 'biblioteca-san-jose', name: 'Biblioteca', province: 'San José', category: 'culture', latitude: 9.93, longitude: -84.08 },
+    { id: 'biblioteca-alajuela', name: 'Biblioteca', province: 'Alajuela', category: 'culture', latitude: 10.01, longitude: -84.21 },
+  ];
+
+  try {
+    const results = await Promise.all(testPlaces.map((p) => geo.resolvePlacePhoto(p)));
+    const resolvedUrls = results.map((r) => r.photo?.url || null);
+
+    // 4 distinct real URLs for the 4 Costa Rica landmarks
+    const realUrls = resolvedUrls.slice(0, 4);
+    assert.equal(realUrls.every(Boolean), true);
+    assert.equal(new Set(realUrls).size, 4);
+
+    // Generic "Biblioteca" places MUST NOT receive the generic repeated Wikipedia image
+    assert.equal(resolvedUrls[4], null);
+    assert.equal(resolvedUrls[5], null);
+  } finally {
+    global.fetch = originalFetch;
+    process.env.GOOGLE_PLACES_API_KEY = originalGoogleKey;
   }
 });

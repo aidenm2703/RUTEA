@@ -1450,7 +1450,7 @@ export default function App() {
                     : <p>El catálogo aún no tiene lugares que cumplan todos estos filtros.</p>)}
                   <div className="card-grid place-results-grid">{paginatedPlaces.map((place) => (
                     <PlaceCard
-                      key={place.slug}
+                      key={place.id || place.slug}
                       place={place}
                       token={token}
                       canton={cantonNames.get(place.canton_code)}

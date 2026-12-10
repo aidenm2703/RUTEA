@@ -1404,23 +1404,36 @@
 }
 
 .p04-placeholder-img {
-  filter: saturate(0.82) brightness(0.92);
+  filter: grayscale(0.35) brightness(0.62) blur(1.5px);
+  transform: scale(1.04);
+}
+
+.p04-placeholder-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: rgba(18, 42, 34, 0.34);
+  color: #FCFDFE;
+  text-align: center;
+  padding: 12px;
 }
 
 .p04-placeholder-badge {
-  position: absolute;
-  left: 10px;
-  bottom: 10px;
-  z-index: 4;
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 4px 10px;
+  padding: 5px 12px;
   border-radius: 999px;
-  background: rgba(23, 63, 74, 0.8);
+  background: rgba(23, 63, 74, 0.86);
+  border: 1px solid rgba(252, 253, 254, 0.25);
   backdrop-filter: blur(6px);
   color: #FCFDFE;
-  font-size: 0.7rem;
+  font-size: 0.74rem;
   font-weight: 700;
 }
 

@@ -397,9 +397,30 @@ function createGeoExploreService(database) {
     }
   }
 
-  async function fetchWikipediaPhoto(placeName) {
+  const GENERIC_WIKI_NAMES = new Set([
+    'biblioteca', 'mirador', 'catarata', 'cascada', 'parque', 'iglesia', 'templo',
+    'restaurante', 'soda', 'cafeteria', 'cafe', 'bar', 'hotel', 'cabinas', 'hostel',
+    'playa', 'museo', 'sendero', 'rio', 'lago', 'plaza', 'mercado', 'teatro', 'finca',
+    'reserva', 'refugio', 'jardines', 'jardin', 'puente', 'estacion', 'centro',
+  ]);
+
+  function haversineKm(lat1, lon1, lat2, lon2) {
+    if ([lat1, lon1, lat2, lon2].some((v) => v == null || !Number.isFinite(Number(v)))) return null;
+    const toRad = (deg) => (Number(deg) * Math.PI) / 180;
+    const dLat = toRad(lat2 - lat1);
+    const dLon = toRad(lon2 - lon1);
+    const a = Math.sin(dLat / 2) ** 2
+      + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+    return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }
+
+  async function fetchWikipediaPhoto(placeName, { province = '', latitude = null, longitude = null } = {}) {
     const title = String(placeName ?? '').trim().slice(0, 120);
     if (!title) return null;
+    const normalizedName = normalizeText(title);
+    if (!normalizedName || normalizedName.length < 4 || GENERIC_WIKI_NAMES.has(normalizedName)) {
+      return null;
+    }
     const endpoint = `https://es.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`;
     const response = await fetch(endpoint, {
       signal: AbortSignal.timeout(5000),
@@ -407,6 +428,21 @@ function createGeoExploreService(database) {
     });
     if (!response.ok) return null;
     const page = await response.json();
+    if (page.type === 'disambiguation') return null;
+
+    // Validate relevance to Costa Rica / place coordinates to avoid generic or foreign repeats
+    const summaryText = normalizeText(`${page.title || ''} ${page.description || ''} ${page.extract || ''}`);
+    const pageLat = page.coordinates?.lat ?? null;
+    const pageLon = page.coordinates?.lon ?? null;
+    const distKm = haversineKm(latitude, longitude, pageLat, pageLon);
+    const inCostaRicaCoords = pageLat != null && pageLon != null
+      && pageLat >= 7.8 && pageLat <= 11.4 && pageLon >= -86.1 && pageLon <= -82.4;
+    const mentionsCR = summaryText.includes('costa rica') || summaryText.includes('costarricense')
+      || (province && summaryText.includes(normalizeText(province)));
+
+    if (distKm !== null && distKm > 35) return null;
+    if (!mentionsCR && !inCostaRicaCoords) return null;
+
     const photoUri = page.thumbnail?.source;
     if (!photoUri || new URL(photoUri).protocol !== 'https:') return null;
     return {
@@ -419,32 +455,46 @@ function createGeoExploreService(database) {
     };
   }
 
-  async function resolvePlacePhoto({ slug = '', name = '', province = '', googlePlaceId = '' } = {}) {
-    const cleanSlug = String(slug || name).toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 90) || 'cr';
+  async function resolvePlacePhoto({
+    id = '',
+    slug = '',
+    name = '',
+    province = '',
+    category = '',
+    latitude = null,
+    longitude = null,
+    googlePlaceId = '',
+  } = {}) {
+    const rawUniqueId = String(id || slug || '').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 120);
+    if (!rawUniqueId) return { photo: null, photos: [], cached: false };
     const PHOTO_TTL_MS = 7 * 24 * 60 * 60 * 1000;
     const googleId = googlePlaceId || await findGooglePlaceIdForPhoto(name, province);
     if (googleId && process.env.GOOGLE_PLACES_API_KEY?.trim()) {
       const googlePhotos = await fetchGooglePlacePhotosList(googleId);
-      if (googlePhotos.length) return { photo: googlePhotos[0], photos: googlePhotos, cached: false, noStore: true };
+      if (googlePhotos.length) {
+        const cloned = googlePhotos.map((item) => ({ ...item, placeId: rawUniqueId }));
+        return { photo: cloned[0], photos: cloned, cached: false, noStore: true };
+      }
     }
 
-    // Google photo URIs are temporary and cannot be cached. Cache only freely licensed lookup results.
-    const cached = await cachedExternal(database, `place-photos-exact:v4:${cleanSlug}`, 'Exact Place Photos', PHOTO_TTL_MS, async () => {
+    // Per-place unique cache key: photo:${place.id} (never a shared generic key)
+    const cached = await cachedExternal(database, `photo:${rawUniqueId}:v5`, `Place Photo ${rawUniqueId}`, PHOTO_TTL_MS, async () => {
       const collected = [];
       const seenUrls = new Set();
       const addPhoto = (item) => {
         if (!item?.url || seenUrls.has(item.url)) return;
         seenUrls.add(item.url);
-        collected.push(item);
+        collected.push({ ...item, placeId: rawUniqueId, category: category || undefined });
       };
 
-        // Free, keyless fallback when Google Places is not configured or has no photo.
+      // Free, keyless fallback when Google Places is not configured or has no photo.
       if (!collected.length && name) {
-        const wikipedia = await tracked(database, 'Wikipedia', '/api/rest_v1/page/summary', () => fetchWikipediaPhoto(name)).catch(() => null);
+        const wikipedia = await tracked(database, 'Wikipedia', '/api/rest_v1/page/summary', () =>
+          fetchWikipediaPhoto(name, { province, latitude, longitude })).catch(() => null);
         if (wikipedia) addPhoto(wikipedia);
       }
 
-      // 3. Wikimedia Commons STRICT exact-place photos (no generic canton/province fallback!)
+      // Wikimedia Commons STRICT exact-place photos (no generic canton/province fallback!)
       if (collected.length < 6 && name) {
         const commons = await tracked(database, 'Wikimedia Commons', '/w/api.php:exact-place', () =>
           searchCommonsExactPhotos(name, province, 12)).catch(() => []);

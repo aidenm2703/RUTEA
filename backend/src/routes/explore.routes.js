@@ -249,12 +249,27 @@ function createExploreRouter(database, services) {
       }
     }
 
-    // 3. Fallback: Wikimedia Commons / Wikipedia del lugar exacto (sin Unsplash/Pexels)
-    const geoResult = await geoExplore.resolvePlacePhoto({ slug, name, province, googlePlaceId: '' }).catch(() => ({ photos: [] }));
+    // 3. Fallback: Wikimedia Commons / Wikipedia del lugar exacto (con validación de ubicación y categoría)
+    const geoResult = await geoExplore.resolvePlacePhoto({
+      id: placeRow?.slug || slug,
+      slug: placeRow?.slug || slug,
+      name: placeRow?.name || name,
+      province: placeRow?.province_name || province,
+      category: placeRow?.category || '',
+      latitude: placeRow?.latitude ?? null,
+      longitude: placeRow?.longitude ?? null,
+      googlePlaceId: '',
+    }).catch(() => ({ photos: [] }));
     const nonStock = (geoResult?.photos ?? []).filter((p) => !['Unsplash', 'Pexels'].includes(p.source));
     if (nonStock.length) {
       response.set('Cache-Control', 'public, max-age=86400');
-      return response.json({ photo: nonStock[0], photos: nonStock });
+      return response.json({
+        placeId: placeRow?.slug || slug,
+        photo: nonStock[0],
+        photoUrl: nonStock[0].url,
+        photos: nonStock,
+        source: nonStock[0].source,
+      });
     }
 
     // 4. Foto comunitaria aprobada
