@@ -3581,6 +3581,249 @@
   }
 }
 
+/* ============================================================================
+   SECCIÓN RESUMEN: ¿QUÉ ES RUTEA Y CÓMO FUNCIONA? (PÁGINA PRINCIPAL)
+   ============================================================================ */
+.landing-about-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.landing-metric-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid rgba(26, 77, 46, 0.16);
+  font-size: 0.78rem;
+  color: var(--rutea-ink-muted);
+  box-shadow: 0 2px 8px rgba(15, 28, 20, 0.04);
+}
+
+.landing-metric-chip strong {
+  color: var(--rutea-forest);
+  font-weight: 800;
+}
+
+.landing-about-pillars {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.landing-pillar-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 18px 16px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(111, 147, 162, 0.25);
+  border-top: 3px solid var(--pillar-accent, var(--rutea-forest));
+  box-shadow: var(--shadow-paper);
+  transition: transform 0.22s ease, box-shadow 0.22s ease;
+}
+
+.landing-pillar-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 24px rgba(15, 28, 20, 0.08);
+}
+
+.landing-pillar--forest {
+  --pillar-accent: #1a4d2e;
+  --pillar-bg: rgba(26, 77, 46, 0.1);
+}
+
+.landing-pillar--lagoon {
+  --pillar-accent: #1c6b7a;
+  --pillar-bg: rgba(28, 107, 122, 0.11);
+}
+
+.landing-pillar--terracotta {
+  --pillar-accent: #c25934;
+  --pillar-bg: rgba(194, 89, 52, 0.11);
+}
+
+.landing-pillar--gold {
+  --pillar-accent: #b07c1f;
+  --pillar-bg: rgba(176, 124, 31, 0.12);
+}
+
+.landing-pillar-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 2px;
+}
+
+.landing-pillar-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: var(--pillar-bg, rgba(26, 77, 46, 0.1));
+  color: var(--pillar-accent, var(--rutea-forest));
+}
+
+.landing-pillar-code {
+  font-family: var(--font-mono, monospace);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--pillar-accent, var(--rutea-forest));
+  opacity: 0.75;
+}
+
+.landing-pillar-card h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.02rem;
+  color: var(--rutea-night);
+  line-height: 1.25;
+}
+
+.landing-pillar-card p {
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: var(--rutea-ink-muted);
+}
+
+.landing-how-box {
+  padding: 18px 20px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, rgba(26, 77, 46, 0.05), rgba(28, 107, 122, 0.05));
+  border: 1px solid rgba(26, 77, 46, 0.14);
+  display: grid;
+  gap: 14px;
+}
+
+.landing-how-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.landing-how-head h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  color: var(--rutea-night);
+}
+
+.landing-how-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.landing-how-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.78);
+  border: 1px solid rgba(26, 77, 46, 0.1);
+}
+
+.landing-how-num {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  background: var(--rutea-forest);
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+}
+
+.landing-how-step strong {
+  display: block;
+  font-size: 0.9rem;
+  color: var(--rutea-night);
+  margin-bottom: 2px;
+}
+
+.landing-how-step p {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.42;
+  color: var(--rutea-ink-muted);
+}
+
+.landing-sources-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  padding-top: 10px;
+  border-top: 1px dashed rgba(26, 77, 46, 0.18);
+}
+
+.landing-sources-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--rutea-forest);
+}
+
+.landing-sources-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.landing-source-chip {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid rgba(111, 147, 162, 0.28);
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--rutea-ink-muted);
+}
+
+@media (max-width: 960px) {
+  .landing-about-pillars,
+  .landing-how-steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .landing-about-pillars,
+  .landing-how-steps {
+    grid-template-columns: 1fr;
+  }
+
+  .landing-how-box {
+    padding: 14px;
+  }
+
+  .landing-pillar-card {
+    padding: 14px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
 
   *,

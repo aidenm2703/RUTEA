@@ -4,6 +4,8 @@ import {
   ArrowRight,
   Bookmark,
   CloudRain,
+  Compass,
+  Database,
   Flame,
   Heart,
   Leaf,
@@ -13,6 +15,7 @@ import {
   Search,
   ShieldCheck,
   Sparkles,
+  Stamp,
   Sun,
   Trees,
 } from 'lucide-react'
@@ -246,6 +249,69 @@ const stampShowcaseTabs = [
   ...STAMP_COLLECTIONS.map((col) => ({ id: col.slug, label: col.label })),
 ]
 
+const aboutPillars = [
+  {
+    code: '01',
+    title: 'Catálogo y mapa vivo',
+    text: 'Parques nacionales, playas, museos, sodas y miradores en las 7 provincias y 84 cantones, con datos reales.',
+    icon: Compass,
+    tone: 'forest',
+  },
+  {
+    code: '02',
+    title: 'Accesibilidad Ley 7600',
+    text: 'Indicamos rampas, senderos universales y accesos con evidencia real para planificar viajes inclusivos.',
+    icon: Accessibility,
+    tone: 'lagoon',
+  },
+  {
+    code: '03',
+    title: 'Agentes expertos en CR',
+    text: 'Especialistas en naturaleza, agenda cultural y rutas con pronóstico del clima y costos oficiales.',
+    icon: Sparkles,
+    tone: 'terracotta',
+  },
+  {
+    code: '04',
+    title: 'Pasaporte y comunidad',
+    text: 'Registrá tus visitas, desbloqueá sellos ilustrados a color y compartí postales de tus recorridos.',
+    icon: Stamp,
+    tone: 'gold',
+  },
+]
+
+const howItWorksSteps = [
+  {
+    step: '01',
+    title: 'Explorá',
+    text: 'Filtrá destinos por provincia, estado de ánimo, clima o accesibilidad.',
+  },
+  {
+    step: '02',
+    title: 'Planificá',
+    text: 'Consultá agentes y armá tu itinerario con distancias y presupuesto.',
+  },
+  {
+    step: '03',
+    title: 'Visitá',
+    text: 'Registrá cada lugar en tu bitácora personal y subí tus fotos.',
+  },
+  {
+    step: '04',
+    title: 'Coleccioná',
+    text: 'Ganás sellos oficiales por provincia, gastronomía y naturaleza.',
+  },
+]
+
+const landingSources = [
+  'OpenStreetMap',
+  'SINAC · Ley 7600',
+  'Open-Meteo',
+  'RECOPE & Hacienda',
+  'iNaturalist & GBIF',
+  'Agenda MCJ',
+]
+
 export default function Landing({ onLogin, onOpenAuth, onOpenHelpLegal, onExplore, section, places = [], token = '' }) {
   const [quickSearch, setQuickSearch] = useState('')
   const [quickProvince, setQuickProvince] = useState('')
@@ -471,6 +537,82 @@ export default function Landing({ onLogin, onOpenAuth, onOpenHelpLegal, onExplor
 
   const notebookBody = (
     <>
+      {/* =====================================================================
+          RESUMEN: ¿QUÉ ES RUTEA Y CÓMO FUNCIONA? (PARA VISITANTES SIN CUENTA)
+          ===================================================================== */}
+      <section id="sobre-rutea" className="notebook-page reveal">
+        <div className="page-section-head">
+          <div>
+            <span className="craft-tag">Bitácora de Expedición · Conoce la plataforma</span>
+            <h2>¿Qué es RUTEA y cómo funciona?</h2>
+            <p>
+              Una guía viva y gratuita de Costa Rica que une mapa interactivo, accesibilidad <strong>Ley 7600</strong>,
+              agentes de viaje y un pasaporte digital coleccionable en un solo lugar.
+            </p>
+          </div>
+          <div className="landing-about-metrics" aria-label="Resumen de RUTEA">
+            <span className="landing-metric-chip">
+              <strong>7</strong> provincias · <strong>84</strong> cantones
+            </span>
+            <span className="landing-metric-chip">
+              <strong>535+</strong> destinos
+            </span>
+            <span className="landing-metric-chip">
+              <strong>{CUSTOM_STAMPS.length}</strong> sellos
+            </span>
+          </div>
+        </div>
+
+        <div className="landing-about-pillars">
+          {aboutPillars.map((pillar, index) => {
+            const Icon = pillar.icon
+            return (
+              <article
+                key={pillar.code}
+                className={`landing-pillar-card landing-pillar--${pillar.tone} reveal reveal-delay-${index + 1}`}
+              >
+                <div className="landing-pillar-top">
+                  <span className="landing-pillar-icon">
+                    <Icon size={20} aria-hidden="true" />
+                  </span>
+                  <span className="landing-pillar-code">{pillar.code}</span>
+                </div>
+                <h3>{pillar.title}</h3>
+                <p>{pillar.text}</p>
+              </article>
+            )
+          })}
+        </div>
+
+        <div className="landing-how-box">
+          <div className="landing-how-head">
+            <span className="craft-tag">Paso a paso</span>
+            <h3>Tu viaje en cuatro pasos</h3>
+          </div>
+          <ol className="landing-how-steps">
+            {howItWorksSteps.map((item) => (
+              <li key={item.step} className="landing-how-step">
+                <span className="landing-how-num">{item.step}</span>
+                <div>
+                  <strong>{item.title}</strong>
+                  <p>{item.text}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+          <div className="landing-sources-bar" aria-label="Fuentes de información">
+            <span className="landing-sources-label">
+              <Database size={13} aria-hidden="true" /> Fuentes oficiales y abiertas:
+            </span>
+            <div className="landing-sources-chips">
+              {landingSources.map((src) => (
+                <span key={src} className="landing-source-chip">{src}</span>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* =====================================================================
           PÁGINA 1 (P01): ¿QUÉ TE GUSTARÍA VIVIR HOY? (7 TARJETAS DE CAMPO)
           ===================================================================== */}
@@ -810,6 +952,7 @@ export default function Landing({ onLogin, onOpenAuth, onOpenHelpLegal, onExplor
               <h3>Rutas &amp; Archivo</h3>
               <ul className="footer-links">
                 <li><a href="#portada-rutea">Entrada de Bitácora</a></li>
+                <li><a href="#sobre-rutea">Qué es RUTEA</a></li>
                 <li><a href="#sensaciones-rutea">Estados de ánimo</a></li>
                 <li><a href="#postales-rutea">Sellos del pasaporte</a></li>
                 <li><a href="#acceso">Acceder o crear libreta</a></li>
