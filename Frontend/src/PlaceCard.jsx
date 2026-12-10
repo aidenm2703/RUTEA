@@ -24,7 +24,7 @@ export default function PlaceCard({ place, token, canton, onVisit, onCompare, co
           <ShieldCheck size={12} aria-hidden="true" />
           {imported ? 'OpenStreetMap' : 'Catálogo RUTEA'}
         </span>
-        <PlaceMedia place={place} canton={canton} token={token} variant="card" />
+        <PlaceMedia key={place.slug || place.name} place={place} canton={canton} token={token} variant="card" />
       </div>
 
       <div className="p04-card-body">

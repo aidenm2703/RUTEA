@@ -231,8 +231,10 @@ function createExploreRouter(database, services) {
         gPhotos = await fetchFreshGooglePhotoList(database, gKey, gId).catch(() => []);
       }
       if (gPhotos.length) {
+        const maxHeightPx = Math.round((maxWidthPx * 5) / 8);
         const mapped = gPhotos.map((p) => ({
-          url: `/api/explore/place-photo/media?name=${encodeURIComponent(p.name)}&w=${maxWidthPx}`,
+          url: `/api/places/${encodeURIComponent(gId)}/photo?name=${encodeURIComponent(p.name)}&w=${maxWidthPx}&h=${maxHeightPx}`,
+          photo_name: p.name,
           title: placeRow?.name || name,
           author: p.authorAttributions?.[0]?.displayName || 'Google',
           authorAttributions: p.authorAttributions ?? [],
@@ -240,9 +242,10 @@ function createExploreRouter(database, services) {
           license: 'Google',
           source: 'Google Places',
           googlePlaceId: gId,
+          google_place_id: gId,
         }));
         response.set('Cache-Control', 'public, max-age=86400');
-        return response.json({ photo: mapped[0], photos: mapped, googlePlaceId: gId });
+        return response.json({ photo: mapped[0], photos: mapped, googlePlaceId: gId, status: 'OK' });
       }
     }
 

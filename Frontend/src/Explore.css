@@ -1395,6 +1395,35 @@
   animation: p04PhotoFade 0.35s ease-out;
 }
 
+.p04-placeholder-wrap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+}
+
+.p04-placeholder-img {
+  filter: saturate(0.82) brightness(0.92);
+}
+
+.p04-placeholder-badge {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(23, 63, 74, 0.8);
+  backdrop-filter: blur(6px);
+  color: #FCFDFE;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
 @keyframes p04PhotoFade {
   from { opacity: 0; transform: scale(1.03); }
   to { opacity: 1; transform: scale(1); }

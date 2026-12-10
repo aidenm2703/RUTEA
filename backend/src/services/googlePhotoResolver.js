@@ -130,12 +130,69 @@ async function callPlacesApi(key, path, { fields, body, database, timeout = 9000
       body: body ? JSON.stringify(body) : undefined,
     });
     if (!response.ok) {
-      const error = new Error('Google Places request failed');
+      let detail = null;
+      try { detail = await response.json(); } catch { detail = null; }
+      const error = new Error(detail?.error?.message || 'Google Places request failed');
       error.upstreamStatus = response.status;
+      error.googleStatus = detail?.error?.status || (response.status === 403 ? 'REQUEST_DENIED' : 'UPSTREAM_ERROR');
+      error.googleMessage = detail?.error?.message || '';
       throw error;
     }
     return response.json();
   });
+}
+
+function buildGooglePhotoUrl({ photoName = '', photoReference = '', maxWidthPx = 800, maxHeightPx = 500, key = '' }) {
+  const w = Math.min(1600, Math.max(100, Number(maxWidthPx) || 800));
+  const h = Math.min(1600, Math.max(100, Number(maxHeightPx) || 500));
+  if (photoName) {
+    return `${PLACES_API_BASE}/${photoName}/media?maxWidthPx=${w}&maxHeightPx=${h}&key=${encodeURIComponent(key)}`;
+  }
+  if (photoReference) {
+    return `https://maps.googleapis.com/maps/api/place/photo?maxwidth=${w}&photoreference=${encodeURIComponent(photoReference)}&key=${encodeURIComponent(key)}`;
+  }
+  return '';
+}
+
+async function fetchGooglePhotoBinary({ photoName = '', photoReference = '', maxWidthPx = 800, maxHeightPx = 500, key = '', timeout = 10000 }) {
+  if (!key) {
+    const error = new Error('Google Places API key no configurada.');
+    error.upstreamStatus = 503;
+    error.googleStatus = 'NOT_CONFIGURED';
+    throw error;
+  }
+  const url = buildGooglePhotoUrl({ photoName, photoReference, maxWidthPx, maxHeightPx, key });
+  if (!url) {
+    const error = new Error('Identificador de foto inválido.');
+    error.upstreamStatus = 400;
+    error.googleStatus = 'INVALID_ID';
+    throw error;
+  }
+  const response = await fetch(url, {
+    method: 'GET',
+    redirect: 'follow',
+    signal: AbortSignal.timeout(timeout),
+  });
+  if (!response.ok) {
+    let detail = null;
+    try { detail = await response.json(); } catch { detail = null; }
+    const error = new Error(detail?.error?.message || 'No se pudo obtener la fotografía desde Google Places.');
+    error.upstreamStatus = response.status;
+    error.googleStatus = detail?.error?.status || (response.status === 403 ? 'REQUEST_DENIED' : 'UPSTREAM_ERROR');
+    throw error;
+  }
+  const contentType = response.headers.get('content-type') || 'image/jpeg';
+  if (!contentType.startsWith('image/')) {
+    const error = new Error('Google Places no devolvió una imagen válida.');
+    error.upstreamStatus = 502;
+    error.googleStatus = 'INVALID_MEDIA';
+    throw error;
+  }
+  const arrayBuffer = await response.arrayBuffer();
+  return {
+    buffer: Buffer.from(arrayBuffer),
+    contentType,
+  };
 }
 
 async function resolveGooglePlaceForCatalogItem(database, key, place) {
@@ -160,7 +217,7 @@ async function resolveGooglePlaceForCatalogItem(database, key, place) {
   };
 
   const payload = await callPlacesApi(key, 'places:searchText', {
-    fields: 'places.id,places.displayName,places.location,places.types,places.photos',
+    fields: 'places.id,places.displayName,places.formattedAddress,places.location,places.types,places.photos',
     body,
     database,
   });
@@ -217,7 +274,7 @@ async function fetchFreshGooglePhotoList(database, key, googlePlaceId) {
   }));
 }
 
-async function resolveGooglePhotoMediaUrl(database, key, photoName, maxWidthPx = 640, allowRefresh = true) {
+async function resolveGooglePhotoMediaUrl(database, key, photoName, maxWidthPx = 800, allowRefresh = true, maxHeightPx = 500) {
   if (!key || !photoName) return null;
   const quota = await checkAndConsumeQuota(database, 1);
   if (!quota.allowed) return { quotaExceeded: true };
@@ -225,7 +282,7 @@ async function resolveGooglePhotoMediaUrl(database, key, photoName, maxWidthPx =
   try {
     const media = await callPlacesApi(
       key,
-      `${photoName}/media?maxWidthPx=${maxWidthPx}&skipHttpRedirect=true`,
+      `${photoName}/media?maxWidthPx=${maxWidthPx}&maxHeightPx=${maxHeightPx}&skipHttpRedirect=true`,
       { database },
     );
     return { photoUri: media.photoUri };
@@ -237,7 +294,7 @@ async function resolveGooglePhotoMediaUrl(database, key, photoName, maxWidthPx =
     if (!freshName) return null;
     const retried = await callPlacesApi(
       key,
-      `${freshName}/media?maxWidthPx=${maxWidthPx}&skipHttpRedirect=true`,
+      `${freshName}/media?maxWidthPx=${maxWidthPx}&maxHeightPx=${maxHeightPx}&skipHttpRedirect=true`,
       { database },
     );
     return { photoUri: retried.photoUri, refreshedName: freshName, authorAttributions: freshList[0].authorAttributions };
@@ -252,6 +309,8 @@ module.exports = {
   scoreGoogleCandidate,
   pickBestGoogleCandidate,
   checkAndConsumeQuota,
+  buildGooglePhotoUrl,
+  fetchGooglePhotoBinary,
   resolveGooglePlaceForCatalogItem,
   fetchFreshGooglePhotoList,
   resolveGooglePhotoMediaUrl,
