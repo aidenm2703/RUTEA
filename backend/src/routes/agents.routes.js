@@ -7,6 +7,7 @@ const { findProvince, listProvinces, listCantons } = require('../repositories/ca
 const { getPassport } = require('../repositories/passport.repository');
 const { requestGoogle } = require('./google-places.routes');
 const { minimizeSensitiveText } = require('../services/agents/privacy');
+const { PROACTIVE_ROLES, sanitizeProactiveInput, buildProactiveSuggestions } = require('../services/agents/proactive');
 const {
   detectLocationInPrompt,
   hasForbiddenPhrases,
@@ -514,6 +515,27 @@ function createAgentsRouter(database, gemini, exchange, forecastService, service
       ).catch(() => {});
     });
   }
+
+  // Sugerencias proactivas: sin llamadas al modelo. Va antes de '/:id' para no confundirse con un agente.
+  router.post('/proactive', rateLimit({ windowMs: 60000, limit: 30,
+    message: { error: 'Demasiadas sugerencias seguidas. Intenta en un minuto.' } }), async (request, response) => {
+    if (!PROACTIVE_ROLES.includes(request.user.role)) return response.json({ suggestions: [], personalized: false });
+    const input = sanitizeProactiveInput(request.body);
+    if (!input) return response.status(400).json({ error: 'Pantalla o contexto de sugerencia inválido.' });
+
+    // Las preferencias solo se leen si la persona activó la memoria.
+    const settings = await getMemorySettings(database, request.user.id).catch(() => null);
+    let prefs = null;
+    if (settings?.agent_memory_enabled === true) {
+      const { rows: [row] } = await database.query(
+        'select interests, travel_style, accessibility_needs from rutea.user_preferences where user_id = $1',
+        [request.user.id],
+      ).catch(() => ({ rows: [] }));
+      prefs = row ?? null;
+    }
+    const suggestions = buildProactiveSuggestions(input, prefs, { now: Date.now(), limit: 1 });
+    return response.json({ suggestions, personalized: Boolean(prefs) });
+  });
 
   router.post('/:id', rateLimit({ windowMs: 60000, limit: 8,
     message: { error: 'Espera un minuto antes de realizar más consultas.' } }), async (request, response) => {

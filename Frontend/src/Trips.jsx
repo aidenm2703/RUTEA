@@ -24,6 +24,7 @@ import WeatherCard from './WeatherCard'
 import InteractiveMap from './InteractiveMap'
 import { catalogPhoto, photos } from './media'
 import { triggerDropletBurst } from './utils/burst'
+import ProactiveNudge from './ProactiveNudge'
 
 const currencyCrc = new Intl.NumberFormat('es-CR', {
   style: 'currency',
@@ -852,6 +853,23 @@ export default function Trips({ token, provinces = [], cantons = [], places = []
           {/* Grid P07: Izquierda Itinerario + Mapa | Derecha Presupuesto + RECOPE + Equipaje + Clima */}
           <div className="p07-grid">
             <div className="p07-col">
+              <ProactiveNudge
+                surface="viaje"
+                token={token}
+                context={{
+                  trip: {
+                    title: trip.title,
+                    startDate: trip.start_date,
+                    stopsCount: stops.length,
+                    stopsWithoutDay: stops.filter((stop) => !stop.day_number).length,
+                    packingTotal: packing.length,
+                    packingPacked: packing.filter((item) => item.packed).length,
+                    expensesCount: expenses.length,
+                    hasRoute: Boolean(detail?.route),
+                  },
+                }}
+              />
+
               {/* Itinerario */}
               <section className="tn-card" aria-label="Itinerario paso a paso">
                 <div className="tn-section-head">

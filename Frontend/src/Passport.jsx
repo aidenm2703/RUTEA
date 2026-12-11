@@ -40,6 +40,7 @@ import { resizePhoto } from './utils/resizePhoto'
 import RuteaLoader from './RuteaLoader'
 import AgentMemoryPanel from './AgentMemoryPanel'
 import StampCollection from './StampCollection'
+import ProactiveNudge from './ProactiveNudge'
 
 const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Costa_Rica' }).format(new Date())
 
@@ -1184,6 +1185,11 @@ function PersonalPassport({
       )}
       {error && <p className="field-note" role="alert">{error}</p>}
       {status && <p className="field-note" role="status">{status}</p>}
+      <ProactiveNudge
+        surface="pasaporte"
+        token={token}
+        context={{ passport: { provincesVisited: visitedProvinces.size } }}
+      />
 
       {/* 2. NAVEGACIÓN POR PESTAÑAS DEL PERFIL */}
       <nav className="sp-tabs-bar" aria-label="Secciones del perfil">

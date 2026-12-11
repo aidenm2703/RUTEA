@@ -6,6 +6,7 @@ import { api } from './services/api'
 import { catalogPhoto } from './media'
 import { categories } from './utils/catalog-filters'
 import AgentAssistant from './AgentAssistant'
+import ProactiveNudge from './ProactiveNudge'
 
 const CR_CENTER = [9.9333, -84.0833]
 const CR_ZOOM = 8
@@ -406,11 +407,14 @@ export default function InteractiveMap({ token, places = [], routeGeometry = [],
                 </li>
               ))}
             </ul>
-            <div className="p03-location-packing">
-              <strong>Para esta salida</strong>
-              <span>{locationForecast?.rainProbability >= 60 ? 'Lleva impermeable y protege tus dispositivos.' : 'Lleva agua, protección solar y calzado cómodo.'}</span>
-              {locationForecast?.maxCelsius != null && <small>Pronóstico del cantón cercano: máxima {Math.round(locationForecast.maxCelsius)} °C, lluvia {locationForecast.rainProbability ?? 'sin dato'}%.</small>}
-            </div>
+            <ProactiveNudge
+              surface="mapa"
+              token={token}
+              context={{
+                nearby: locationPlaces.map(({ name, category, distanceKm }) => ({ name, category, distanceKm })),
+                forecast: locationForecast ? { rainProbability: locationForecast.rainProbability, maxCelsius: locationForecast.maxCelsius } : null,
+              }}
+            />
             <div className="p03-location-agent-buttons">
               <AgentAssistant agentId="explorador" token={token} compact title="¿Qué puedo hacer cerca?" context={{ pantalla: 'mapa vivo', destinosCercanos: locationPlaces.map(({ name, province_slug, category, distanceKm }) => ({ name, province_slug, category, distanceKm })) }} />
               <AgentAssistant agentId="maleta" token={token} compact title="¿Qué llevo para esta zona?" context={{ cantón: locationPlaces.find((place) => place.canton_code)?.canton_code, pronóstico: locationForecast, destinosCercanos: locationPlaces.map(({ name, category }) => ({ name, category })) }} />
