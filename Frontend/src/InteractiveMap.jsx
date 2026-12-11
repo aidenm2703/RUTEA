@@ -131,7 +131,9 @@ export default function InteractiveMap({ token, places = [], routeGeometry = [],
   const [geoResults, setGeoResults] = useState([])
   const [nearby, setNearby] = useState(null)
   const [busyNearby, setBusyNearby] = useState(false)
-  const [locationState, setLocationState] = useState('loading')
+  const [locationState, setLocationState] = useState(() => (
+    typeof navigator !== 'undefined' && navigator.geolocation ? 'loading' : 'unavailable'
+  ))
   const [locationPlaces, setLocationPlaces] = useState([])
   const [locationForecast, setLocationForecast] = useState(null)
   const [locationRetry, setLocationRetry] = useState(0)
@@ -203,16 +205,8 @@ export default function InteractiveMap({ token, places = [], routeGeometry = [],
 
   // The map asks for browser location when it opens, then recommends only from RUTEA's nearby catalog.
   useEffect(() => {
+    if (!token || typeof navigator === 'undefined' || !navigator.geolocation) return undefined
     let cancelled = false
-    if (!token) {
-      setLocationState('login')
-      return () => { cancelled = true }
-    }
-    if (!navigator.geolocation) {
-      setLocationState('unavailable')
-      return () => { cancelled = true }
-    }
-    setLocationState('loading')
     navigator.geolocation.getCurrentPosition(async ({ coords }) => {
       if (cancelled) return
       const lat = Number(coords.latitude)
@@ -341,6 +335,11 @@ export default function InteractiveMap({ token, places = [], routeGeometry = [],
   }
 
   const scaleInfo = computeScaleInfo(viewState.lat, viewState.zoom)
+  const effectiveLocationState = !token
+    ? 'login'
+    : (typeof navigator === 'undefined' || !navigator.geolocation)
+      ? 'unavailable'
+      : locationState
 
   return (
     <section className="p03-map-shell" aria-label="Mapa interactivo de Costa Rica">
@@ -374,21 +373,28 @@ export default function InteractiveMap({ token, places = [], routeGeometry = [],
         <div className="p03-location-guide-heading">
           <div>
             <span className="p03-map-eyebrow">Agente de exploración</span>
-            <h3>{locationState === 'loading' ? 'Buscando destinos cerca de ti' : 'Ideas cerca de ti'}</h3>
+            <h3>{effectiveLocationState === 'loading' ? 'Buscando destinos cerca de ti' : 'Ideas cerca de ti'}</h3>
           </div>
-          {['denied', 'unavailable', 'error'].includes(locationState) && (
-            <button type="button" className="p03-map-tool-btn" onClick={() => setLocationRetry((value) => value + 1)}>
+          {['denied', 'unavailable', 'error'].includes(effectiveLocationState) && (
+            <button
+              type="button"
+              className="p03-map-tool-btn"
+              onClick={() => {
+                setLocationState('loading')
+                setLocationRetry((value) => value + 1)
+              }}
+            >
               Activar ubicación
             </button>
           )}
         </div>
-        {locationState === 'login' && <p>Inicia sesión para recibir recomendaciones del catálogo según tu ubicación.</p>}
-        {locationState === 'loading' && <p>Si permites el acceso a tu ubicación, RUTEA te mostrará lugares del catálogo en un radio de 35 km.</p>}
-        {locationState === 'denied' && <p>La ubicación está desactivada. Puedes habilitarla en el navegador o seguir explorando el mapa manualmente.</p>}
-        {locationState === 'unavailable' && <p>No se pudo obtener tu ubicación. Puedes volver a intentarlo o explorar el mapa manualmente.</p>}
-        {locationState === 'outside' && <p>La ubicación detectada está fuera de Costa Rica. El mapa sigue disponible para explorar el país.</p>}
-        {locationState === 'error' && <p>No se pudieron cargar las fichas cercanas. Puedes volver a intentarlo.</p>}
-        {locationState === 'empty' && <p>No encontramos fichas del catálogo dentro de 35 km. Prueba ampliando la zona con el mapa.</p>}
+        {effectiveLocationState === 'login' && <p>Inicia sesión para recibir recomendaciones del catálogo según tu ubicación.</p>}
+        {effectiveLocationState === 'loading' && <p>Si permites el acceso a tu ubicación, RUTEA te mostrará lugares del catálogo en un radio de 35 km.</p>}
+        {effectiveLocationState === 'denied' && <p>La ubicación está desactivada. Puedes habilitarla en el navegador o seguir explorando el mapa manualmente.</p>}
+        {effectiveLocationState === 'unavailable' && <p>No se pudo obtener tu ubicación. Puedes volver a intentarlo o explorar el mapa manualmente.</p>}
+        {effectiveLocationState === 'outside' && <p>La ubicación detectada está fuera de Costa Rica. El mapa sigue disponible para explorar el país.</p>}
+        {effectiveLocationState === 'error' && <p>No se pudieron cargar las fichas cercanas. Puedes volver a intentarlo.</p>}
+        {effectiveLocationState === 'empty' && <p>No encontramos fichas del catálogo dentro de 35 km. Prueba ampliando la zona con el mapa.</p>}
         {locationPlaces.length > 0 && (
           <div className="p03-location-guide-content">
             <ul className="p03-location-suggestions">
