@@ -3,10 +3,10 @@
 
 /* ---------- 1. Guirnalda superior con luces ---------- */
 
-/* Justo debajo de la barra superior (68 px) para que no quede tapada por ella */
+/* Colgando del borde inferior de la barra superior: se mueve con ella al ocultarse */
 .rutea-garland {
   position: absolute;
-  top: 68px;
+  top: 100%;
   left: 0;
   width: 100%;
   height: 24px;

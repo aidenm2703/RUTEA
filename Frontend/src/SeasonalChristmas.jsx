@@ -140,7 +140,7 @@ function Bulb({ x, y, className, glow, fill, stroke, highlight, highlightOpacity
   )
 }
 
-function Garland() {
+export function Garland() {
   return (
     <svg className="rutea-garland" width="100%" height="24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
       <defs>
@@ -260,8 +260,6 @@ export default function SeasonalChristmas() {
           <GlowDefs />
         </defs>
       </svg>
-
-      <Garland />
 
       <div className="rutea-snow-layer" aria-hidden="true">
         {flakes.map((f) => (
