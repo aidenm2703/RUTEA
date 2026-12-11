@@ -1,5 +1,6 @@
 /* Decoración festiva automática (Navidad 1–19 dic; Fin de año 30 dic, 31 dic y 1 ene).
-   Todo es solo visual: no captura clics ni bloquea la página. */
+   Todo es solo visual: no captura clics ni bloquea la página.
+   La decoración navideña vive en SeasonalChristmas.css. */
 
 .seasonal-decor {
   position: fixed;
@@ -7,93 +8,6 @@
   pointer-events: none;
   overflow: hidden;
   z-index: 900;
-}
-
-/* ---------- Navidad ---------- */
-
-.seasonal-garland {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 22px;
-  background:
-    radial-gradient(circle at 10px 16px, #F5C542 3px, transparent 4px) 0 0 / 44px 22px repeat-x,
-    radial-gradient(circle at 32px 12px, #B8603C 3px, transparent 4px) 0 0 / 44px 22px repeat-x,
-    radial-gradient(circle at 22px 18px, #2F6E49 3px, transparent 4px) 0 0 / 44px 22px repeat-x,
-    linear-gradient(to bottom, transparent 9px, #2F6E49 9px, #2F6E49 11px, transparent 11px);
-  opacity: 0.9;
-}
-
-.seasonal-ornament {
-  position: absolute;
-  bottom: 12px;
-  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.18));
-  animation: seasonal-sway 6s ease-in-out infinite;
-}
-
-.seasonal-ornament--left {
-  left: 14px;
-  transform-origin: top center;
-}
-
-.seasonal-ornament--right {
-  right: 14px;
-  transform-origin: top center;
-  animation-delay: -3s;
-}
-
-.seasonal-snow {
-  position: absolute;
-  inset: 0;
-}
-
-/* Capa exterior: solo cae (con un leve vaivén lateral) */
-.seasonal-snowflake {
-  position: absolute;
-  top: -40px;
-  line-height: 0;
-  user-select: none;
-  filter: drop-shadow(0 1px 2px rgba(25, 86, 107, 0.35));
-  animation-name: seasonal-fall;
-  animation-timing-function: linear;
-  animation-iteration-count: infinite;
-}
-
-/* Capa interior: gira sobre su propio eje mientras cae */
-.seasonal-snowflake-spin {
-  display: block;
-  width: 100%;
-  height: 100%;
-  animation-name: seasonal-spin;
-  animation-timing-function: linear;
-  animation-iteration-count: infinite;
-}
-
-@keyframes seasonal-fall {
-  0% {
-    transform: translate3d(0, 0, 0);
-  }
-  50% {
-    transform: translate3d(calc(var(--drift) * 0.5), 50vh, 0);
-  }
-  100% {
-    transform: translate3d(var(--drift), 110vh, 0);
-  }
-}
-
-@keyframes seasonal-spin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@keyframes seasonal-sway {
-  0%, 100% { transform: rotate(-4deg); }
-  50% { transform: rotate(4deg); }
 }
 
 /* ---------- Fin de año ---------- */
@@ -145,31 +59,12 @@
   50% { box-shadow: 0 4px 22px rgba(245, 197, 66, 0.6); }
 }
 
-/* Respeta a usuarios que prefieren menos movimiento: deja la decoración estática */
+/* Movimiento reducido: el confeti se oculta y el letrero queda estático */
 @media (prefers-reduced-motion: reduce) {
-  .seasonal-snowflake,
-  .seasonal-snowflake-spin,
-  .seasonal-confetti-piece,
-  .seasonal-ornament,
   .seasonal-newyear-badge {
     animation: none;
   }
-  /* Los copos se quedan visibles, repartidos y sin movimiento */
-  .seasonal-snowflake {
-    top: var(--static-top);
-  }
   .seasonal-confetti-piece {
     display: none;
-  }
-}
-
-/* En pantallas pequeñas, menos copos para no saturar */
-@media (max-width: 640px) {
-  .seasonal-snowflake:nth-child(odd) {
-    display: none;
-  }
-  .seasonal-ornament svg {
-    width: 32px;
-    height: 42px;
   }
 }
