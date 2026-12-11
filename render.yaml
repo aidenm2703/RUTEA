@@ -10,7 +10,7 @@ services:
     runtime: node
     plan: free
     autoDeploy: true
-    buildCommand: npm run render:build
+    buildCommand: npm install && npm run build
     startCommand: npm run render:start
     healthCheckPath: /health
     envVars:
@@ -38,22 +38,6 @@ services:
         value: gemini-2.5-flash
       # Completa estas llaves opcionales desde el panel de Render (Environment):
       - key: GEMINI_API_KEY
-        sync: false
-      - key: GEMINI_API_KEY_4
-        sync: false
-      - key: GEMINI_API_KEY_5
-        sync: false
-      - key: GEMINI_API_KEY_6
-        sync: false
-      - key: GEMINI_API_KEY_7
-        sync: false
-      - key: GEMINI_API_KEY_PAIR_1
-        sync: false
-      - key: GEMINI_API_KEY_PAIR_2
-        sync: false
-      - key: GEMINI_API_KEY_PAIR_3
-        sync: false
-      - key: GEMINI_API_KEY_PAIR_4
         sync: false
       - key: GOOGLE_PLACES_API_KEY
         sync: false

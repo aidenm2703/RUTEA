@@ -40,7 +40,6 @@ import { resizePhoto } from './utils/resizePhoto'
 import RuteaLoader from './RuteaLoader'
 import AgentMemoryPanel from './AgentMemoryPanel'
 import StampCollection from './StampCollection'
-import AgentAssistant from './AgentAssistant'
 
 const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Costa_Rica' }).format(new Date())
 
@@ -1185,18 +1184,6 @@ function PersonalPassport({
       )}
       {error && <p className="field-note" role="alert">{error}</p>}
       {status && <p className="field-note" role="status">{status}</p>}
-      <AgentAssistant
-        agentId="recuerdos"
-        token={token}
-        compact
-        title="Ideas para tu próxima escapada"
-        context={{
-          provinciasVisitadas: visitedProvinces.size,
-          destinosRegistrados: passport.visits.length,
-          siguienteDestinoSugerido: topRecommendation?.name ?? null,
-          razones: topRecommendation?.reasons?.slice(0, 2) ?? [],
-        }}
-      />
 
       {/* 2. NAVEGACIÓN POR PESTAÑAS DEL PERFIL */}
       <nav className="sp-tabs-bar" aria-label="Secciones del perfil">
@@ -1319,17 +1306,6 @@ function PersonalPassport({
                     <span className="sp-eyebrow">Próximo destino sugerido</span>
                     <h3>{nextSuggestion.name}</h3>
                     <p>{nextSuggestion.detail}</p>
-                    {topRecommendation?.staySearchUrl && (
-                      <a
-                        className="sp-btn-outline"
-                        href={topRecommendation.staySearchUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        aria-label={`Buscar alojamientos cerca de ${topRecommendation.name} en Airbnb`}
-                      >
-                        Buscar alojamientos cerca en Airbnb
-                      </a>
-                    )}
                   </div>
                 </div>
 

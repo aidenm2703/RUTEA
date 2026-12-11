@@ -640,42 +640,6 @@
   gap: 6px;
 }
 
-.p03-location-guide {
-  margin: 0 0 16px;
-  padding: 16px 18px;
-  border: 1px solid rgba(47, 96, 73, .18);
-  border-radius: 18px;
-  background: linear-gradient(135deg, #f4f8ed, #fffdf7 68%);
-  color: #284536;
-}
-.p03-location-guide-heading,
-.p03-location-guide-content,
-.p03-location-agent-buttons {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-}
-.p03-location-guide-heading h3 { margin: 4px 0 0; font: 600 1.05rem/1.25 var(--font-display, Georgia, serif); }
-.p03-location-guide p { margin: 9px 0 0; color: #5d6e62; font-size: .9rem; }
-.p03-location-guide-content { align-items: stretch; margin-top: 12px; }
-.p03-location-suggestions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; flex: 1; margin: 0; padding: 0; list-style: none; }
-.p03-location-suggestions li,
-.p03-location-packing { display: flex; flex-direction: column; gap: 5px; padding: 11px 12px; border: 1px solid #e1e8dc; border-radius: 13px; background: rgba(255,255,255,.8); }
-.p03-location-suggestions li strong,
-.p03-location-packing strong { font-size: .88rem; }
-.p03-location-suggestions li span,
-.p03-location-suggestions li small,
-.p03-location-packing span,
-.p03-location-packing small { color: #637166; font-size: .78rem; line-height: 1.4; }
-.p03-location-packing { min-width: 190px; max-width: 240px; }
-.p03-location-agent-buttons { justify-content: flex-start; flex-wrap: wrap; }
-@media (max-width: 760px) {
-  .p03-location-guide-content { flex-direction: column; }
-  .p03-location-suggestions { grid-template-columns: 1fr; }
-  .p03-location-packing { max-width: none; }
-}
-
 .p03-map-tool-btn {
   display: inline-flex;
   align-items: center;
