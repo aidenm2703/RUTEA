@@ -4,6 +4,7 @@ import {
   ArrowRight,
   BookOpen,
   Compass,
+  Database,
   Leaf,
   LockKeyhole,
   MapPin,
@@ -52,13 +53,13 @@ const PILLARS = [
     eyebrow: '03 · IA especializada',
     title: 'Agentes expertos en Costa Rica',
     description:
-      'Los asistentes aparecen junto al mapa, los eventos, tus viajes, el pasaporte y las fichas que ayudan a completar.',
+      'El Orquestador activa solo al especialista necesario (Explorador, Eventos o Planificador) con fuentes citadas.',
     image: photos.sloth.src,
     imageAlt: photos.sloth.title,
     icon: Sparkles,
     tone: 'terracotta',
-    cta: 'Explorar destinos',
-    action: { view: 'explorar' },
+    cta: 'Consultar agentes',
+    action: { view: 'agentes' },
   },
   {
     id: 'pasaporte',
@@ -77,6 +78,30 @@ const PILLARS = [
 
 const FEATURED_STAMPS = CUSTOM_STAMPS.slice(0, 6)
 
+const AGENT_TEAMS = [
+  {
+    name: 'Agente Explorador',
+    tag: 'Naturaleza y patrimonio',
+    apis: 'OpenTripMap · Wikidata · iNaturalist · GBIF · eBird',
+    summary: 'Parques nacionales, museos, aves y biodiversidad verificada.',
+    image: photos.ginger.src,
+  },
+  {
+    name: 'Agente Eventos',
+    tag: 'Agenda cultural y gratuita',
+    apis: 'Agenda MCJ · Ticketmaster · Catálogo local',
+    summary: 'Conciertos, ferias, exposiciones y actividades familiares.',
+    image: photos.jade.src,
+  },
+  {
+    name: 'Agente Planificador',
+    tag: 'Rutas, clima y costos',
+    apis: 'OpenRouteService · Open-Meteo · Hacienda · RECOPE',
+    summary: 'Itinerarios por días con precios oficiales y pronóstico en vivo.',
+    image: photos.sphere.src,
+  },
+]
+
 const WORKFLOW_STEPS = [
   {
     step: '01',
@@ -85,8 +110,8 @@ const WORKFLOW_STEPS = [
   },
   {
     step: '02',
-    title: 'Recibí ayuda en contexto',
-    text: 'Encontrá sugerencias cerca del mapa, consejos de equipaje en tus viajes y recuerdos en tu pasaporte.',
+    title: 'Consultá a los agentes',
+    text: 'Obtené recomendaciones claras, rutas y consejos sin datos inventados.',
   },
   {
     step: '03',
@@ -294,7 +319,34 @@ export default function AboutRutea({
         </ol>
       </section>
 
-      {/* 5. Fuentes Oficiales + Privacidad & Compromiso Ético */}
+      {/* 5. Especialistas IA con Tarjetas Visuales */}
+      <section className="about-section" aria-labelledby="about-agents-title">
+        <div className="about-section-head">
+          <span className="about-eyebrow">Inteligencia artificial distribuida</span>
+          <h2 id="about-agents-title">Tres especialistas + ocho agentes conectados</h2>
+        </div>
+
+        <div className="about-agents-grid">
+          {AGENT_TEAMS.map((team) => (
+            <article key={team.name} className="about-agent-card about-agent-card--visual">
+              <div className="about-agent-thumb">
+                <img src={team.image} alt={team.name} loading="lazy" />
+                <span className="about-agent-tag">{team.tag}</span>
+              </div>
+              <div className="about-agent-body">
+                <h3>{team.name}</h3>
+                <p>{team.summary}</p>
+                <div className="about-agent-apis">
+                  <Database size={13} aria-hidden="true" />
+                  <span>{team.apis}</span>
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      {/* 6. Fuentes Oficiales + Privacidad & Compromiso Ético */}
       <section className="about-split-info">
         <article className="about-info-box">
           <h3><Leaf size={18} aria-hidden="true" /> Fuentes oficiales y ciencia abierta</h3>

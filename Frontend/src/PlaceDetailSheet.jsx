@@ -24,7 +24,6 @@ import PlaceReviews from './PlaceReviews'
 import PlaceMedia from './PlaceMedia'
 import { isEmblematicPlace } from './utils/emblematic'
 import { triggerDropletBurst } from './utils/burst'
-import AgentAssistant from './AgentAssistant'
 
 function DetailMiniMap({ latitude, longitude, name }) {
   const [open, setOpen] = useState(false)
@@ -47,7 +46,7 @@ function DetailMiniMap({ latitude, longitude, name }) {
   )
 }
 
-export default function PlaceDetailSheet({ place, token, role, canton, onClose, onVisit, onCompare, compared }) {
+export default function PlaceDetailSheet({ place, token, canton, onClose, onVisit, onAgent, onCompare, compared }) {
   const [correctionStatus, setCorrectionStatus] = useState('')
   const [destinationGuide, setDestinationGuide] = useState(null)
   const [nearbyServices, setNearbyServices] = useState(null)
@@ -159,7 +158,7 @@ export default function PlaceDetailSheet({ place, token, role, canton, onClose, 
                 <MapPin size={14} aria-hidden="true" />
                 {[place.province, canton, place.subtype || categories[place.category]].filter(Boolean).join(' · ')}
               </p>
-              <h2 id="p04-sheet-title" translate="no">{place.name}</h2>
+              <h2 id="p04-sheet-title">{place.name}</h2>
               {place.address && <p className="p04-card-address">{place.address}</p>}
             </div>
 
@@ -364,8 +363,34 @@ export default function PlaceDetailSheet({ place, token, role, canton, onClose, 
                     <Sparkles size={12} aria-hidden="true" /> Preparar mi visita con agentes RUTEA
                   </p>
                   <div className="p04-agent-grid">
-                    <AgentAssistant agentId="preguntale" token={token} role={role} compact title="Conocer este lugar" context={{ lugar: place.name, provincia: place.province, cantón: canton, coordenadas: [place.latitude, place.longitude], categoría: place.category, accesibilidad: place.accessibility_features, servicios: place.services }} />
-                    <AgentAssistant agentId="accesibilidad" token={token} role={role} compact title="Accesibilidad documentada" context={{ lugar: place.name, provincia: place.province, cantón: canton, coordenadas: [place.latitude, place.longitude], datosDocumentados: place.accessibility_features }} />
+                    <button
+                      type="button"
+                      className="p04-agent-btn"
+                      onClick={() => { onClose(); onAgent('preguntale', `¿Qué puedo conocer en ${place.name} y qué debería verificar antes de ir?`) }}
+                    >
+                      Conocer lugar
+                    </button>
+                    <button
+                      type="button"
+                      className="p04-agent-btn"
+                      onClick={() => { onClose(); onAgent('accesibilidad', `¿Qué condiciones de acceso están documentadas para ${place.name}?`) }}
+                    >
+                      Accesibilidad
+                    </button>
+                    <button
+                      type="button"
+                      className="p04-agent-btn"
+                      onClick={() => { onClose(); onAgent('maleta', `¿Qué debería llevar para visitar ${place.name}?`) }}
+                    >
+                      Maleta y clima
+                    </button>
+                    <button
+                      type="button"
+                      className="p04-agent-btn"
+                      onClick={() => { onClose(); onAgent('presupuesto', `Ayúdame a preparar un presupuesto para visitar ${place.name}. Pídeme los precios que hagan falta.`) }}
+                    >
+                      Presupuesto
+                    </button>
                   </div>
                 </div>
               </section>

@@ -2,7 +2,7 @@ const MODEL = 'Xenova/all-MiniLM-L6-v2';
 let extractorPromise;
 
 async function createExtractor() {
-  const transformers = await import('@huggingface/transformers');
+  const transformers = await import('@xenova/transformers');
   transformers.env.allowRemoteModels = true;
   transformers.env.allowLocalModels = true;
   return transformers.pipeline('feature-extraction', MODEL, { quantized: true });

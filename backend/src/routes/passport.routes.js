@@ -1,6 +1,5 @@
 const { Router } = require('express');
 const { getPassport, addVisit } = require('../repositories/passport.repository');
-const { SUPPORTED_LANGS, normalizeLang } = require('../services/translationService');
 const {
   getAccountVisibility,
   postVisibilityForAccount,
@@ -21,12 +20,6 @@ function isVisitDate(value) {
   const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Costa_Rica' }).format(new Date());
   return Number.isFinite(date.valueOf()) && date.toISOString().slice(0, 10) === value
     && value >= '1900-01-01' && value <= today;
-}
-
-function isBeachPlace(place) {
-  const text = `${place.name ?? ''} ${place.subtype ?? ''} ${place.visit_notes ?? ''}`
-    .normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-  return /\b(playa|bahia|costa|marino|surf|snorkel|isla|litoral)\b/.test(text);
 }
 
 function isSafeProfileImage(value, maxChars = 550000) {
@@ -160,8 +153,6 @@ function createPassportRouter(database, authenticate) {
         travel_style: 'balanced',
         allow_personalization: true,
         passport_visibility: 'private',
-        sound_enabled: true,
-        language: 'es',
       },
     });
   });
@@ -174,16 +165,10 @@ function createPassportRouter(database, authenticate) {
       travelStyle = 'balanced',
       allowPersonalization = true,
       passportVisibility = 'private',
-      soundEnabled = true,
-      language,
     } = request.body ?? {};
-    const cleanLanguage = language === undefined ? null : normalizeLang(language);
-    if (language !== undefined && !cleanLanguage) {
-      return response.status(400).json({ error: 'Idioma inválido.' });
-    }
     if (!['relaxed', 'balanced', 'active', 'family', 'accessible'].includes(travelStyle)
       || !['private', 'friends', 'public'].includes(passportVisibility)
-      || typeof allowPersonalization !== 'boolean' || typeof soundEnabled !== 'boolean') {
+      || typeof allowPersonalization !== 'boolean') {
       return response.status(400).json({ error: 'Preferencias o nivel de privacidad inválido.' });
     }
     const cleanArr = (arr, allowed) => (Array.isArray(arr) ? arr.filter((v) => allowed.includes(v)).slice(0, 8) : []);
@@ -192,8 +177,8 @@ function createPassportRouter(database, authenticate) {
     const cleanAccess = cleanArr(accessibilityNeeds, ['ramp', 'wheelchair', 'accessible_toilet', 'elevator', 'braille']);
 
     const { rows: [saved] } = await database.query(
-      `insert into rutea.user_preferences (user_id, interests, dietary_prefs, accessibility_needs, travel_style, allow_personalization, passport_visibility, sound_enabled, language, updated_at)
-       values ($1, $2, $3, $4, $5, $6, $7, $8, coalesce($9, 'es'), now())
+      `insert into rutea.user_preferences (user_id, interests, dietary_prefs, accessibility_needs, travel_style, allow_personalization, passport_visibility, updated_at)
+       values ($1, $2, $3, $4, $5, $6, $7, now())
        on conflict (user_id) do update set
          interests = excluded.interests,
          dietary_prefs = excluded.dietary_prefs,
@@ -201,31 +186,12 @@ function createPassportRouter(database, authenticate) {
          travel_style = excluded.travel_style,
          allow_personalization = excluded.allow_personalization,
          passport_visibility = excluded.passport_visibility,
-         sound_enabled = excluded.sound_enabled,
-         language = coalesce($9, rutea.user_preferences.language),
          updated_at = now()
        returning *`,
-      [request.user.id, cleanInterests, cleanDiet, cleanAccess, travelStyle, allowPersonalization, passportVisibility, soundEnabled, cleanLanguage],
+      [request.user.id, cleanInterests, cleanDiet, cleanAccess, travelStyle, allowPersonalization, passportVisibility],
     );
     await syncUserPostsVisibility(database, request.user.id, passportVisibility);
     return response.json({ preferences: saved });
-  });
-
-  router.patch('/preferences/language', async (request, response) => {
-    const lang = normalizeLang(request.body?.language);
-    if (!lang || !SUPPORTED_LANGS.includes(lang)) {
-      return response.status(400).json({ error: 'Idioma no soportado.' });
-    }
-    const { rows: [saved] } = await database.query(
-      `insert into rutea.user_preferences (user_id, language, updated_at)
-       values ($1, $2, now())
-       on conflict (user_id) do update set
-         language = excluded.language,
-         updated_at = now()
-       returning user_id, language`,
-      [request.user.id, lang],
-    );
-    return response.json({ language: saved.language });
   });
 
   router.get('/recommendations', async (request, response) => {
@@ -237,9 +203,7 @@ function createPassportRouter(database, authenticate) {
       return response.json({ enabled: false, places: [], message: 'Personalización desactivada por privacidad.' });
     }
     const [{ rows: visits }, { rows: favs }, { rows: candidates }] = await Promise.all([
-      database.query(`select v.place_slug, v.province_slug, p.name, p.subtype, p.visit_notes
-        from rutea.visits v left join rutea.places p on p.slug = v.place_slug
-        where v.user_id = $1 and v.place_slug is not null`, [request.user.id]),
+      database.query('select place_slug, province_slug from rutea.visits where user_id = $1 and place_slug is not null', [request.user.id]),
       database.query('select place_slug from rutea.favorites where user_id = $1', [request.user.id]),
       database.query(`
         select p.slug, p.name, p.province_slug, p.canton_code, p.category, p.subtype, p.visit_notes,
@@ -251,7 +215,6 @@ function createPassportRouter(database, authenticate) {
     ]);
 
     const visitedSet = new Set(visits.map((v) => v.place_slug));
-    const visitedBeachCount = visits.filter(isBeachPlace).length;
     const favSet = new Set(favs.map((f) => f.place_slug));
     const interests = prefs?.interests ?? [];
     const accessNeeds = prefs?.accessibility_needs ?? [];
@@ -262,11 +225,6 @@ function createPassportRouter(database, authenticate) {
       .map((p) => {
         let score = 1;
         const reasons = [];
-        const beach = isBeachPlace(p);
-        if (visitedBeachCount >= 2 && beach) {
-          score += 6;
-          reasons.push('Has visitado varias playas; prueba una distinta que aún no conoces.');
-        }
         if (interests.includes(p.category)) {
           score += 3;
           reasons.push('Coincide con tus categorías favoritas');
@@ -299,13 +257,7 @@ function createPassportRouter(database, authenticate) {
         return { ...p, score, reasons: reasons.length ? reasons : ['Catálogo editorial verificado de Costa Rica'] };
       })
       .sort((a, b) => b.score - a.score)
-      .slice(0, 6)
-      .map((place) => ({
-        ...place,
-        staySearchUrl: isBeachPlace(place)
-          ? `https://www.airbnb.com/s/homes?query=${encodeURIComponent(`${place.name}, Costa Rica`)}`
-          : null,
-      }));
+      .slice(0, 6);
 
     return response.json({ enabled: true, places: scored });
   });

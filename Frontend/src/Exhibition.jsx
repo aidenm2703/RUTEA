@@ -3,7 +3,7 @@ import { ChevronLeft, ChevronRight, Compass, X } from 'lucide-react'
 
 const stages = [
   { id: 'explorar', title: '1. Descubrir con criterio', text: 'Mapa por provincias y cantones, filtros de accesibilidad Ley 7600 y precios claros.' },
-  { id: 'asistencia', title: '2. Recibir ayuda en contexto', text: 'Explora cerca de ti en el mapa, organiza viajes y recibe sugerencias personales en tu pasaporte.' },
+  { id: 'agentes', title: '2. Preguntar a los agentes', text: 'Asistente de viaje y recomendación según tu perfil, presupuesto, distancia y clima.' },
   { id: 'pasaporte', title: '3. Sellar el pasaporte', text: 'Metas de recorrido por los 84 cantones y lugares emblemáticos de Costa Rica.' },
   { id: 'glosario', title: '4. Cultura y lenguaje', text: 'Términos locales, gastronomía tradicional y referencias verificadas.' },
 ]

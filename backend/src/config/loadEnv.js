@@ -48,19 +48,12 @@ function loadEnv() {
   ];
   const geminiKeys = [];
 
-  for (let sourceIndex = 0; sourceIndex < sources.length; sourceIndex += 1) {
-    const source = sources[sourceIndex];
+  for (const source of sources) {
     let text;
     try {
       text = readEnvText(source.path, source.encrypted);
     } catch (error) {
-      if (source.encrypted) {
-        const plaintextFallbackExists = sources.slice(sourceIndex + 1)
-          .some((candidate) => !candidate.encrypted && existsSync(candidate.path));
-        if (!plaintextFallbackExists) throw error;
-        console.warn('No se pudo descifrar el archivo local; se continuarÃ¡ con las variables de entorno sin cifrar disponibles.');
-        continue;
-      }
+      if (source.encrypted) throw error;
       continue;
     }
     if (text == null) continue;
@@ -93,11 +86,6 @@ function loadEnv() {
     const slots = ['GEMINI_API_KEY_EXPLORER', 'GEMINI_API_KEY_EVENTS', 'GEMINI_API_KEY_PLANNER'];
     for (let index = 0; index < Math.min(geminiKeys.length, slots.length); index += 1) {
       if (!hasEnvValue(slots[index])) process.env[slots[index]] = geminiKeys[index];
-    }
-
-    const pairSlots = ['GEMINI_API_KEY_PAIR_1', 'GEMINI_API_KEY_PAIR_2', 'GEMINI_API_KEY_PAIR_3', 'GEMINI_API_KEY_PAIR_4'];
-    for (let index = 0; index < Math.min(geminiKeys.length, pairSlots.length); index += 1) {
-      if (!hasEnvValue(pairSlots[index])) process.env[pairSlots[index]] = geminiKeys[index];
     }
   }
 }

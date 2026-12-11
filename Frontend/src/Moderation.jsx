@@ -12,7 +12,6 @@ import {
 } from 'lucide-react'
 import { api } from './services/api'
 import { triggerDropletBurst } from './utils/burst'
-import AgentAssistant from './AgentAssistant'
 
 const QUEUE_FILTERS = [
   { id: 'all', label: 'Toda la mesa' },
@@ -22,7 +21,7 @@ const QUEUE_FILTERS = [
   { id: 'claims', label: 'Negocios P11' },
 ]
 
-export default function Moderation({ token, role }) {
+export default function Moderation({ token }) {
   const [reviews, setReviews] = useState([])
   const [queue, setQueue] = useState({ routes: [], photos: [], corrections: [], claims: [] })
   const [filter, setFilter] = useState('all')
@@ -225,7 +224,6 @@ export default function Moderation({ token, role }) {
                         <strong><Sparkles size={13} style={{ verticalAlign: '-2px' }} /> Nota Gemini:</strong> {rev.moderation_note}
                       </div>
                     )}
-                    <AgentAssistant agentId="moderacion" role={role} token={token} compact title="Revisar esta reseña" context={{ lugar: rev.place_slug, calificación: rev.rating, texto: rev.comment, reportes: rev.reports }} />
                     <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>
                       <button type="button" className="tn-btn tn-btn-primary" style={{ padding: '6px 12px' }}
                         onClick={(e) => decideReview(rev.id, 'aprobada', e)}>

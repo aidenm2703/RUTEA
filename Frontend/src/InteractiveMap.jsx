@@ -5,7 +5,6 @@ import { Compass, EyeOff, LocateFixed, Minus, Plus, Radar, Search } from 'lucide
 import { api } from './services/api'
 import { catalogPhoto } from './media'
 import { categories } from './utils/catalog-filters'
-import AgentAssistant from './AgentAssistant'
 
 const CR_CENTER = [9.9333, -84.0833]
 const CR_ZOOM = 8
@@ -131,10 +130,6 @@ export default function InteractiveMap({ token, places = [], routeGeometry = [],
   const [geoResults, setGeoResults] = useState([])
   const [nearby, setNearby] = useState(null)
   const [busyNearby, setBusyNearby] = useState(false)
-  const [locationState, setLocationState] = useState('loading')
-  const [locationPlaces, setLocationPlaces] = useState([])
-  const [locationForecast, setLocationForecast] = useState(null)
-  const [locationRetry, setLocationRetry] = useState(0)
   const [selectedSlug, setSelectedSlug] = useState('')
   const [viewState, setViewState] = useState({ lat: CR_CENTER[0], lon: CR_CENTER[1], zoom: CR_ZOOM })
 
@@ -200,49 +195,6 @@ export default function InteractiveMap({ token, places = [], routeGeometry = [],
       routeLayerRef.current = null
     }
   }, [token, showSnitLayers])
-
-  // The map asks for browser location when it opens, then recommends only from RUTEA's nearby catalog.
-  useEffect(() => {
-    let cancelled = false
-    if (!token) {
-      setLocationState('login')
-      return () => { cancelled = true }
-    }
-    if (!navigator.geolocation) {
-      setLocationState('unavailable')
-      return () => { cancelled = true }
-    }
-    setLocationState('loading')
-    navigator.geolocation.getCurrentPosition(async ({ coords }) => {
-      if (cancelled) return
-      const lat = Number(coords.latitude)
-      const lon = Number(coords.longitude)
-      if (lat < 7 || lat > 12 || lon < -87 || lon > -82) {
-        setLocationState('outside')
-        return
-      }
-      mapRef.current?.flyTo([lat, lon], 11, { duration: 0.8 })
-      setViewState((current) => ({ ...current, lat, lon, zoom: 11 }))
-      try {
-        const result = await api(`explore/proximity?lat=${lat.toFixed(5)}&lon=${lon.toFixed(5)}&radiusKm=35`, { token })
-        if (cancelled) return
-        const placesNear = result.places ?? []
-        setLocationPlaces(placesNear.slice(0, 3))
-        setLocationState(placesNear.length ? 'ready' : 'empty')
-        const nearestCanton = placesNear.find((place) => place.canton_code)?.canton_code
-        if (nearestCanton) {
-          const weather = await api(`weather?canton=${encodeURIComponent(nearestCanton)}&days=1`, { token }).catch(() => null)
-          if (!cancelled) setLocationForecast(weather?.forecast?.days?.[0] ?? null)
-        }
-      } catch {
-        if (!cancelled) setLocationState('error')
-      }
-    }, (error) => {
-      if (cancelled) return
-      setLocationState(error.code === 1 ? 'denied' : 'unavailable')
-    }, { enableHighAccuracy: false, maximumAge: 10 * 60 * 1000, timeout: 12000 })
-    return () => { cancelled = true }
-  }, [token, locationRetry])
 
   // Render markers whenever mappable places or selection changes
   useEffect(() => {
@@ -369,49 +321,6 @@ export default function InteractiveMap({ token, places = [], routeGeometry = [],
           )}
         </div>
       </div>
-
-      <section className="p03-location-guide" aria-live="polite" aria-label="Sugerencias cerca de tu ubicación">
-        <div className="p03-location-guide-heading">
-          <div>
-            <span className="p03-map-eyebrow">Agente de exploración</span>
-            <h3>{locationState === 'loading' ? 'Buscando destinos cerca de ti' : 'Ideas cerca de ti'}</h3>
-          </div>
-          {['denied', 'unavailable', 'error'].includes(locationState) && (
-            <button type="button" className="p03-map-tool-btn" onClick={() => setLocationRetry((value) => value + 1)}>
-              Activar ubicación
-            </button>
-          )}
-        </div>
-        {locationState === 'login' && <p>Inicia sesión para recibir recomendaciones del catálogo según tu ubicación.</p>}
-        {locationState === 'loading' && <p>Si permites el acceso a tu ubicación, RUTEA te mostrará lugares del catálogo en un radio de 35 km.</p>}
-        {locationState === 'denied' && <p>La ubicación está desactivada. Puedes habilitarla en el navegador o seguir explorando el mapa manualmente.</p>}
-        {locationState === 'unavailable' && <p>No se pudo obtener tu ubicación. Puedes volver a intentarlo o explorar el mapa manualmente.</p>}
-        {locationState === 'outside' && <p>La ubicación detectada está fuera de Costa Rica. El mapa sigue disponible para explorar el país.</p>}
-        {locationState === 'error' && <p>No se pudieron cargar las fichas cercanas. Puedes volver a intentarlo.</p>}
-        {locationState === 'empty' && <p>No encontramos fichas del catálogo dentro de 35 km. Prueba ampliando la zona con el mapa.</p>}
-        {locationPlaces.length > 0 && (
-          <div className="p03-location-guide-content">
-            <ul className="p03-location-suggestions">
-              {locationPlaces.map((place) => (
-                <li key={place.slug}>
-                  <strong>{place.name}</strong>
-                  <span>{place.distanceKm} km · {place.category === 'nature' ? 'Naturaleza y aire libre' : place.category === 'culture' ? 'Cultura y patrimonio' : place.category === 'restaurant' ? 'Comida local' : 'Destino de Costa Rica'}</span>
-                  <small>{place.category === 'nature' ? 'Puedes buscar senderos, observación de fauna y miradores.' : place.category === 'culture' ? 'Puedes recorrer patrimonio, museos y arquitectura local.' : place.category === 'restaurant' ? 'Puedes probar la cocina local y buscar mercados cercanos.' : 'Abre la ficha para ver actividades y datos disponibles.'}</small>
-                </li>
-              ))}
-            </ul>
-            <div className="p03-location-packing">
-              <strong>Para esta salida</strong>
-              <span>{locationForecast?.rainProbability >= 60 ? 'Lleva impermeable y protege tus dispositivos.' : 'Lleva agua, protección solar y calzado cómodo.'}</span>
-              {locationForecast?.maxCelsius != null && <small>Pronóstico del cantón cercano: máxima {Math.round(locationForecast.maxCelsius)} °C, lluvia {locationForecast.rainProbability ?? 'sin dato'}%.</small>}
-            </div>
-            <div className="p03-location-agent-buttons">
-              <AgentAssistant agentId="explorador" token={token} compact title="¿Qué puedo hacer cerca?" context={{ pantalla: 'mapa vivo', destinosCercanos: locationPlaces.map(({ name, province_slug, category, distanceKm }) => ({ name, province_slug, category, distanceKm })) }} />
-              <AgentAssistant agentId="maleta" token={token} compact title="¿Qué llevo para esta zona?" context={{ cantón: locationPlaces.find((place) => place.canton_code)?.canton_code, pronóstico: locationForecast, destinosCercanos: locationPlaces.map(({ name, category }) => ({ name, category })) }} />
-            </div>
-          </div>
-        )}
-      </section>
 
       <form className="p03-geocode-bar" onSubmit={runGeocode}>
         <label className="p03-search-input-wrap">

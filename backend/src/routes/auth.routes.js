@@ -4,7 +4,7 @@ const { createAuthController } = require('../controllers/auth.controller');
 const { createAuthentication } = require('../middlewares/authenticate');
 const { asyncHandler } = require('../middlewares/asyncHandler');
 
-function createAuthRouter(database, secret, allowRegistration, authenticate) {
+function createAuthRouter(database, secret, allowRegistration) {
   const router = Router();
   const controller = createAuthController(database, secret, process.env.REQUIRE_EMAIL_VERIFICATION === 'true');
   router.use(rateLimit({
@@ -16,7 +16,6 @@ function createAuthRouter(database, secret, allowRegistration, authenticate) {
   router.post(['/email/request', '/forgot', '/verify/resend'], asyncHandler(controller.requestChallenge));
   router.post(['/email/confirm', '/verify', '/reset'], asyncHandler(controller.confirmChallenge));
   router.post('/login', asyncHandler(controller.login));
-  if (authenticate) router.post('/logout', authenticate, asyncHandler(controller.logout));
   router.get('/google/config', asyncHandler(controller.googleConfig));
   router.post('/google', asyncHandler(controller.googleLogin));
   return router;

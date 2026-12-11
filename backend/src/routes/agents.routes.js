@@ -2,7 +2,6 @@ const { Router } = require('express');
 const { rateLimit } = require('express-rate-limit');
 const { agents, examples, canRun, routeIntent, generateDetailed } = require('../services/agents');
 const { loadGeminiCredentials } = require('../services/geminiService');
-const { resolveRequestLang, normalizeLang } = require('../services/translationService');
 const { packingRules } = require('../services/weatherService');
 const { findProvince, listProvinces, listCantons } = require('../repositories/catalog.repository');
 const { getPassport } = require('../repositories/passport.repository');
@@ -56,8 +55,8 @@ function createAgentsRouter(database, gemini, exchange, forecastService, service
   router.get('/', (_request, response) => response.json({
     available,
     credentialsConfigured: credentials.length,
-    agents: agents.map(({ id, name, audience, kind, specialist, complexity, description, inputs, outputs, primaryApis }) => ({
-      id, name, audience, kind, specialist, complexity, description, inputs, outputs, primaryApis, example: examples[id],
+    agents: agents.map(({ id, name, audience, kind, specialist, complexity, description, inputs, outputs }) => ({
+      id, name, audience, kind, specialist, complexity, description, inputs, outputs, example: examples[id],
     })),
   }));
 
@@ -524,19 +523,6 @@ function createAgentsRouter(database, gemini, exchange, forecastService, service
     if (!available) return response.status(503).json({ error: 'Configura la llave y el modelo de Gemini en el backend' });
 
     const { prompt, provinceSlug, cantonCode, conversation_id: conversationId, context_ref: contextRef } = request.body ?? {};
-    const { rows: [prefRow] } = await database.query(
-      'select language from rutea.user_preferences where user_id = $1',
-      [request.user.id],
-    ).catch(() => ({ rows: [] }));
-    const lang = normalizeLang(request.body?.lang) || normalizeLang(request.query?.lang) || resolveRequestLang(request, prefRow?.language || 'es');
-    const GENERAL_SUGGESTIONS = {
-      es: ['Playa', 'Volcanes y naturaleza', 'Cultura y ciudad'],
-      en: ['Beach', 'Volcanoes and nature', 'Culture and city'],
-      fr: ['Plage', 'Volcans et nature', 'Culture et ville'],
-      de: ['Strand', 'Vulkane und Natur', 'Kultur und Stadt'],
-      pt: ['Praia', 'Vulcões e natureza', 'Cultura e cidade'],
-      it: ['Spiaggia', 'Vulcani e natura', 'Cultura e città'],
-    };
     if (typeof prompt !== 'string' || prompt.trim().length < 5 || prompt.length > 2500
       || (provinceSlug != null && (typeof provinceSlug !== 'string' || !/^[a-z-]{1,30}$/.test(provinceSlug)))) {
       return response.status(400).json({ error: 'Escribe una consulta de 5 a 2500 caracteres y elige una provincia válida' });
@@ -559,13 +545,6 @@ function createAgentsRouter(database, gemini, exchange, forecastService, service
 
     try {
       if (agent.id === 'orquestador') {
-        const memoryState = await loadMemoryContext(database, {
-          userId: request.user.id,
-          agentId: agent.id,
-          prompt: providerPrompt,
-          conversationId: conversationId || null,
-          contextRef: contextRef || { provinceSlug: provinceSlug || null, cantonCode: cantonCode || null },
-        });
         const selectedSlugs = routeIntent(prompt);
         const specialistsUsed = [];
         let weatherResult = null;
@@ -582,11 +561,7 @@ function createAgentsRouter(database, gemini, exchange, forecastService, service
           let specRes;
           let specErr;
           try {
-          specRes = await generateDetailed(gemini, specAgent, providerPrompt, context, database, {
-            specialistSlug: specSlug,
-            memoryBlock: memoryState.memoryBlock,
-            lang,
-          });
+          specRes = await generateDetailed(gemini, specAgent, providerPrompt, context, database, { specialistSlug: specSlug });
             specialistReports.push({ specialist: specSlug, name: specAgent.name, model: specRes.model, summary: specRes.answer });
             specialistsUsed.push(specSlug);
           } catch (error) {
@@ -609,26 +584,10 @@ function createAgentsRouter(database, gemini, exchange, forecastService, service
         }
 
         if (specialistReports.length === 1) {
-          let savedConvId = conversationId || null;
-          if (memoryState.enabled) {
-            const persisted = await persistTurnAndExtract(database, {
-              userId: request.user.id,
-              agentId: agent.id,
-              conversationId: savedConvId,
-              prompt: providerPrompt,
-              answer: specialistReports[0].summary,
-              contextRef: contextRef || { provinceSlug: provinceSlug || null, cantonCode: cantonCode || null },
-              retentionDays: memoryState.settings?.agent_history_retention_days || 180,
-            }).catch(() => ({ conversationId: savedConvId }));
-            savedConvId = persisted.conversationId || savedConvId;
-          }
           return response.json({
             answer: specialistReports[0].summary,
             sources: dedupeSources(sources),
             weather: weatherResult,
-            conversation_id: savedConvId,
-            memoryConsentNeeded: memoryState.needsConsent,
-            usedMemories: memoryState.usedMemories,
             orchestration: { routedTo: specialistsUsed, model: specialistReports[0].model },
           });
         }
@@ -637,11 +596,7 @@ function createAgentsRouter(database, gemini, exchange, forecastService, service
         let orchRes;
         let orchErr;
         try {
-          orchRes = await generateDetailed(gemini, agent, prompt.trim(), { reportesEspecialistas: specialistReports }, database, {
-            specialistSlug: 'orquestador',
-            memoryBlock: memoryState.memoryBlock,
-            lang,
-          });
+          orchRes = await generateDetailed(gemini, agent, prompt.trim(), { reportesEspecialistas: specialistReports }, database, { specialistSlug: 'orquestador' });
         } catch (error) {
           orchErr = error;
         }
@@ -655,26 +610,10 @@ function createAgentsRouter(database, gemini, exchange, forecastService, service
           durationMs: Date.now() - startedOrch,
         });
         if (orchErr) throw orchErr;
-        let savedConvId = conversationId || null;
-        if (memoryState.enabled) {
-          const persisted = await persistTurnAndExtract(database, {
-            userId: request.user.id,
-            agentId: agent.id,
-            conversationId: savedConvId,
-            prompt: providerPrompt,
-            answer: orchRes.answer,
-            contextRef: contextRef || { provinceSlug: provinceSlug || null, cantonCode: cantonCode || null },
-            retentionDays: memoryState.settings?.agent_history_retention_days || 180,
-          }).catch(() => ({ conversationId: savedConvId }));
-          savedConvId = persisted.conversationId || savedConvId;
-        }
         return response.json({
           answer: orchRes.answer,
           sources: dedupeSources(sources),
           weather: weatherResult,
-          conversation_id: savedConvId,
-          memoryConsentNeeded: memoryState.needsConsent,
-          usedMemories: memoryState.usedMemories,
           orchestration: { routedTo: specialistsUsed, model: orchRes.model },
         });
       }
@@ -700,7 +639,7 @@ function createAgentsRouter(database, gemini, exchange, forecastService, service
           agent,
           providerPrompt,
           context,
-          { specialistSlug: agent.specialist, memoryBlock: memoryState.memoryBlock, lang },
+          { specialistSlug: agent.specialist, memoryBlock: memoryState.memoryBlock },
           { isGeneral },
         );
         res = guarded.result;
@@ -747,10 +686,9 @@ function createAgentsRouter(database, gemini, exchange, forecastService, service
         usedMemories: memoryState.usedMemories,
         resumableConversation: memoryState.resumableConversation,
         ...(isGeneral && {
-          suggestions: GENERAL_SUGGESTIONS[lang] || GENERAL_SUGGESTIONS.es,
+          suggestions: ['Playa', 'Volcanes y naturaleza', 'Cultura y ciudad'],
           provinceSelector: true,
         }),
-        lang,
         meta: { model: res.model, specialist: agent.specialist },
       });
     } catch (error) {
