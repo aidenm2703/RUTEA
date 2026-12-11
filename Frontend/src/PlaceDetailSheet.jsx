@@ -24,6 +24,7 @@ import PlaceReviews from './PlaceReviews'
 import PlaceMedia from './PlaceMedia'
 import { isEmblematicPlace } from './utils/emblematic'
 import { triggerDropletBurst } from './utils/burst'
+import ProactiveNudge from './ProactiveNudge'
 
 function DetailMiniMap({ latitude, longitude, name }) {
   const [open, setOpen] = useState(false)
@@ -357,6 +358,18 @@ export default function PlaceDetailSheet({ place, token, canton, onClose, onVisi
                     {compared ? 'Quitar de comparación' : 'Comparar lugar'}
                   </button>
                 </div>
+
+                <ProactiveNudge
+                  surface="lugar"
+                  token={token}
+                  context={{
+                    place: {
+                      name: place.name,
+                      category: place.category,
+                      hasAccessibilityData: Boolean(place.accessibility_features && (!Array.isArray(place.accessibility_features) || place.accessibility_features.length)),
+                    },
+                  }}
+                />
 
                 <div style={{ marginTop: '6px' }}>
                   <p className="p03-ledger-eyebrow" style={{ marginBottom: '8px' }}>
