@@ -91,6 +91,7 @@ function createApp(database, { jwtSecret, allowRegistration = false, gemini, goo
   });
   app.use(express.json({ limit: '1mb' }));
   app.get('/health', (_request, response) => response.json({ status: 'ok' }));
+  app.get('/api/health', (_request, response) => response.json({ ok: true, service: 'RUTEA API' }));
 
   let authenticate = (_request, response) => response.status(503).json({ error: 'El acceso a RUTEA todavía no está configurado.' });
   if (jwtSecret) {
@@ -119,9 +120,12 @@ function createApp(database, { jwtSecret, allowRegistration = false, gemini, goo
   const frontendDist = resolve(__dirname, '../../Frontend/dist');
   if (process.env.NODE_ENV !== 'test' && existsSync(join(frontendDist, 'index.html'))) {
     app.use(express.static(frontendDist, { maxAge: '1d', index: false }));
-    app.get(/^(?!\/api\/|\/health$).*/, (_request, response) => {
+    // Fallback SPA: cualquier ruta GET que no sea de API devuelve index.html.
+    app.get(/^\/(?!api(?:\/|$)|health$).*/, (_request, response) => {
       response.sendFile(join(frontendDist, 'index.html'));
     });
+  } else if (process.env.NODE_ENV !== 'test') {
+    console.warn(`[frontend] No se encontró ${join(frontendDist, 'index.html')}; ejecuta "npm run build" en la raíz.`);
   }
 
   app.use((_request, response) => response.status(404).json({ error: 'Ruta no encontrada' }));
