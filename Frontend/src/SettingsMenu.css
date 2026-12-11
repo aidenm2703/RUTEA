@@ -42,6 +42,11 @@
   box-shadow: 0 22px 50px -12px rgba(23, 63, 74, 0.24), 0 4px 14px rgba(23, 63, 74, 0.08);
   color: #173F4A;
   overflow: hidden;
+  /* Pantallas bajas: el panel se ajusta al alto disponible y puede desplazarse para llegar a "Cerrar sesión". */
+  max-height: calc(100vh - 96px);
+  max-height: calc(100dvh - 96px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   animation: qsDropIn 0.16s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -313,6 +318,9 @@
 .rutea-qs-foot {
   padding: 10px 16px 12px;
   border-top: 1px solid #ECE7DC;
+  position: sticky;
+  bottom: 0;
+  background: #FFFDF9;
 }
 
 .rutea-qs-logout {
