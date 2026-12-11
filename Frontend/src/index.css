@@ -91,10 +91,8 @@ html {
 body {
   margin: 0;
   color: var(--rutea-night);
-  background-color: #D2EADB;
-  background-image:
-    radial-gradient(circle at 16% 10%, rgba(255, 255, 255, 0.45), transparent 46%),
-    linear-gradient(155deg, #D9EFE2 0%, #CBE5F2 52%, #DCF0E4 100%);
+  background-color: #000000;
+  background-image: none;
   min-height: 100vh;
 }
 
