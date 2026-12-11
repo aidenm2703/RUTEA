@@ -15,12 +15,41 @@ function buildSnowflakes() {
   return Array.from({ length: SNOW_COUNT }, (_, i) => ({
     id: i,
     left: randomBetween(0, 100),
-    size: randomBetween(8, 18),
+    staticTop: randomBetween(0, 90),
+    size: randomBetween(12, 26),
     duration: randomBetween(10, 22),
     delay: -randomBetween(0, 20),
     drift: randomBetween(-40, 40),
-    opacity: randomBetween(0.5, 0.95),
+    spinDuration: randomBetween(4, 9),
+    spinDirection: Math.random() < 0.5 ? 'normal' : 'reverse',
+    opacity: randomBetween(0.85, 1),
   }))
+}
+
+// Copo de seis puntas. Se dibuja dos veces: un contorno azul oscuro (contraste
+// sobre el fondo claro) y encima el relleno blanco.
+const ARM_ANGLES = [0, 60, 120, 180, 240, 300]
+
+function SnowflakeShape({ stroke, width }) {
+  return (
+    <g stroke={stroke} strokeWidth={width} strokeLinecap="round" fill="none">
+      {ARM_ANGLES.map((angle) => (
+        <g key={angle} transform={`rotate(${angle} 12 12)`}>
+          <path d="M12 12V2.5" />
+          <path d="M12 6.5L9.6 4.4M12 6.5L14.4 4.4" />
+        </g>
+      ))}
+    </g>
+  )
+}
+
+function Snowflake() {
+  return (
+    <svg viewBox="0 0 24 24" width="100%" height="100%" aria-hidden="true">
+      <SnowflakeShape stroke="#19566B" width={3.6} />
+      <SnowflakeShape stroke="#FFFFFF" width={1.8} />
+    </svg>
+  )
 }
 
 function buildConfetti() {
@@ -65,14 +94,24 @@ function ChristmasDecor() {
             className="seasonal-snowflake"
             style={{
               left: `${f.left}%`,
-              fontSize: `${f.size}px`,
+              width: `${f.size}px`,
+              height: `${f.size}px`,
               animationDuration: `${f.duration}s`,
               animationDelay: `${f.delay}s`,
               opacity: f.opacity,
               '--drift': `${f.drift}px`,
+              '--static-top': `${f.staticTop}%`,
             }}
           >
-            ❄
+            <span
+              className="seasonal-snowflake-spin"
+              style={{
+                animationDuration: `${f.spinDuration}s`,
+                animationDirection: f.spinDirection,
+              }}
+            >
+              <Snowflake />
+            </span>
           </span>
         ))}
       </div>
