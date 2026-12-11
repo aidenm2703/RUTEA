@@ -357,8 +357,7 @@ function createGeoExploreService(database) {
     }
   }
 
-  async function findGooglePlaceIdForPhoto(place) {
-    const { name, province, latitude, longitude } = place;
+  async function findGooglePlaceIdForPhoto(name, province) {
     const key = process.env.GOOGLE_PLACES_API_KEY?.trim();
     if (!key || !name) return null;
     try {
@@ -368,14 +367,14 @@ function createGeoExploreService(database) {
         headers: {
           'Content-Type': 'application/json',
           'x-goog-api-key': key,
-          'x-goog-fieldmask': 'places.id,places.displayName,places.formattedAddress,places.location',
+          'x-goog-fieldmask': 'places.id,places.displayName,places.formattedAddress',
         },
         body: JSON.stringify({
           textQuery: `${name}${province ? `, ${province}` : ''}, Costa Rica`,
           languageCode: 'es', regionCode: 'CR', pageSize: 5,
-          ...(latitude != null && longitude != null && {
-            locationBias: { circle: { center: { latitude: Number(latitude), longitude: Number(longitude) }, radius: 500.0 } },
-          }),
+          locationRestriction: { rectangle: {
+            low: { latitude: 8, longitude: -86 }, high: { latitude: 11.3, longitude: -82.45 },
+          } },
         }),
       });
       if (!response.ok) return null;
@@ -385,13 +384,14 @@ function createGeoExploreService(database) {
       const stop = new Set(['parque', 'nacional', 'reserva', 'biologica', 'refugio', 'museo', 'centro', 'de', 'del', 'la', 'el', 'costa', 'rica']);
       const wanted = normalize(name).split(' ').filter((word) => word.length > 2 && !stop.has(word));
       if (!wanted.length) return null;
-      const ranked = places.map((candidate) => ({
-        candidate,
-        match: matchesPlacePhoto(place, { name: candidate.displayName?.text, location: candidate.location }, { maxDistanceKm: 1.5 }),
-        provinceOk: !province || normalize(candidate.formattedAddress).includes(normalize(province)),
-      })).filter(({ candidate, match, provinceOk }) => candidate.id && match.matches && provinceOk)
-        .sort((a, b) => b.match.similarity - a.match.similarity || (a.match.distanceKm ?? 0) - (b.match.distanceKm ?? 0));
-      return ranked[0]?.candidate.id ?? null;
+      const ranked = places.map((place) => {
+        const candidate = normalize(`${place.displayName?.text ?? ''} ${place.formattedAddress ?? ''}`);
+        const matched = wanted.filter((word) => candidate.includes(word)).length;
+        const provinceOk = !province || normalize(place.formattedAddress).includes(normalize(province));
+        return { place, score: matched / wanted.length, provinceOk };
+      }).filter(({ place, score, provinceOk }) => place.id && score >= 0.6 && provinceOk)
+        .sort((a, b) => b.score - a.score);
+      return ranked[0]?.place.id ?? null;
     } catch {
       return null;
     }

@@ -7,7 +7,7 @@ const base = 'https://places.googleapis.com/v1';
 // Places API (New) only returns fields explicitly named in X-Goog-FieldMask.
 // Keep the identity, location and photos together so a result can never borrow
 // a photo from a different place.
-const baseSearchFields = 'places.id,places.displayName,places.formattedAddress,places.location,places.googleMapsUri,places.rating,places.userRatingCount,places.types,places.photos,places.attributions,places.priceLevel,places.priceRange,places.currentOpeningHours.openNow';
+const searchFields = 'places.id,places.displayName,places.formattedAddress,places.location,places.googleMapsUri,places.rating,places.userRatingCount,places.photos,places.attributions,places.priceLevel,places.priceRange,places.currentOpeningHours.openNow';
 const priceLevels = ['PRICE_LEVEL_FREE', 'PRICE_LEVEL_INEXPENSIVE', 'PRICE_LEVEL_MODERATE', 'PRICE_LEVEL_EXPENSIVE', 'PRICE_LEVEL_VERY_EXPENSIVE'];
 const detailFields = [
   'id', 'displayName', 'formattedAddress', 'googleMapsUri', 'websiteUri', 'nationalPhoneNumber',
@@ -124,13 +124,8 @@ function createGooglePlacesRouter(key, database) {
       return response.status(400).json({ error: 'Revisa los filtros de la búsqueda.' });
     }
     try {
-      const optionalSearchFields = [
-        ...(minRating != null ? ['places.rating'] : []),
-        ...(priceLevel != null ? ['places.priceLevel'] : []),
-        ...(openNow ? ['places.currentOpeningHours.openNow'] : []),
-      ];
       const result = await requestGoogle(key, 'places:searchText', {
-        fields: [...baseSearchFields.split(','), ...optionalSearchFields].join(','), database,
+        fields: searchFields, database,
         body: {
           textQuery: `${query.trim()}, Costa Rica`,
           languageCode: 'es', regionCode: 'CR', pageSize: 8,

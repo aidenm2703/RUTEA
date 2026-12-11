@@ -1,4 +1,4 @@
-const { createHash, randomBytes } = require('node:crypto');
+﻿const { createHash, randomBytes } = require('node:crypto');
 const { smtpSettings, sendAccountMail } = require('./mailService');
 
 const termsVersion = '2026-12-01';
@@ -18,7 +18,7 @@ function emailConfigured() {
   }
 }
 
-async function sendChallenge(database, account, purpose, lang = 'es') {
+async function sendChallenge(database, account, purpose) {
   const token = randomBytes(32).toString('base64url');
   const { rows } = await database.query(`
     insert into rutea.auth_challenges (user_id, purpose, token_hash, expires_at)
@@ -29,7 +29,7 @@ async function sendChallenge(database, account, purpose, lang = 'es') {
   if (!rows.length) return false;
   const url = new URL('/', publicOrigin());
   url.hash = new URLSearchParams({ accion: purpose, codigo: token }).toString();
-  return sendAccountMail(database, account.email, purpose, url.href, undefined, lang);
+  return sendAccountMail(database, account.email, purpose, url.href);
 }
 
 async function consumeChallenge(database, token, purpose, passwordHash) {

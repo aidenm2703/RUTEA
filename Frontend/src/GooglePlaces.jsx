@@ -161,12 +161,7 @@ export default function GooglePlaces({ query, token, hasLocalFilters, minRating,
           setBrokenPhotos(new Set())
         }
       } catch (failure) {
-        if (!controller.signal.aborted) {
-          if (failure.status === 429 || failure.status === 403 || failure.status === 502) {
-            setPlaces([])
-            setError('Mostrando resultados de RUTEA y OpenStreetMap.')
-          } else setError(failure.message)
-        }
+        if (!controller.signal.aborted) setError(failure.message)
       }
     }, 750)
     return () => {

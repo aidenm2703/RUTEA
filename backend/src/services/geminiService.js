@@ -42,17 +42,6 @@ function loadGeminiCredentials(explicitConfig = {}) {
     explicitConfig.keys.forEach((item, index) => pushKey(item.key, item.model, `config-${index + 1}`));
   }
 
-  // Two registered agents share each pair key, so one credential can bind to both slots.
-  for (const [pair, envName, legacyName] of [
-    ['pair1', 'GEMINI_API_KEY_PAIR_1', 'GEMINI_API_KEY_4'],
-    ['pair2', 'GEMINI_API_KEY_PAIR_2', 'GEMINI_API_KEY_5'],
-    ['pair3', 'GEMINI_API_KEY_PAIR_3', 'GEMINI_API_KEY_6'],
-    ['pair4', 'GEMINI_API_KEY_PAIR_4', 'GEMINI_API_KEY_7'],
-  ]) {
-    const key = process.env[envName] || process.env[legacyName];
-    if (key) pushKey(key, process.env.GEMINI_MODEL, envName.toLowerCase(), pair);
-  }
-
   // Support optional explicit specialist keys if defined in environment.
   if (process.env.GEMINI_API_KEY_EXPLORER) pushKey(process.env.GEMINI_API_KEY_EXPLORER, process.env.GEMINI_MODEL, 'explorer', 'explorador');
   if (process.env.GEMINI_API_KEY_EVENTS) pushKey(process.env.GEMINI_API_KEY_EVENTS, process.env.GEMINI_MODEL, 'events', 'eventos');
@@ -119,7 +108,7 @@ async function callGeminiOnce(apiKey, model, systemInstruction, userPayload, max
  */
 async function generateWithTiering(geminiConfig, {
   agent, prompt, context, complexity = 'standard', specialistSlug = null, credentialSlot = null,
-  maxOutputTokens = 1800, reinforced = false, memoryBlock = '', lang = 'es',
+  maxOutputTokens = 1800, reinforced = false, memoryBlock = '',
 }, database) {
   const credentials = loadGeminiCredentials(geminiConfig);
   const credential = selectCredential(credentials, credentialSlot || specialistSlug);
@@ -132,7 +121,7 @@ async function generateWithTiering(geminiConfig, {
   // Prefer tier model by complexity; only test configured model first if it belongs to the active tier or is explicitly compatible.
   const configuredPreferred = credential.model || null;
   const candidateModels = pickModelsForComplexity(complexity, configuredPreferred);
-  const systemInstruction = buildSystemInstruction(agent, { reinforced, memoryBlock, lang });
+  const systemInstruction = buildSystemInstruction(agent, { reinforced, memoryBlock });
 
   let lastError;
   const maxAttempts = Math.min(candidateModels.length, 1 + MAX_RETRIES);
@@ -155,6 +144,5 @@ module.exports = {
   loadGeminiCredentials,
   selectCredential,
   pickModelsForComplexity,
-  callGeminiOnce,
   generateWithTiering,
 };

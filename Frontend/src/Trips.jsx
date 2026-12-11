@@ -24,7 +24,6 @@ import WeatherCard from './WeatherCard'
 import InteractiveMap from './InteractiveMap'
 import { catalogPhoto, photos } from './media'
 import { triggerDropletBurst } from './utils/burst'
-import AgentAssistant from './AgentAssistant'
 
 const currencyCrc = new Intl.NumberFormat('es-CR', {
   style: 'currency',
@@ -60,7 +59,7 @@ function formatDate(value) {
   return String(value).slice(0, 10)
 }
 
-export default function Trips({ token, role, provinces = [], cantons = [], places = [], onVisitCatalog }) {
+export default function Trips({ token, provinces = [], cantons = [], places = [], onVisitCatalog }) {
   const [trips, setTrips] = useState([])
   const [selectedId, setSelectedId] = useState('')
   const [detail, setDetail] = useState(null)
@@ -785,7 +784,7 @@ export default function Trips({ token, role, provinces = [], cantons = [], place
                   <Compass size={13} />
                   {trip.travel_mode_active ? 'Modo viaje activo · En ruta' : 'Modo planificación'}
                 </span>
-                <h3 translate="no">{trip.title}</h3>
+                <h3>{trip.title}</h3>
                 <div className="p07-hero-meta">
                   <span><Calendar size={14} style={{ verticalAlign: '-2px' }} /> {formatDate(trip.start_date)} al {formatDate(trip.end_date)}</span>
                   <span>· {TRANSPORT_LABELS[trip.transport_mode] || trip.transport_mode}</span>
@@ -866,8 +865,6 @@ export default function Trips({ token, role, provinces = [], cantons = [], place
                     </span>
                   )}
                 </div>
-                <AgentAssistant agentId="itinerario" token={token} role={role} title="Organizar mis paradas" context={{ viaje: trip.title, fechas: [trip.start_date, trip.end_date], provincia: trip.province_name, paradas: stops.map(({ place_name, custom_name, day_number, notes }) => ({ lugar: place_name || custom_name, día: day_number, notas: notes })) }} />
-                <AgentAssistant agentId="planificador" token={token} role={role} compact title="Planificador de viaje" context={{ viaje: trip.title, fechas: [trip.start_date, trip.end_date], paradas: stops.map(({ place_name, custom_name, day_number }) => ({ lugar: place_name || custom_name, día: day_number })) }} />
 
                 {stops.length > 0 ? (
                   <div className="p07-timeline">
@@ -994,7 +991,6 @@ export default function Trips({ token, role, provinces = [], cantons = [], place
                   <h3><Wallet size={17} style={{ verticalAlign: '-3px', marginRight: 6 }} />Presupuesto y división</h3>
                   <span className="tn-badge tn-badge-lagoon">{trip.travelers_count} persona(s)</span>
                 </div>
-                <AgentAssistant agentId="presupuesto" token={token} role={role} title="Revisar presupuesto" context={{ viaje: trip.title, presupuestoCRC: trip.budget_crc, personas: trip.travelers_count, gastos: expenses.map(({ label, category, amount, currency }) => ({ label, category, amount, currency })), totalesCRC: expenseSummary, distanciaKm: detail?.route?.distanceKm, duracionMinutos: detail?.route?.durationMinutes, combustibleRECOPE: fuelData }} />
 
                 <div className="p07-kpi-strip">
                   <div className="p07-kpi">
@@ -1127,7 +1123,6 @@ export default function Trips({ token, role, provinces = [], cantons = [], place
                     {packing.filter((i) => i.packed).length}/{packing.length} listo
                   </span>
                 </div>
-                <AgentAssistant agentId="maleta" token={token} role={role} title="Sugerir equipaje" context={{ viaje: trip.title, fechas: [trip.start_date, trip.end_date], cantón: targetCanton, paradas: stops.map(({ place_name, custom_name, day_number, notes }) => ({ lugar: place_name || custom_name, día: day_number, notas: notes })), pronósticoDisponible: Boolean(targetCanton), artículosActuales: packing.map(({ label, packed }) => ({ artículo: label, empacado: packed })) }} />
 
                 {packing.length > 0 ? (
                   <div className="p07-packing-list">
