@@ -76,10 +76,8 @@ export default function Account({ onLogin, register, setRegister }) {
     } catch (error) {
       setFeedback({
         type: 'error',
-        text:
-          register && error.status === 404
-            ? t('account.registrationUnavailable')
-            : error.message,
+        // El backend envía el motivo exacto (registro deshabilitado, 409, 401, 503…).
+        text: error.message,
       })
     } finally {
       setBusy(false)

@@ -100,6 +100,12 @@ function createApp(database, { jwtSecret, allowRegistration = false, gemini, goo
     app.use('/api/auth', createAuthRouter(database, jwtSecret, allowRegistration, authenticate));
     app.use('/api/me', createSocialRouter(database, authenticate, routing));
     app.use('/api/me', createPassportRouter(database, authenticate));
+  } else {
+    // Sin JWT_SECRET el login no puede firmar tokens: responde 503 explícito en lugar de 404.
+    app.use(['/api/auth', '/api/me'], (_request, response) => response.status(503).json({
+      error: 'El acceso a RUTEA todavía no está configurado. Falta JWT_SECRET (32 bytes o más) en el entorno del servidor.',
+      code: 'JWT_SECRET_MISSING',
+    }));
   }
 
   app.use('/api/push', createPushRouter(push, authenticate));
