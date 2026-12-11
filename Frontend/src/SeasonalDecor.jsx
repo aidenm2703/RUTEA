@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { getActiveSeason } from './utils/seasonal'
 import './SeasonalDecor.css'
 
-const SNOW_COUNT = 42
+const SNOW_COUNT = 18
 const CONFETTI_COUNT = 36
 const CONFETTI_COLORS = ['#F5C542', '#8CC47D', '#2A7992', '#B8603C', '#FFFFFF', '#90CFE4']
 
