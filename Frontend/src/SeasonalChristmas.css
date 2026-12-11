@@ -3,14 +3,17 @@
 
 /* ---------- 1. Guirnalda superior con luces ---------- */
 
+/* Justo debajo de la barra superior (68 px) para que no quede tapada por ella */
 .rutea-garland {
   position: absolute;
-  top: 0;
+  top: 68px;
   left: 0;
   width: 100%;
   height: 24px;
   pointer-events: none;
-  filter: drop-shadow(0 1px 2px rgba(23, 63, 74, 0.14));
+  filter:
+    drop-shadow(0 0 2px rgba(255, 255, 255, 0.85))
+    drop-shadow(0 1px 3px rgba(0, 0, 0, 0.35));
 }
 
 .rutea-bulb-a {
@@ -113,12 +116,16 @@
 
 /* ---------- 3. Ramas de pino en las esquinas inferiores ---------- */
 
+/* Halo claro alrededor de la rama para que se distinga sobre fondos oscuros */
 .rutea-corner-sprig {
   position: absolute;
   bottom: 0;
   pointer-events: none;
   will-change: transform;
-  filter: drop-shadow(0 3px 6px rgba(23, 63, 74, 0.16));
+  filter:
+    drop-shadow(0 0 2px rgba(255, 255, 255, 0.9))
+    drop-shadow(0 0 8px rgba(255, 255, 255, 0.45))
+    drop-shadow(0 3px 6px rgba(0, 0, 0, 0.35));
 }
 
 .rutea-corner-sprig--left {
