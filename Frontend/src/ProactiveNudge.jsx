@@ -1,38 +1,39 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Bot, X } from 'lucide-react'
 import { api } from './services/api'
-import './ProactiveNudge.css'
+import InsightCard from './InsightCard'
 
-const AGENT_NAMES = {
-  explorador: 'Explorador', maleta: 'Maleta', accesibilidad: 'Accesibilidad', preguntale: 'Pregúntale',
-  itinerario: 'Itinerario', planificador: 'Planificador', presupuesto: 'Presupuesto', recuerdos: 'Recuerdos',
-}
-
-const DISMISSED_KEY = 'rutea-nudge-dismissed'
+const DISMISSED_KEY = 'rutea-insight-dismissed'
+const MAX_DISMISSED = 50
 
 function readDismissed() {
-  try { return new Set(JSON.parse(sessionStorage.getItem(DISMISSED_KEY) || '[]')) } catch { return new Set() }
+  try {
+    const list = JSON.parse(localStorage.getItem(DISMISSED_KEY) || '[]')
+    return Array.isArray(list) ? list.filter((id) => typeof id === 'string') : []
+  } catch { return [] }
 }
 
+// Guardar «No me interesa» en este dispositivo: el orquestador deja de proponer ese insight.
 function rememberDismissed(id) {
   try {
-    const next = [...readDismissed(), id].slice(-50)
-    sessionStorage.setItem(DISMISSED_KEY, JSON.stringify(next))
-  } catch { /* almacenamiento no disponible: solo se oculta en esta vista */ }
+    const next = [...new Set([...readDismissed(), id])].slice(-MAX_DISMISSED)
+    localStorage.setItem(DISMISSED_KEY, JSON.stringify(next))
+  } catch { /* sin almacenamiento: solo se oculta en esta sesión */ }
 }
 
 /**
- * Sugerencia que el agente da sin que la persona escriba nada.
- * Se pide una vez por cambio real de contexto y se muestra una sola tarjeta por pantalla.
+ * Contenedor de la inteligencia ambiental: pide al backend el insight de una superficie
+ * (el orquestador ya eligió uno) y lo muestra como tarjeta. Si no hay nada que decir, no renderiza nada.
+ * El contexto de la pantalla se pasa como prop; las superficies 'explorar' y 'sellos' no lo necesitan.
  */
-export default function ProactiveNudge({ surface, token, context }) {
-  const [suggestion, setSuggestion] = useState(null)
+export default function ProactiveNudge({ surface, token, context, onAction, variant = 'card' }) {
+  const [insight, setInsight] = useState(null)
   const [dismissed, setDismissed] = useState(() => readDismissed())
 
-  // Clave estable: evita pedir de nuevo si el objeto cambia pero el contenido no.
+  // Claves estables: evitan pedir de nuevo si el objeto cambia pero el contenido no.
   const contextKey = useMemo(() => {
-    try { return JSON.stringify(context ?? {}) } catch { return '' }
+    try { return JSON.stringify(context ?? {}) } catch { return '{}' }
   }, [context])
+  const dismissedKey = JSON.stringify(dismissed)
 
   useEffect(() => {
     if (!token || !surface) return undefined
@@ -41,38 +42,26 @@ export default function ProactiveNudge({ surface, token, context }) {
       token,
       method: 'POST',
       signal: controller.signal,
-      body: { surface, context: JSON.parse(contextKey || '{}') },
+      body: { surface, context: JSON.parse(contextKey), dismissed: JSON.parse(dismissedKey) },
     }).then((res) => {
-      if (!controller.signal.aborted) setSuggestion(res.suggestions?.[0] ?? null)
+      if (!controller.signal.aborted) setInsight(res.insight ?? null)
     }).catch(() => {
-      if (!controller.signal.aborted) setSuggestion(null)
+      if (!controller.signal.aborted) setInsight(null)
     })
     return () => controller.abort()
-  }, [surface, token, contextKey])
+  }, [surface, token, contextKey, dismissedKey])
 
-  if (!token || !suggestion || dismissed.has(suggestion.id)) return null
-
-  const agentName = AGENT_NAMES[suggestion.agentId] ?? 'RUTEA'
+  if (!token || !insight) return null
 
   return (
-    <aside className="proactive-nudge" aria-label={`Sugerencia del agente ${agentName}`} aria-live="polite">
-      <Bot size={18} aria-hidden="true" />
-      <div className="proactive-nudge-body">
-        <small>Agente {agentName}</small>
-        <strong>{suggestion.title}</strong>
-        <p>{suggestion.body}</p>
-      </div>
-      <button
-        type="button"
-        className="proactive-nudge-close"
-        aria-label="Ocultar sugerencia"
-        onClick={() => {
-          rememberDismissed(suggestion.id)
-          setDismissed(readDismissed())
-        }}
-      >
-        <X size={16} aria-hidden="true" />
-      </button>
-    </aside>
+    <InsightCard
+      insight={insight}
+      variant={variant}
+      onAction={onAction}
+      onDismiss={(item) => {
+        rememberDismissed(item.id)
+        setDismissed(readDismissed())
+      }}
+    />
   )
 }

@@ -27,6 +27,7 @@ import Moderation from './Moderation'
 import PlaceCard from './PlaceCard'
 import PlaceDetailSheet from './PlaceDetailSheet'
 import StampCollection from './StampCollection'
+import ProactiveNudge from './ProactiveNudge'
 import AboutRutea from './AboutRutea'
 import AdminPanel from './AdminPanel'
 import Landing from './Landing'
@@ -902,6 +903,17 @@ export default function App() {
                   )}
                 </div>
               </header>
+
+              <ProactiveNudge
+                surface="explorar"
+                token={token}
+                variant="banner"
+                onAction={(accion) => {
+                  if (accion?.tipo !== 'ver-lugar' || !accion.slug) return
+                  const place = places.find((item) => item.slug === accion.slug)
+                  if (place) setSelectedPlace(place)
+                }}
+              />
 
               {catalogStatus ?? <>
                 {/* Modal unificado vía portal (mantiene visible el cursor personalizado) */}

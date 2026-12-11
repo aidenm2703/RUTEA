@@ -1,0 +1,90 @@
+.insight-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 10px 0;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+  background: color-mix(in srgb, currentColor 6%, transparent);
+  font-size: 0.9rem;
+}
+
+.insight-card--banner {
+  margin: 0 0 16px;
+  padding: 14px 18px;
+  border-width: 1.5px;
+}
+
+.insight-card-icon {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  opacity: 0.8;
+}
+
+.insight-card-body {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.insight-card-agent {
+  opacity: 0.7;
+  font-size: 0.75rem;
+}
+
+.insight-card-title {
+  font-size: 0.98rem;
+}
+
+.insight-card-message,
+.insight-card-why {
+  margin: 0;
+  opacity: 0.9;
+}
+
+.insight-card-why {
+  font-size: 0.82rem;
+  opacity: 0.75;
+}
+
+.insight-card-why span {
+  font-weight: 600;
+}
+
+.insight-card-action {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.insight-card-action:hover,
+.insight-card-action:focus-visible {
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+
+.insight-card-dismiss {
+  flex: 0 0 auto;
+  background: transparent;
+  border: 0;
+  padding: 4px;
+  cursor: pointer;
+  color: inherit;
+  opacity: 0.6;
+}
+
+.insight-card-dismiss:hover,
+.insight-card-dismiss:focus-visible {
+  opacity: 1;
+}

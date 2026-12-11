@@ -6,6 +6,7 @@ import { photos } from './media'
 import PassportStamp from './PassportStamp'
 import RuteaLoader from './RuteaLoader'
 import { CUSTOM_STAMPS, STAMP_COLLECTIONS, resolveStampImage } from './data/sellosManifest'
+import ProactiveNudge from './ProactiveNudge'
 import { triggerDropletBurst } from './utils/burst'
 
 const STATUS_TABS = [
@@ -316,6 +317,7 @@ export default function StampCollection({
       className={embedded ? 'stamps-embedded-section' : undefined}
       aria-labelledby={embedded ? 'stamps-embedded-title' : 'stamps-page-title'}
     >
+      <ProactiveNudge surface="sellos" token={token} />
       {embedded ? (
         <div className="sp-section-head">
           <div>

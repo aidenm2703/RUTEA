@@ -7,7 +7,8 @@ const { findProvince, listProvinces, listCantons } = require('../repositories/ca
 const { getPassport } = require('../repositories/passport.repository');
 const { requestGoogle } = require('./google-places.routes');
 const { minimizeSensitiveText } = require('../services/agents/privacy');
-const { PROACTIVE_ROLES, sanitizeProactiveInput, buildProactiveSuggestions } = require('../services/agents/proactive');
+const { PROACTIVE_ROLES, sanitizeProactiveInput, buildProactiveSuggestions, orquestar } = require('../services/agents/proactive');
+const { SERVER_SURFACES, serverSurfaceInsights } = require('../services/agents/insights');
 const {
   detectLocationInPrompt,
   hasForbiddenPhrases,
@@ -519,7 +520,7 @@ function createAgentsRouter(database, gemini, exchange, forecastService, service
   // Sugerencias proactivas: sin llamadas al modelo. Va antes de '/:id' para no confundirse con un agente.
   router.post('/proactive', rateLimit({ windowMs: 60000, limit: 30,
     message: { error: 'Demasiadas sugerencias seguidas. Intenta en un minuto.' } }), async (request, response) => {
-    if (!PROACTIVE_ROLES.includes(request.user.role)) return response.json({ suggestions: [], personalized: false });
+    if (!PROACTIVE_ROLES.includes(request.user.role)) return response.json({ insight: null, personalized: false });
     const input = sanitizeProactiveInput(request.body);
     if (!input) return response.status(400).json({ error: 'Pantalla o contexto de sugerencia inválido.' });
 
@@ -533,8 +534,23 @@ function createAgentsRouter(database, gemini, exchange, forecastService, service
       ).catch(() => ({ rows: [] }));
       prefs = row ?? null;
     }
-    const suggestions = buildProactiveSuggestions(input, prefs, { now: Date.now(), limit: 1 });
-    return response.json({ suggestions, personalized: Boolean(prefs) });
+    // Explorar y Sellos leen los datos de la persona en el servidor; el resto usa el contexto de la pantalla.
+    let serverCandidates = [];
+    if (SERVER_SURFACES.includes(input.surface)) {
+      const { rows: [personal] } = await database.query(
+        'select allow_personalization from rutea.user_preferences where user_id = $1',
+        [request.user.id],
+      ).catch(() => ({ rows: [] }));
+      serverCandidates = await serverSurfaceInsights(input.surface, {
+        database,
+        userId: request.user.id,
+        allowPersonalization: personal ? personal.allow_personalization !== false : true,
+      });
+    }
+    const insights = serverCandidates.length
+      ? orquestar(serverCandidates, { dismissed: input.dismissed, limit: 1 })
+      : buildProactiveSuggestions(input, prefs, { now: Date.now(), limit: 1 });
+    return response.json({ insight: insights[0] ?? null, personalized: Boolean(prefs) });
   });
 
   router.post('/:id', rateLimit({ windowMs: 60000, limit: 8,
