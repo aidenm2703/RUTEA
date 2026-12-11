@@ -154,6 +154,7 @@ export default function App() {
   const [publishContext, setPublishContext] = useState({ mode: 'photo', returnTo: 'comunidad' })
   const [showMap, setShowMap] = useState(true)
   const [selectedPlace, setSelectedPlace] = useState(null)
+  const [mapInsightSlug, setMapInsightSlug] = useState(null)
   const [weatherDestinations, setWeatherDestinations] = useState(null)
   const [mapFocus, setMapFocus] = useState(false)
   const [routePill, setRoutePill] = useState('')
@@ -793,6 +794,7 @@ export default function App() {
                       <InteractiveMap
                         token={token}
                         places={visiblePlaces}
+                        insightSlug={mapInsightSlug}
                         onSelectPlace={(place) => changeFilters({ ...emptyFilters, search: place.name })}
                         onOpenDetail={(place) => setSelectedPlace(place)}
                         onHideMap={() => setShowMap(false)}
@@ -908,6 +910,7 @@ export default function App() {
                 surface="explorar"
                 token={token}
                 variant="banner"
+                onInsight={(item) => setMapInsightSlug(item?.accion?.slug ?? null)}
                 onAction={(accion) => {
                   if (accion?.tipo !== 'ver-lugar' || !accion.slug) return
                   const place = places.find((item) => item.slug === accion.slug)
@@ -1580,7 +1583,7 @@ export default function App() {
               />
             ))}
             {view === 'agentes' && <Agents launch={agentLaunch} token={token} provinces={catalog.provinces} cantons={catalog.cantons} openPassport={() => navigate('pasaporte')} />}
-            {view === 'glosario' && (catalogStatus ?? <Glossary terms={catalog.glossary} provinces={catalog.provinces} />)}
+            {view === 'glosario' && (catalogStatus ?? <Glossary terms={catalog.glossary} provinces={catalog.provinces} token={token} />)}
             {view === 'pasaporte' && <Passport token={token} updateSession={updateSession} catalog={catalog}
               catalogStatus={catalogStatus} places={places} destination={destination} clearDestination={() => setDestination('')}
               onOpenEditProfile={() => navigate('editar-perfil')}

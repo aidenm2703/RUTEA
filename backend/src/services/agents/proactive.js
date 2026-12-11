@@ -5,7 +5,7 @@
 // devuelve como máximo `limit` insights para no saturar la vista.
 // Solo usa memoria o preferencias si la persona dio consentimiento.
 
-const SURFACES = ['mapa', 'lugar', 'viaje', 'pasaporte', 'explorar', 'sellos'];
+const SURFACES = ['mapa', 'lugar', 'viaje', 'pasaporte', 'explorar', 'sellos', 'comunidad', 'notificaciones', 'biodiversidad', 'resumen', 'glosario'];
 const PROACTIVE_ROLES = ['traveler', 'admin'];
 const DAY_MS = 86400000;
 const TOTAL_PROVINCES = 7;
@@ -256,12 +256,15 @@ const CLIENT_BUILDERS = {
  * Insights para las superficies que solo necesitan el contexto que envía el cliente.
  * Las superficies 'explorar' y 'sellos' las arma el servidor (ver services/agents/insights.js).
  */
-function buildProactiveSuggestions(input, rawPrefs = null, { now = Date.now(), limit = 1 } = {}) {
+function clientCandidates(input, rawPrefs = null, now = Date.now()) {
   if (!input) return [];
   const build = CLIENT_BUILDERS[input.surface];
   if (!build) return [];
-  const prefs = normalizePreferences(rawPrefs ?? {});
-  return orquestar(build(input, prefs, now), { dismissed: input.dismissed ?? [], limit });
+  return build(input, normalizePreferences(rawPrefs ?? {}), now);
+}
+
+function buildProactiveSuggestions(input, rawPrefs = null, { now = Date.now(), limit = 1 } = {}) {
+  return orquestar(clientCandidates(input, rawPrefs, now), { dismissed: input?.dismissed ?? [], limit });
 }
 
 module.exports = {
@@ -272,6 +275,7 @@ module.exports = {
   sanitizeProactiveInput,
   normalizePreferences,
   buildProactiveSuggestions,
+  clientCandidates,
   orquestar,
   insight,
 };

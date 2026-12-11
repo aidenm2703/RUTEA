@@ -30,6 +30,7 @@ const MIGRATIONS = [
   ['expansion-v2.sql', "to_regclass('rutea.trips') is not null"],
   ['social-year-review.sql', "to_regclass('rutea.friendships') is not null and to_regclass('rutea.catalog_embeddings') is not null and exists (select 1 from information_schema.columns where table_schema = 'rutea' and table_name = 'community_photos' and column_name = 'visited_on')"],
   ['google-oauth.sql', "exists (select 1 from information_schema.columns where table_schema = 'rutea' and table_name = 'users' and column_name = 'google_sub')"],
+  ['insight-feedback.sql', "to_regclass('rutea.insight_feedback') is not null"],
   ['push-subscriptions.sql', "to_regclass('rutea.push_subscriptions') is not null"],
   ['sellos-pasaporte.sql', "to_regclass('rutea.user_activity_logs') is not null"],
   ['admin-action-logs.sql', "to_regclass('rutea.admin_action_logs') is not null"],

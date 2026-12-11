@@ -88,3 +88,14 @@
 .insight-card-dismiss:focus-visible {
   opacity: 1;
 }
+
+.insight-card--notification {
+  margin: 0 0 12px;
+  border-style: dashed;
+  background: transparent;
+}
+
+/* Pin del Explorador en el mapa: se distingue de los pines normales. */
+.p03-pin--insight {
+  box-shadow: 0 0 0 3px rgba(245, 179, 53, 0.9), 0 6px 14px rgba(0, 0, 0, 0.25);
+}

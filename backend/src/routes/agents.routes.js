@@ -7,8 +7,15 @@ const { findProvince, listProvinces, listCantons } = require('../repositories/ca
 const { getPassport } = require('../repositories/passport.repository');
 const { requestGoogle } = require('./google-places.routes');
 const { minimizeSensitiveText } = require('../services/agents/privacy');
-const { PROACTIVE_ROLES, sanitizeProactiveInput, buildProactiveSuggestions, orquestar } = require('../services/agents/proactive');
-const { SERVER_SURFACES, serverSurfaceInsights } = require('../services/agents/insights');
+const { PROACTIVE_ROLES, sanitizeProactiveInput, clientCandidates } = require('../services/agents/proactive');
+const {
+  SERVER_SURFACES,
+  serverSurfaceInsights,
+  agentStatus,
+  loadFeedback,
+  recordDismissal,
+  decide,
+} = require('../services/agents/insights');
 const {
   detectLocationInPrompt,
   hasForbiddenPhrases,
@@ -534,23 +541,47 @@ function createAgentsRouter(database, gemini, exchange, forecastService, service
       ).catch(() => ({ rows: [] }));
       prefs = row ?? null;
     }
-    // Explorar y Sellos leen los datos de la persona en el servidor; el resto usa el contexto de la pantalla.
-    let serverCandidates = [];
-    if (SERVER_SURFACES.includes(input.surface)) {
-      const { rows: [personal] } = await database.query(
-        'select allow_personalization from rutea.user_preferences where user_id = $1',
-        [request.user.id],
-      ).catch(() => ({ rows: [] }));
-      serverCandidates = await serverSurfaceInsights(input.surface, {
+    const now = Date.now();
+    // Superficies de servidor: los agentes leen la capa de contexto con los datos de la persona.
+    // 'viaje' combina al Planificador de servidor con las reglas de la pantalla.
+    const serverSurface = SERVER_SURFACES.includes(input.surface);
+    let candidates = [];
+    if (serverSurface) {
+      candidates = await serverSurfaceInsights(input.surface, {
         database,
         userId: request.user.id,
-        allowPersonalization: personal ? personal.allow_personalization !== false : true,
+        biodiversity: services.biodiversity ?? null,
+        now,
       });
     }
-    const insights = serverCandidates.length
-      ? orquestar(serverCandidates, { dismissed: input.dismissed, limit: 1 })
-      : buildProactiveSuggestions(input, prefs, { now: Date.now(), limit: 1 });
-    return response.json({ insight: insights[0] ?? null, personalized: Boolean(prefs) });
+    if (!serverSurface || input.surface === 'viaje') {
+      candidates = candidates.concat(clientCandidates(input, prefs, now));
+    }
+
+    const feedback = await loadFeedback(database, request.user.id);
+    const [top] = decide(candidates, {
+      dismissed: [...input.dismissed, ...feedback.dismissedIds],
+      suppressedAgents: feedback.suppressedAgents,
+      limit: 1,
+    });
+    return response.json({ insight: top ?? null, personalized: Boolean(prefs) });
+  });
+
+  // Estado de cada agente para el panel de Agentes: qué cubre y qué descubrió por última vez.
+  router.get('/status', async (request, response) => {
+    if (!PROACTIVE_ROLES.includes(request.user.role)) return response.json({ agents: [], suppressedAgents: [] });
+    const feedback = await loadFeedback(database, request.user.id);
+    return response.json({ agents: agentStatus(request.user.id), suppressedAgents: feedback.suppressedAgents });
+  });
+
+  // «No me interesa»: se guarda para no repetir el insight y para silenciar al agente si se repite.
+  router.post('/proactive/dismiss', rateLimit({ windowMs: 60000, limit: 60,
+    message: { error: 'Demasiados rechazos seguidos. Intenta en un minuto.' } }), async (request, response) => {
+    const id = typeof request.body?.id === 'string' ? request.body.id.trim().slice(0, 120) : '';
+    const agenteId = typeof request.body?.agenteId === 'string' ? request.body.agenteId.trim().slice(0, 40) : '';
+    if (!id || !agenteId) return response.status(400).json({ error: 'Falta el insight a descartar.' });
+    await recordDismissal(database, request.user.id, { id, agenteId }).catch(() => {});
+    return response.json({ ok: true });
   });
 
   router.post('/:id', rateLimit({ windowMs: 60000, limit: 8,

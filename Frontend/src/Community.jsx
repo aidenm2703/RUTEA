@@ -25,6 +25,7 @@ import { catalogPhoto, photos } from './media'
 import { triggerDropletBurst } from './utils/burst'
 import { resizePhoto } from './utils/resizePhoto'
 
+import ProactiveNudge from './ProactiveNudge'
 const THEMES = [
   { id: '', label: 'Todas', tone: 'all' },
   { id: 'general', label: 'General', tone: 'sky' },
@@ -443,6 +444,7 @@ export default function Community({
 
   return (
     <section className="stc-com-page" aria-label="Comunidad y feed viajero">
+      <ProactiveNudge surface="comunidad" token={token} />
       {/* Hero compacto estilo Libreta de Campo (Stitch) */}
       <header className="stc-com-hero">
         <img className="stc-com-hero-bg" src={photos.volcano.src} alt="" aria-hidden="true" />

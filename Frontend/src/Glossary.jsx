@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { BookOpen, Compass, ExternalLink, MapPin, MessageCircle, Search, Sparkles, Utensils, X } from 'lucide-react'
 import { photos } from './media'
 
+import ProactiveNudge from './ProactiveNudge'
 const foodCategories = new Set(['gastronomy', 'gastronomia', 'food', 'drinks'])
 
 const CATEGORY_LABELS = {
@@ -27,7 +28,7 @@ function getToneForCategory(cat, index = 0) {
   return FALLBACK_TONES[index % FALLBACK_TONES.length]
 }
 
-export default function Glossary({ terms = [], provinces = [] }) {
+export default function Glossary({ terms = [], provinces = [], token = null }) {
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState('')
 
@@ -67,6 +68,7 @@ export default function Glossary({ terms = [], provinces = [] }) {
 
   return (
     <section className="tn-page glo-page" aria-label="Glosario de viaje y expresiones costarricenses">
+      <ProactiveNudge surface="glosario" token={token} />
       <header className="glo-hero">
         <img className="glo-hero-bg" src={photos.national.src} alt="" aria-hidden="true" />
         <div className="glo-hero-scrim" aria-hidden="true" />

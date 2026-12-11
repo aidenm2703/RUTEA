@@ -1,0 +1,81 @@
+.agent-status-panel {
+  margin: 18px 0 22px;
+  padding: 16px 18px;
+  border-radius: 18px;
+  border: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+  background: color-mix(in srgb, currentColor 4%, transparent);
+}
+
+.agent-status-head h2 {
+  margin: 0 0 4px;
+  font-size: 1.1rem;
+}
+
+.agent-status-head p,
+.agent-status-orchestrator {
+  margin: 0;
+  font-size: 0.88rem;
+  opacity: 0.8;
+}
+
+.agent-status-orchestrator {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.agent-status-grid {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+}
+
+.agent-status-card {
+  display: grid;
+  gap: 4px;
+  padding: 12px;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, currentColor 12%, transparent);
+  font-size: 0.86rem;
+}
+
+.agent-status-card-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.agent-status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: color-mix(in srgb, currentColor 30%, transparent);
+}
+
+.agent-status-card.is-active .agent-status-dot {
+  background: #3f8f5b;
+}
+
+.agent-status-card small {
+  opacity: 0.7;
+}
+
+.agent-status-card p {
+  margin: 0;
+}
+
+.agent-status-finding {
+  opacity: 0.9;
+}
+
+.agent-status-finding span {
+  font-weight: 600;
+}
+
+.agent-status-finding.is-idle {
+  opacity: 0.55;
+}

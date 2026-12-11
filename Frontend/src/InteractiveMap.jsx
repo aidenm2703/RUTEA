@@ -120,7 +120,7 @@ function buildPopupHtml(place) {
   `
 }
 
-export default function InteractiveMap({ token, places = [], routeGeometry = [], onSelectPlace, onOpenDetail, onHideMap, showSnitLayers = false }) {
+export default function InteractiveMap({ token, places = [], routeGeometry = [], onSelectPlace, onOpenDetail, onHideMap, showSnitLayers = false, insightSlug = null }) {
   const mapNodeRef = useRef(null)
   const mapRef = useRef(null)
   const markersLayerRef = useRef(null)
@@ -252,8 +252,10 @@ export default function InteractiveMap({ token, places = [], routeGeometry = [],
       const isFree = place.services?.includes('free')
       const isAccessible = Boolean(place.accessibility_features?.length)
       const isSelected = place.slug === selectedSlug
-      const modifier = isSelected ? 'p03-pin--selected' : isAccessible ? 'p03-pin--access' : isFree ? 'p03-pin--free' : ''
-      const symbol = isAccessible ? '♿' : isFree ? '★' : '●'
+      // Pin del agente: el lugar que propuso el Explorador se destaca con su propio símbolo.
+      const isInsight = place.slug === insightSlug
+      const modifier = isSelected ? 'p03-pin--selected' : isInsight ? 'p03-pin--insight' : isAccessible ? 'p03-pin--access' : isFree ? 'p03-pin--free' : ''
+      const symbol = isInsight ? '✦' : isAccessible ? '♿' : isFree ? '★' : '●'
 
       const icon = L.divIcon({
         className: 'p03-pin-wrapper',
@@ -290,7 +292,7 @@ export default function InteractiveMap({ token, places = [], routeGeometry = [],
 
       marker.addTo(layer)
     })
-  }, [mappable, selectedSlug])
+  }, [mappable, selectedSlug, insightSlug])
 
   // Render optional route polyline
   useEffect(() => {

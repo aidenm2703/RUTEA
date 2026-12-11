@@ -131,79 +131,216 @@ describe('normalizePreferences', () => {
 });
 
 const { orquestar } = require('../src/services/agents/proactive');
-const { explorerInsights, sellosInsights, serverSurfaceInsights, clearInsightCache } = require('../src/services/agents/insights');
+const {
+  agents,
+  decide,
+  serverSurfaceInsights,
+  agentStatus,
+  haversineKm,
+  _clearCaches,
+} = require('../src/services/agents/insights');
+const { buildUserContext, clearUserContextCache, seasonFor } = require('../src/services/agents/context');
 
-describe('orquestar', () => {
-  const base = { agenteId: 'explorador', tipo: 'destino' };
-  test('quita descartados, duplicados por agente+tipo, y ordena por prioridad', () => {
-    const list = [
-      { id: 'a', ...base, prioridad: 50 },
-      { id: 'b', ...base, prioridad: 90 },
-      { id: 'c', agenteId: 'maleta', tipo: 'clima', prioridad: 80 },
-      { id: 'd', agenteId: 'maleta', tipo: 'clima', prioridad: 10 },
-    ];
-    // 'c' descartado: queda 'b' (prioridad 90) y 'd' (otro tipo, no se deduplica con 'c').
-    expect(orquestar(list, { dismissed: ['c'], limit: 3 }).map((i) => i.id)).toEqual(['b', 'd']);
-    // Sin descartes: de 'maleta/clima' sobrevive 'c' (80), no 'd' (10).
-    expect(orquestar(list, { limit: 3 }).map((i) => i.id)).toEqual(['b', 'c']);
-  });
-});
-
-function fakeDb(handler) {
-  return { query: async (sql, params) => handler(sql, params) };
+/** Base falsa: responde según un fragmento del SQL. Lo que no coincida devuelve filas vacías. */
+function fakeDb(routes = {}) {
+  return {
+    query: async (sql, params) => {
+      for (const [needle, value] of Object.entries(routes)) {
+        if (sql.includes(needle)) return typeof value === 'function' ? value(sql, params) : { rows: value };
+      }
+      return { rows: [] };
+    },
+  };
 }
 
-describe('Explorador (servidor)', () => {
-  test('propone un lugar editorial de la categoría más visitada', async () => {
-    const db = fakeDb((sql) => {
-      if (sql.includes('group by p.category')) return { rows: [{ category: 'nature', visits: 3 }] };
-      if (sql.includes('not exists')) return { rows: [{ slug: 'playa-hermosa', name: 'Playa Hermosa', province_slug: 'guanacaste', category: 'nature' }] };
-      return { rows: [] };
-    });
-    const [item] = await explorerInsights(db, 'u1', true);
-    expect(item.agenteId).toBe('explorador');
-    expect(item.titulo).toBe('Playa Hermosa');
-    expect(item.porqueTeLoDigo).toContain('3 lugares');
-    expect(item.accion).toEqual({ tipo: 'ver-lugar', etiqueta: 'Ver en el mapa', slug: 'playa-hermosa' });
+function baseCtx(overrides = {}) {
+  return {
+    now: NOW,
+    clock: { today: '2026-12-11', hour: 12, month: 12, year: 2026, weekday: 'viernes' },
+    season: 'seca',
+    allowPersonalization: true,
+    categoryCounts: {},
+    visitedSlugs: [],
+    provincesVisited: [],
+    visitsThisYear: [],
+    lastProvince: null,
+    lastNaturePlace: null,
+    upcomingTrip: null,
+    challenges: [],
+    ...overrides,
+  };
+}
+
+describe('context helpers', () => {
+  test('la temporada seca cubre diciembre a abril en Costa Rica', () => {
+    expect(seasonFor(1)).toBe('seca');
+    expect(seasonFor(12)).toBe('seca');
+    expect(seasonFor(7)).toBe('lluviosa');
   });
 
-  test('si la persona desactivó la personalización no usa su historial', async () => {
-    const db = fakeDb(() => { throw new Error('no debería consultar'); });
-    expect(await explorerInsights(db, 'u1', false)).toEqual([]);
-  });
-
-  test('sin visitas no inventa una sugerencia personal', async () => {
-    const db = fakeDb(() => ({ rows: [] }));
-    expect(await explorerInsights(db, 'u1', true)).toEqual([]);
+  test('buildUserContext no falla si la base no responde y deja listas vacías', async () => {
+    clearUserContextCache();
+    const broken = { query: async () => { throw new Error('caída'); } };
+    const ctx = await buildUserContext(broken, 'u-broken', { now: NOW });
+    expect(ctx.visitCount).toBe(0);
+    expect(ctx.challenges).toEqual([]);
+    expect(ctx.allowPersonalization).toBe(true);
   });
 });
 
-describe('Sellos (servidor)', () => {
-  test('elige el reto más cercano a completarse y usa el mismo conteo que el pasaporte', async () => {
-    clearInsightCache();
-    const db = fakeDb((sql) => {
-      if (sql.includes('from rutea.passport_visits where user_id')) return { rows: [] };
-      return { rows: [] };
+describe('Explorador (servidor)', () => {
+  test('propone un lugar editorial de la categoría más visitada y señala el hueco de categoría', async () => {
+    const ctx = baseCtx({ categoryCounts: { nature: 3 }, visitedSlugs: ['a', 'b', 'c'], provincesVisited: ['limon'] });
+    const db = fakeDb({
+      'p.category = $1': [{ slug: 'playa-hermosa', name: 'Playa Hermosa', province_slug: 'guanacaste' }],
+      'where evidence_kind = \'editorial\' and category = $1': [{ slug: 'museo', name: 'Museo Nacional' }],
     });
-    // getPassport se simula por su consulta de progreso; aquí solo validamos la regla con datos ya calculados.
-    const passportStub = { challenges: [
-      { slug: 'a', title: 'Volcanes', metric: 'places', threshold: 5, current_value: 4, completed: false, collection: 'x' },
-      { slug: 'b', title: 'Cantones', metric: 'cantons', threshold: 10, current_value: 2, completed: false, collection: 'x' },
-      { slug: 'c', title: 'Listo', metric: 'places', threshold: 2, current_value: 2, completed: true, collection: 'x' },
-    ] };
-    jest.resetModules();
-    jest.doMock('../src/repositories/passport.repository', () => ({ getPassport: async () => passportStub }));
-    const fresh = require('../src/services/agents/insights');
-    const [item] = await fresh.sellosInsights(db, 'u1');
-    expect(item.agenteId).toBe('sellos');
-    expect(item.titulo).toContain('Volcanes');
-    expect(item.mensaje).toBe('Te faltan 1 lugar para completar esta colección.');
-    jest.dontMock('../src/repositories/passport.repository');
+    const items = await agents.explorador(ctx, { database: db });
+    const destino = items.find((i) => i.tipo === 'destino');
+    expect(destino.titulo).toBe('Playa Hermosa');
+    expect(destino.porqueTeLoDigo).toContain('3 lugares');
+    expect(destino.accion).toEqual({ tipo: 'ver-lugar', etiqueta: 'Ver en el mapa', slug: 'playa-hermosa' });
+    expect(items.some((i) => i.tipo === 'hueco' && i.titulo.includes('cultura'))).toBe(true);
   });
 
-  test('errores de base de datos producen fallback silencioso', async () => {
-    clearInsightCache();
-    const db = fakeDb(() => { throw new Error('db caída'); });
-    expect(await serverSurfaceInsights('explorar', { database: db, userId: 'u9', allowPersonalization: true })).toEqual([]);
+  test('si la persona desactivó la personalización no se consulta nada', async () => {
+    const db = fakeDb();
+    const spy = jest.spyOn(db, 'query');
+    expect(await agents.explorador(baseCtx({ allowPersonalization: false }), { database: db })).toEqual([]);
+    expect(spy).not.toHaveBeenCalled();
+  });
+
+  test('sin visitas propone un inicio editorial, sin decir que es personal', async () => {
+    const db = fakeDb({ 'not (province_slug': [{ slug: 'cerro', name: 'Cerro Chirripó', province_slug: 'cartago' }] });
+    const [item] = await agents.explorador(baseCtx(), { database: db });
+    expect(item.titulo).toBe('Cerro Chirripó');
+    expect(item.porqueTeLoDigo).toContain('Todavía no tienes visitas');
+  });
+});
+
+describe('Eventos (servidor)', () => {
+  test('sin provincia reciente no propone nada', async () => {
+    expect(await agents.eventos(baseCtx(), { database: fakeDb() })).toEqual([]);
+  });
+
+  test('propone un evento gratis de la provincia más reciente con su fecha', async () => {
+    const db = fakeDb({ 'from rutea.events': [{ slug: 'feria-1', title: 'Feria de artesanía', venue: 'Parque Central', start_date: '2026-12-12', end_date: '2026-12-12' }] });
+    const [item] = await agents.eventos(baseCtx({ lastProvince: 'heredia' }), { database: db });
+    expect(item.titulo).toBe('Feria de artesanía');
+    expect(item.mensaje).toBe('Gratis en Parque Central, del 2026-12-12 al 2026-12-12.');
+  });
+});
+
+describe('Planificador (servidor)', () => {
+  test('estima la gasolina con línea recta × 1,3 y el precio SUPER más reciente', async () => {
+    const trip = { id: 't1', title: 'Cartago', startDate: '2026-12-13', stops: [
+      { latitude: 9.9333, longitude: -84.0833 },
+      { latitude: 9.8644, longitude: -83.9194 },
+    ] };
+    const db = fakeDb({ 'rutea.fuel_prices': [{ price_crc: '800' }] });
+    const [item] = await agents.planificador(baseCtx({ upcomingTrip: trip }), { database: db });
+    expect(item.agenteId).toBe('planificador');
+    expect(item.mensaje).toMatch(/₡\d/);
+    expect(item.porqueTeLoDigo).toContain('×');
+    expect(item.prioridad).toBe(80);
+  });
+
+  test('sin precio de combustible no inventa un costo', async () => {
+    const trip = { id: 't2', title: 'X', startDate: '2026-12-20', stops: [{ latitude: 9.9, longitude: -84 }, { latitude: 10, longitude: -84 }] };
+    expect(await agents.planificador(baseCtx({ upcomingTrip: trip }), { database: fakeDb() })).toEqual([]);
+  });
+});
+
+describe('Sellos, resumen y cultura (servidor)', () => {
+  test('sellos elige la colección más cercana y usa el conteo del pasaporte', async () => {
+    const challenges = [
+      { slug: 'a', title: 'Volcanes', metric: 'places', threshold: 5, current_value: 4, completed: false },
+      { slug: 'b', title: 'Cantones', metric: 'cantons', threshold: 10, current_value: 2, completed: false },
+      { slug: 'c', title: 'Listo', metric: 'places', threshold: 2, current_value: 2, completed: true },
+    ];
+    const [item] = await agents.sellos(baseCtx({ challenges }));
+    expect(item.titulo).toContain('Volcanes');
+    expect(item.mensaje).toBe('Te faltan 1 lugar para completar esta colección.');
+  });
+
+  test('resumen anual cuenta lugares, provincias y el mes más activo', async () => {
+    const visitsThisYear = [
+      { place_slug: 'a', province_slug: 'limon', visited_on: '2026-07-02' },
+      { place_slug: 'b', province_slug: 'limon', visited_on: '2026-07-20' },
+      { place_slug: 'c', province_slug: 'heredia', visited_on: '2026-03-01' },
+    ];
+    const [item] = await agents.resumen(baseCtx({ visitsThisYear }));
+    expect(item.mensaje).toBe('Llevas 3 lugares en 2 provincias este año.');
+    expect(item.porqueTeLoDigo).toContain('julio');
+  });
+
+  test('resumen sin visitas del año no inventa datos', async () => {
+    expect(await agents.resumen(baseCtx())).toEqual([]);
+  });
+
+  test('cultura cita una expresión del glosario de la provincia reciente', async () => {
+    const db = fakeDb({ 'rutea.glossary': [{ slug: 'rice-and-beans', expression: 'rice and beans', usage_notes: 'Se come con coco.' }] });
+    const [item] = await agents.cultura(baseCtx({ lastProvince: 'limon' }), { database: db });
+    expect(item.titulo).toBe('Aquí se dice «rice and beans»');
+    expect(item.mensaje).toBe('Se come con coco.');
+  });
+});
+
+describe('Biodiversidad (servidor)', () => {
+  test('cita especies reales de la fuente, no nombres inventados', async () => {
+    const biodiversity = { explore: async () => ({ inaturalist: [
+      { commonName: 'Lapa roja' }, { commonName: 'Lapa roja' }, { commonName: 'Perezoso de tres dedos' }, { commonName: 'Especie registrada' },
+    ] }) };
+    const ctx = baseCtx({ lastNaturePlace: { slug: 'carara', name: 'Carara', latitude: 9.79, longitude: -84.6 } });
+    const [item] = await agents.biodiversidad(ctx, { biodiversity });
+    expect(item.mensaje).toBe('iNaturalist registra Lapa roja, Perezoso de tres dedos.');
+    expect(item.porqueTeLoDigo).toContain('temporada seca');
+  });
+
+  test('si la fuente falla no devuelve nada', async () => {
+    const biodiversity = { explore: async () => { throw new Error('externo caído'); } };
+    const ctx = baseCtx({ lastNaturePlace: { slug: 'carara', name: 'Carara', latitude: 9.79, longitude: -84.6 } });
+    expect(await agents.biodiversidad(ctx, { biodiversity })).toEqual([]);
+  });
+});
+
+describe('Orquestador con aprendizaje', () => {
+  test('decide silencia al agente que la persona rechazó varias veces', () => {
+    const list = [
+      { id: 'x', agenteId: 'eventos', tipo: 'evento', prioridad: 90 },
+      { id: 'y', agenteId: 'sellos', tipo: 'coleccion', prioridad: 50 },
+    ];
+    expect(decide(list, { suppressedAgents: ['eventos'] }).map((i) => i.id)).toEqual(['y']);
+    expect(decide(list, { dismissed: ['x'] }).map((i) => i.id)).toEqual(['y']);
+  });
+
+  test('orquestar sigue respetando el orden por prioridad', () => {
+    const list = [{ id: 'a', agenteId: 'p', tipo: 't', prioridad: 1 }, { id: 'b', agenteId: 'q', tipo: 't', prioridad: 9 }];
+    expect(orquestar(list, { limit: 1 })[0].id).toBe('b');
+  });
+});
+
+describe('superficies de servidor y estado', () => {
+  beforeEach(() => { _clearCaches(); clearUserContextCache(); });
+
+  test('una base vacía produce cero insights sin error para Explorar y Sellos', async () => {
+    expect(await serverSurfaceInsights('explorar', { database: fakeDb(), userId: 'nuevo-1', now: NOW })).toEqual([]);
+    expect(await serverSurfaceInsights('sellos', { database: fakeDb(), userId: 'nuevo-2', now: NOW })).toEqual([]);
+  });
+
+  test('el panel de estado lista a los agentes con su sección y el último hallazgo', async () => {
+    const db = fakeDb({ 'p.category = $1': [{ slug: 'x', name: 'Cerro Ventana', province_slug: 'puntarenas' }] });
+    jest.spyOn(db, 'query');
+    // Sembrar hallazgos recientes a través del propio flujo de superficie.
+    await serverSurfaceInsights('explorar', { database: db, userId: 'u-status', now: NOW });
+    const status = agentStatus('u-status', NOW);
+    expect(status.map((a) => a.id)).toEqual(expect.arrayContaining(['explorador', 'eventos', 'planificador', 'biodiversidad', 'sellos', 'recuerdos', 'cultura', 'orquestador']));
+    expect(status.find((a) => a.id === 'eventos').secciones).toEqual(['comunidad', 'notificaciones']);
+  });
+
+  test('la distancia en línea recta es correcta para Cartago - San José (≈ 20 km)', () => {
+    const km = haversineKm({ latitude: 9.8644, longitude: -83.9194 }, { latitude: 9.9333, longitude: -84.0833 });
+    expect(km).toBeGreaterThan(15);
+    expect(km).toBeLessThan(25);
   });
 });

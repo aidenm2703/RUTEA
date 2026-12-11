@@ -3,7 +3,9 @@ import { api } from './services/api'
 import InsightCard from './InsightCard'
 
 const DISMISSED_KEY = 'rutea-insight-dismissed'
+const SHOWN_KEY = 'rutea-insight-shown'
 const MAX_DISMISSED = 50
+const MAX_PER_SURFACE_PER_SESSION = 2
 
 function readDismissed() {
   try {
@@ -12,7 +14,7 @@ function readDismissed() {
   } catch { return [] }
 }
 
-// Guardar «No me interesa» en este dispositivo: el orquestador deja de proponer ese insight.
+// Guardar «No me interesa» en este dispositivo para no volver a mostrarlo aunque el servidor falle.
 function rememberDismissed(id) {
   try {
     const next = [...new Set([...readDismissed(), id])].slice(-MAX_DISMISSED)
@@ -20,12 +22,34 @@ function rememberDismissed(id) {
   } catch { /* sin almacenamiento: solo se oculta en esta sesión */ }
 }
 
+function readShown() {
+  try {
+    const map = JSON.parse(sessionStorage.getItem(SHOWN_KEY) || '{}')
+    return map && typeof map === 'object' ? map : {}
+  } catch { return {} }
+}
+
+/**
+ * Máximo 1–2 sugerencias por sección y sesión: si la sección ya mostró dos distintas, no muestra más.
+ * Devuelve true si el insight puede mostrarse (y lo registra).
+ */
+function claimSlot(surface, id) {
+  const map = readShown()
+  const seen = Array.isArray(map[surface]) ? map[surface] : []
+  if (seen.includes(id)) return true
+  if (seen.length >= MAX_PER_SURFACE_PER_SESSION) return false
+  try {
+    sessionStorage.setItem(SHOWN_KEY, JSON.stringify({ ...map, [surface]: [...seen, id] }))
+  } catch { /* sin almacenamiento: se permite mostrar */ }
+  return true
+}
+
 /**
  * Contenedor de la inteligencia ambiental: pide al backend el insight de una superficie
  * (el orquestador ya eligió uno) y lo muestra como tarjeta. Si no hay nada que decir, no renderiza nada.
- * El contexto de la pantalla se pasa como prop; las superficies 'explorar' y 'sellos' no lo necesitan.
+ * onInsight avisa a la vista padre (p. ej. para marcar un lugar en el mapa).
  */
-export default function ProactiveNudge({ surface, token, context, onAction, variant = 'card' }) {
+export default function ProactiveNudge({ surface, token, context, onAction, onInsight, variant = 'card' }) {
   const [insight, setInsight] = useState(null)
   const [dismissed, setDismissed] = useState(() => readDismissed())
 
@@ -44,11 +68,16 @@ export default function ProactiveNudge({ surface, token, context, onAction, vari
       signal: controller.signal,
       body: { surface, context: JSON.parse(contextKey), dismissed: JSON.parse(dismissedKey) },
     }).then((res) => {
-      if (!controller.signal.aborted) setInsight(res.insight ?? null)
+      if (controller.signal.aborted) return
+      const next = res.insight && claimSlot(surface, res.insight.id) ? res.insight : null
+      setInsight(next)
+      onInsight?.(next)
     }).catch(() => {
       if (!controller.signal.aborted) setInsight(null)
     })
     return () => controller.abort()
+    // onInsight cambia de identidad en cada render del padre; no debe disparar otra petición.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [surface, token, contextKey, dismissedKey])
 
   if (!token || !insight) return null
@@ -60,6 +89,11 @@ export default function ProactiveNudge({ surface, token, context, onAction, vari
       onAction={onAction}
       onDismiss={(item) => {
         rememberDismissed(item.id)
+        api('agents/proactive/dismiss', {
+          token,
+          method: 'POST',
+          body: { id: item.id, agenteId: item.agenteId },
+        }).catch(() => { /* si falla, el dispositivo ya lo recuerda */ })
         setDismissed(readDismissed())
       }}
     />

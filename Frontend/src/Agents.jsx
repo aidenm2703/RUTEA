@@ -22,6 +22,7 @@ import RuteaLoader from './RuteaLoader'
 import AgentAssistant from './AgentAssistant'
 import { triggerDropletBurst } from './utils/burst'
 
+import AgentStatusPanel from './AgentStatusPanel'
 const AGENT_META = {
   orquestador: { code: 'ORQ-00', icon: Sparkles, tag: 'Coordina especialistas' },
   explorador: { code: 'ESP-01', icon: Trees, tag: 'Naturaleza y patrimonio' },
@@ -104,6 +105,7 @@ export default function Agents({ token, provinces, cantons, openPassport, launch
 
   return (
     <section className="p06-agents-page" aria-labelledby="p06-title">
+      <AgentStatusPanel token={token} />
       <header className="rutea-page-hero rutea-page-hero--agents">
         <img className="rutea-page-hero-bg" src={photos.forest.src} alt="" aria-hidden="true" />
         <div className="rutea-page-hero-scrim" aria-hidden="true" />
