@@ -26,6 +26,7 @@ import { isEmblematicPlace } from './utils/emblematic'
 import { triggerDropletBurst } from './utils/burst'
 import ProactiveNudge from './ProactiveNudge'
 
+import AgentCard from './AgentCard'
 function DetailMiniMap({ latitude, longitude, name }) {
   const [open, setOpen] = useState(false)
   const bounds = [longitude - 0.008, latitude - 0.004, longitude + 0.008, latitude + 0.004]
@@ -47,7 +48,9 @@ function DetailMiniMap({ latitude, longitude, name }) {
   )
 }
 
-export default function PlaceDetailSheet({ place, token, canton, onClose, onVisit, onAgent, onCompare, compared }) {
+export default function PlaceDetailSheet({ place, token, canton, onClose, onVisit, onCompare, compared }) {
+  const [agentChat, setAgentChat] = useState(null)
+  const openAgent = (id, prompt) => setAgentChat({ id, prompt, n: Date.now() })
   const [correctionStatus, setCorrectionStatus] = useState('')
   const [destinationGuide, setDestinationGuide] = useState(null)
   const [nearbyServices, setNearbyServices] = useState(null)
@@ -379,34 +382,38 @@ export default function PlaceDetailSheet({ place, token, canton, onClose, onVisi
                     <button
                       type="button"
                       className="p04-agent-btn"
-                      onClick={() => { onClose(); onAgent('preguntale', `¿Qué puedo conocer en ${place.name} y qué debería verificar antes de ir?`) }}
+                      onClick={() => { openAgent('preguntale', `¿Qué puedo conocer en ${place.name} y qué debería verificar antes de ir?`) }}
                     >
                       Conocer lugar
                     </button>
                     <button
                       type="button"
                       className="p04-agent-btn"
-                      onClick={() => { onClose(); onAgent('accesibilidad', `¿Qué condiciones de acceso están documentadas para ${place.name}?`) }}
+                      onClick={() => { openAgent('accesibilidad', `¿Qué condiciones de acceso están documentadas para ${place.name}?`) }}
                     >
                       Accesibilidad
                     </button>
                     <button
                       type="button"
                       className="p04-agent-btn"
-                      onClick={() => { onClose(); onAgent('maleta', `¿Qué debería llevar para visitar ${place.name}?`) }}
+                      onClick={() => { openAgent('maleta', `¿Qué debería llevar para visitar ${place.name}?`) }}
                     >
                       Maleta y clima
                     </button>
                     <button
                       type="button"
                       className="p04-agent-btn"
-                      onClick={() => { onClose(); onAgent('presupuesto', `Ayúdame a preparar un presupuesto para visitar ${place.name}. Pídeme los precios que hagan falta.`) }}
+                      onClick={() => { openAgent('presupuesto', `Ayúdame a preparar un presupuesto para visitar ${place.name}. Pídeme los precios que hagan falta.`) }}
                     >
                       Presupuesto
                     </button>
                   </div>
                 </div>
               </section>
+
+              {agentChat && (
+                <AgentCard key={agentChat.n} agentId={agentChat.id} token={token} initialPrompt={agentChat.prompt} context={{ lugar: place.name }} compact />
+              )}
 
               <section className="p04-card">
                 <PlaceReviews place={place} token={token} onVisit={() => { onClose(); onVisit() }} />

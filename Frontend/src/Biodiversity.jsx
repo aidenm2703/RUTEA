@@ -4,6 +4,7 @@ import { api } from './services/api'
 import { photos } from './media'
 
 import ProactiveNudge from './ProactiveNudge'
+import AgentCard from './AgentCard'
 const TAXA = [
   { id: '', label: 'Todos los grupos', tone: 'all' },
   { id: 'Aves', label: 'Aves', tone: 'aves' },
@@ -105,6 +106,7 @@ export default function Biodiversity({ token, places = [] }) {
   return (
     <section className="tn-page bio-page" aria-label="Explorador de biodiversidad de Costa Rica">
       <ProactiveNudge surface="biodiversidad" token={token} />
+      <AgentCard agentId="biodiversidad" token={token} compact />
       <header className="bio-hero">
         <img className="bio-hero-bg" src={photos.sloth.src} alt="" aria-hidden="true" />
         <div className="bio-hero-scrim" aria-hidden="true" />

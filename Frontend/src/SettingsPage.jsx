@@ -36,6 +36,8 @@ import { useTheme } from './utils/theme'
 import { useSettings } from './utils/settings'
 import './SettingsPage.css'
 
+import AgentCard from './AgentCard'
+import AgentStatusPanel from './AgentStatusPanel'
 const PROVINCE_OPTIONS = [
   { slug: '', label: 'Sin definir' },
   { slug: 'san-jose', label: 'San José' },
@@ -607,6 +609,11 @@ export default function SettingsPage({
             )}
           </article>
           )}
+
+          <section className="ajustes-agents">
+            <AgentStatusPanel token={token} />
+            <AgentCard agentId="privacidad" token={token} compact />
+          </section>
 
           {/* 6. Memoria de Agentes IA */}
           {activeNav === 'memoria' && (

@@ -58,8 +58,8 @@ const PILLARS = [
     imageAlt: photos.sloth.title,
     icon: Sparkles,
     tone: 'terracotta',
-    cta: 'Consultar agentes',
-    action: { view: 'agentes' },
+    cta: 'Conocer a los agentes',
+    action: { view: 'explorar' },
   },
   {
     id: 'pasaporte',

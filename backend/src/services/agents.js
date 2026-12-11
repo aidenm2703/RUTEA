@@ -3,6 +3,7 @@ const { generateWithTiering, loadGeminiCredentials } = require('./geminiService'
 const { buildSystemInstruction, sanitizeContext } = require('./agents/responseGuard');
 
 const legacyAgents = require('./agents/registered');
+const { PROFILES } = require('./agents/profiles');
 
 const specialistAgents = [
   ['explorador', 'Agente Explorador', 'Especialista', 'standard', 'explorador',
@@ -22,7 +23,9 @@ const specialistAgents = [
   credentialSlot: specialist === 'orquestador' ? 'planificador' : specialist,
 }));
 
-const agents = [...legacyAgents, ...specialistAgents];
+const agents = [...legacyAgents, ...specialistAgents].map((agent) => (PROFILES[agent.id]
+  ? { ...agent, name: PROFILES[agent.id].nombre }
+  : agent));
 
 const examples = {
   ...Object.fromEntries(legacyAgents.map(({ id, example }) => [id, example])),

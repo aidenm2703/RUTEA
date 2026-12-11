@@ -26,6 +26,7 @@ import { triggerDropletBurst } from './utils/burst'
 import { resizePhoto } from './utils/resizePhoto'
 
 import ProactiveNudge from './ProactiveNudge'
+import AgentCard from './AgentCard'
 const THEMES = [
   { id: '', label: 'Todas', tone: 'all' },
   { id: 'general', label: 'General', tone: 'sky' },
@@ -445,6 +446,7 @@ export default function Community({
   return (
     <section className="stc-com-page" aria-label="Comunidad y feed viajero">
       <ProactiveNudge surface="comunidad" token={token} />
+      <div className="agent-row"><AgentCard agentId="eventos" token={token} compact /><AgentCard agentId="cultura" token={token} compact /></div>
       {/* Hero compacto estilo Libreta de Campo (Stitch) */}
       <header className="stc-com-hero">
         <img className="stc-com-hero-bg" src={photos.volcano.src} alt="" aria-hidden="true" />

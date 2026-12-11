@@ -25,6 +25,7 @@ import InteractiveMap from './InteractiveMap'
 import { catalogPhoto, photos } from './media'
 import { triggerDropletBurst } from './utils/burst'
 import ProactiveNudge from './ProactiveNudge'
+import AgentCard from './AgentCard'
 
 const currencyCrc = new Intl.NumberFormat('es-CR', {
   style: 'currency',
@@ -853,6 +854,11 @@ export default function Trips({ token, provinces = [], cantons = [], places = []
           {/* Grid P07: Izquierda Itinerario + Mapa | Derecha Presupuesto + RECOPE + Equipaje + Clima */}
           <div className="p07-grid">
             <div className="p07-col">
+              <div className="agent-row">
+                <AgentCard agentId="planificador" token={token} compact />
+                <AgentCard agentId="presupuesto" token={token} compact />
+                <AgentCard agentId="maleta" token={token} compact />
+              </div>
               <ProactiveNudge
                 surface="viaje"
                 token={token}

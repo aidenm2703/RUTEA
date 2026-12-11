@@ -4,7 +4,6 @@ import { Accessibility, ArrowUpRight, BedDouble, CalendarDays, Camera, ChevronLe
 import { api } from './services/api'
 import { ConfirmEmail } from './Account'
 import Passport from './Passport'
-import Agents from './Agents'
 import GooglePlaces from './GooglePlaces'
 import Glossary from './Glossary'
 import Events from './Events'
@@ -28,6 +27,7 @@ import PlaceCard from './PlaceCard'
 import PlaceDetailSheet from './PlaceDetailSheet'
 import StampCollection from './StampCollection'
 import ProactiveNudge from './ProactiveNudge'
+import AgentCard from './AgentCard'
 import AboutRutea from './AboutRutea'
 import AdminPanel from './AdminPanel'
 import Landing from './Landing'
@@ -110,7 +110,7 @@ function readStoredSession() {
 const emptyCatalog = { loading: true, provinces: [], cantons: [], glossary: [] }
 const categoryIcons = { '': Compass, nature: Trees, culture: Landmark, restaurant: Utensils, lodging: BedDouble }
 const validViews = new Set([
-  'inicio', 'explorar', 'biodiversidad', 'glosario', 'agentes', 'viajes',
+  'inicio', 'explorar', 'biodiversidad', 'glosario', 'viajes',
   'comunidad', 'publicar', 'mi-negocio', 'ajustes', 'pasaporte', 'editar-perfil', 'postales', 'year-review', 'ayuda', 'moderacion', 'auditoria', 'admin',
 ])
 
@@ -136,7 +136,6 @@ export default function App() {
     ['verify', 'reset'].includes(new URLSearchParams(window.location.hash.slice(1)).get('accion')),
   )))
   const [exhibition, setExhibition] = useState(false)
-  const [agentLaunch, setAgentLaunch] = useState(null)
   const [comparison, setComparison] = useState([])
   const [token, setToken] = useState(() => readStoredSession())
   const [catalog, setCatalog] = useState(emptyCatalog)
@@ -482,7 +481,6 @@ export default function App() {
   }, [token, emailAction])
 
   function navigate(next, { focusMap = false } = {}) {
-    if (next !== 'agentes') setAgentLaunch(null)
     setMapFocus(focusMap)
     sessionStorage.setItem('rutea-view', next)
     if (!emailAction) window.history.pushState(null, '', `#vista=${next}`)
@@ -612,7 +610,6 @@ export default function App() {
 
   const appNavItems = [
     { id: 'explorar', label: 'Adónde ir' },
-    { id: 'agentes', label: 'Agentes RUTEA' },
     { id: 'postales', label: 'Sellos' },
     { id: 'comunidad', label: 'Comunidad' },
     { id: 'biodiversidad', label: 'Biodiversidad' },
@@ -906,6 +903,7 @@ export default function App() {
                 </div>
               </header>
 
+              <AgentCard agentId="explorador" token={token} />
               <ProactiveNudge
                 surface="explorar"
                 token={token}
@@ -1582,7 +1580,6 @@ export default function App() {
                 places={places}
               />
             ))}
-            {view === 'agentes' && <Agents launch={agentLaunch} token={token} provinces={catalog.provinces} cantons={catalog.cantons} openPassport={() => navigate('pasaporte')} />}
             {view === 'glosario' && (catalogStatus ?? <Glossary terms={catalog.glossary} provinces={catalog.provinces} token={token} />)}
             {view === 'pasaporte' && <Passport token={token} updateSession={updateSession} catalog={catalog}
               catalogStatus={catalogStatus} places={places} destination={destination} clearDestination={() => setDestination('')}
@@ -1609,10 +1606,6 @@ export default function App() {
               onClose={() => setSelectedPlace(null)}
               onCompare={() => setComparison((selected) =>
                 selected.includes(selectedPlace.slug) ? selected.filter((slug) => slug !== selectedPlace.slug) : [...selected.slice(-1), selectedPlace.slug])}
-              onAgent={(id, prompt) => {
-                setAgentLaunch({ id, prompt, province: selectedPlace.province_slug, canton: selectedPlace.canton_code })
-                navigate('agentes')
-              }}
               onVisit={() => { setDestination(selectedPlace.slug); navigate('pasaporte') }}
             />
           )}

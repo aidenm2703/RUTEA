@@ -3,6 +3,7 @@
 // Los errores de un agente se aíslan: los demás siguen funcionando.
 
 const { insight, orquestar } = require('./proactive');
+const { PROFILES } = require('./profiles');
 const { buildUserContext, monthName } = require('./context');
 
 const CACHE_TTL_MS = 10 * 60 * 1000;
@@ -17,53 +18,11 @@ const crcFormat = new Intl.NumberFormat('es-CR', { style: 'currency', currency: 
 
 // ---------- Registro de agentes (también lo usa el panel de estado) ----------
 
-const AGENTS = {
-  orquestador: {
-    nombre: 'Orquestador',
-    secciones: [],
-    descripcion: 'Coordina a los especialistas: muestra una sola sugerencia por pantalla y respeta lo que descartaste.',
-  },
-  explorador: {
-    nombre: 'Explorador',
-    secciones: ['explorar', 'mapa', 'lugar'],
-    descripcion: 'Propone lugares según tus visitas y te lleva a categorías o provincias que aún no exploras.',
-  },
-  eventos: {
-    nombre: 'Eventos y Experiencias',
-    secciones: ['comunidad', 'notificaciones'],
-    descripcion: 'Avisa de eventos gratis de los próximos días en la provincia donde estuviste último.',
-  },
-  planificador: {
-    nombre: 'Planificador',
-    secciones: ['viaje'],
-    descripcion: 'Estima la gasolina de tus paradas y te avisa de equipaje y días sin asignar.',
-  },
-  biodiversidad: {
-    nombre: 'Biodiversidad',
-    secciones: ['biodiversidad'],
-    descripcion: 'Muestra especies registradas cerca de tu última visita de naturaleza y la temporada actual.',
-  },
-  sellos: {
-    nombre: 'Sellos',
-    secciones: ['sellos'],
-    descripcion: 'Detecta la colección que está más cerca de completarse.',
-  },
-  recuerdos: {
-    nombre: 'Recuerdos y resumen anual',
-    secciones: ['resumen', 'pasaporte'],
-    descripcion: 'Cuenta la historia de tu año con datos de tu pasaporte.',
-  },
-  cultura: {
-    nombre: 'Cultura y glosario',
-    secciones: ['glosario', 'comunidad'],
-    descripcion: 'Explica una expresión típica de la provincia donde estuviste por última vez.',
-  },
-  maleta: { nombre: 'Maleta', secciones: ['mapa', 'viaje'], descripcion: 'Recomienda qué llevar según el clima y el equipaje.' },
-  accesibilidad: { nombre: 'Accesibilidad', secciones: ['mapa', 'lugar'], descripcion: 'Señala qué está documentado sobre accesibilidad.' },
-  itinerario: { nombre: 'Itinerario', secciones: ['viaje'], descripcion: 'Ordena paradas y días de tu viaje.' },
-  presupuesto: { nombre: 'Presupuesto', secciones: ['viaje'], descripcion: 'Revisa los gastos frente al viaje.' },
-  preguntale: { nombre: 'Pregúntale', secciones: ['lugar'], descripcion: 'Responde lo que quieras saber de un lugar.' },
-};
+const AGENTS = Object.fromEntries(Object.entries(PROFILES).map(([id, p]) => [id, {
+  nombre: p.nombre,
+  secciones: p.secciones,
+  descripcion: p.funcion,
+}]));
 
 // ---------- Caché y hallazgos recientes ----------
 

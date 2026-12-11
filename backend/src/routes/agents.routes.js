@@ -16,6 +16,9 @@ const {
   recordDismissal,
   decide,
 } = require('../services/agents/insights');
+const { PROFILES } = require('../services/agents/profiles');
+const { buildUserContext, clearUserContextCache } = require('../services/agents/context');
+const { buildGreeting } = require('../services/agents/greeting');
 const {
   detectLocationInPrompt,
   hasForbiddenPhrases,
@@ -91,6 +94,7 @@ function createAgentsRouter(database, gemini, exchange, forecastService, service
       return response.status(400).json({ error: 'La retención debe estar entre 7 y 730 días.' });
     }
     const settings = await updateMemorySettings(database, request.user.id, { enabled, greetingEnabled, retentionDays });
+    clearUserContextCache();
     return response.json({ settings });
   });
 
@@ -523,6 +527,15 @@ function createAgentsRouter(database, gemini, exchange, forecastService, service
       ).catch(() => {});
     });
   }
+
+  // Saludo del agente: cálido, con la hora y el nombre de pila. Solo recuerda si la memoria está activa.
+  router.get('/greeting', rateLimit({ windowMs: 60000, limit: 60,
+    message: { error: 'Demasiados saludos seguidos. Intenta en un minuto.' } }), async (request, response) => {
+    const agentId = typeof request.query.agent === 'string' ? request.query.agent : '';
+    if (!PROFILES[agentId]) return response.status(404).json({ error: 'Agente no encontrado' });
+    const ctx = await buildUserContext(database, request.user.id, { now: Date.now() });
+    return response.json(buildGreeting(agentId, ctx));
+  });
 
   // Sugerencias proactivas: sin llamadas al modelo. Va antes de '/:id' para no confundirse con un agente.
   router.post('/proactive', rateLimit({ windowMs: 60000, limit: 30,

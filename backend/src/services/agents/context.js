@@ -75,10 +75,10 @@ async function buildUserContext(database, userId, { now = Date.now() } = {}) {
       limit 500
     `, [userId]),
     safeQuery(
-      'select allow_personalization, interests, travel_style, accessibility_needs from rutea.user_preferences where user_id = $1',
+      'select allow_personalization, interests, travel_style, accessibility_needs, agent_memory_enabled from rutea.user_preferences where user_id = $1',
       [userId],
     ),
-    safeQuery('select home_province_slug from rutea.users where id = $1', [userId]),
+    safeQuery('select home_province_slug, display_name from rutea.users where id = $1', [userId]),
     safeQuery(`
       select t.id, t.title, t.start_date::text as start_date
       from rutea.trips t
@@ -91,6 +91,16 @@ async function buildUserContext(database, userId, { now = Date.now() } = {}) {
   ]);
 
   const prefs = prefsRows[0] ?? null;
+  const memoryEnabled = prefs?.agent_memory_enabled === true;
+  // Recuerdos solo con consentimiento: intereses y preferencias que la persona aceptó guardar.
+  const memories = memoryEnabled
+    ? await safeQuery(
+      `select kind, key, value from rutea.agent_memories
+       where user_id = $1 and deleted_at is null and kind in ('interest', 'preference')
+       order by pinned desc, updated_at desc limit 10`,
+      [userId],
+    )
+    : [];
   const trip = tripRows[0] ?? null;
   const stops = trip
     ? await safeQuery(
@@ -111,6 +121,10 @@ async function buildUserContext(database, userId, { now = Date.now() } = {}) {
       accessibilityNeeds: prefs.accessibility_needs ?? [],
     } : null,
     homeProvince: userRows[0]?.home_province_slug ?? null,
+    displayName: userRows[0]?.display_name ?? null,
+    memoryEnabled,
+    memories,
+    lastVisitName: visits[0]?.name ?? null,
     visitCount: visits.length,
     ...deriveVisitSignals(visits, clock.year),
     upcomingTrip: trip ? { id: trip.id, title: trip.title, startDate: trip.start_date, stops } : null,
