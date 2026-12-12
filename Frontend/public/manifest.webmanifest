@@ -1,0 +1,14 @@
+{
+  "name": "RUTEA · Bitácora de Naturaleza por Costa Rica",
+  "short_name": "RUTEA",
+  "description": "Guía turística y bitácora privada de Costa Rica.",
+  "lang": "es-CR",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#F5EBDD",
+  "theme_color": "#386641",
+  "icons": [
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

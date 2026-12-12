@@ -1,34 +1,16 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Accessibility, ArrowUpRight, BedDouble, CalendarDays, Camera, ChevronLeft, ChevronRight, Clock3, CloudRain, CloudSun, Compass, Droplets, Landmark, Leaf, Map as MapIcon, MapPin, PawPrint, Search, SlidersHorizontal, Sun, Thermometer, Trees, Utensils, X } from 'lucide-react'
 import { api } from './services/api'
 import { ConfirmEmail } from './Account'
-import Passport from './Passport'
 import Agents from './Agents'
 import GooglePlaces from './GooglePlaces'
-import Glossary from './Glossary'
-import Events from './Events'
-import Biodiversity from './Biodiversity'
-import Trips from './Trips'
-import Community from './Community'
-import BusinessPortal from './BusinessPortal'
-import PublishPage from './PublishPage'
-import SettingsPage from './SettingsPage'
-import UserProfileView from './UserProfileView'
-import NotificationsPage from './NotificationsPage'
-import InteractiveMap from './InteractiveMap'
-import Exhibition from './Exhibition'
-import PlaceComparison from './PlaceComparison'
 import DishResults from './DishResults'
 import { findDish, photos } from './media'
-import Audit from './Audit'
-import YearReview from './YearReview'
-import Moderation from './Moderation'
 import PlaceCard from './PlaceCard'
 import PlaceDetailSheet from './PlaceDetailSheet'
 import StampCollection from './StampCollection'
 import AboutRutea from './AboutRutea'
-import AdminPanel from './AdminPanel'
 import Landing from './Landing'
 import AuthPage from './AuthPage'
 import HelpLegalPage from './HelpLegalPage'
@@ -51,6 +33,26 @@ import './AuthPage.css'
 import './DarkTheme.css'
 import './SocialEnhancements.css'
 import './Responsive.css'
+
+// Páginas pesadas o poco frecuentes: se cargan solo al abrirlas.
+const Passport = lazy(() => import('./Passport'))
+const Glossary = lazy(() => import('./Glossary'))
+const Events = lazy(() => import('./Events'))
+const Biodiversity = lazy(() => import('./Biodiversity'))
+const Trips = lazy(() => import('./Trips'))
+const Community = lazy(() => import('./Community'))
+const BusinessPortal = lazy(() => import('./BusinessPortal'))
+const PublishPage = lazy(() => import('./PublishPage'))
+const SettingsPage = lazy(() => import('./SettingsPage'))
+const UserProfileView = lazy(() => import('./UserProfileView'))
+const NotificationsPage = lazy(() => import('./NotificationsPage'))
+const InteractiveMap = lazy(() => import('./InteractiveMap'))
+const Exhibition = lazy(() => import('./Exhibition'))
+const PlaceComparison = lazy(() => import('./PlaceComparison'))
+const Audit = lazy(() => import('./Audit'))
+const YearReview = lazy(() => import('./YearReview'))
+const Moderation = lazy(() => import('./Moderation'))
+const AdminPanel = lazy(() => import('./AdminPanel'))
 
 const emptyFilters = {
   province: '', canton: '', category: '', subtype: '', diet: '', cuisine: '', search: '',

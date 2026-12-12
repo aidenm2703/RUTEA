@@ -12,6 +12,7 @@ import {
   Globe,
   Landmark,
   Leaf,
+  Snowflake,
   Lock,
   MessageSquare,
   Moon,
@@ -561,6 +562,19 @@ export default function SettingsPage({
               <div className="stg-pref-row">
                 <span>{activeSounds ? <Volume2 size={15} /> : <VolumeX size={15} />} Sonidos de bitácora</span>
                 <button type="button" role="switch" aria-checked={activeSounds} className={`rutea-qs-switch ${activeSounds ? 'is-on' : ''}`} onClick={handleSoundToggle}>
+                  <span />
+                </button>
+              </div>
+
+              <div className="stg-pref-row">
+                <span><Snowflake size={15} /> Decoración festiva</span>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={settings.seasonalDecor}
+                  className={`rutea-qs-switch ${settings.seasonalDecor ? 'is-on' : ''}`}
+                  onClick={() => updateSettings({ seasonalDecor: !settings.seasonalDecor })}
+                >
                   <span />
                 </button>
               </div>

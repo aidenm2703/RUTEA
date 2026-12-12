@@ -59,7 +59,15 @@
   50% { box-shadow: 0 4px 22px rgba(245, 197, 66, 0.6); }
 }
 
-/* Movimiento reducido: el confeti se oculta y el letrero queda estático */
+/* Ajuste propio de RUTEA "Reducir movimiento": se detienen todas las animaciones festivas */
+:root[data-reduced-motion='true'] .seasonal-decor * {
+  animation: none !important;
+}
+:root[data-reduced-motion='true'] .seasonal-confetti-piece {
+  display: none;
+}
+
+/* Movimiento reducido del sistema: el confeti se oculta y el letrero queda estático */
 @media (prefers-reduced-motion: reduce) {
   .seasonal-newyear-badge {
     animation: none;

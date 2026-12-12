@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { getActiveSeason } from './utils/seasonal'
+import { useSettings } from './utils/settings'
 import SeasonalChristmas from './SeasonalChristmas'
 import './SeasonalDecor.css'
 
@@ -56,7 +57,8 @@ function NewYearDecor() {
 
 export default function SeasonalDecor() {
   const [season] = useState(() => getActiveSeason())
-  if (!season) return null
+  const { settings } = useSettings()
+  if (!season || !settings.seasonalDecor) return null
   return (
     <div className={`seasonal-decor seasonal-decor--${season}`} aria-hidden="true">
       {season === 'christmas' ? <SeasonalChristmas /> : <NewYearDecor />}
