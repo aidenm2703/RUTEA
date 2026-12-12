@@ -1,0 +1,70 @@
+/* Decoración festiva automática (Navidad 1–19 dic; Fin de año 30 dic, 31 dic y 1 ene).
+   Todo es solo visual: no captura clics ni bloquea la página.
+   La decoración navideña vive en SeasonalChristmas.css. */
+
+.seasonal-decor {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 900;
+}
+
+/* ---------- Fin de año ---------- */
+
+.seasonal-newyear-badge {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 6px 18px;
+  border-radius: 999px;
+  background: rgba(23, 63, 74, 0.82);
+  color: #F5C542;
+  font-family: var(--font-display, system-ui, sans-serif);
+  font-weight: 700;
+  font-size: 0.95rem;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+  animation: seasonal-glow 2.4s ease-in-out infinite;
+}
+
+.seasonal-confetti {
+  position: absolute;
+  inset: 0;
+}
+
+.seasonal-confetti-piece {
+  position: absolute;
+  top: -20px;
+  border-radius: 2px;
+  opacity: 0.9;
+  animation-name: seasonal-confetti-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+@keyframes seasonal-confetti-fall {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  100% {
+    transform: translate3d(var(--drift), 110vh, 0) rotate(var(--spin));
+  }
+}
+
+@keyframes seasonal-glow {
+  0%, 100% { box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2); }
+  50% { box-shadow: 0 4px 22px rgba(245, 197, 66, 0.6); }
+}
+
+/* Movimiento reducido: el confeti se oculta y el letrero queda estático */
+@media (prefers-reduced-motion: reduce) {
+  .seasonal-newyear-badge {
+    animation: none;
+  }
+  .seasonal-confetti-piece {
+    display: none;
+  }
+}
