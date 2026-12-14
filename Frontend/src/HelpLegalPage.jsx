@@ -147,7 +147,6 @@ export default function HelpLegalPage({ initialTab = 'faq', onBack, onStartTrip,
             type="button"
             className="auth-page-brand"
             onClick={onBack}
-            aria-label="Volver a la portada de RUTEA"
           >
             <img src={logo} alt="" />
             <span className="auth-page-brand-text">

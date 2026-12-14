@@ -12,7 +12,6 @@ export default function AuthPage({ onLogin, register, setRegister, onBack }) {
             type="button"
             className="auth-page-brand"
             onClick={onBack}
-            aria-label="Volver a la portada de RUTEA"
           >
             <img src={logo} alt="" />
             <span className="auth-page-brand-text">
