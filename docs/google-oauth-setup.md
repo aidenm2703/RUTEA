@@ -14,6 +14,20 @@ La configuración de Sign in with Google solo autentica la cuenta de RUTEA. No d
 
 ## Google Calendar
 
-La exportación `.ics` actual se puede importar manualmente en Google Calendar. La sincronización directa requiere ampliar el flujo OAuth para pedir consentimiento de Calendar, almacenar tokens de actualización cifrados y solicitar solo los permisos mínimos necesarios. En Google Cloud hay que habilitar **Google Calendar API** y configurar la pantalla de consentimiento. Para una aplicación web con backend se necesita también el **Client Secret**, guardado únicamente como `GOOGLE_CLIENT_SECRET` en el entorno del servidor. No reutilices el ID de cliente como secreto. Los alcances sensibles de Calendar pueden requerir verificación de Google antes de publicar la integración.
+RUTEA sincroniza automáticamente las paradas futuras del itinerario con el calendario principal de Google una vez que la persona conecta su cuenta. La app usa el permiso `calendar.events`; no lee los demás eventos. Los cambios en una parada actualizan su evento, y al desconectar RUTEA intenta borrar los eventos que creó.
+
+1. En el mismo cliente OAuth web, agrega `http://127.0.0.1:3000/api/google-calendar/callback` a **URIs de redireccionamiento autorizados**. Es distinto de los orígenes JavaScript que se usan para el botón de inicio de sesión.
+2. En Google Cloud habilita **Google Calendar API** para el proyecto.
+3. Asegúrate de que `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET` estén en `backend/env/.env`. El secreto solo va en el backend; nunca en React.
+4. Configura `GOOGLE_CALENDAR_REDIRECT_URI` con la URI de callback anterior y `GOOGLE_CALENDAR_TOKEN_ENCRYPTION_KEY` con una llave aleatoria de 32 bytes codificada en Base64. La llave debe ser estable: cambiarla impide descifrar los tokens ya guardados.
+5. Reinicia el backend para que aplique la migración y cargue la configuración.
+6. En **Mis viajes**, pulsa **Conectar Google Calendar** y acepta el permiso. RUTEA añadirá automáticamente los itinerarios futuros y las nuevas paradas.
+
+Para producción, configura una URI callback HTTPS con el dominio real y registra esa URI exacta en Google Cloud. Configura las mismas variables en el entorno del servidor de producción y conserva la misma llave de cifrado entre reinicios. Los alcances de Calendar pueden requerir revisión de Google antes de publicar la aplicación.
 
 Consulta las guías oficiales de [obtener un Client ID web](https://developers.google.com/identity/gsi/web/guides/get-google-api-clientid) y [alcances de Calendar](https://developers.google.com/workspace/calendar/api/auth).
+## Configuración en Render
+
+Para este despliegue, registra en Google Cloud el origen JavaScript `https://rutea.onrender.com` y la URI exacta `https://rutea.onrender.com/api/google-calendar/callback`. En Render > `rutea-web` > Environment, configura `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` y `GOOGLE_CALENDAR_TOKEN_ENCRYPTION_KEY`. El Blueprint declara los nombres y valores públicos de callback. Activa `GOOGLE_OAUTH_ENABLED=true` después de autorizar el origen en Google Cloud. Si una credencial se publicó en un chat, revócala y genera otra antes de usarla.
+
+`GOOGLE_CALENDAR_KEY` no se usa para acceder a calendarios privados. Calendar utiliza OAuth de servidor (`GOOGLE_CLIENT_ID` + `GOOGLE_CLIENT_SECRET`) y `GOOGLE_CALENDAR_TOKEN_ENCRYPTION_KEY` para cifrar los refresh tokens guardados. Una API key de Google solo debe configurarse con el nombre de la API que realmente use (por ejemplo, `GOOGLE_PLACES_API_KEY`) y con restricciones de API y origen/IP.

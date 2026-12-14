@@ -39,7 +39,25 @@ services:
       # Completa estas llaves opcionales desde el panel de Render (Environment):
       - key: GEMINI_API_KEY
         sync: false
+      - key: GOOGLE_OAUTH_ENABLED
+        value: "false"
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: GOOGLE_CALENDAR_REDIRECT_URI
+        value: https://rutea.onrender.com/api/google-calendar/callback
+      - key: GOOGLE_CALENDAR_FRONTEND_URL
+        value: https://rutea.onrender.com
+      - key: GOOGLE_CALENDAR_TOKEN_ENCRYPTION_KEY
+        sync: false
       - key: GOOGLE_PLACES_API_KEY
+        sync: false
+      - key: VAPID_PUBLIC_KEY
+        sync: false
+      - key: VAPID_PRIVATE_KEY
+        sync: false
+      - key: VAPID_SUBJECT
         sync: false
       - key: OPENROUTESERVICE_API_KEY
         sync: false

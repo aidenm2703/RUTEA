@@ -75,8 +75,8 @@ El estado se calculÃ³ leyendo el `.env` cifrado sin mostrar secretos. `configu
 
 
 ## Agenda de viajes y Google Calendar
-El calendario actual esta en Mis viajes y pertenece a cada viaje: muestra mes/semana, asigna paradas a cada dia y marca feriados. No hay agenda global ni eventos independientes. Se agrego GET /api/trips/:id/export.ics (sesion requerida), que produce un evento de dia completo por parada y solo permite exportar viajes propios. En Google Calendar se importa el archivo desde Configuracion > Importar y exportar; es una carga de una sola vez, sin sincronizacion de cambios.
-Para sincronizacion OAuth bidireccional se requiere GOOGLE_CLIENT_ID y GOOGLE_CLIENT_SECRET, configurar or?genes y redirect URI en Google Cloud, consent screen y permisos/scopes de Google Calendar. Las dos credenciales no estan presentes en el entorno. La autenticacion GIS actual solo inicia sesion y no concede permisos de Calendar.
+Google Calendar está conectado opcionalmente desde Mis viajes mediante OAuth de servidor. Al autorizar, RUTEA sincroniza con el calendario principal los eventos de paradas futuras de los itinerarios, actualiza los eventos ya creados y elimina los de viajes borrados o al desconectar. El alcance solicitado es calendar.events; RUTEA no lee otros eventos.
+Variables requeridas: GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_CALENDAR_REDIRECT_URI y GOOGLE_CALENDAR_TOKEN_ENCRYPTION_KEY (32 bytes en Base64 o 64 caracteres hexadecimales). Para desarrollo, registra http://127.0.0.1:3000/api/google-calendar/callback como URI de redireccionamiento y habilita Google Calendar API. La exportación .ics sigue disponible como alternativa.
 
 ## Ajustes 2026-12-04
 

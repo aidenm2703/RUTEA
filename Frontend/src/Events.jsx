@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Calendar, ExternalLink, MapPin, Sparkles, Ticket } from 'lucide-react'
 import { api } from './services/api'
+import AgentCard from './AgentCard'
 
 const EVENT_CATEGORIES = [
   { id: '', label: 'Todos' },
@@ -90,6 +91,8 @@ export default function Events({ token, province = '', canton = '', search = '' 
           </a>
         </div>
       </header>
+
+      <AgentCard agentId="eventos" token={token} compact />
 
       <section className="tn-card">
         <div className="tn-pill-strip" role="group" aria-label="Categorías de eventos">

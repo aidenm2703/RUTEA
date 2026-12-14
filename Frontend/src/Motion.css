@@ -81,6 +81,19 @@ body::after {
   will-change: opacity, transform;
 }
 
+/* Fail open if an older browser, suspended tab, or runtime hiccup misses the
+   IntersectionObserver callback. Content must not remain invisible forever. */
+.rutea-reveal:not(.is-inview) {
+  animation: ruteaRevealFailOpen 1ms 3s forwards;
+}
+
+@keyframes ruteaRevealFailOpen {
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
 .rutea-reveal.is-inview {
   opacity: 1;
   transform: translate3d(0, 0, 0) scale(1);
