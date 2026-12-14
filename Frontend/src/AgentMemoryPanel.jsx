@@ -190,7 +190,7 @@ export default function AgentMemoryPanel({ token }) {
         <div style={{ display: 'grid', gap: '12px', marginTop: '8px' }}>
           {Object.entries(grouped).map(([kind, items]) => (
             <div key={kind}>
-              <strong style={{ fontSize: '0.8rem', color: '#204e2b', textTransform: 'uppercase' }}>
+              <strong style={{ fontSize: '0.8rem', color: 'var(--rutea-forest)', textTransform: 'uppercase' }}>
                 {KIND_LABELS[kind] || kind}
               </strong>
               <ul style={{ listStyle: 'none', padding: 0, margin: '6px 0 0', display: 'grid', gap: '6px' }}>

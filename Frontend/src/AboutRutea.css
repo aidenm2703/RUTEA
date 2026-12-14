@@ -117,7 +117,7 @@
 }
 
 .about-btn-primary {
-  background: linear-gradient(135deg, #2D6F61 0%, #204E2B 100%);
+  background: linear-gradient(135deg, #2D6F61 0%, var(--rutea-forest) 100%);
   color: #ffffff;
   border: none;
   box-shadow: 0 8px 20px rgba(12, 34, 24, 0.34);
@@ -366,7 +366,7 @@
   border-radius: 10px;
   border: 1px solid rgba(45, 111, 97, 0.3);
   background: #eff7f4;
-  color: #204E2B;
+  color: var(--rutea-forest);
   font-size: 0.8rem;
   font-weight: 800;
   cursor: pointer;
@@ -481,7 +481,7 @@
   height: 34px;
   border-radius: 10px;
   background: #e6f4ee;
-  color: #204E2B;
+  color: var(--rutea-forest);
   font-family: var(--font-display, 'Epilogue', sans-serif);
   font-size: 0.85rem;
   font-weight: 800;
