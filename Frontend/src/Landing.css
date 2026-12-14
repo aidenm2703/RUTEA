@@ -629,6 +629,8 @@
 }
 
 .landing-actions {
+  position: relative;
+  z-index: 2;
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
@@ -3640,8 +3642,7 @@
   padding: 18px 16px;
   border-radius: 14px;
   background: rgba(255, 255, 255, 0.88);
-  border: 1px solid rgba(111, 147, 162, 0.25);
-  border-top: 3px solid var(--pillar-accent, var(--rutea-forest));
+  border: 1px solid color-mix(in srgb, var(--pillar-accent, var(--rutea-forest)) 34%, transparent);
   box-shadow: var(--shadow-paper);
   transition: transform 0.22s ease, box-shadow 0.22s ease;
 }

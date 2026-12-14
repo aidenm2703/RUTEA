@@ -438,10 +438,6 @@ export default function Landing({ onLogin, onOpenAuth, onOpenHelpLegal, onExplor
 
         <div className="hero-grid">
           <div className="hero-copy">
-            <p className="eyebrow">
-              <Sparkles size={14} aria-hidden="true" />
-              Bitácora viva de exploración
-            </p>
             <h1>
               Tu próxima historia <span className="hero-accent-word">empieza aquí</span>.
             </h1>
@@ -571,7 +567,6 @@ export default function Landing({ onLogin, onOpenAuth, onOpenHelpLegal, onExplor
       <section id="sobre-rutea" className="notebook-page reveal">
         <div className="page-section-head">
           <div>
-            <span className="craft-tag">Bitácora de Expedición · Conoce la plataforma</span>
             <h2>¿Qué es RUTEA y cómo funciona?</h2>
             <p>
               Una guía viva y gratuita de Costa Rica que une mapa interactivo, accesibilidad <strong>Ley 7600</strong>,
@@ -614,7 +609,6 @@ export default function Landing({ onLogin, onOpenAuth, onOpenHelpLegal, onExplor
 
         <div className="landing-how-box">
           <div className="landing-how-head">
-            <span className="craft-tag">Paso a paso</span>
             <h3>Tu viaje en cuatro pasos</h3>
           </div>
           <ol className="landing-how-steps">
@@ -655,7 +649,6 @@ export default function Landing({ onLogin, onOpenAuth, onOpenHelpLegal, onExplor
 
         <div className="page-section-head">
           <div>
-            <span className="craft-tag">Inspiración Intuitiva · Libreta de Campo</span>
             <h2>¿Qué te gustaría vivir hoy?</h2>
             <p>Filtra por energía, clima y sensaciones del momento en la geografía tica.</p>
           </div>
@@ -750,7 +743,6 @@ export default function Landing({ onLogin, onOpenAuth, onOpenHelpLegal, onExplor
       <section id="postales-rutea" className="notebook-page notebook-page-tinted reveal">
         <div className="page-section-head">
           <div>
-            <span className="craft-tag">Pasaporte Digital · Sellos de Tinta Oficial</span>
             <h2>Sellos para coleccionar</h2>
             <p>
               Ganá sellos reales en tu pasaporte al visitar lugares, probar comida típica, hacer actividades
@@ -827,7 +819,6 @@ export default function Landing({ onLogin, onOpenAuth, onOpenHelpLegal, onExplor
         <section id="acceso" className="notebook-page reveal">
           <div className="page-section-head">
             <div>
-              <span className="craft-tag">Punto de Control · Aduana de Montaña</span>
               <h2>Crea o abre tu libreta RUTEA</h2>
               <p>Inicia sesión o regístrate en la hoja dedicada de pasaporte para desbloquear el catálogo, los agentes y tus viajes.</p>
             </div>
@@ -861,7 +852,6 @@ export default function Landing({ onLogin, onOpenAuth, onOpenHelpLegal, onExplor
       <section id="ayuda-rutea" className="notebook-page notebook-page-last reveal">
         <div className="landing-help-grid">
           <div>
-            <span className="craft-tag">Ayuda del Viajero</span>
             <h2>Preguntas frecuentes</h2>
             <div className="landing-faq">
               <details>
