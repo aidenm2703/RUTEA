@@ -1058,7 +1058,7 @@
   border-radius: 14px;
   overflow: visible;
   border: 8px solid #fffdf9;
-  background: linear-gradient(135deg, #204e2b 0%, #226473 100%);
+  background: linear-gradient(135deg, var(--rutea-forest) 0%, #226473 100%);
   box-shadow:
     0 14px 28px rgba(23, 63, 74, 0.17),
     0 3px 8px rgba(23, 63, 74, 0.1),
@@ -1119,7 +1119,7 @@
   gap: 6px;
   background: rgba(255, 255, 255, 0.92);
   backdrop-filter: blur(6px);
-  color: #204e2b;
+  color: var(--rutea-forest);
   font-size: 0.72rem;
   font-weight: 700;
   padding: 5px 12px;
@@ -1157,7 +1157,7 @@
   height: 116px;
   border-radius: 999px;
   border: 6px solid #fffdf9;
-  background: linear-gradient(135deg, #204e2b 0%, #386641 55%, #226473 100%);
+  background: linear-gradient(135deg, var(--rutea-forest) 0%, #386641 55%, #226473 100%);
   color: #fffdf9;
   display: flex;
   align-items: center;
@@ -1246,7 +1246,7 @@
 }
 
 .sp-origin svg {
-  color: #204e2b;
+  color: var(--rutea-forest);
 }
 
 .sp-bio-quote {
@@ -1254,7 +1254,7 @@
   font-family: 'Caveat', cursive;
   font-size: 1.5rem;
   font-weight: 600;
-  color: #204e2b;
+  color: var(--rutea-forest);
   line-height: 1.15;
 }
 
@@ -1284,12 +1284,12 @@
 .sp-btn-primary {
   background: #386641;
   color: #ffffff;
-  border: 1px solid #204e2b;
+  border: 1px solid var(--rutea-forest);
   box-shadow: 0 4px 12px rgba(32, 78, 43, 0.18);
 }
 
 .sp-btn-primary:hover:not(:disabled) {
-  background: #204e2b;
+  background: var(--rutea-forest);
   transform: translateY(-1px);
 }
 
@@ -1301,8 +1301,8 @@
 
 .sp-btn-outline:hover:not(:disabled) {
   background: rgba(186, 238, 153, 0.35);
-  border-color: #204e2b;
-  color: #204e2b;
+  border-color: var(--rutea-forest);
+  color: var(--rutea-forest);
   transform: translateY(-1px);
 }
 
@@ -1337,7 +1337,7 @@
   background: rgba(255, 255, 255, 0.85);
 }
 
-.sp-stat-icon.is-forest { color: #204e2b; }
+.sp-stat-icon.is-forest { color: var(--rutea-forest); }
 .sp-stat-icon.is-lagoon { color: #004c59; }
 .sp-stat-icon.is-moss { color: #3d6924; }
 .sp-stat-icon.is-earth { color: #386641; }
@@ -1472,15 +1472,15 @@
 
 .sp-tab-btn:hover,
 .sp-tab-secondary:hover {
-  color: #204e2b;
+  color: var(--rutea-forest);
   background: rgba(247, 237, 222, 0.55);
 }
 
 .sp-tab-btn.is-active,
 .sp-tab-secondary.is-active {
-  color: #204e2b;
+  color: var(--rutea-forest);
   font-weight: 700;
-  border-bottom-color: #204e2b;
+  border-bottom-color: var(--rutea-forest);
   opacity: 1;
 }
 
@@ -1535,7 +1535,7 @@
   gap: 7px;
   background: #ffffff;
   border: 1px solid rgba(193, 201, 190, 0.7);
-  color: #204e2b;
+  color: var(--rutea-forest);
   font-size: 0.76rem;
   font-weight: 700;
   padding: 5px 12px;
@@ -1546,7 +1546,7 @@
   width: 8px;
   height: 8px;
   border-radius: 999px;
-  background: #204e2b;
+  background: var(--rutea-forest);
 }
 
 /* Compact Province Map inside 60% Card */
@@ -1614,7 +1614,7 @@
 .sp-map-selected-bar {
   background: #ffffff;
   border: 1px solid rgba(193, 201, 190, 0.5);
-  border-left: 4px solid #204e2b;
+  border-left: 4px solid var(--rutea-forest);
   border-radius: 10px;
   padding: 8px 12px;
   display: flex;
@@ -1644,7 +1644,7 @@
 }
 
 .sp-progress-labels strong {
-  color: #204e2b;
+  color: var(--rutea-forest);
 }
 
 .sp-progress-track {
@@ -1669,7 +1669,7 @@
   border-radius: 999px;
   background: rgba(186, 238, 153, 0.75);
   border: 1px solid rgba(32, 78, 43, 0.2);
-  color: #204e2b;
+  color: var(--rutea-forest);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1700,7 +1700,7 @@
   font-size: 2.35rem;
   font-weight: 800;
   line-height: 1.05;
-  color: #204e2b;
+  color: var(--rutea-forest);
   margin-top: 2px;
 }
 
@@ -1728,7 +1728,7 @@
 
 .sp-suggestion-box {
   background: rgba(247, 237, 222, 0.85);
-  border-left: 4px solid #204e2b;
+  border-left: 4px solid var(--rutea-forest);
   border-radius: 12px;
   padding: 14px 16px;
   display: flex;
@@ -1737,7 +1737,7 @@
 }
 
 .sp-suggestion-icon {
-  color: #204e2b;
+  color: var(--rutea-forest);
   flex-shrink: 0;
   margin-top: 2px;
 }
@@ -1762,7 +1762,7 @@
   justify-content: center;
   gap: 8px;
   background: #ffffff;
-  color: #204e2b;
+  color: var(--rutea-forest);
   border: 1px solid rgba(32, 78, 43, 0.4);
   font-family: 'Epilogue', system-ui, sans-serif;
   font-size: 0.86rem;
@@ -1807,7 +1807,7 @@
   gap: 5px;
   background: transparent;
   border: none;
-  color: #204e2b;
+  color: var(--rutea-forest);
   font-family: 'Epilogue', system-ui, sans-serif;
   font-size: 0.86rem;
   font-weight: 700;
@@ -1895,7 +1895,7 @@
 
 .sp-status-pill.is-unlocked {
   background: rgba(186, 238, 153, 0.68);
-  color: #204e2b;
+  color: var(--rutea-forest);
 }
 
 .sp-status-pill.is-pending {
@@ -1952,7 +1952,7 @@
   top: 8px;
   left: 8px;
   background: rgba(255, 255, 255, 0.9);
-  color: #204e2b;
+  color: var(--rutea-forest);
   font-size: 0.7rem;
   font-weight: 700;
   padding: 3px 9px;
@@ -1980,7 +1980,7 @@
   font-family: 'Caveat', cursive;
   font-size: 1.28rem;
   line-height: 1.2;
-  color: #204e2b;
+  color: var(--rutea-forest);
 }
 
 .sp-polaroid-dl {
@@ -2021,7 +2021,7 @@
 }
 
 .sp-prefs-box h3 svg {
-  color: #204e2b;
+  color: var(--rutea-forest);
 }
 
 .sp-prefs-desc {
@@ -2155,7 +2155,7 @@ html[data-theme='dark'] .sp-avatar {
   font-family: ui-monospace, SFMono-Regular, monospace;
   font-size: 0.72rem;
   font-weight: 700;
-  color: #204e2b;
+  color: var(--rutea-forest);
 }
 
 .sp-passport-card {
@@ -2168,7 +2168,7 @@ html[data-theme='dark'] .sp-avatar {
 .sp-passport-crest {
   background:
     radial-gradient(circle at 85% 20%, rgba(149, 209, 228, 0.22), transparent 55%),
-    linear-gradient(155deg, #173F4A 0%, #204e2b 100%);
+    linear-gradient(155deg, #173F4A 0%, var(--rutea-forest) 100%);
   color: #FCFDFE;
   padding: 18px 20px 14px;
   border-bottom: 2px solid #8CC6D8;
@@ -2295,7 +2295,7 @@ html[data-theme='dark'] .sp-avatar {
   align-items: center;
   justify-content: space-between;
   gap: 14px;
-  color: #204e2b;
+  color: var(--rutea-forest);
 }
 
 .sp-polaroid-empty strong {
@@ -2323,13 +2323,13 @@ html[data-theme='dark'] .sp-avatar {
   flex: 1;
   height: 7px;
   border-radius: 999px;
-  accent-color: #204e2b;
+  accent-color: var(--rutea-forest);
 }
 
 .sp-stamp-progress small {
   font-size: 0.72rem;
   font-weight: 700;
-  color: #204e2b;
+  color: var(--rutea-forest);
   white-space: nowrap;
 }
 
@@ -2380,7 +2380,7 @@ html[data-theme='dark'] .sp-avatar {
 
 .sp-dest-clear-prov {
   background: rgba(186, 238, 153, 0.6);
-  color: #204e2b;
+  color: var(--rutea-forest);
   border: 1px solid rgba(32, 78, 43, 0.25);
   border-radius: 999px;
   padding: 3px 10px;
@@ -2401,7 +2401,7 @@ html[data-theme='dark'] .sp-avatar {
   gap: 5px;
   align-self: flex-start;
   background: #baee99;
-  color: #204e2b;
+  color: var(--rutea-forest);
   border-radius: 999px;
   padding: 4px 10px;
   font-size: 0.76rem;
@@ -2449,7 +2449,7 @@ html[data-theme='dark'] .sp-avatar {
 }
 
 .sp-dest-option.is-selected {
-  background: #204e2b;
+  background: var(--rutea-forest);
   color: #ffffff;
 }
 
@@ -2494,8 +2494,8 @@ html[data-theme='dark'] .sp-avatar {
   height: 28px;
   border-radius: 999px;
   background: #ffffff;
-  color: #204e2b;
-  border: 2px solid #204e2b;
+  color: var(--rutea-forest);
+  border: 2px solid var(--rutea-forest);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -2512,9 +2512,9 @@ html[data-theme='dark'] .sp-avatar {
 }
 
 .p06-btn-primary {
-  background: #204e2b;
+  background: var(--rutea-forest);
   color: #ffffff;
-  border: 1px solid #204e2b;
+  border: 1px solid var(--rutea-forest);
   border-radius: 8px;
   padding: 6px 12px;
   font-size: 0.8rem;
@@ -2562,7 +2562,7 @@ html[data-theme='dark'] .sp-avatar {
 .p06-msg--user {
   align-self: flex-end;
   max-width: 85%;
-  background: #204e2b;
+  background: var(--rutea-forest);
   color: #ffffff;
 }
 
@@ -2597,7 +2597,7 @@ html[data-theme='dark'] .sp-avatar {
   border-radius: 999px;
   border: 1px solid rgba(32, 78, 43, 0.35);
   background: rgba(255, 255, 255, 0.9);
-  color: #204e2b;
+  color: var(--rutea-forest);
   font-size: 0.72rem;
   font-weight: 700;
   cursor: pointer;
@@ -2763,7 +2763,7 @@ html[data-theme='dark'] .sp-avatar {
 .sp-edit-preview-banner {
   position: relative;
   height: 138px;
-  background: linear-gradient(135deg, #204e2b 0%, #226473 100%);
+  background: linear-gradient(135deg, var(--rutea-forest) 0%, #226473 100%);
 }
 
 .sp-edit-preview-banner img {

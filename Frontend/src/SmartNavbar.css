@@ -585,7 +585,7 @@
   padding: 0;
   border-radius: 999px;
   border: 2px solid rgba(32, 78, 43, 0.35);
-  background: linear-gradient(135deg, #204e2b 0%, #226473 100%);
+  background: linear-gradient(135deg, var(--rutea-forest) 0%, #226473 100%);
   color: #fffdf9;
   display: inline-flex;
   align-items: center;
@@ -602,12 +602,12 @@
 
 .rutea-nav-avatar-btn:hover {
   transform: translateY(-1px) scale(1.04);
-  border-color: #204e2b;
+  border-color: var(--rutea-forest);
   box-shadow: 0 6px 14px rgba(32, 78, 43, 0.22);
 }
 
 .rutea-nav-avatar-btn.is-active {
-  border-color: #204e2b;
+  border-color: var(--rutea-forest);
   box-shadow: 0 0 0 3px rgba(186, 238, 153, 0.75);
 }
 
