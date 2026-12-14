@@ -1,0 +1,188 @@
+/* Decoración navideña (1 al 19 de diciembre), basada en el diseño de Stitch.
+   Todo es visual: no captura clics ni bloquea la página. */
+
+/* ---------- 1. Guirnalda superior con luces ---------- */
+
+/* Colgando del borde inferior de la barra superior: se mueve con ella al ocultarse */
+.rutea-garland {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  width: 100%;
+  height: 24px;
+  pointer-events: none;
+  filter:
+    drop-shadow(0 0 2px rgba(255, 255, 255, 0.85))
+    drop-shadow(0 1px 3px rgba(0, 0, 0, 0.35));
+}
+
+.rutea-bulb-a {
+  animation: rutea-twinkle-a 2.8s ease-in-out infinite alternate;
+}
+
+.rutea-bulb-b {
+  animation: rutea-twinkle-b 3.4s ease-in-out infinite alternate;
+}
+
+.rutea-bulb-c {
+  animation: rutea-twinkle-c 2.4s ease-in-out infinite alternate;
+}
+
+@keyframes rutea-twinkle-a {
+  0%   { opacity: 0.65; }
+  100% { opacity: 1; }
+}
+
+@keyframes rutea-twinkle-b {
+  0%   { opacity: 1; }
+  100% { opacity: 0.58; }
+}
+
+@keyframes rutea-twinkle-c {
+  0%   { opacity: 0.72; }
+  100% { opacity: 1; }
+}
+
+/* ---------- 2. Copos de nieve ---------- */
+
+.rutea-snow-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.rutea-flake {
+  position: absolute;
+  top: -40px;
+  will-change: transform, opacity;
+  animation: rutea-snow-fall var(--fall-dur, 15s) linear var(--fall-delay, 0s) infinite;
+}
+
+.rutea-flake-sway {
+  display: block;
+  will-change: transform;
+  animation: rutea-snow-sway var(--sway-dur, 5.5s) ease-in-out var(--sway-delay, 0s) infinite alternate;
+}
+
+.rutea-flake-spin {
+  display: block;
+  will-change: transform;
+  filter: drop-shadow(0 1px 1.5px rgba(25, 86, 107, 0.34));
+  animation: rutea-snow-spin var(--spin-dur, 8s) linear var(--spin-delay, 0s) infinite;
+  animation-direction: var(--spin-dir, normal);
+}
+
+/* En móvil se muestran menos copos */
+@media (max-width: 767px) {
+  .rutea-flake:nth-child(n+10) {
+    display: none;
+  }
+}
+
+@keyframes rutea-snow-fall {
+  0% {
+    transform: translate3d(0, -44px, 0);
+    opacity: 0;
+  }
+  8% {
+    opacity: var(--flake-opacity, 0.94);
+  }
+  90% {
+    opacity: var(--flake-opacity, 0.94);
+  }
+  100% {
+    transform: translate3d(0, 108vh, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes rutea-snow-sway {
+  0% {
+    transform: translate3d(calc(var(--sway-amp, 18px) * -1), 0, 0);
+  }
+  100% {
+    transform: translate3d(var(--sway-amp, 18px), 0, 0);
+  }
+}
+
+@keyframes rutea-snow-spin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+/* ---------- 3. Ramas de pino en las esquinas inferiores ---------- */
+
+/* Halo claro alrededor de la rama para que se distinga sobre fondos oscuros */
+.rutea-corner-sprig {
+  position: absolute;
+  bottom: 0;
+  pointer-events: none;
+  will-change: transform;
+  filter:
+    drop-shadow(0 0 2px rgba(255, 255, 255, 0.9))
+    drop-shadow(0 0 8px rgba(255, 255, 255, 0.45))
+    drop-shadow(0 3px 6px rgba(0, 0, 0, 0.35));
+}
+
+.rutea-corner-sprig--left {
+  left: 0;
+  width: 148px;
+  height: 112px;
+  transform-origin: 0% 100%;
+  animation: rutea-sprig-breeze-left 9.5s ease-in-out infinite alternate;
+}
+
+.rutea-corner-sprig--right {
+  right: 0;
+  width: 148px;
+  height: 112px;
+  transform-origin: 100% 100%;
+  animation: rutea-sprig-breeze-right 10.5s ease-in-out infinite alternate;
+}
+
+@media (max-width: 767px) {
+  .rutea-corner-sprig--left,
+  .rutea-corner-sprig--right {
+    width: 104px;
+    height: 78px;
+  }
+}
+
+@keyframes rutea-sprig-breeze-left {
+  0%   { transform: rotate(-1.2deg); }
+  100% { transform: rotate(1.4deg); }
+}
+
+@keyframes rutea-sprig-breeze-right {
+  0%   { transform: rotate(1.2deg); }
+  100% { transform: rotate(-1.4deg); }
+}
+
+/* ---------- 4. Movimiento reducido: todo estático, copos visibles ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .rutea-flake,
+  .rutea-flake-sway,
+  .rutea-flake-spin,
+  .rutea-bulb-a,
+  .rutea-bulb-b,
+  .rutea-bulb-c,
+  .rutea-corner-sprig--left,
+  .rutea-corner-sprig--right {
+    animation: none !important;
+  }
+
+  .rutea-flake {
+    top: var(--static-top, 20vh);
+    opacity: var(--flake-opacity, 0.9);
+  }
+
+  .rutea-corner-sprig--left,
+  .rutea-corner-sprig--right {
+    transform: rotate(0deg);
+  }
+}

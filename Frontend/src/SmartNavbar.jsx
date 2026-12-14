@@ -3,6 +3,8 @@ import { Bell, HelpCircle, Menu, Moon, ShieldCheck, Sun, Volume2, VolumeX, X } f
 import logo from './assets/rutea-logo.svg'
 import SettingsMenu from './SettingsMenu'
 import { useTheme } from './utils/theme'
+import { getActiveSeason } from './utils/seasonal'
+import { Garland } from './SeasonalChristmas'
 import './SmartNavbar.css'
 
 const DEFAULT_ITEMS = [
@@ -162,6 +164,8 @@ export default function SmartNavbar({
         ref={headerRef}
         className={`rutea-smart-nav ${items.length > 5 ? 'is-dense' : ''} ${scrolled ? 'is-scrolled' : ''} ${hidden && !mobileOpen && !moreOpen && !settingsOpen ? 'is-hidden' : ''}`}
       >
+        {/* La guirnalda navideña va dentro de la barra para subir y bajar con ella */}
+        {getActiveSeason() === 'christmas' && <Garland />}
         <div className="rutea-nav-inner">
           {/* Isotipo oficial intacto + nombre RUTEA (siempre visible) */}
           <button

@@ -8,6 +8,7 @@ export const DEFAULT_SETTINGS = {
   reducedMotion: false,
   customCursor: true,
   sounds: true,
+  seasonalDecor: true,
 }
 
 export function readStoredSettings() {
@@ -20,6 +21,7 @@ export function readStoredSettings() {
       reducedMotion: Boolean(parsed.reducedMotion),
       customCursor: parsed.customCursor !== false,
       sounds: typeof parsed.sounds === 'boolean' ? parsed.sounds : soundsLegacy !== 'off',
+      seasonalDecor: parsed.seasonalDecor !== false,
     }
   } catch {
     return { ...DEFAULT_SETTINGS }
