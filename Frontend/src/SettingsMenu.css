@@ -43,7 +43,8 @@
   color: #173F4A;
   overflow: hidden;
   /* Pantallas bajas: el panel se ajusta al alto disponible y puede desplazarse para llegar a "Cerrar sesión". */
-  max-height: calc(100vh - 96px);
+  max-height: calc(100dvh - 96px - env(safe-area-inset-bottom, 0px));
+  overscroll-behavior: contain;
   max-height: calc(100dvh - 96px);
   overflow-y: auto;
   overscroll-behavior: contain;

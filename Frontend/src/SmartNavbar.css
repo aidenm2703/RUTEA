@@ -462,7 +462,9 @@
   left: 0;
   right: 0;
   z-index: 940;
-  max-height: calc(100vh - 68px);
+  max-height: calc(100dvh - 68px - env(safe-area-inset-top, 0px));
+  overscroll-behavior: contain;
+  padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px));
   overflow-y: auto;
   padding: 14px 16px 22px;
   background: rgba(252, 253, 254, 0.97);

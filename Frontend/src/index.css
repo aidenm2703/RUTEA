@@ -95,7 +95,7 @@ body {
   background-image:
     radial-gradient(circle at 16% 10%, rgba(255, 255, 255, 0.45), transparent 46%),
     linear-gradient(155deg, #D9EFE2 0%, #CBE5F2 52%, #DCF0E4 100%);
-  min-height: 100vh;
+  min-height: 100dvh;
 }
 
 ::selection {
@@ -180,6 +180,7 @@ h4 {
 /* Movimiento reducido: el sistema operativo pide menos animación.
    Se aplica a todo el sitio; las animaciones quedan en su estado final. */
 @media (prefers-reduced-motion: reduce) {
+
   *,
   *::before,
   *::after {

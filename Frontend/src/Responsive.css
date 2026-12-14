@@ -697,3 +697,270 @@ canvas {
     padding: 0;
   }
 }
+
+
+/* ==========================================================================
+   MOBILE-NATIVE PLATFORM LAYER (Touch, Safe Areas, Overscroll, Tap Feel)
+   ========================================================================== */
+html {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  overscroll-behavior-x: none;
+}
+
+/* Elimina el retraso de 300ms en taps sin desactivar el zoom accesible */
+button,
+a,
+summary,
+[role='button'],
+[role='tab'],
+.stc-dispatch-card {
+  touch-action: manipulation;
+}
+
+/* Evita selección accidental de texto en controles al mantener presionado (nunca en body) */
+button,
+[role='button'],
+[role='tab'],
+.stc-feed-tab,
+.stc-theme-pill,
+.stc-folder-tab,
+.stc-pill-action,
+.p03-prov-chip,
+.stg-nav-btn {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* Detiene scroll-chaining dentro de modales, cajones y hojas deslizables */
+.p04-sheet,
+.p03-fm-body,
+.upv-lightbox-card,
+.stamp-detail-modal,
+.rutea-qs-popover,
+.rutea-mobile-drawer {
+  overscroll-behavior: contain;
+}
+
+/* Safe areas para notch, Dynamic Island y barra inferior (requiere viewport-fit=cover) */
+.rutea-smart-nav {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.site-footer {
+  padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+}
+
+.stg-save-bar {
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+}
+
+/* Dispositivos con puntero táctil (teléfonos y tablets en cualquier orientación) */
+@media (pointer: coarse) {
+  input:not([type='checkbox']):not([type='radio']):not([type='file']),
+  textarea,
+  select {
+    font-size: 16px;
+  }
+
+  /* Retroalimentación inmediata al presionar (nativa, 110ms) */
+  button:active:not(:disabled),
+  .stc-pill-action:active,
+  .stc-btn-forest:active:not(:disabled),
+  .stc-btn-cream:active:not(:disabled),
+  .stc-dispatch-card:active {
+    transform: scale(0.975);
+    transition-duration: 110ms;
+  }
+
+  /* Áreas táctiles cómodas (>= 42px) en controles clave */
+  .rutea-mobile-drawer button,
+  .rutea-mobile-drawer a,
+  .stc-btn-forest,
+  .stc-btn-cream,
+  .stg-nav-btn {
+    min-height: 42px;
+  }
+}
+
+/* Evita estados :hover pegados tras tocar en pantallas táctiles */
+@media (hover: none) {
+  .stc-dispatch-card:hover,
+  .landing-pillar-card:hover,
+  .p04-specimen-card:hover,
+  .about-pillar-card:hover,
+  .tn-notif-btn:hover,
+  .rutea-nav-help-btn:hover {
+    transform: none;
+  }
+}
+
+/* ==========================================================================
+   PULIDO MÓVIL PARA VISTAS STITCH (Comunidad, Notificaciones, Perfil, Ajustes)
+   ========================================================================== */
+@media (max-width: 640px) {
+  /* Strips horizontales con scroll nativo fluido y snap */
+  .stc-tab-group,
+  .stc-theme-row,
+  .stc-folder-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    touch-action: pan-x;
+    padding-bottom: 4px;
+  }
+
+  .stc-tab-group::-webkit-scrollbar,
+  .stc-theme-row::-webkit-scrollbar,
+  .stc-folder-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .stc-feed-tab,
+  .stc-theme-pill,
+  .stc-folder-tab {
+    flex-shrink: 0;
+    scroll-snap-align: start;
+  }
+
+  /* Comunidad Viajera */
+  .stc-com-hero {
+    min-height: auto;
+  }
+
+  .stc-com-hero-actions {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .stc-com-hero-actions .stc-btn-forest,
+  .stc-com-hero-actions .stc-btn-cream {
+    width: 100%;
+    padding: 9px 10px;
+    font-size: 0.78rem;
+  }
+
+  .stc-filter-card {
+    padding: 12px;
+    gap: 10px;
+  }
+
+  .stc-order-note {
+    display: none;
+  }
+
+  .stc-post-card {
+    padding: 13px 12px;
+    gap: 11px;
+  }
+
+  .stc-photo-sheet {
+    padding: 7px 7px 11px;
+  }
+
+  .stc-photo-frame {
+    aspect-ratio: 4 / 3;
+  }
+
+  .stc-pill-action {
+    padding: 7px 10px;
+    font-size: 0.76rem;
+  }
+
+  /* Notificaciones */
+  .stc-notif-mast-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .stc-dispatch-card {
+    padding: 13px 12px;
+    gap: 11px;
+  }
+
+  /* Perfil de Explorador */
+  .stc-upv-banner {
+    height: 144px;
+  }
+
+  .stc-upv-avatar {
+    width: 76px;
+    height: 76px;
+    border-radius: 14px;
+  }
+
+  .stc-upv-identity {
+    margin-top: -34px;
+    gap: 12px;
+  }
+
+  .stc-upv-name-col,
+  .stc-upv-friend-col {
+    padding-top: 36px;
+  }
+
+  .stc-upv-friend-col {
+    width: 100%;
+  }
+
+  .stc-upv-friend-col .stc-btn-forest {
+    width: 100%;
+  }
+
+  /* Ajustes: barra lateral convertida en tira horizontal desplazable en móvil */
+  .stg-layout {
+    grid-template-columns: 1fr !important;
+    gap: 14px !important;
+  }
+
+  .stg-sidebar {
+    position: static !important;
+    display: flex !important;
+    flex-direction: row !important;
+    overflow-x: auto;
+    gap: 6px !important;
+    padding: 8px !important;
+    scroll-snap-type: x proximity;
+    overscroll-behavior-x: contain;
+    touch-action: pan-x;
+    scrollbar-width: none;
+  }
+
+  .stg-sidebar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .stg-nav-group {
+    display: contents !important;
+  }
+
+  .stg-nav-heading {
+    display: none !important;
+  }
+
+  .stg-nav-btn {
+    flex-shrink: 0;
+    white-space: nowrap;
+    scroll-snap-align: start;
+    padding: 8px 12px !important;
+  }
+
+  .stg-save-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding: 12px 14px;
+  }
+
+  .stg-save-bar-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+}

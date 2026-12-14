@@ -469,7 +469,7 @@
 
 /* Página dedicada de Preguntas Frecuentes y Privacidad Ley 8968 */
 .help-page-shell {
-  min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
 }
