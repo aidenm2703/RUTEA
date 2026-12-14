@@ -143,7 +143,14 @@ export default function App() {
   const [catalog, setCatalog] = useState(emptyCatalog)
   const [extra, setExtra] = useState({ userId: '', displayName: '', role: '', avatarUrl: '', initial: 'R', places: [] })
   const [settingsSection, setSettingsSection] = useState('perfil')
-  const [selectedProfileUserId, setSelectedProfileUserId] = useState('')
+  const [selectedProfileUserId, setSelectedProfileUserId] = useState(() => {
+    try {
+      const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''))
+      return hashParams.get('uid') || sessionStorage.getItem('rutea-selected-profile-uid') || ''
+    } catch {
+      return ''
+    }
+  })
   const [accountVisibility, setAccountVisibility] = useState('private')
   const [unreadNotifications, setUnreadNotifications] = useState(0)
   const [realtimeTick, setRealtimeTick] = useState(0)
@@ -225,6 +232,7 @@ export default function App() {
       return
     }
     setSelectedProfileUserId(targetId)
+    try { sessionStorage.setItem('rutea-selected-profile-uid', targetId) } catch { /* ignore */ }
     navigate('perfil-usuario')
   }
 
