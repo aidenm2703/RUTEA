@@ -1,14 +1,22 @@
 import { Component } from 'react'
 
 export default class AppErrorBoundary extends Component {
-  state = { failed: false }
+  state = { failed: false, errorName: '', errorMessage: '', componentStack: '' }
 
-  static getDerivedStateFromError() {
-    return { failed: true }
+  static getDerivedStateFromError(error) {
+    const errorMessage = String(error?.message || '')
+      .replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi, '[correo oculto]')
+      .replace(/AIza[A-Za-z0-9_-]{20,}/g, '[clave oculta]')
+      .replace(/eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/g, '[token oculto]')
+      .replace(/Bearer\s+\S+/gi, 'Bearer [oculto]')
+      .slice(0, 240)
+    return { failed: true, errorName: error?.name || 'Error', errorMessage }
   }
 
-  componentDidCatch(error) {
-    console.error('[RUTEA] No se pudo renderizar la interfaz:', error?.name || 'Error')
+  componentDidCatch(error, info) {
+    const componentStack = String(info?.componentStack || '').slice(0, 600)
+    this.setState({ componentStack })
+    console.error('[RUTEA] No se pudo renderizar la interfaz:', this.state.errorName, this.state.errorMessage, componentStack)
   }
 
   render() {
@@ -21,8 +29,13 @@ export default class AppErrorBoundary extends Component {
         color: '#173F4A', fontFamily: 'Inter, system-ui, sans-serif',
       }}>
         <section style={{ maxWidth: 460, padding: 28, borderRadius: 20, background: '#fffdf9', boxShadow: '0 16px 44px #173f4a22' }}>
-          <h1 style={{ marginTop: 0 }}>RUTEA no pudo abrir esta pantalla</h1>
+          <h1 style={{ marginTop: 0, fontSize: 'clamp(1.6rem, 3.5vw, 2.1rem)' }}>RUTEA no pudo abrir esta pantalla</h1>
           <p>Recarga la página. Tus datos guardados en la cuenta no se borran al volver a cargarla.</p>
+          <details style={{ margin: '16px 0', fontSize: 13 }}>
+            <summary>Detalle técnico para soporte</summary>
+            <p><strong>{this.state.errorName}:</strong> {this.state.errorMessage || 'Sin mensaje de error'}</p>
+            {this.state.componentStack && <pre style={{ maxHeight: 140, overflow: 'auto', whiteSpace: 'pre-wrap' }}>{this.state.componentStack}</pre>}
+          </details>
           <button type="button" onClick={() => window.location.reload()} style={{
             border: 0, borderRadius: 12, padding: '12px 18px', background: '#2F6E49', color: '#fff', fontWeight: 700,
           }}>Recargar RUTEA</button>
