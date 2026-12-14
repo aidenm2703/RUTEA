@@ -1228,8 +1228,7 @@ function PersonalPassport({
 
         <button
           type="button"
-          role="tab"
-          aria-selected={activeTab === 'preferencias'}
+          aria-pressed={activeTab === 'preferencias'}
           className={`sp-tab-secondary ${activeTab === 'preferencias' ? 'is-active' : ''}`}
           onClick={() => setActiveTab('preferencias')}
         >

@@ -250,7 +250,7 @@ export default function SmartNavbar({
               <button
                 type="button"
                 className={`tn-notif-btn${activeKey === 'notificaciones' ? ' is-active' : ''}`}
-                aria-label={`Notificaciones${unreadNotifications > 0 ? ` (${unreadNotifications} sin leer)` : ''}`}
+                aria-label={`Notificaciones${unreadNotifications > 0 ? `, ${unreadNotifications} sin leer` : ''}`}
                 title="Notificaciones"
                 aria-current={activeKey === 'notificaciones' ? 'page' : undefined}
                 onClick={() => {

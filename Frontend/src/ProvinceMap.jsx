@@ -264,7 +264,7 @@ export default function ProvinceMap({
           </small>
         </div>
 
-        <div className="sp-map-legend" role="list" aria-label="Provincias de Costa Rica">
+        <div className="sp-map-legend" role="group" aria-label="Provincias de Costa Rica">
           {provinces.map(({ slug: provSlug, name }) => {
             const theme = PROVINCE_THEMES[provSlug] || DEFAULT_THEME
             const isVisited = visited.has(provSlug)
@@ -273,7 +273,6 @@ export default function ProvinceMap({
               <button
                 key={provSlug}
                 type="button"
-                role="listitem"
                 className={`sp-map-chip ${isVisited ? 'is-visited' : 'is-pending'} ${isSelected ? 'is-selected' : ''}`}
                 aria-pressed={isSelected}
                 onClick={(event) => {
@@ -349,7 +348,7 @@ export default function ProvinceMap({
         </div>
 
         <div className="province-atlas-side">
-          <div className="province-map-buttons" role="list" aria-label="Provincias">
+          <div className="province-map-buttons" role="group" aria-label="Provincias">
             {provinces.map(({ slug: provSlug, name }) => {
               const theme = PROVINCE_THEMES[provSlug] || DEFAULT_THEME
               const isVisited = visited.has(provSlug)
@@ -359,7 +358,6 @@ export default function ProvinceMap({
                 <button
                   key={provSlug}
                   type="button"
-                  role="listitem"
                   className="secondary province-index-row"
                   data-visited={isVisited}
                   aria-pressed={isSelected}
