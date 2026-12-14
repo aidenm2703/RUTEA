@@ -768,8 +768,10 @@
   margin-bottom: 10px;
 }
 
-.hero-postcard-body h3 {
+.hero-postcard-body h2 {
   font-size: 1.22rem;
+  font-weight: 600;
+  letter-spacing: -0.005em;
   margin: 0;
 }
 
@@ -2214,7 +2216,7 @@
   gap: 6px;
 }
 
-.live-point-detail h4 {
+.live-point-detail h3 {
   font-size: 1.05rem;
   margin: 0;
 }

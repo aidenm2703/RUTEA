@@ -176,7 +176,6 @@ export default function SmartNavbar({
               setMoreOpen(false)
               onBrandClick?.()
             }}
-            aria-label="RUTEA, volver al inicio de la bitácora"
           >
             <img src={logo} alt="" />
             <span className="rutea-nav-brand-text">

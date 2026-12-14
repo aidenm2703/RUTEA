@@ -432,6 +432,7 @@ export default function LiveMapSection({ onExplore, places = [], token = '' }) {
       const marker = L.marker([point.latitude, point.longitude], {
         icon: createPinIcon(isSelected),
         zIndexOffset: isSelected ? 400 : 100,
+        title: point.name,
       })
 
       const popupContent = createPopupElement(point, photoSrc)
@@ -680,7 +681,7 @@ export default function LiveMapSection({ onExplore, places = [], token = '' }) {
                   {Math.abs(selectedPoint.longitude).toFixed(4)}° W
                 </span>
               </div>
-              <h4>{selectedPoint.name}</h4>
+              <h3>{selectedPoint.name}</h3>
               <p>{selectedPoint.region}</p>
 
               {token && selectedPoint.cantonCode && (

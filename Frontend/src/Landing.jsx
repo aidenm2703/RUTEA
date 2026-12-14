@@ -511,7 +511,7 @@ export default function Landing({ onLogin, onOpenAuth, onOpenHelpLegal, onExplor
                   <span>{dailyPick.location}</span>
                 </div>
                 <div className="hero-postcard-title-row">
-                  <h3>{dailyPick.title}</h3>
+                  <h2>{dailyPick.title}</h2>
                   <button
                     type="button"
                     className="hero-postcard-go"
