@@ -121,6 +121,14 @@
   transition: opacity 0.6s var(--ease-fluid), transform 0.6s var(--ease-fluid);
 }
 
+@media (max-width: 768px) {
+  .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
+
 .reveal.is-visible {
   opacity: 1;
   transform: translateY(0);
@@ -554,6 +562,12 @@
   box-shadow: none;
 }
 
+.hero-dock-input input::placeholder,
+.input-with-icon input::placeholder {
+  color: #4B5D56;
+  opacity: 1;
+}
+
 .hero-dock-input input:focus,
 .hero-dock-select select:focus {
   box-shadow: none;
@@ -629,6 +643,8 @@
 }
 
 .landing-actions {
+  position: relative;
+  z-index: 2;
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
@@ -2947,9 +2963,9 @@
   display: block;
   text-align: center;
   font-family: ui-monospace, SFMono-Regular, monospace;
-  font-size: 0.62rem;
-  letter-spacing: 0.14em;
-  color: var(--rutea-earth);
+  font-size: 0.7rem;
+  letter-spacing: 0.12em;
+  color: #7A5436;
   margin-bottom: 6px;
 }
 
@@ -2977,9 +2993,9 @@
   padding: 4px 9px;
   border-radius: 6px;
   font-family: var(--font-display);
-  font-size: 0.64rem;
+  font-size: 0.7rem;
   font-weight: 800;
-  color: var(--rutea-forest);
+  color: #1F574A;
 }
 
 .auth-polaroid-overlay {
@@ -3001,13 +3017,15 @@
 }
 
 .folio-badge {
-  padding: 2px 7px;
+  padding: 3px 8px;
   border-radius: 4px;
-  background: var(--rutea-lagoon);
+  background: #1D6278;
   color: var(--rutea-ivory);
   font-family: ui-monospace, SFMono-Regular, monospace;
-  font-size: 0.62rem;
+  font-size: 0.7rem;
   font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .auth-polaroid-caption {
@@ -3556,9 +3574,13 @@
     padding: 22px 16px 26px 24px;
   }
 
-  .mood-specimen-grid,
-  .collectible-grid {
+  .mood-specimen-grid {
     grid-template-columns: 1fr;
+  }
+
+  .collectible-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
   }
 
   .specimen-surprise {
@@ -3584,7 +3606,8 @@
   }
 
   .auth-tabs {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 3px;
   }
 
   .landing-carousel figcaption {
@@ -3640,8 +3663,7 @@
   padding: 18px 16px;
   border-radius: 14px;
   background: rgba(255, 255, 255, 0.88);
-  border: 1px solid rgba(111, 147, 162, 0.25);
-  border-top: 3px solid var(--pillar-accent, var(--rutea-forest));
+  border: 1px solid color-mix(in srgb, var(--pillar-accent, var(--rutea-forest)) 34%, transparent);
   box-shadow: var(--shadow-paper);
   transition: transform 0.22s ease, box-shadow 0.22s ease;
 }

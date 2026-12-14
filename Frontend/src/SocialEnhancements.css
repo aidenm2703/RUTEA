@@ -261,6 +261,10 @@
   background: #fffdf8;
   border: 1px solid #dfd5c5;
   color: #5c6b63;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
 }
 
 .stc-empty-box h3 {
@@ -273,9 +277,12 @@
    ============================================================================ */
 .stc-com-page {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 20px;
+  width: 100%;
   max-width: 1160px;
   margin: 0 auto;
+  min-width: 0;
 }
 
 .stc-com-hero {
@@ -355,8 +362,10 @@
 
 .stc-com-main {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   min-width: 0;
+  max-width: 100%;
 }
 
 .stc-filter-card {
@@ -365,7 +374,11 @@
   border-radius: 14px;
   padding: 14px 16px;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 .stc-filter-row-top {
@@ -2024,7 +2037,7 @@
 @media (max-width: 960px) {
   .stc-com-layout,
   .stc-notif-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .stc-com-sidebar,

@@ -262,7 +262,7 @@ function createCommunityRouter(database, gemini) {
     if (!uuid.test(userId)) return response.status(400).json({ error: 'Identificador de usuario inválido.' });
 
     const { rows: [user] } = await database.query(`
-      select u.id, u.display_name, u.role, u.home_province_slug, u.avatar_url, u.banner_url, u.banner_caption, u.bio, u.created_at,
+      select u.id, u.display_name, u.role, u.home_province_slug, u.avatar_url, u.banner_url, u.banner_caption, u.bio,
         coalesce(up.passport_visibility, 'private') as passport_visibility
       from rutea.users u
       left join rutea.user_preferences up on up.user_id = u.id
@@ -291,8 +291,11 @@ function createCommunityRouter(database, gemini) {
     const [{ rows: [visitStats] }, { rows: [likesStats] }] = await Promise.all([
       database.query(`
         select count(*)::int as visits_count,
-          count(distinct province_slug)::int as provinces_count
-        from rutea.visits where user_id = $1
+          count(distinct coalesce(v.province_slug, c.province_slug, p.province_slug))::int as provinces_count
+        from rutea.visits v
+        left join rutea.places p on p.slug = v.place_slug
+        left join rutea.cantons c on c.code = v.canton_code
+        where v.user_id = $1
       `, [user.id]),
       database.query(`
         select (
@@ -340,7 +343,7 @@ function createCommunityRouter(database, gemini) {
         banner_caption: user.banner_caption,
         bio: user.bio,
         passport_visibility: isPublic ? 'public' : 'private',
-        created_at: user.created_at,
+        created_at: null,
       },
       isSelf,
       friendshipStatus,
