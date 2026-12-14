@@ -319,7 +319,7 @@ export default function Community({
         stop2Note: '',
       })
       setComposerMode('')
-      notify('Ruta enviada a mesa de revisión. Aparece en tu feed mientras se valida.')
+      notify('Ruta enviada a moderación. La verás en tu perfil y aparecerá en Comunidad cuando se apruebe.')
       await loadAll()
     } catch (err) {
       notify(err.message || 'No se pudo publicar la ruta.', true)
@@ -341,7 +341,7 @@ export default function Community({
       setComposerMode('')
       notify(
         enforcedVisibility === 'public'
-          ? '¡Postal publicada en tiempo real para toda la comunidad!'
+          ? 'Postal enviada a moderación. Aparecerá en Comunidad cuando se apruebe.'
           : 'Postal privada guardada en tu perfil y amistades.',
       )
       await loadAll()

@@ -120,7 +120,7 @@ export default function PublishPage({
       triggerDropletBurst(btn, 'star', { count: 16 })
       notify(
         enforcedVisibility === 'public'
-          ? '¡Postal publicada! Ya aparece en Comunidad para todos los exploradores.'
+          ? 'Postal enviada a moderación. Aparecerá en Comunidad cuando se apruebe.'
           : '¡Postal privada guardada para tu perfil y amistades!',
       )
       setPhotoForm({
@@ -168,7 +168,7 @@ export default function PublishPage({
         },
       })
       triggerDropletBurst(btn, 'nature', { count: 16 })
-      notify('¡Ruta compartida! Ya aparece en tu feed viajero.')
+      notify('Ruta enviada a moderación. La verás en tu perfil y aparecerá en Comunidad cuando se apruebe.')
       setRouteForm({
         title: '',
         provinceSlug: '',

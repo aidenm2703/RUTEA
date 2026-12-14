@@ -5,6 +5,8 @@ const { join, resolve } = require('node:path');
 const { PGlite } = require('@electric-sql/pglite');
 const { createApp } = require('./app');
 const { provisionConfiguredAccounts } = require('../scripts/provision-accounts');
+const { createPushService } = require('./services/pushService');
+const { createTripReminderScheduler } = require('./services/tripReminderScheduler');
 
 require('./config/loadEnv').loadEnv();
 
@@ -51,6 +53,7 @@ const migrations = [
   ['business-profiles.sql', "to_regclass('rutea.business_profiles') is not null"],
   ['user-profile-media.sql', "exists (select 1 from information_schema.columns where table_schema = 'rutea' and table_name = 'users' and column_name = 'avatar_url')"],
   ['social-likes-notifications.sql', "to_regclass('rutea.community_likes') is not null and to_regclass('rutea.user_notifications') is not null and exists (select 1 from information_schema.columns where table_schema = 'rutea' and table_name = 'shared_routes' and column_name = 'visibility')"],
+  ['trip-reminders.sql', "to_regclass('rutea.trip_reminder_deliveries') is not null"],
 ];
 
 async function openDatabase() {
@@ -114,21 +117,25 @@ async function start() {
     return;
   }
   const port = Number(process.env.PORT || 3000);
-  const server = createApp(database, {
+  const app = createApp(database, {
     jwtSecret: await getSecret(),
     allowRegistration: true,
     googlePlacesKey: process.env.GOOGLE_PLACES_API_KEY,
     gemini: { key: process.env.GEMINI_API_KEY, model: process.env.GEMINI_MODEL },
-  }).listen(port, '127.0.0.1', (error) => {
+  });
+  const reminders = createTripReminderScheduler(database, createPushService(database));
+  reminders.start();
+  const server = app.listen(port, '127.0.0.1', (error) => {
     if (error) {
       console.error(error.code ?? error.name);
       process.exitCode = 1;
+      reminders.stop();
       void db.close();
       return;
     }
     console.log(`Backend de RUTEA en http://127.0.0.1:${port}`);
   });
-  const stop = () => server.close(() => void db.close());
+  const stop = () => server.close(() => { reminders.stop(); void db.close(); });
   process.once('SIGINT', stop);
   process.once('SIGTERM', stop);
 }

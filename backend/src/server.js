@@ -3,6 +3,8 @@ const { createApp } = require('./app');
 const { createDatabase } = require('./config/database');
 const { runMigrations } = require('./db/migrate');
 const { provisionConfiguredAccounts } = require('../scripts/provision-accounts');
+const { createPushService } = require('./services/pushService');
+const { createTripReminderScheduler } = require('./services/tripReminderScheduler');
 
 async function start() {
   const database = createDatabase();
@@ -25,6 +27,9 @@ async function start() {
     gemini: { key: process.env.GEMINI_API_KEY, model: process.env.GEMINI_MODEL },
   });
 
+  const reminders = createTripReminderScheduler(database, createPushService(database));
+  reminders.start();
+
   const server = app.listen(port, host, () => {
     console.log(`RUTEA en producción escuchando en http://${host}:${port}`);
   });
@@ -32,6 +37,7 @@ async function start() {
   const shutdown = (signal) => {
     console.log(`Recibida señal ${signal}, cerrando servidor…`);
     server.close(async () => {
+      reminders.stop();
       await database.end().catch(() => {});
       process.exit(0);
     });

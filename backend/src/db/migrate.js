@@ -39,6 +39,7 @@ const MIGRATIONS = [
   ['business-profiles.sql', "to_regclass('rutea.business_profiles') is not null"],
   ['user-profile-media.sql', "exists (select 1 from information_schema.columns where table_schema = 'rutea' and table_name = 'users' and column_name = 'avatar_url')"],
   ['social-likes-notifications.sql', "to_regclass('rutea.community_likes') is not null and to_regclass('rutea.user_notifications') is not null and exists (select 1 from information_schema.columns where table_schema = 'rutea' and table_name = 'shared_routes' and column_name = 'visibility')"],
+  ['trip-reminders.sql', "to_regclass('rutea.trip_reminder_deliveries') is not null"],
 ];
 
 async function runMigrations(pool) {

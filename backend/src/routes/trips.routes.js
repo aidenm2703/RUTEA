@@ -254,15 +254,18 @@ function createTripsRouter(database, { routing, recope, exchange, weather }) {
     if (!uuid.test(request.params.id)) return response.status(400).json({ error: 'Viaje inválido.' });
     const { rows: [own] } = await database.query('select id from rutea.trips where id = $1 and user_id = $2', [request.params.id, request.user.id]);
     if (!own) return response.status(404).json({ error: 'Viaje no encontrado.' });
-    const { placeSlug = null, customName = null, dayNumber = 1, estimatedCostCrc = 0, costIsEstimate = true, notes = null } = request.body ?? {};
+    const { placeSlug = null, customName = null, dayNumber = 1, plannedTime = '09:00', estimatedCostCrc = 0, costIsEstimate = true, notes = null } = request.body ?? {};
+    if (typeof plannedTime !== 'string' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(plannedTime)) {
+      return response.status(400).json({ error: 'Indica una hora válida para la parada.' });
+    }
     if ((!placeSlug && !customName) || !Number.isInteger(Number(dayNumber)) || Number(dayNumber) < 1) {
       return response.status(400).json({ error: 'Indica un lugar y día válido.' });
     }
     const { rows: [cnt] } = await database.query('select coalesce(max(stop_order), 0)::int as max_order from rutea.trip_stops where trip_id = $1', [own.id]);
     await database.query(
-      `insert into rutea.trip_stops (trip_id, day_number, stop_order, place_slug, custom_name, estimated_cost_crc, cost_is_estimate, notes)
-       values ($1, $2, $3, $4, $5, $6, $7, $8)`,
-      [own.id, Number(dayNumber), cnt.max_order + 1, placeSlug || null, customName ? String(customName).slice(0, 120) : null, Number(estimatedCostCrc) || 0, Boolean(costIsEstimate), notes ? String(notes).slice(0, 300) : null],
+      `insert into rutea.trip_stops (trip_id, day_number, stop_order, place_slug, custom_name, planned_time, estimated_cost_crc, cost_is_estimate, notes)
+       values ($1, $2, $3, $4, $5, $6::time, $7, $8, $9)`,
+      [own.id, Number(dayNumber), cnt.max_order + 1, placeSlug || null, customName ? String(customName).slice(0, 120) : null, plannedTime, Number(estimatedCostCrc) || 0, Boolean(costIsEstimate), notes ? String(notes).slice(0, 300) : null],
     );
     return response.status(201).json({ trip: await loadTrip(own.id, request.user.id) });
   });

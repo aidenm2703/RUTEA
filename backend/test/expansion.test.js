@@ -11,6 +11,7 @@ const { resolveOrsBase } = require('../src/services/routingService');
 const { getAirQuality } = require('../src/services/weatherService');
 const { clearMemoryCache } = require('../src/services/externalCache');
 const { distanceKm, placesWithinRadius, optimizeNearestNeighbor } = require('../src/services/proximityService');
+const { createTripReminderScheduler } = require('../src/services/tripReminderScheduler');
 
 jest.setTimeout(30000);
 const sqlDir = resolve(__dirname, '../../database');
@@ -41,7 +42,7 @@ beforeAll(async () => {
     'pasaporte.sql', 'catalogo-filtros-agentes.sql', 'catalogo-atributos.sql',
     'catalogo-detalles.sql', 'catalogo-entradas.sql', 'catalogo-mascotas-menu.sql',
     'catalogo-google-id.sql', 'resenas.sql', 'gobernanza.sql', 'tipo-cambio.sql',
-    'integraciones.sql', 'expansion-v2.sql', 'social-year-review.sql',
+    'integraciones.sql', 'google-oauth.sql', 'user-profile-media.sql', 'expansion-v2.sql', 'trip-reminders.sql', 'agent-memory.sql', 'social-year-review.sql', 'social-likes-notifications.sql', 'business-profiles.sql',
   ];
   for (const file of files) {
     await db.exec(readFileSync(resolve(sqlDir, file), 'utf8'));
@@ -121,7 +122,8 @@ test('supports friend requests, private year reviews, shared photos and photo vi
   expect(shared.status).toBe(200);
   expect(shared.data.photos).toEqual([expect.objectContaining({ id: photo.id, visibility: 'friends' })]);
   expect((await call(`me/community-photos/${photo.id}/visibility`, 'PATCH', { visibility: 'private' }, friendToken)).status).toBe(404);
-  expect((await call(`me/community-photos/${photo.id}/visibility`, 'PATCH', { visibility: 'private' })).data.photo.visibility).toBe('private');
+  expect((await call(`me/community-photos/${photo.id}/visibility`, 'PATCH', { visibility: 'private' })).data.photo.visibility).toBe('friends');
+  expect((await call(`me/community-photos/${photo.id}/visibility`, 'PATCH', { visibility: 'friends' })).data.photo.visibility).toBe('friends');
   await db.query('delete from rutea.community_photos where id = $1', [photo.id]);
   await db.query('delete from rutea.visits where user_id = $1 and visited_on = $2', [owner.id, '2026-12-01']);
   await db.query('delete from rutea.users where id = $1', [friend.id]);
@@ -132,6 +134,30 @@ test('uses Turf for proximity and nearest-neighbor itinerary ordering', () => {
   expect(distanceKm(points[0], points[1])).toBeGreaterThan(0);
   expect(placesWithinRadius(points[0], points, 5).map(({ slug }) => slug)).toEqual(['a', 'b']);
   expect(optimizeNearestNeighbor(points).stops.map(({ slug }) => slug)).toEqual(['a', 'b', 'c']);
+});
+
+test('sends scheduled trip stop reminders at 24 and 2 hours using Costa Rica local time', async () => {
+  const { rows: [traveler] } = await db.query("select id from rutea.users where email = 'traveler@rutea.test'");
+  const insertStop = async (startDate, plannedTime, name) => {
+    const { rows: [trip] } = await db.query(`
+      insert into rutea.trips (user_id, title, start_date, end_date)
+      values ($1, $2, $3, $3) returning id
+    `, [traveler.id, `Reminder ${name}`, startDate]);
+    await db.query(`
+      insert into rutea.trip_stops (trip_id, day_number, stop_order, custom_name, planned_time)
+      values ($1, 1, 1, $2, $3::time)
+    `, [trip.id, name, plannedTime]);
+  };
+  await insertStop('2026-12-15', '06:00', 'Parada 24 horas');
+  await insertStop('2026-12-14', '08:00', 'Parada 2 horas');
+  const delivered = [];
+  const scheduler = createTripReminderScheduler(db, {
+    async sendToUser(userId, payload) { delivered.push({ userId, payload }); return { sent: 1 }; },
+  });
+
+  expect(await scheduler.tick(new Date('2026-12-14T12:00:00.000Z'))).toEqual({ status: 'ok', sent: 2 });
+  expect(delivered.map(({ payload }) => payload.title)).toEqual(['Tu parada es mañana', 'Tu parada empieza pronto']);
+  expect(await scheduler.tick(new Date('2026-12-14T12:00:00.000Z'))).toEqual({ status: 'ok', sent: 0 });
 });
 
 test('optimizes an owned trip and estimates RECOPE fuel cost without a paid route provider', async () => {
@@ -349,7 +375,8 @@ test('enforces community moderation, photo privacy, business claims roles, and p
 
   const approved = await call(`community/moderation/route/${routeRes.data.routeId}`, 'PATCH', { status: 'aprobada' }, moderatorToken);
   expect(approved.status).toBe(200);
-  expect((await call('community/routes', 'GET', null, businessToken)).data.routes.some((r) => r.id === routeRes.data.routeId)).toBe(true);
+  expect((await call('community/routes', 'GET', null, businessToken)).data.routes.some((r) => r.id === routeRes.data.routeId)).toBe(false);
+  expect((await call('community/routes', 'GET', null, travelerToken)).data.routes.some((r) => r.id === routeRes.data.routeId)).toBe(true);
 
   // Personalization privacy opt-out
   const prefSave = await call('me/preferences', 'PUT', {

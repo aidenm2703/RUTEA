@@ -109,6 +109,7 @@ export default function Trips({ token, provinces = [], cantons = [], places = []
     placeSlug: '',
     customName: '',
     dayNumber: '1',
+    plannedTime: '09:00',
     estimatedCostCrc: '0',
     notes: '',
   })
@@ -290,13 +291,14 @@ export default function Trips({ token, provinces = [], cantons = [], places = []
           placeSlug: stopForm.placeSlug || null,
           customName: stopForm.placeSlug ? null : stopForm.customName,
           dayNumber: Number(stopForm.dayNumber || 1),
+          plannedTime: stopForm.plannedTime || '09:00',
           estimatedCostCrc: Number(stopForm.estimatedCostCrc || 0),
           costIsEstimate: true,
           notes: stopForm.notes || null,
         },
       })
       triggerDropletBurst(submitBtn, 'stamp', { count: 12 })
-      setStopForm({ placeSlug: '', customName: '', dayNumber: stopForm.dayNumber, estimatedCostCrc: '0', notes: '' })
+      setStopForm({ placeSlug: '', customName: '', dayNumber: stopForm.dayNumber, plannedTime: '09:00', estimatedCostCrc: '0', notes: '' })
       notify('Parada agregada al itinerario.')
       await Promise.all([loadDetail(selectedId), loadTrips(selectedId)])
     } catch (err) {
@@ -970,6 +972,10 @@ export default function Trips({ token, provinces = [], cantons = [], places = []
                       Día del viaje
                       <input type="number" min="1" max="30" value={stopForm.dayNumber}
                         onChange={(e) => setStopForm((p) => ({ ...p, dayNumber: e.target.value }))} />
+                    </label>
+                    <label>Hora de la parada
+                      <input type="time" value={stopForm.plannedTime}
+                        onChange={(e) => setStopForm((p) => ({ ...p, plannedTime: e.target.value }))} />
                     </label>
                     <label className="tn-field">
                       Costo estimado (CRC)

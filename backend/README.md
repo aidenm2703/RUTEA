@@ -96,6 +96,10 @@ Aplica `database/resenas.sql` después de las migraciones del catálogo y del pa
 
 Para recomendar un lugar se exigen al menos dos visitantes, un favorito, dos reseñas aprobadas con promedio de al menos 4 y una ficha revisada con enlace oficial. El cálculo usa señales de RUTEA.
 
+### Recordatorios de paradas
+
+Cada parada tiene una hora planificada (por defecto, 09:00 de Costa Rica). El job del backend revisa cada minuto las paradas próximas y manda avisos push 24 y 2 horas antes. Configura `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` y `VAPID_SUBJECT`; si el proveedor push no está listo, el recordatorio queda disponible para reintento. Aplica automáticamente la migración `trip-reminders.sql` al iniciar `npm start` o `npm run demo`.
+
 ### Integraciones Hacienda, Open-Meteo y Brevo
 
 `HACIENDA_TC_URL` y `OPEN_METEO_URL` pueden quedar vacías para usar las URLs oficiales. Las tasas se guardan por fecha y moneda. El clima usa un punto del catálogo en el cantón pedido y se reutiliza en caché en memoria y PostgreSQL durante 30 minutos; si Open-Meteo limita una solicitud, usa el último dato guardado y pausa los nuevos intentos. Si no hay coordenadas verificadas en el catálogo, se muestra Desconocido.

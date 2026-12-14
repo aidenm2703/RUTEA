@@ -41,7 +41,7 @@ beforeAll(async () => {
   db = new PGlite();
   for (const file of ['catalogo-schema.sql', 'catalogo-seed.sql', 'cantones.sql', 'catalogo-ampliacion.sql',
     'pasaporte.sql', 'catalogo-filtros-agentes.sql', 'catalogo-atributos.sql', 'catalogo-google-id.sql',
-    'resenas.sql', 'gobernanza.sql', 'tipo-cambio.sql', 'integraciones.sql']) {
+    'resenas.sql', 'gobernanza.sql', 'google-oauth.sql', 'user-profile-media.sql', 'tipo-cambio.sql', 'integraciones.sql']) {
     await db.exec(readFileSync(resolve(sql, file), 'utf8'));
   }
   await new Promise((done) => {
