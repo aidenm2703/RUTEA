@@ -165,9 +165,8 @@ body {
 }
 
 .p12-principle {
-  background: #FCFDFE;
+  background: #EFF7F3;
   border: 1.5px solid rgba(45, 111, 97, 0.36);
-  border-left: 5px solid var(--rutea-forest);
   border-radius: 18px;
   padding: 20px 22px;
 }
