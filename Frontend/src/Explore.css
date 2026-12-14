@@ -3309,3 +3309,58 @@
     padding: 0;
   }
 }
+
+/* Móvil: tarjeta de lugar compacta (miniatura a la izquierda, texto a la derecha).
+   Dirección y notas quedan en "Ver ficha completa"; etiquetas y acciones se desplazan en una línea. */
+@media (max-width: 600px) {
+  .p04-specimen-card {
+    flex-direction: row;
+    border-radius: 14px;
+  }
+  .p04-card-media {
+    flex: 0 0 104px;
+    width: 104px;
+    height: auto;
+    min-height: 132px;
+  }
+  .p04-card-media figure,
+  .p04-card-media .place-photo,
+  .p04-card-media img,
+  .p04-media-img {
+    position: absolute;
+    inset: 0;
+  }
+  .p04-card-media .p04-source-stamp,
+  .p04-card-address,
+  .p04-card-notes {
+    display: none;
+  }
+  .p04-card-body {
+    min-width: 0;
+    flex: 1;
+    padding: 12px 12px 12px 12px;
+    gap: 6px;
+  }
+  .p04-chip-row {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .p04-chip-row::-webkit-scrollbar {
+    display: none;
+  }
+  .p04-chip-row > * {
+    flex-shrink: 0;
+  }
+  .p04-card-footer {
+    gap: 8px;
+  }
+  .p04-quick-actions {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .p04-quick-actions > * {
+    flex-shrink: 0;
+  }
+}

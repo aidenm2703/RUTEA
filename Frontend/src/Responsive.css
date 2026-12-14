@@ -383,7 +383,6 @@ canvas {
   /* 8. Tarjetas del catálogo y resultados (proporcionadas, no enormes) */
   .card-grid,
   .place-results-grid,
-  .glo-grid,
   .evt-grid {
     grid-template-columns: 1fr;
     gap: 12px;
