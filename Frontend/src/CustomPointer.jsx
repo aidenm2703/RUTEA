@@ -54,6 +54,7 @@ export default function CustomPointer() {
     if (!enabled) return undefined
 
     let rafId = 0
+    let running = false
 
     const updateFrame = () => {
       const p = posRef.current
@@ -63,6 +64,13 @@ export default function CustomPointer() {
       p.cardY += (p.targetY - 18 - p.cardY) * 0.16
       const nextTilt = Math.max(-8, Math.min(8, (p.targetX - p.ringX) * 0.35))
       p.tilt += (nextTilt - p.tilt) * 0.18
+      // Si ya no hay movimiento visible, el bucle se detiene (no corre 60 veces por segundo en reposo).
+      const settled =
+        Math.abs(p.targetX - p.ringX) < 0.05 &&
+        Math.abs(p.targetY - p.ringY) < 0.05 &&
+        Math.abs(p.targetX + 24 - p.cardX) < 0.05 &&
+        Math.abs(p.targetY - 18 - p.cardY) < 0.05 &&
+        Math.abs(nextTilt - p.tilt) < 0.01
 
       if (dotRef.current) {
         dotRef.current.style.transform = `translate3d(${p.targetX}px, ${p.targetY}px, 0) translate(-50%, -50%)`
@@ -76,6 +84,16 @@ export default function CustomPointer() {
         cardRef.current.style.transform = `translate3d(${clampedX}px, ${clampedY}px, 0) rotate(${p.tilt.toFixed(2)}deg)`
       }
 
+      if (settled) {
+        running = false
+        return
+      }
+      rafId = window.requestAnimationFrame(updateFrame)
+    }
+
+    const startLoop = () => {
+      if (running) return
+      running = true
       rafId = window.requestAnimationFrame(updateFrame)
     }
 
@@ -83,6 +101,7 @@ export default function CustomPointer() {
       const p = posRef.current
       p.targetX = event.clientX
       p.targetY = event.clientY
+      startLoop()
       setVisible(true)
 
       const target = event.target instanceof Element ? event.target : null
@@ -148,7 +167,6 @@ export default function CustomPointer() {
       }
     }
 
-    rafId = window.requestAnimationFrame(updateFrame)
     window.addEventListener('pointermove', onPointerMove, { passive: true })
     window.addEventListener('pointerdown', onPointerDown, { passive: true })
     window.addEventListener('pointerup', onPointerUp, { passive: true })
