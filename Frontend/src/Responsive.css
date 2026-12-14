@@ -558,27 +558,67 @@ canvas {
   }
 
   /* 10. Sellos en cuadrícula compacta de 2 columnas en móvil */
+  .stamps-album-grid,
   .stamps-grid,
-  .stamps-collection-grid {
+  .stamps-collection-grid,
+  .passport-stamps-grid,
+  .collectible-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     gap: 10px !important;
   }
 
   .stamp-card {
-    padding: 10px !important;
+    padding: 12px 9px 11px !important;
     border-radius: 14px !important;
+    gap: 6px;
   }
 
+  .stamp-status-chip {
+    top: 7px;
+    right: 7px;
+    padding: 2px 7px;
+    font-size: 0.6rem;
+    letter-spacing: 0.04em;
+  }
+
+  .stamp-visual-wrap {
+    width: 88px !important;
+    height: 88px !important;
+    margin-top: 16px;
+    margin-bottom: 4px;
+  }
+
+  .stamp-card-info {
+    gap: 4px;
+  }
+
+  .stamp-card-cat {
+    font-size: 0.6rem;
+    letter-spacing: 0.05em;
+  }
+
+  .stamp-card-info h3,
   .stamp-card-title {
     font-size: 0.84rem !important;
+    line-height: 1.22;
   }
 
+  .stamp-card-info p,
   .stamp-card-sub {
     font-size: 0.72rem !important;
+    line-height: 1.3;
   }
 
+  .stamp-card-actions {
+    width: 100%;
+    margin-top: 6px;
+  }
+
+  .stamp-action-btn,
   .stamp-card-btn {
-    padding: 6px 8px !important;
+    width: 100%;
+    justify-content: center;
+    padding: 7px 8px !important;
     font-size: 0.72rem !important;
   }
 
@@ -863,50 +903,165 @@ button,
     scroll-snap-align: start;
   }
 
-  /* Comunidad Viajera */
+  /* Comunidad Viajera · Feed móvil estilo Instagram sin recortes */
+  .stc-com-page,
+  .stc-com-layout,
+  .stc-com-main,
+  .stc-com-sidebar {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+
   .stc-com-hero {
     min-height: auto;
+    border-radius: 14px;
+  }
+
+  .stc-com-hero-inner {
+    padding: 15px 14px;
+    gap: 10px;
+  }
+
+  .stc-com-hero-copy h1 {
+    font-size: 1.38rem;
+  }
+
+  .stc-com-hero-copy p {
+    font-size: 0.82rem;
+    line-height: 1.38;
   }
 
   .stc-com-hero-actions {
     width: 100%;
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
   }
 
   .stc-com-hero-actions .stc-btn-forest,
   .stc-com-hero-actions .stc-btn-cream {
     width: 100%;
-    padding: 9px 10px;
-    font-size: 0.78rem;
+    min-width: 0;
+    padding: 9px 8px;
+    font-size: 0.76rem;
+    justify-content: center;
   }
 
   .stc-filter-card {
-    padding: 12px;
-    gap: 10px;
+    padding: 10px 12px;
+    gap: 9px;
+    overflow: hidden;
+  }
+
+  .stc-filter-row-top {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .stc-tab-group,
+  .stc-theme-row {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
   }
 
   .stc-order-note {
     display: none;
   }
 
+  .stc-empty-box,
+  .com-feed-empty {
+    padding: 24px 14px;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  .stc-empty-box h3,
+  .com-feed-empty h3 {
+    font-size: 1rem;
+    line-height: 1.3;
+  }
+
+  .stc-empty-box p,
+  .com-feed-empty p {
+    font-size: 0.84rem;
+    line-height: 1.45;
+  }
+
+  .stc-empty-box .stc-com-hero-actions,
+  .stc-empty-actions,
+  .com-empty-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    width: 100%;
+  }
+
+  .com-empty-actions button {
+    width: 100%;
+    min-width: 0;
+    padding: 9px 8px;
+    font-size: 0.76rem;
+    justify-content: center;
+  }
+
+  .com-social-feed {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  /* Tarjeta de publicación estilo feed Instagram (foto grande + barra de acciones limpia) */
   .stc-post-card {
-    padding: 13px 12px;
-    gap: 11px;
+    padding: 12px 0 12px;
+    gap: 10px;
+    border-radius: 14px;
+    overflow: hidden;
+  }
+
+  .stc-post-head {
+    padding-inline: 12px;
+    align-items: center;
+    gap: 8px;
   }
 
   .stc-photo-sheet {
-    padding: 7px 7px 11px;
+    margin-inline: 8px;
+    padding: 6px 6px 10px;
+    border-radius: 10px;
+    gap: 8px;
   }
 
   .stc-photo-frame {
-    aspect-ratio: 4 / 3;
+    aspect-ratio: 4 / 5;
+    max-height: 440px;
+    border-radius: 7px;
+  }
+
+  .stc-post-footer {
+    padding-inline: 12px;
+    gap: 8px;
   }
 
   .stc-pill-action {
-    padding: 7px 10px;
-    font-size: 0.76rem;
+    padding: 7px 11px;
+    font-size: 0.78rem;
+  }
+
+  .stc-route-card-body,
+  .stc-post-caption {
+    padding-inline: 12px;
+  }
+
+  .stc-side-card,
+  .stc-circle-card {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
   }
 
   /* Notificaciones */

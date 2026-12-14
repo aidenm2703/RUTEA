@@ -3574,9 +3574,13 @@
     padding: 22px 16px 26px 24px;
   }
 
-  .mood-specimen-grid,
-  .collectible-grid {
+  .mood-specimen-grid {
     grid-template-columns: 1fr;
+  }
+
+  .collectible-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
   }
 
   .specimen-surprise {
