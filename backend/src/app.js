@@ -122,6 +122,7 @@ function createApp(database, { jwtSecret, allowRegistration = false, gemini, goo
     app.use(express.static(frontendDist, { maxAge: '1d', index: false }));
     // Fallback SPA: cualquier ruta GET que no sea de API devuelve index.html.
     app.get(/^\/(?!api(?:\/|$)|health$).*/, (_request, response) => {
+      response.set('Cache-Control', 'no-store');
       response.sendFile(join(frontendDist, 'index.html'));
     });
   } else if (process.env.NODE_ENV !== 'test') {
