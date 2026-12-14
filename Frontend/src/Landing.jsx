@@ -332,25 +332,53 @@ export default function Landing({ onLogin, onOpenAuth, onOpenHelpLegal, onExplor
 
   useEffect(() => {
     const root = rootRef.current
-    if (!root) return
+    if (!root) return undefined
     const items = root.querySelectorAll('.reveal')
     if (typeof IntersectionObserver === 'undefined') {
       items.forEach((el) => el.classList.add('is-visible'))
-      return
+      return undefined
+    }
+    const revealVisibleNow = () => {
+      root.querySelectorAll('.reveal:not(.is-visible)').forEach((el) => {
+        if (el.getBoundingClientRect().top < window.innerHeight + 100) {
+          el.classList.add('is-visible')
+        }
+      })
     }
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
-          if (entry.isIntersecting) {
+          if (entry.isIntersecting || entry.boundingClientRect.top < window.innerHeight + 80) {
             entry.target.classList.add('is-visible')
             observer.unobserve(entry.target)
           }
         })
       },
-      { threshold: 0.1, rootMargin: '0px 0px -24px 0px' },
+      { threshold: 0, rootMargin: '80px 0px 80px 0px' },
     )
-    items.forEach((el) => observer.observe(el))
-    return () => observer.disconnect()
+    items.forEach((el) => {
+      if (el.getBoundingClientRect().top < window.innerHeight + 100) {
+        el.classList.add('is-visible')
+      } else {
+        observer.observe(el)
+      }
+    })
+    let scrollRaf = 0
+    const onScrollOrResize = () => {
+      if (scrollRaf) return
+      scrollRaf = window.requestAnimationFrame(() => {
+        scrollRaf = 0
+        revealVisibleNow()
+      })
+    }
+    window.addEventListener('scroll', onScrollOrResize, { passive: true })
+    window.addEventListener('resize', onScrollOrResize, { passive: true })
+    return () => {
+      if (scrollRaf) window.cancelAnimationFrame(scrollRaf)
+      window.removeEventListener('scroll', onScrollOrResize)
+      window.removeEventListener('resize', onScrollOrResize)
+      observer.disconnect()
+    }
   }, [])
 
   function openAccount(create) {

@@ -262,19 +262,31 @@ export default function App() {
     ].join(', ')
 
     let observer = null
+    const revealVisibleNow = () => {
+      const hiddenNodes = root.querySelectorAll('.rutea-reveal:not(.is-inview)')
+      hiddenNodes.forEach((node) => {
+        const rect = node.getBoundingClientRect()
+        if (rect.top < window.innerHeight + 100) {
+          node.classList.add('is-inview')
+          observer?.unobserve(node)
+        }
+      })
+    }
+
     const registerNodes = () => {
       const nodes = root.querySelectorAll(selector)
       nodes.forEach((node, idx) => {
-        if (node.dataset.ruteaBound) return
-        node.dataset.ruteaBound = '1'
+        if (node.classList.contains('is-inview')) return
         if (reduced || typeof IntersectionObserver === 'undefined') {
           node.classList.add('rutea-reveal', 'is-inview')
           return
         }
-        node.classList.add('rutea-reveal')
-        node.dataset.delay = String((idx % 4) + 1)
+        if (!node.classList.contains('rutea-reveal')) {
+          node.classList.add('rutea-reveal')
+          node.dataset.delay = String((idx % 4) + 1)
+        }
         const rect = node.getBoundingClientRect()
-        if (rect.top < window.innerHeight * 0.96) {
+        if (rect.top < window.innerHeight + 100) {
           requestAnimationFrame(() => node.classList.add('is-inview'))
         } else {
           observer?.observe(node)
@@ -286,21 +298,34 @@ export default function App() {
       observer = new IntersectionObserver(
         (entries) => {
           entries.forEach((entry) => {
-            if (entry.isIntersecting) {
+            if (entry.isIntersecting || entry.boundingClientRect.top < window.innerHeight + 80) {
               entry.target.classList.add('is-inview')
               observer.unobserve(entry.target)
             }
           })
         },
-        { threshold: 0.06, rootMargin: '0px 0px -24px 0px' },
+        { threshold: 0, rootMargin: '80px 0px 80px 0px' },
       )
     }
 
     registerNodes()
+    let scrollRaf = 0
+    const onScrollOrResize = () => {
+      if (scrollRaf) return
+      scrollRaf = window.requestAnimationFrame(() => {
+        scrollRaf = 0
+        revealVisibleNow()
+      })
+    }
+    window.addEventListener('scroll', onScrollOrResize, { passive: true })
+    window.addEventListener('resize', onScrollOrResize, { passive: true })
     const mutation = new MutationObserver(() => registerNodes())
     mutation.observe(root, { childList: true, subtree: true })
 
     return () => {
+      if (scrollRaf) window.cancelAnimationFrame(scrollRaf)
+      window.removeEventListener('scroll', onScrollOrResize)
+      window.removeEventListener('resize', onScrollOrResize)
       mutation.disconnect()
       observer?.disconnect()
     }
