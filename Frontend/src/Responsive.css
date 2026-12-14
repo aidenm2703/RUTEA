@@ -121,6 +121,16 @@ canvas {
   }
 
   /* 2. Tipografía global proporcionada para móvil (evita títulos gigantes) */
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
   h1 {
     font-size: clamp(1.4rem, 6vw, 1.85rem);
   }
@@ -131,6 +141,32 @@ canvas {
 
   h3 {
     font-size: 1.02rem;
+  }
+
+  /* Portada pública: botones de búsqueda y CTA a ancho completo en teléfono */
+  .hero-dock-fields {
+    grid-template-columns: 1fr;
+  }
+
+  .hero-dock-submit {
+    width: 100%;
+  }
+
+  .landing-actions {
+    width: 100%;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .landing-actions button {
+    width: 100%;
+    justify-content: center;
+  }
+
+  /* Auth en teléfono: fila de etiqueta sin envolver de forma incómoda */
+  .auth-field-row {
+    flex-wrap: wrap;
+    gap: 2px 8px;
   }
 
   /* Evita zoom automático en iOS al enfocar campos */

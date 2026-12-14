@@ -91,6 +91,16 @@ body::after {
 .rutea-reveal[data-delay='3'] { transition-delay: 0.14s; }
 .rutea-reveal[data-delay='4'] { transition-delay: 0.19s; }
 
+/* En teléfonos, las secciones son más altas que el viewport y nunca deben quedar atrapadas en opacity: 0 */
+@media (max-width: 768px) {
+  .rutea-reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+    will-change: auto;
+  }
+}
+
 /* --------------------------------------------------------------------------
    3. ANIMACIONES DE TEXTO (Entrada editorial + trazado de tinta)
    -------------------------------------------------------------------------- */

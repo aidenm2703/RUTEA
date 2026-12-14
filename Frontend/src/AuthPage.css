@@ -73,7 +73,8 @@
   font-weight: 600;
   letter-spacing: 0.02em;
   line-height: 1;
-  color: var(--rutea-lagoon, #24728A);
+  color: #1B5F75;
+  white-space: nowrap;
 }
 
 .auth-page-top-actions {
@@ -164,14 +165,14 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 3px 10px;
+  padding: 4px 10px;
   border-radius: 999px;
   background: #E4F3EA;
   border: 1px solid rgba(91, 150, 103, 0.45);
-  color: #2F6E49;
-  font-size: 0.68rem;
+  color: #24593A;
+  font-size: 0.72rem;
   font-weight: 800;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
@@ -464,6 +465,62 @@
 
   .auth-page-sheet .auth-polaroid-caption {
     padding-left: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .auth-page-topbar {
+    height: auto;
+    min-height: 54px;
+    padding-block: 6px;
+  }
+
+  .auth-page-topbar-inner {
+    width: 100%;
+    padding-inline: 10px;
+    gap: 8px;
+  }
+
+  .auth-page-brand {
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .auth-page-brand img {
+    width: 28px;
+    height: 28px;
+    flex-shrink: 0;
+  }
+
+  .auth-page-brand-text strong {
+    font-size: 0.88rem;
+  }
+
+  .auth-page-brand-text small {
+    font-size: 0.82rem;
+  }
+
+  .auth-page-back {
+    padding: 7px 11px;
+    font-size: 0.75rem;
+    white-space: nowrap;
+    flex-shrink: 0;
+    min-height: 38px;
+  }
+
+  .auth-page-sheet .auth-tabs button {
+    padding: 0.56rem 0.22rem;
+    font-size: 0.68rem;
+    letter-spacing: 0.01em;
+    gap: 0;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .auth-page-sheet .auth-tabs button svg {
+    display: none;
   }
 }
 
