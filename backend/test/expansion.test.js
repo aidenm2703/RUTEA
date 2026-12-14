@@ -93,6 +93,17 @@ test('preserves 8 registered agents and adds 3 specialists plus orchestrator', a
   }
 });
 
+test('saves and reloads personal agent-memory consent through the authenticated API', async () => {
+  const saved = await call('agents/memory/settings', 'PUT', { enabled: true });
+  expect(saved.status).toBe(200);
+  expect(saved.data.settings).toMatchObject({ agent_memory_enabled: true });
+  expect(saved.data.settings.agent_memory_consent_at).toBeTruthy();
+
+  const loaded = await call('agents/memory/settings');
+  expect(loaded.status).toBe(200);
+  expect(loaded.data.settings.agent_memory_enabled).toBe(true);
+});
+
 test('supports friend requests, private year reviews, shared photos and photo visibility controls', async () => {
   const { rows: [owner] } = await db.query("select id from rutea.users where email = 'traveler@rutea.test'");
   const hash = await bcrypt.hash('local-test-password-123', 4);

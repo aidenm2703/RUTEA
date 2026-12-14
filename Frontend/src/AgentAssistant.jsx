@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Brain, History, MessageSquarePlus, Sparkles, Trash2 } from 'lucide-react'
 import ExchangeRate from './ExchangeRate'
 import RuteaLoader from './RuteaLoader'
@@ -10,6 +10,7 @@ const EXCLUDED_MEMORY = new Set(['moderacion', 'privacidad'])
 export default function AgentAssistant({
   agent = null,
   available = true,
+  autoSend = false,
   token,
   restricted = false,
   provinces = [],
@@ -30,6 +31,10 @@ export default function AgentAssistant({
   const [result, setResult] = useState(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [memorySaving, setMemorySaving] = useState(false)
+  const [memoryFeedback, setMemoryFeedback] = useState('')
+  const [memorySettingsLoaded, setMemorySettingsLoaded] = useState(false)
+  const autoSendStarted = useRef(false)
 
   const supportsMemory = Boolean(token && agentId) && !EXCLUDED_MEMORY.has(agentId) && agentId !== 'orquestador'
 
@@ -42,21 +47,30 @@ export default function AgentAssistant({
     ]).then(([memRes, convRes]) => {
       if (controller.signal.aborted) return
       if (memRes?.settings) setMemorySettings(memRes.settings)
+      else setMemoryFeedback('No se pudo cargar el estado de la memoria. Recarga la página e inténtalo de nuevo.')
+      setMemorySettingsLoaded(true)
       setConversations(convRes?.conversations ?? [])
     })
     return () => controller.abort()
   }, [agentId, token, supportsMemory])
 
   async function saveConsent(enabled) {
+    setMemorySaving(true)
+    setMemoryFeedback('')
     try {
       const res = await api('agents/memory/settings', {
         token,
         method: 'PUT',
         body: { enabled },
       })
+      if (!res?.settings) throw new Error('El servidor no confirmó el cambio.')
       setMemorySettings(res.settings)
+      setMemorySettingsLoaded(true)
+      setMemoryFeedback(enabled ? 'Memoria activada. Puedes cambiarla o borrarla desde Ajustes.' : 'Memoria desactivada. No guardaremos nuevos recuerdos.')
     } catch (failure) {
-      setError(failure.message)
+      setMemoryFeedback(`No se pudo guardar el consentimiento. ${failure.message}`)
+    } finally {
+      setMemorySaving(false)
     }
   }
 
@@ -78,9 +92,13 @@ export default function AgentAssistant({
     setUsedMemories([])
   }
 
-  async function sendQuery(customPrompt = prompt, customProvince = provinceSlug) {
+  const sendQuery = useCallback(async (customPrompt = prompt, customProvince = provinceSlug) => {
     if (!agentId) {
       setError('Este asistente no está disponible en este momento.')
+      return
+    }
+    if (!available) {
+      setError('El servicio de recomendaciones no está configurado todavía.')
       return
     }
     const text = String(customPrompt ?? '').trim()
@@ -116,13 +134,20 @@ export default function AgentAssistant({
     } finally {
       setBusy(false)
     }
-  }
+  }, [agentId, available, cantonCode, context, conversationId, prompt, provinceSlug, token])
+
+  useEffect(() => {
+    if (!autoSend || !available || !agentId || !prompt.trim() || autoSendStarted.current) return
+    autoSendStarted.current = true
+    void sendQuery(prompt)
+  }, [agentId, autoSend, available, prompt, sendQuery])
 
   async function forgetThis() {
     await sendQuery('Olvida eso por favor')
   }
 
   const needsConsent = supportsMemory
+    && memorySettingsLoaded
     && memorySettings
     && memorySettings.agent_memory_consent_at == null
     && memorySettings.agent_memory_enabled == null
@@ -154,17 +179,18 @@ export default function AgentAssistant({
                 RUTEA puede recordar tus preferencias y conversaciones para personalizar tus respuestas. Puedes verlas, editarlas o borrarlas cuando quieras.
               </p>
               <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                <button type="button" className="p06-btn-primary" onClick={() => saveConsent(true)}>
-                  Activar memoria
+                <button type="button" className="p06-btn-primary" disabled={memorySaving} onClick={() => saveConsent(true)}>
+                  {memorySaving ? 'Guardando…' : 'Activar memoria'}
                 </button>
-                <button type="button" className="secondary" onClick={() => saveConsent(false)}>
-                  Ahora no
+                <button type="button" className="secondary" disabled={memorySaving} onClick={() => saveConsent(false)}>
+                  {memorySaving ? 'Guardando…' : 'Ahora no'}
                 </button>
               </div>
             </div>
           </div>
         </aside>
       )}
+      {memoryFeedback && <p role="status" className="field-note">{memoryFeedback}</p>}
 
       {/* Barra de conversaciones previas y botón Nueva conversación */}
       {supportsMemory && memorySettings?.agent_memory_enabled === true && (
@@ -218,6 +244,9 @@ export default function AgentAssistant({
 
       {restricted && (
         <p className="field-note" role="alert">Tu rol actual no tiene permiso para ejecutar este agente.</p>
+      )}
+      {!available && !restricted && (
+        <p className="field-note" role="status">Las consultas de este agente están pausadas. Las recomendaciones automáticas volverán cuando el servicio esté disponible.</p>
       )}
 
       {/* Historial de mensajes en la conversación actual */}

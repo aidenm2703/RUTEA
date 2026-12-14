@@ -418,8 +418,8 @@ export default function InteractiveMap({ token, places = [], routeGeometry = [],
               }}
             />
             <div className="p03-location-agent-buttons">
-              <AgentCard agentId="explorador" token={token} compact initialPrompt="¿Qué puedo hacer cerca?" context={{ pantalla: 'mapa vivo', destinosCercanos: locationPlaces.map(({ name, province_slug, category, distanceKm }) => ({ name, province_slug, category, distanceKm })) }} />
-              <AgentCard agentId="maleta" token={token} compact initialPrompt="¿Qué llevo para esta zona?" context={{ cantón: locationPlaces.find((place) => place.canton_code)?.canton_code, pronóstico: locationForecast, destinosCercanos: locationPlaces.map(({ name, category }) => ({ name, category })) }} />
+              <AgentCard agentId="explorador" token={token} compact autoRun initialPrompt="¿Qué puedo hacer cerca?" context={{ pantalla: 'mapa vivo', destinosCercanos: locationPlaces.map(({ name, province_slug, category, distanceKm }) => ({ name, province_slug, category, distanceKm })) }} />
+              <AgentCard agentId="maleta" token={token} compact autoRun initialPrompt="¿Qué llevo para esta zona?" context={{ cantón: locationPlaces.find((place) => place.canton_code)?.canton_code, pronóstico: locationForecast, destinosCercanos: locationPlaces.map(({ name, category }) => ({ name, category })) }} />
             </div>
           </div>
         )}

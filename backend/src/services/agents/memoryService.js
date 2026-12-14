@@ -56,12 +56,12 @@ async function updateMemorySettings(database, userId, { enabled, greetingEnabled
   const { rows: [row] } = await database.query(
     `insert into rutea.user_preferences (
        user_id, agent_memory_enabled, agent_memory_consent_at, agent_greeting_enabled, agent_history_retention_days
-     ) values ($1, $2, now(), $3, $4)
+     ) values ($1, $2::boolean, case when $2::boolean is not null then now() else null end, coalesce($3::boolean, true), $4::integer)
      on conflict (user_id) do update set
-       agent_memory_enabled = coalesce($2, rutea.user_preferences.agent_memory_enabled),
-       agent_memory_consent_at = case when $2 is not null then now() else rutea.user_preferences.agent_memory_consent_at end,
-       agent_greeting_enabled = coalesce($3, rutea.user_preferences.agent_greeting_enabled),
-       agent_history_retention_days = coalesce($4, rutea.user_preferences.agent_history_retention_days)
+       agent_memory_enabled = coalesce($2::boolean, rutea.user_preferences.agent_memory_enabled),
+       agent_memory_consent_at = case when $2::boolean is not null then now() else rutea.user_preferences.agent_memory_consent_at end,
+       agent_greeting_enabled = coalesce($3::boolean, rutea.user_preferences.agent_greeting_enabled),
+       agent_history_retention_days = coalesce($4::integer, rutea.user_preferences.agent_history_retention_days)
      returning agent_memory_enabled, agent_memory_consent_at, agent_greeting_enabled, agent_history_retention_days`,
     [
       userId,
