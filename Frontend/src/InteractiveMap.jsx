@@ -5,7 +5,7 @@ import { Compass, EyeOff, LocateFixed, Minus, Plus, Radar, Search } from 'lucide
 import { api } from './services/api'
 import { catalogPhoto } from './media'
 import { categories } from './utils/catalog-filters'
-import AgentAssistant from './AgentAssistant'
+import AgentCard from './AgentCard'
 import ProactiveNudge from './ProactiveNudge'
 
 const CR_CENTER = [9.9333, -84.0833]
@@ -418,8 +418,8 @@ export default function InteractiveMap({ token, places = [], routeGeometry = [],
               }}
             />
             <div className="p03-location-agent-buttons">
-              <AgentAssistant agentId="explorador" token={token} compact title="¿Qué puedo hacer cerca?" context={{ pantalla: 'mapa vivo', destinosCercanos: locationPlaces.map(({ name, province_slug, category, distanceKm }) => ({ name, province_slug, category, distanceKm })) }} />
-              <AgentAssistant agentId="maleta" token={token} compact title="¿Qué llevo para esta zona?" context={{ cantón: locationPlaces.find((place) => place.canton_code)?.canton_code, pronóstico: locationForecast, destinosCercanos: locationPlaces.map(({ name, category }) => ({ name, category })) }} />
+              <AgentCard agentId="explorador" token={token} compact initialPrompt="¿Qué puedo hacer cerca?" context={{ pantalla: 'mapa vivo', destinosCercanos: locationPlaces.map(({ name, province_slug, category, distanceKm }) => ({ name, province_slug, category, distanceKm })) }} />
+              <AgentCard agentId="maleta" token={token} compact initialPrompt="¿Qué llevo para esta zona?" context={{ cantón: locationPlaces.find((place) => place.canton_code)?.canton_code, pronóstico: locationForecast, destinosCercanos: locationPlaces.map(({ name, category }) => ({ name, category })) }} />
             </div>
           </div>
         )}

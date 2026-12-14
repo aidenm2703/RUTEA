@@ -8,7 +8,7 @@ import { triggerDropletBurst } from './utils/burst'
 const EXCLUDED_MEMORY = new Set(['moderacion', 'privacidad'])
 
 export default function AgentAssistant({
-  agent,
+  agent = null,
   available = true,
   token,
   restricted = false,
@@ -17,6 +17,7 @@ export default function AgentAssistant({
   openPassport,
   context = null,
 }) {
+  const agentId = agent?.id
   const [prompt, setPrompt] = useState(context?.prompt ?? '')
   const [provinceSlug, setProvinceSlug] = useState('')
   const [cantonCode, setCantonCode] = useState('')
@@ -30,21 +31,21 @@ export default function AgentAssistant({
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
-  const supportsMemory = Boolean(token) && !EXCLUDED_MEMORY.has(agent.id) && agent.id !== 'orquestador'
+  const supportsMemory = Boolean(token && agentId) && !EXCLUDED_MEMORY.has(agentId) && agentId !== 'orquestador'
 
   useEffect(() => {
     if (!supportsMemory) return undefined
     const controller = new AbortController()
     Promise.all([
       api('agents/memory/settings', { token, signal: controller.signal }).catch(() => null),
-      api(`agents/conversations?agent_id=${encodeURIComponent(agent.id)}&limit=5`, { token, signal: controller.signal }).catch(() => ({ conversations: [] })),
+      api(`agents/conversations?agent_id=${encodeURIComponent(agentId)}&limit=5`, { token, signal: controller.signal }).catch(() => ({ conversations: [] })),
     ]).then(([memRes, convRes]) => {
       if (controller.signal.aborted) return
       if (memRes?.settings) setMemorySettings(memRes.settings)
       setConversations(convRes?.conversations ?? [])
     })
     return () => controller.abort()
-  }, [agent.id, token, supportsMemory])
+  }, [agentId, token, supportsMemory])
 
   async function saveConsent(enabled) {
     try {
@@ -78,6 +79,10 @@ export default function AgentAssistant({
   }
 
   async function sendQuery(customPrompt = prompt, customProvince = provinceSlug) {
+    if (!agentId) {
+      setError('Este asistente no está disponible en este momento.')
+      return
+    }
     const text = String(customPrompt ?? '').trim()
     if (text.length < 5) {
       setError('Escribe una consulta de al menos 5 caracteres.')
@@ -86,7 +91,7 @@ export default function AgentAssistant({
     setError('')
     setBusy(true)
     try {
-      const response = await api(`agents/${agent.id}`, {
+      const response = await api(`agents/${agentId}`, {
         token,
         method: 'POST',
         body: {
@@ -123,6 +128,8 @@ export default function AgentAssistant({
     && memorySettings.agent_memory_enabled == null
 
   const resumable = conversations.find((c) => c.status === 'open' && c.message_count > 0)
+
+  if (!agentId) return <p role="alert">Este asistente no está disponible en este momento.</p>
 
   return (
     <div className="p06-desk-panel">
@@ -312,8 +319,8 @@ export default function AgentAssistant({
           <button type="submit" disabled={busy || restricted || !available}>
             {busy ? 'Consultando…' : 'Consultar agente'}
           </button>
-          {agent.id === 'presupuesto' && <ExchangeRate token={token} />}
-          {openPassport && agent.id === 'recuerdos' && (
+          {agentId === 'presupuesto' && <ExchangeRate token={token} />}
+          {openPassport && agentId === 'recuerdos' && (
             <button type="button" className="secondary" onClick={openPassport}>Abrir mi pasaporte</button>
           )}
         </div>
