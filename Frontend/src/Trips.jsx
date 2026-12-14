@@ -70,6 +70,8 @@ export default function Trips({ token, provinces = [], cantons = [], places = []
   const [loadingDetail, setLoadingDetail] = useState(false)
   const [status, setStatus] = useState('')
   const [statusError, setStatusError] = useState(false)
+  const [calendarState, setCalendarState] = useState({ enabled: false, connected: false })
+  const [calendarBusy, setCalendarBusy] = useState(false)
 
   const [showCreate, setShowCreate] = useState(false)
   const [showComparator, setShowComparator] = useState(false)
@@ -131,6 +133,55 @@ export default function Trips({ token, provinces = [], cantons = [], places = []
   const notify = (msg, isErr = false) => {
     setStatus(msg)
     setStatusError(isErr)
+  }
+
+  useEffect(() => {
+    if (!token) return undefined
+    let cancelled = false
+    let notificationTimer
+    api('google-calendar/status', { token }).then((result) => {
+      if (!cancelled) setCalendarState(result)
+    }).catch(() => {
+      if (!cancelled) setCalendarState({ enabled: false, connected: false })
+    })
+    const result = new URLSearchParams(window.location.search).get('calendar')
+    if (result) {
+      const messages = {
+        connected: 'Google Calendar conectado. Tus itinerarios futuros se están sincronizando.',
+        partial: 'Google Calendar conectado; algunos itinerarios no pudieron sincronizarse.',
+        denied: 'No se concedió permiso para Google Calendar.',
+        error: 'No se pudo conectar Google Calendar. Revisa la configuración e intenta de nuevo.',
+      }
+      if (messages[result]) notificationTimer = window.setTimeout(() => {
+        if (!cancelled) notify(messages[result], ['denied', 'error'].includes(result))
+      }, 0)
+      window.history.replaceState(null, '', `${window.location.pathname}${window.location.hash}`)
+    }
+    return () => { cancelled = true; window.clearTimeout(notificationTimer) }
+  }, [token])
+
+  async function connectGoogleCalendar() {
+    setCalendarBusy(true)
+    try {
+      const { url } = await api('google-calendar/connect', { token, method: 'POST', body: {} })
+      window.location.assign(url)
+    } catch (error) {
+      notify(error.message || 'No se pudo iniciar la conexión con Google Calendar.', true)
+      setCalendarBusy(false)
+    }
+  }
+
+  async function disconnectGoogleCalendar() {
+    setCalendarBusy(true)
+    try {
+      await api('google-calendar/connection', { token, method: 'DELETE' })
+      setCalendarState((current) => ({ ...current, connected: false }))
+      notify('Google Calendar desconectado. Se quitaron los eventos sincronizados por RUTEA.')
+    } catch (error) {
+      notify(error.message || 'No se pudo desconectar Google Calendar.', true)
+    } finally {
+      setCalendarBusy(false)
+    }
   }
 
   const loadTrips = useCallback(async (preferredId = '') => {
@@ -530,6 +581,20 @@ export default function Trips({ token, provinces = [], cantons = [], places = []
                   <Calculator size={16} aria-hidden="true" />
                   {showComparator ? 'Ocultar comparador' : 'Calcular ruta y costos'}
                 </button>
+                {calendarState.connected ? (
+                  <button type="button" className="rutea-hero-btn rutea-hero-btn--glass"
+                    onClick={disconnectGoogleCalendar} disabled={calendarBusy}>
+                    <Calendar size={16} aria-hidden="true" />
+                    {calendarBusy ? 'Desconectando…' : 'Google Calendar conectado · Desconectar'}
+                  </button>
+                ) : (
+                  <button type="button" className="rutea-hero-btn rutea-hero-btn--glass"
+                    onClick={connectGoogleCalendar} disabled={calendarBusy || !calendarState.enabled}
+                    title={!calendarState.enabled ? 'Falta configurar Google Calendar en el backend.' : undefined}>
+                    <Calendar size={16} aria-hidden="true" />
+                    {calendarBusy ? 'Conectando…' : 'Conectar Google Calendar'}
+                  </button>
+                )}
               </div>
             </div>
 
@@ -858,6 +923,7 @@ export default function Trips({ token, provinces = [], cantons = [], places = []
             <div className="p07-col">
               <div className="agent-row">
                 <AgentCard agentId="planificador" token={token} compact />
+                <AgentCard agentId="itinerario" token={token} compact />
                 <AgentCard agentId="presupuesto" token={token} compact />
                 <AgentCard agentId="maleta" token={token} compact />
               </div>

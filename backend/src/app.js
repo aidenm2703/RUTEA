@@ -35,6 +35,8 @@ const { createSemanticCatalogService } = require('./services/semanticCatalogServ
 const { createExploreDataService } = require('./services/exploreDataService');
 const { createPushService } = require('./services/pushService');
 const { createPushRouter } = require('./routes/push.routes');
+const { createGoogleCalendarRouter } = require('./routes/google-calendar.routes');
+const { createGoogleCalendarService } = require('./services/googleCalendarService');
 
 function createApp(database, { jwtSecret, allowRegistration = false, gemini, googlePlacesKey } = {}) {
   const app = express();
@@ -51,6 +53,7 @@ function createApp(database, { jwtSecret, allowRegistration = false, gemini, goo
   const semanticCatalog = createSemanticCatalogService(database);
   const exploreData = createExploreDataService(database);
   const push = createPushService(database);
+  const googleCalendar = createGoogleCalendarService(database);
 
   if (process.env.NODE_ENV !== 'test' && process.env.RUTEA_INDEX_CATALOG_EMBEDDINGS !== 'false') {
     void Promise.all([
@@ -98,6 +101,7 @@ function createApp(database, { jwtSecret, allowRegistration = false, gemini, goo
   }
 
   app.use('/api/push', createPushRouter(push, authenticate));
+  app.use('/api/google-calendar', createGoogleCalendarRouter(googleCalendar, authenticate));
 
   app.use('/api', createExchangeRouter(exchange, authenticate));
   app.use('/api/governance', authenticate, createGovernanceRouter(database));
@@ -110,7 +114,7 @@ function createApp(database, { jwtSecret, allowRegistration = false, gemini, goo
   app.use('/api/weather', authenticate, createWeatherRouter(weather));
   app.use('/api/agents', authenticate, createAgentsRouter(database, gemini, exchange, weather, sharedServices));
   app.use('/api/explore', authenticate, createExploreRouter(database, sharedServices));
-  app.use('/api/trips', authenticate, createTripsRouter(database, sharedServices));
+  app.use('/api/trips', authenticate, createTripsRouter(database, { ...sharedServices, googleCalendar }));
   app.use('/api/community', authenticate, createCommunityRouter(database, gemini));
 
   const frontendDist = resolve(__dirname, '../../Frontend/dist');
@@ -118,6 +122,7 @@ function createApp(database, { jwtSecret, allowRegistration = false, gemini, goo
     app.use(express.static(frontendDist, { maxAge: '1d', index: false }));
     // Fallback SPA: cualquier ruta GET que no sea de API devuelve index.html.
     app.get(/^\/(?!api(?:\/|$)|health$).*/, (_request, response) => {
+      response.set('Cache-Control', 'no-store');
       response.sendFile(join(frontendDist, 'index.html'));
     });
   } else if (process.env.NODE_ENV !== 'test') {

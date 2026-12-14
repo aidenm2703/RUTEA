@@ -23,6 +23,13 @@ function createAuthRouter(database, secret, allowRegistration) {
   router.post(['/email/request', '/forgot', '/verify/resend'], asyncHandler(controller.requestChallenge));
   router.post(['/email/confirm', '/verify', '/reset'], asyncHandler(controller.confirmChallenge));
   router.post('/login', asyncHandler(controller.login));
+  router.post('/logout', createAuthentication(database, secret), asyncHandler(async (request, response) => {
+    await database.query(
+      'update rutea.users set credential_version = credential_version + 1 where id = $1',
+      [request.user.id],
+    );
+    return response.json({ status: 'closed' });
+  }));
   router.get('/google/config', asyncHandler(controller.googleConfig));
   router.post('/google', asyncHandler(controller.googleLogin));
   return router;

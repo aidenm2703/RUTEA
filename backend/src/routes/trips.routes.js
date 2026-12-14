@@ -7,7 +7,7 @@ const { asyncHandler } = require('../middlewares/asyncHandler');
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 const isoDate = /^\d{4}-\d{2}-\d{2}$/;
 
-function createTripsRouter(database, { routing, recope, exchange, weather }) {
+function createTripsRouter(database, { routing, recope, exchange, weather, googleCalendar }) {
   const router = Router();
   const exportController = createTripExportController(database);
   router.use((_req, res, next) => {
@@ -205,6 +205,8 @@ function createTripsRouter(database, { routing, recope, exchange, weather }) {
         await database.query('insert into rutea.packing_items (trip_id, label, category) values ($1, $2, $3)', [trip.id, label, 'clima']);
       }
     }
+    if (googleCalendar?.configured) await googleCalendar.syncTrip(request.user.id, trip.id)
+      .catch((error) => console.warn('[google-calendar] No se pudo sincronizar el itinerario:', error.code || error.name));
     return response.status(201).json({ trip: await loadTrip(trip.id, request.user.id) });
   });
 
@@ -212,6 +214,8 @@ function createTripsRouter(database, { routing, recope, exchange, weather }) {
     if (!uuid.test(request.params.id)) return response.status(400).json({ error: 'Viaje inválido.' });
     const trip = await loadTrip(request.params.id, request.user.id);
     if (!trip) return response.status(404).json({ error: 'Viaje no encontrado.' });
+    if (googleCalendar?.configured) void googleCalendar.syncTrip(request.user.id, trip.id)
+      .catch((error) => console.warn('[google-calendar] No se pudo actualizar el itinerario:', error.code || error.name));
 
     const coordStops = trip.stops.filter((s) => s.lat != null && s.lon != null);
     let route = null;
@@ -245,6 +249,8 @@ function createTripsRouter(database, { routing, recope, exchange, weather }) {
 
   router.delete('/:id', async (request, response) => {
     if (!uuid.test(request.params.id)) return response.status(400).json({ error: 'Viaje inválido.' });
+    if (googleCalendar?.configured) await googleCalendar.removeTrip(request.user.id, request.params.id)
+      .catch((error) => console.warn('[google-calendar] No se pudieron quitar las paradas eliminadas:', error.code || error.name));
     const { rowCount } = await database.query('delete from rutea.trips where id = $1 and user_id = $2', [request.params.id, request.user.id]);
     if (!rowCount) return response.status(404).json({ error: 'Viaje no encontrado.' });
     return response.json({ status: 'eliminado' });
@@ -267,6 +273,8 @@ function createTripsRouter(database, { routing, recope, exchange, weather }) {
        values ($1, $2, $3, $4, $5, $6::time, $7, $8, $9)`,
       [own.id, Number(dayNumber), cnt.max_order + 1, placeSlug || null, customName ? String(customName).slice(0, 120) : null, plannedTime, Number(estimatedCostCrc) || 0, Boolean(costIsEstimate), notes ? String(notes).slice(0, 300) : null],
     );
+    if (googleCalendar?.configured) await googleCalendar.syncTrip(request.user.id, own.id)
+      .catch((error) => console.warn('[google-calendar] No se pudo sincronizar la parada:', error.code || error.name));
     return response.status(201).json({ trip: await loadTrip(own.id, request.user.id) });
   });
 

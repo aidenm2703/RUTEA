@@ -42,7 +42,7 @@ beforeAll(async () => {
     'pasaporte.sql', 'catalogo-filtros-agentes.sql', 'catalogo-atributos.sql',
     'catalogo-detalles.sql', 'catalogo-entradas.sql', 'catalogo-mascotas-menu.sql',
     'catalogo-google-id.sql', 'resenas.sql', 'gobernanza.sql', 'tipo-cambio.sql',
-    'integraciones.sql', 'google-oauth.sql', 'user-profile-media.sql', 'expansion-v2.sql', 'trip-reminders.sql', 'agent-memory.sql', 'social-year-review.sql', 'social-likes-notifications.sql', 'business-profiles.sql',
+    'integraciones.sql', 'google-oauth.sql', 'user-profile-media.sql', 'expansion-v2.sql', 'trip-reminders.sql', 'google-calendar.sql', 'agent-memory.sql', 'social-year-review.sql', 'social-likes-notifications.sql', 'business-profiles.sql',
   ];
   for (const file of files) {
     await db.exec(readFileSync(resolve(sqlDir, file), 'utf8'));
@@ -389,4 +389,17 @@ test('enforces community moderation, photo privacy, business claims roles, and p
   expect(recs.status).toBe(200);
   expect(recs.data.enabled).toBe(false);
   expect(recs.data.places).toEqual([]);
+});
+
+test('logout invalidates the bearer token on the server', async () => {
+  const { rows: [user] } = await db.query(`
+    insert into rutea.users (email, display_name, role, email_verified_at)
+    values ('logout@rutea.test', 'Logout test', 'traveler', now()) returning id
+  `);
+  const token = jwt.sign({ role: 'traveler', version: 0 }, secret,
+    { issuer: 'rutea', subject: user.id, algorithm: 'HS256', expiresIn: '30m' });
+
+  expect((await call('agents', 'GET', undefined, token)).status).toBe(200);
+  expect((await call('auth/logout', 'POST', {}, token)).status).toBe(200);
+  expect((await call('agents', 'GET', undefined, token)).status).toBe(401);
 });

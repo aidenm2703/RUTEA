@@ -1,4 +1,4 @@
-﻿const { readFileSync } = require('node:fs');
+const { readFileSync } = require('node:fs');
 const { resolve } = require('node:path');
 const { PGlite } = require('@electric-sql/pglite');
 const nodemailer = require('nodemailer');
@@ -59,13 +59,13 @@ afterAll(async () => {
 
 test('validates consent, verifies and resets by single-use email, enforces roles and deletes the account', async () => {
   const pending = new Map();
-  jest.spyOn(nodemailer, 'createTransport').mockReturnValue({
-    sendMail: async ({ subject, text }) => {
+  const sendMail = jest.fn(async ({ subject, text }) => {
+      if (!subject.startsWith('Confirma') && !subject.startsWith('Recupera')) return;
       const type = subject.startsWith('Confirma') ? 'verify' : 'reset';
       const link = text.split('\n')[1];
       pending.get(type)?.(new URLSearchParams(new URL(link).hash.slice(1)).get('codigo'));
-    },
   });
+  jest.spyOn(nodemailer, 'createTransport').mockReturnValue({ sendMail });
   const codeFor = (type) => new Promise((resolveCode) => pending.set(type, resolveCode));
   const login = (password) => call('auth/login', 'POST', { email, password });
   const form = { email, password: originalPassword, displayName: 'Viajero' };
@@ -97,7 +97,10 @@ test('validates consent, verifies and resets by single-use email, enforces roles
   expect((await call('me/profile')).status).toBe(401);
   token = (await login(password)).data.accessToken;
   expect((await call('governance/account', 'DELETE', { confirmation: 'ELIMINAR', password: originalPassword })).status).toBe(403);
-  expect((await call('governance/account', 'DELETE', { confirmation: 'ELIMINAR', password })).status).toBe(200);
+  const removal = await call('governance/account', 'DELETE', { confirmation: 'ELIMINAR', password });
+  expect(removal.status).toBe(200);
+  expect(sendMail).toHaveBeenCalledWith(expect.objectContaining({ subject: 'Tu cuenta de RUTEA fue eliminada' }));
+  expect(removal.data).toEqual({ status: 'eliminada', notificationSent: true });
   expect((await call('me/profile')).status).toBe(401);
   expect((await db.query('select user_id from rutea.ai_agent_runs')).rows).toEqual([{ user_id: null }]);
   expect((await db.query('select count(*)::int from rutea.account_removals')).rows).toEqual([{ count: 1 }]);
