@@ -47,6 +47,14 @@ function loadGeminiCredentials(explicitConfig = {}) {
   if (process.env.GEMINI_API_KEY_EVENTS) pushKey(process.env.GEMINI_API_KEY_EVENTS, process.env.GEMINI_MODEL, 'events', 'eventos');
   if (process.env.GEMINI_API_KEY_PLANNER) pushKey(process.env.GEMINI_API_KEY_PLANNER, process.env.GEMINI_MODEL, 'planner', 'planificador');
 
+  // The local deployment also supports numbered key pairs. Pair 1 is the
+  // default credential; pairs 2–4 can serve the specialist agents.
+  const pairSlots = [null, 'explorador', 'eventos', 'planificador'];
+  for (let index = 1; index <= 4; index += 1) {
+    const key = process.env[`GEMINI_API_KEY_PAIR_${index}`];
+    if (key) pushKey(key, process.env.GEMINI_MODEL, `pair-${index}`, pairSlots[index - 1] || null);
+  }
+
   return entries;
 }
 

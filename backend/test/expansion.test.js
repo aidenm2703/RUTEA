@@ -5,7 +5,7 @@ const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const { createApp } = require('../src/app');
 const { routeIntent, agents } = require('../src/services/agents');
-const { pickModelsForComplexity } = require('../src/services/geminiService');
+const { pickModelsForComplexity, loadGeminiCredentials, selectCredential } = require('../src/services/geminiService');
 const { parseMcjHtml } = require('../src/services/eventsService');
 const { resolveOrsBase } = require('../src/services/routingService');
 const { getAirQuality } = require('../src/services/weatherService');
@@ -14,6 +14,30 @@ const { distanceKm, placesWithinRadius, optimizeNearestNeighbor } = require('../
 const { createTripReminderScheduler } = require('../src/services/tripReminderScheduler');
 
 jest.setTimeout(30000);
+
+describe('Gemini numbered key pairs', () => {
+  const names = ['GEMINI_API_KEY_PAIR_1', 'GEMINI_API_KEY_PAIR_2', 'GEMINI_API_KEY_PAIR_3', 'GEMINI_API_KEY_PAIR_4'];
+  const original = Object.fromEntries([...names, 'GEMINI_API_KEY', 'GEMINI_API_KEY_EXPLORER', 'GEMINI_API_KEY_EVENTS', 'GEMINI_API_KEY_PLANNER'].map((name) => [name, process.env[name]]));
+
+  afterEach(() => {
+    for (const [name, value] of Object.entries(original)) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
+  });
+
+  test('loads four pair variables and assigns specialist agents', () => {
+    for (const name of [...names, 'GEMINI_API_KEY', 'GEMINI_API_KEY_EXPLORER', 'GEMINI_API_KEY_EVENTS', 'GEMINI_API_KEY_PLANNER']) delete process.env[name];
+    names.forEach((name, index) => { process.env[name] = `test-key-${index + 1}`; });
+
+    const credentials = loadGeminiCredentials();
+    expect(credentials).toHaveLength(4);
+    expect(selectCredential(credentials, 'explorador').key).toBe('test-key-2');
+    expect(selectCredential(credentials, 'eventos').key).toBe('test-key-3');
+    expect(selectCredential(credentials, 'planificador').key).toBe('test-key-4');
+  });
+});
+
 const sqlDir = resolve(__dirname, '../../database');
 const secret = 'local-test-secret-only-for-validation';
 const realFetch = global.fetch;
