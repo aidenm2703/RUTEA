@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import './SeasonalChristmas.css'
 
-// Decoración navideña (1 al 19 de diciembre), basada en el diseño de Stitch.
+// Decoración navideña (1 al 29 de diciembre), basada en el diseño de Stitch.
 // Todo es visual: los elementos no capturan clics.
 
 const FLAKE_COUNT = 18

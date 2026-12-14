@@ -560,6 +560,14 @@
   border: 0;
 }
 
+/* Anillo de foco propio para campos de la portada: el contenedor no lo distingue. */
+.hero-dock-input input:focus-visible,
+.hero-dock-select select:focus-visible {
+  outline: 2.5px solid var(--rutea-forest);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
 .hero-dock-submit {
   display: inline-flex;
   align-items: center;
@@ -768,8 +776,10 @@
   margin-bottom: 10px;
 }
 
-.hero-postcard-body h3 {
+.hero-postcard-body h2 {
   font-size: 1.22rem;
+  font-weight: 600;
+  letter-spacing: -0.005em;
   margin: 0;
 }
 
@@ -1853,6 +1863,12 @@
   box-shadow: none;
 }
 
+.map-live-search input:focus-visible {
+  outline: 2.5px solid var(--rutea-forest);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
 .map-search-clear {
   padding: 6px;
   border-radius: 999px;
@@ -2214,7 +2230,7 @@
   gap: 6px;
 }
 
-.live-point-detail h4 {
+.live-point-detail h3 {
   font-size: 1.05rem;
   margin: 0;
 }
