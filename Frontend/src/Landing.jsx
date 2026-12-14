@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import {
   Accessibility,
   ArrowRight,
@@ -19,7 +19,7 @@ import {
   Sun,
   Trees,
 } from 'lucide-react'
-import LiveMapSection from './LiveMapSection'
+const LiveMapSection = lazy(() => import('./LiveMapSection'))
 import PassportStamp from './PassportStamp'
 import { CUSTOM_STAMPS, STAMP_COLLECTIONS } from './data/sellosManifest'
 import { triggerDropletBurst } from './utils/burst'
@@ -391,7 +391,7 @@ export default function Landing({ onLogin, onOpenAuth, onOpenHelpLegal, onExplor
   }
 
   const heroSection = (
-    <section id="portada-rutea" className={`landing-hero ${onLogin ? 'landing-hero--public' : 'landing-hero--cover'}`}>
+    <section id="portada-rutea" aria-label="Portada de RUTEA" className={`landing-hero ${onLogin ? 'landing-hero--public' : 'landing-hero--cover'}`}>
       <img className="landing-cover" src={photos.forest.src} alt="" fetchPriority="high" />
       <div className="landing-hero-inner">
         <div className="hero-telemetry-bar">
@@ -712,7 +712,9 @@ export default function Landing({ onLogin, onOpenAuth, onOpenHelpLegal, onExplor
       {/* =====================================================================
           PÁGINA 3 (P01): MAPA VIVO REAL (OPENSTREETMAP + API RUTEA)
           ===================================================================== */}
-      <LiveMapSection onExplore={launchDiscovery} places={places} token={token} />
+      <Suspense fallback={null}>
+        <LiveMapSection onExplore={launchDiscovery} places={places} token={token} />
+      </Suspense>
 
       {/* =====================================================================
           PÁGINA 4 (P01): SELLOS DE TU BITÁCORA + CARRUSEL DINÁMICO
