@@ -16,9 +16,9 @@
 }
 
 .adm-back-rutea {
-  background: #204E2B !important;
+  background: var(--rutea-forest) !important;
   color: #ffffff !important;
-  border-color: #204E2B !important;
+  border-color: var(--rutea-forest) !important;
   justify-content: center;
 }
 

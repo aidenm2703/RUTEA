@@ -597,8 +597,8 @@
 }
 
 .p03-map-tool-btn--show:hover {
-  background: #204E2B;
-  border-color: #204E2B;
+  background: var(--rutea-forest);
+  border-color: var(--rutea-forest);
   color: #ffffff;
 }
 
@@ -2911,7 +2911,7 @@
 }
 
 .p03-fm-apply-btn {
-  background: linear-gradient(135deg, #2D6F61 0%, #204E2B 100%);
+  background: linear-gradient(135deg, #2D6F61 0%, var(--rutea-forest) 100%);
   color: #ffffff;
   border: none;
   padding: 10px 22px;
@@ -3185,7 +3185,7 @@
   border-radius: 12px;
   border: 1.5px solid rgba(45, 111, 97, 0.28);
   background: #eff7f4;
-  color: #204E2B;
+  color: var(--rutea-forest);
   font-size: 0.82rem;
   font-weight: 800;
   cursor: pointer;
