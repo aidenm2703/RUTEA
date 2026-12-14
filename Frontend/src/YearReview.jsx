@@ -5,6 +5,8 @@ import { photos } from './media'
 import RuteaLoader from './RuteaLoader'
 import './YearReview.css'
 
+import ProactiveNudge from './ProactiveNudge'
+import AgentCard from './AgentCard'
 const currentYear = new Date().getFullYear()
 const visibilityLabels = { friends: 'Privada', public: 'Pública' }
 
@@ -61,6 +63,8 @@ export default function YearReview({ token }) {
   ] : []
 
   return <section className="year-review" aria-labelledby="year-review-title">
+      <ProactiveNudge surface="resumen" token={token} />
+      <AgentCard agentId="recuerdos" token={token} compact />
     <header className="rutea-page-hero rutea-page-hero--year">
       <img className="rutea-page-hero-bg" src={photos.sphere.src} alt="" aria-hidden="true" />
       <div className="rutea-page-hero-scrim" aria-hidden="true" />

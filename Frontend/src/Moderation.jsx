@@ -13,6 +13,7 @@ import {
 import { api } from './services/api'
 import { triggerDropletBurst } from './utils/burst'
 
+import AgentCard from './AgentCard'
 const QUEUE_FILTERS = [
   { id: 'all', label: 'Toda la mesa' },
   { id: 'reviews', label: 'Reseñas' },
@@ -127,6 +128,7 @@ export default function Moderation({ token }) {
 
   return (
     <section className="tn-page" aria-label="Mesa de revisión y moderación P09">
+      <AgentCard agentId="moderacion" token={token} compact />
       <header className="tn-masthead">
         <div className="tn-masthead-copy">
           <div className="tn-kicker-row">

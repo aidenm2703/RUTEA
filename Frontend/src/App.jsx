@@ -3,13 +3,14 @@ import { createPortal } from 'react-dom'
 import { Accessibility, ArrowUpRight, BedDouble, CalendarDays, Camera, ChevronLeft, ChevronRight, Clock3, CloudRain, CloudSun, Compass, Droplets, Landmark, Leaf, Map as MapIcon, MapPin, PawPrint, Search, SlidersHorizontal, Sun, Thermometer, Trees, Utensils, X } from 'lucide-react'
 import { api } from './services/api'
 import { ConfirmEmail } from './Account'
-import Agents from './Agents'
 import GooglePlaces from './GooglePlaces'
 import DishResults from './DishResults'
 import { findDish, photos } from './media'
 import PlaceCard from './PlaceCard'
 import PlaceDetailSheet from './PlaceDetailSheet'
 import StampCollection from './StampCollection'
+import ProactiveNudge from './ProactiveNudge'
+import AgentCard from './AgentCard'
 import AboutRutea from './AboutRutea'
 import Landing from './Landing'
 import AuthPage from './AuthPage'
@@ -111,7 +112,7 @@ function readStoredSession() {
 const emptyCatalog = { loading: true, provinces: [], cantons: [], glossary: [] }
 const categoryIcons = { '': Compass, nature: Trees, culture: Landmark, restaurant: Utensils, lodging: BedDouble }
 const validViews = new Set([
-  'inicio', 'explorar', 'biodiversidad', 'glosario', 'agentes', 'viajes',
+  'inicio', 'explorar', 'biodiversidad', 'glosario', 'viajes',
   'comunidad', 'publicar', 'mi-negocio', 'ajustes', 'pasaporte', 'editar-perfil', 'postales', 'year-review', 'ayuda', 'moderacion', 'auditoria', 'admin',
 ])
 
@@ -137,7 +138,6 @@ export default function App() {
     ['verify', 'reset'].includes(new URLSearchParams(window.location.hash.slice(1)).get('accion')),
   )))
   const [exhibition, setExhibition] = useState(false)
-  const [agentLaunch, setAgentLaunch] = useState(null)
   const [comparison, setComparison] = useState([])
   const [token, setToken] = useState(() => readStoredSession())
   const [catalog, setCatalog] = useState(emptyCatalog)
@@ -155,6 +155,7 @@ export default function App() {
   const [publishContext, setPublishContext] = useState({ mode: 'photo', returnTo: 'comunidad' })
   const [showMap, setShowMap] = useState(true)
   const [selectedPlace, setSelectedPlace] = useState(null)
+  const [mapInsightSlug, setMapInsightSlug] = useState(null)
   const [weatherDestinations, setWeatherDestinations] = useState(null)
   const [mapFocus, setMapFocus] = useState(false)
   const [routePill, setRoutePill] = useState('')
@@ -507,7 +508,6 @@ export default function App() {
   }, [token, emailAction])
 
   function navigate(next, { focusMap = false } = {}) {
-    if (next !== 'agentes') setAgentLaunch(null)
     setMapFocus(focusMap)
     sessionStorage.setItem('rutea-view', next)
     if (!emailAction) window.history.pushState(null, '', `#vista=${next}`)
@@ -637,7 +637,6 @@ export default function App() {
 
   const appNavItems = [
     { id: 'explorar', label: 'Adónde ir' },
-    { id: 'agentes', label: 'Agentes RUTEA' },
     { id: 'postales', label: 'Sellos' },
     { id: 'comunidad', label: 'Comunidad' },
     { id: 'biodiversidad', label: 'Biodiversidad' },
@@ -819,6 +818,7 @@ export default function App() {
                       <InteractiveMap
                         token={token}
                         places={visiblePlaces}
+                        insightSlug={mapInsightSlug}
                         onSelectPlace={(place) => changeFilters({ ...emptyFilters, search: place.name })}
                         onOpenDetail={(place) => setSelectedPlace(place)}
                         onHideMap={() => setShowMap(false)}
@@ -929,6 +929,19 @@ export default function App() {
                   )}
                 </div>
               </header>
+
+              <AgentCard agentId="explorador" token={token} />
+              <ProactiveNudge
+                surface="explorar"
+                token={token}
+                variant="banner"
+                onInsight={(item) => setMapInsightSlug(item?.accion?.slug ?? null)}
+                onAction={(accion) => {
+                  if (accion?.tipo !== 'ver-lugar' || !accion.slug) return
+                  const place = places.find((item) => item.slug === accion.slug)
+                  if (place) setSelectedPlace(place)
+                }}
+              />
 
               {catalogStatus ?? <>
                 {/* Modal unificado vía portal (mantiene visible el cursor personalizado) */}
@@ -1594,8 +1607,7 @@ export default function App() {
                 places={places}
               />
             ))}
-            {view === 'agentes' && <Agents launch={agentLaunch} token={token} provinces={catalog.provinces} cantons={catalog.cantons} openPassport={() => navigate('pasaporte')} />}
-            {view === 'glosario' && (catalogStatus ?? <Glossary terms={catalog.glossary} provinces={catalog.provinces} />)}
+            {view === 'glosario' && (catalogStatus ?? <Glossary terms={catalog.glossary} provinces={catalog.provinces} token={token} />)}
             {view === 'pasaporte' && <Passport token={token} updateSession={updateSession} catalog={catalog}
               catalogStatus={catalogStatus} places={places} destination={destination} clearDestination={() => setDestination('')}
               onOpenEditProfile={() => navigate('editar-perfil')}
@@ -1621,10 +1633,6 @@ export default function App() {
               onClose={() => setSelectedPlace(null)}
               onCompare={() => setComparison((selected) =>
                 selected.includes(selectedPlace.slug) ? selected.filter((slug) => slug !== selectedPlace.slug) : [...selected.slice(-1), selectedPlace.slug])}
-              onAgent={(id, prompt) => {
-                setAgentLaunch({ id, prompt, province: selectedPlace.province_slug, canton: selectedPlace.canton_code })
-                navigate('agentes')
-              }}
               onVisit={() => { setDestination(selectedPlace.slug); navigate('pasaporte') }}
             />
           )}

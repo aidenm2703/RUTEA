@@ -1,0 +1,97 @@
+.agent-card {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0;
+  padding: 14px 16px;
+  border-radius: 16px;
+  border: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+  background: color-mix(in srgb, currentColor 4%, transparent);
+  font-size: 0.9rem;
+}
+
+.agent-card--compact {
+  margin: 8px 0;
+  padding: 10px 12px;
+}
+
+.agent-card-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.agent-card-icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  flex: 0 0 auto;
+}
+
+.agent-card-head > div {
+  display: grid;
+  min-width: 0;
+}
+
+.agent-card-name {
+  font-size: 1rem;
+}
+
+.agent-card-role {
+  opacity: 0.7;
+  font-size: 0.78rem;
+}
+
+.agent-card-greeting,
+.agent-card-memory,
+.agent-card-hint {
+  margin: 0;
+}
+
+.agent-card-memory {
+  opacity: 0.85;
+  font-style: italic;
+}
+
+.agent-card-hint {
+  font-size: 0.78rem;
+  opacity: 0.6;
+}
+
+.agent-card-chat-btn {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.agent-card-chat-btn:hover,
+.agent-card-chat-btn:focus-visible {
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+
+.agent-card-chat {
+  min-width: 0;
+}
+
+.agent-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 12px 0;
+}
+
+.agent-row > * {
+  flex: 1 1 260px;
+  margin: 0;
+}

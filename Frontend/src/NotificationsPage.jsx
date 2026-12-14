@@ -13,6 +13,7 @@ import {
 } from 'lucide-react'
 import { api } from './services/api'
 
+import ProactiveNudge from './ProactiveNudge'
 const CATEGORY_TABS = [
   { id: 'all', label: 'Todas', tone: 'forest' },
   { id: 'interaccion', label: 'Interacciones', tone: 'rose' },
@@ -187,6 +188,7 @@ export default function NotificationsPage({
 
   return (
     <section className="stc-notif-page" aria-label="Buzón de notificaciones">
+      <ProactiveNudge surface="notificaciones" token={token} variant="notification" />
       {/* Cabecera postal estilo Stitch */}
       <header className="stc-notif-masthead">
         <div className="stc-postmark-stamp" aria-hidden="true">

@@ -7,6 +7,18 @@ const { findProvince, listProvinces, listCantons } = require('../repositories/ca
 const { getPassport } = require('../repositories/passport.repository');
 const { requestGoogle } = require('./google-places.routes');
 const { minimizeSensitiveText } = require('../services/agents/privacy');
+const { PROACTIVE_ROLES, sanitizeProactiveInput, clientCandidates } = require('../services/agents/proactive');
+const {
+  SERVER_SURFACES,
+  serverSurfaceInsights,
+  agentStatus,
+  loadFeedback,
+  recordDismissal,
+  decide,
+} = require('../services/agents/insights');
+const { PROFILES } = require('../services/agents/profiles');
+const { buildUserContext, clearUserContextCache } = require('../services/agents/context');
+const { buildGreeting } = require('../services/agents/greeting');
 const {
   detectLocationInPrompt,
   hasForbiddenPhrases,
@@ -82,6 +94,7 @@ function createAgentsRouter(database, gemini, exchange, forecastService, service
       return response.status(400).json({ error: 'La retención debe estar entre 7 y 730 días.' });
     }
     const settings = await updateMemorySettings(database, request.user.id, { enabled, greetingEnabled, retentionDays });
+    clearUserContextCache();
     return response.json({ settings });
   });
 
@@ -514,6 +527,75 @@ function createAgentsRouter(database, gemini, exchange, forecastService, service
       ).catch(() => {});
     });
   }
+
+  // Saludo del agente: cálido, con la hora y el nombre de pila. Solo recuerda si la memoria está activa.
+  router.get('/greeting', rateLimit({ windowMs: 60000, limit: 60,
+    message: { error: 'Demasiados saludos seguidos. Intenta en un minuto.' } }), async (request, response) => {
+    const agentId = typeof request.query.agent === 'string' ? request.query.agent : '';
+    if (!PROFILES[agentId]) return response.status(404).json({ error: 'Agente no encontrado' });
+    const ctx = await buildUserContext(database, request.user.id, { now: Date.now() });
+    return response.json(buildGreeting(agentId, ctx));
+  });
+
+  // Sugerencias proactivas: sin llamadas al modelo. Va antes de '/:id' para no confundirse con un agente.
+  router.post('/proactive', rateLimit({ windowMs: 60000, limit: 30,
+    message: { error: 'Demasiadas sugerencias seguidas. Intenta en un minuto.' } }), async (request, response) => {
+    if (!PROACTIVE_ROLES.includes(request.user.role)) return response.json({ insight: null, personalized: false });
+    const input = sanitizeProactiveInput(request.body);
+    if (!input) return response.status(400).json({ error: 'Pantalla o contexto de sugerencia inválido.' });
+
+    // Las preferencias solo se leen si la persona activó la memoria.
+    const settings = await getMemorySettings(database, request.user.id).catch(() => null);
+    let prefs = null;
+    if (settings?.agent_memory_enabled === true) {
+      const { rows: [row] } = await database.query(
+        'select interests, travel_style, accessibility_needs from rutea.user_preferences where user_id = $1',
+        [request.user.id],
+      ).catch(() => ({ rows: [] }));
+      prefs = row ?? null;
+    }
+    const now = Date.now();
+    // Superficies de servidor: los agentes leen la capa de contexto con los datos de la persona.
+    // 'viaje' combina al Planificador de servidor con las reglas de la pantalla.
+    const serverSurface = SERVER_SURFACES.includes(input.surface);
+    let candidates = [];
+    if (serverSurface) {
+      candidates = await serverSurfaceInsights(input.surface, {
+        database,
+        userId: request.user.id,
+        biodiversity: services.biodiversity ?? null,
+        now,
+      });
+    }
+    if (!serverSurface || input.surface === 'viaje') {
+      candidates = candidates.concat(clientCandidates(input, prefs, now));
+    }
+
+    const feedback = await loadFeedback(database, request.user.id);
+    const [top] = decide(candidates, {
+      dismissed: [...input.dismissed, ...feedback.dismissedIds],
+      suppressedAgents: feedback.suppressedAgents,
+      limit: 1,
+    });
+    return response.json({ insight: top ?? null, personalized: Boolean(prefs) });
+  });
+
+  // Estado de cada agente para el panel de Agentes: qué cubre y qué descubrió por última vez.
+  router.get('/status', async (request, response) => {
+    if (!PROACTIVE_ROLES.includes(request.user.role)) return response.json({ agents: [], suppressedAgents: [] });
+    const feedback = await loadFeedback(database, request.user.id);
+    return response.json({ agents: agentStatus(request.user.id), suppressedAgents: feedback.suppressedAgents });
+  });
+
+  // «No me interesa»: se guarda para no repetir el insight y para silenciar al agente si se repite.
+  router.post('/proactive/dismiss', rateLimit({ windowMs: 60000, limit: 60,
+    message: { error: 'Demasiados rechazos seguidos. Intenta en un minuto.' } }), async (request, response) => {
+    const id = typeof request.body?.id === 'string' ? request.body.id.trim().slice(0, 120) : '';
+    const agenteId = typeof request.body?.agenteId === 'string' ? request.body.agenteId.trim().slice(0, 40) : '';
+    if (!id || !agenteId) return response.status(400).json({ error: 'Falta el insight a descartar.' });
+    await recordDismissal(database, request.user.id, { id, agenteId }).catch(() => {});
+    return response.json({ ok: true });
+  });
 
   router.post('/:id', rateLimit({ windowMs: 60000, limit: 8,
     message: { error: 'Espera un minuto antes de realizar más consultas.' } }), async (request, response) => {

@@ -24,6 +24,8 @@ import WeatherCard from './WeatherCard'
 import InteractiveMap from './InteractiveMap'
 import { catalogPhoto, photos } from './media'
 import { triggerDropletBurst } from './utils/burst'
+import ProactiveNudge from './ProactiveNudge'
+import AgentCard from './AgentCard'
 
 const currencyCrc = new Intl.NumberFormat('es-CR', {
   style: 'currency',
@@ -107,6 +109,7 @@ export default function Trips({ token, provinces = [], cantons = [], places = []
     placeSlug: '',
     customName: '',
     dayNumber: '1',
+    plannedTime: '09:00',
     estimatedCostCrc: '0',
     notes: '',
   })
@@ -288,13 +291,14 @@ export default function Trips({ token, provinces = [], cantons = [], places = []
           placeSlug: stopForm.placeSlug || null,
           customName: stopForm.placeSlug ? null : stopForm.customName,
           dayNumber: Number(stopForm.dayNumber || 1),
+          plannedTime: stopForm.plannedTime || '09:00',
           estimatedCostCrc: Number(stopForm.estimatedCostCrc || 0),
           costIsEstimate: true,
           notes: stopForm.notes || null,
         },
       })
       triggerDropletBurst(submitBtn, 'stamp', { count: 12 })
-      setStopForm({ placeSlug: '', customName: '', dayNumber: stopForm.dayNumber, estimatedCostCrc: '0', notes: '' })
+      setStopForm({ placeSlug: '', customName: '', dayNumber: stopForm.dayNumber, plannedTime: '09:00', estimatedCostCrc: '0', notes: '' })
       notify('Parada agregada al itinerario.')
       await Promise.all([loadDetail(selectedId), loadTrips(selectedId)])
     } catch (err) {
@@ -852,6 +856,28 @@ export default function Trips({ token, provinces = [], cantons = [], places = []
           {/* Grid P07: Izquierda Itinerario + Mapa | Derecha Presupuesto + RECOPE + Equipaje + Clima */}
           <div className="p07-grid">
             <div className="p07-col">
+              <div className="agent-row">
+                <AgentCard agentId="planificador" token={token} compact />
+                <AgentCard agentId="presupuesto" token={token} compact />
+                <AgentCard agentId="maleta" token={token} compact />
+              </div>
+              <ProactiveNudge
+                surface="viaje"
+                token={token}
+                context={{
+                  trip: {
+                    title: trip.title,
+                    startDate: trip.start_date,
+                    stopsCount: stops.length,
+                    stopsWithoutDay: stops.filter((stop) => !stop.day_number).length,
+                    packingTotal: packing.length,
+                    packingPacked: packing.filter((item) => item.packed).length,
+                    expensesCount: expenses.length,
+                    hasRoute: Boolean(detail?.route),
+                  },
+                }}
+              />
+
               {/* Itinerario */}
               <section className="tn-card" aria-label="Itinerario paso a paso">
                 <div className="tn-section-head">
@@ -946,6 +972,10 @@ export default function Trips({ token, provinces = [], cantons = [], places = []
                       Día del viaje
                       <input type="number" min="1" max="30" value={stopForm.dayNumber}
                         onChange={(e) => setStopForm((p) => ({ ...p, dayNumber: e.target.value }))} />
+                    </label>
+                    <label>Hora de la parada
+                      <input type="time" value={stopForm.plannedTime}
+                        onChange={(e) => setStopForm((p) => ({ ...p, plannedTime: e.target.value }))} />
                     </label>
                     <label className="tn-field">
                       Costo estimado (CRC)

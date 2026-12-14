@@ -82,7 +82,7 @@ function createCommunityRouter(database, gemini) {
     return response.json({ routes: rows });
   });
 
-  router.post('/routes', writing, async (request, response) => {
+  router.post('/routes', privacyScanner, writing, async (request, response) => {
     const { title, provinceSlug = null, theme = 'general', durationDays = 1, summary, stops = [], visibility: requestedVisibility } = request.body ?? {};
     if (typeof title !== 'string' || title.trim().length < 3 || title.length > 120
       || !['gastronomy', 'nature', 'culture', 'accessible', 'rural', 'free', 'general'].includes(theme)
@@ -121,7 +121,7 @@ function createCommunityRouter(database, gemini) {
 
     const { rows: [route] } = await database.query(
       `insert into rutea.shared_routes (user_id, title, province_slug, theme, duration_days, summary, visibility, status, moderation_note)
-       values ($1, $2, $3, $4, $5, $6, $7, 'aprobada', $8) returning *`,
+       values ($1, $2, $3, $4, $5, $6, $7, 'pendiente', $8) returning *`,
       [request.user.id, title.trim(), provinceSlug || null, theme, Number(durationDays), summary.trim(), enforcedVisibility, moderationNote],
     );
     for (let i = 0; i < stops.length; i++) {
@@ -134,7 +134,7 @@ function createCommunityRouter(database, gemini) {
       );
     }
     broadcastRealtimeEvent('feed_updated', { reason: 'route_created', postId: route.id, visibility: enforcedVisibility });
-    return response.status(201).json({ status: 'aprobada', routeId: route.id, visibility: enforcedVisibility });
+    return response.status(201).json({ status: 'pendiente', routeId: route.id, visibility: enforcedVisibility });
   });
 
   // Community photos (ALL public photos + own + accepted friends)
@@ -188,7 +188,7 @@ function createCommunityRouter(database, gemini) {
 
     const { rows: [photo] } = await database.query(
       `insert into rutea.community_photos (user_id, place_slug, caption, image_url, visibility, status, visited_on)
-       select $1, slug, $2, $3, $4, 'aprobada', coalesce($5::date, current_date)
+       select $1, slug, $2, $3, $4, case when $3 = 'public' then 'pendiente' else 'aprobada' end, coalesce($5::date, current_date)
        from rutea.places where slug = $6 returning id, status, visibility, visited_on`,
       [request.user.id, caption.trim(), imageUrl, enforcedVisibility, visitedOn, placeSlug],
     );

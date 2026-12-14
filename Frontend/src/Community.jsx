@@ -25,6 +25,8 @@ import { catalogPhoto, photos } from './media'
 import { triggerDropletBurst } from './utils/burst'
 import { resizePhoto } from './utils/resizePhoto'
 
+import ProactiveNudge from './ProactiveNudge'
+import AgentCard from './AgentCard'
 const THEMES = [
   { id: '', label: 'Todas', tone: 'all' },
   { id: 'general', label: 'General', tone: 'sky' },
@@ -317,7 +319,7 @@ export default function Community({
         stop2Note: '',
       })
       setComposerMode('')
-      notify('Ruta enviada a mesa de revisión. Aparece en tu feed mientras se valida.')
+      notify('Ruta enviada a moderación. La verás en tu perfil y aparecerá en Comunidad cuando se apruebe.')
       await loadAll()
     } catch (err) {
       notify(err.message || 'No se pudo publicar la ruta.', true)
@@ -339,7 +341,7 @@ export default function Community({
       setComposerMode('')
       notify(
         enforcedVisibility === 'public'
-          ? '¡Postal publicada en tiempo real para toda la comunidad!'
+          ? 'Postal enviada a moderación. Aparecerá en Comunidad cuando se apruebe.'
           : 'Postal privada guardada en tu perfil y amistades.',
       )
       await loadAll()
@@ -443,6 +445,8 @@ export default function Community({
 
   return (
     <section className="stc-com-page" aria-label="Comunidad y feed viajero">
+      <ProactiveNudge surface="comunidad" token={token} />
+      <div className="agent-row"><AgentCard agentId="eventos" token={token} compact /><AgentCard agentId="cultura" token={token} compact /></div>
       {/* Hero compacto estilo Libreta de Campo (Stitch) */}
       <header className="stc-com-hero">
         <img className="stc-com-hero-bg" src={photos.volcano.src} alt="" aria-hidden="true" />
