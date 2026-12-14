@@ -28,6 +28,7 @@ Nuevas áreas funcionales conectadas extremo a extremo: **Mapa vivo (Leaflet/Ope
 Para verificar fotos de una ficha en la demo, detén la API y ejecuta `npm run demo -- --match-place <slug> --apply` en `backend`. El script busca una coincidencia de nombre, cantón y coordenadas. La ficha muestra «Sin foto disponible» cuando falta esa evidencia.
 
 - [Rutas, configuración y emparejamiento de lugares](backend/README.md)
+- [Diagrama entidad-relación y diccionario de datos](docs/database/modelo-y-diccionario.md)
 - [Configurar Google Sign-In y conocer requisitos de Calendar](docs/google-oauth-setup.md)
 - [Configuración y pruebas de las integraciones](backend/README.md#integraciones-hacienda-open-meteo-y-brevo)
 - [Importación y configuración de n8n](n8n/README.md)

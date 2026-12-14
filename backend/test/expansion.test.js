@@ -390,3 +390,16 @@ test('enforces community moderation, photo privacy, business claims roles, and p
   expect(recs.data.enabled).toBe(false);
   expect(recs.data.places).toEqual([]);
 });
+
+test('logout invalidates the bearer token on the server', async () => {
+  const { rows: [user] } = await db.query(`
+    insert into rutea.users (email, display_name, role, email_verified_at)
+    values ('logout@rutea.test', 'Logout test', 'traveler', now()) returning id
+  `);
+  const token = jwt.sign({ role: 'traveler', version: 0 }, secret,
+    { issuer: 'rutea', subject: user.id, algorithm: 'HS256', expiresIn: '30m' });
+
+  expect((await call('agents', 'GET', undefined, token)).status).toBe(200);
+  expect((await call('auth/logout', 'POST', {}, token)).status).toBe(200);
+  expect((await call('agents', 'GET', undefined, token)).status).toBe(401);
+});

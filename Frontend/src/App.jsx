@@ -1,4 +1,4 @@
-import { lazy, useEffect, useRef, useState } from 'react'
+import { lazy, useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Accessibility, ArrowUpRight, BedDouble, CalendarDays, Camera, ChevronLeft, ChevronRight, Clock3, CloudRain, CloudSun, Compass, Droplets, Landmark, Leaf, Map as MapIcon, MapPin, PawPrint, Search, SlidersHorizontal, Sun, Thermometer, Trees, Utensils, X } from 'lucide-react'
 import { api } from './services/api'
@@ -334,7 +334,8 @@ export default function App() {
   useEffect(() => {
     if (!token) return
     const controller = new AbortController()
-    const options = { token, signal: controller.signal }
+    const timeoutSignal = AbortSignal.timeout(45_000)
+    const options = { token, signal: AbortSignal.any([controller.signal, timeoutSignal]) }
     async function loadCatalog() {
       try {
         const [provinces, cantons, glossary] = await Promise.all(
@@ -343,7 +344,11 @@ export default function App() {
         const details = await Promise.all(provinces.map(({ slug }) => api(`catalog/provinces/${slug}`, options)))
         if (!controller.signal.aborted) setCatalog({ loading: false, provinces: details, cantons, glossary })
       } catch (error) {
-        if (!controller.signal.aborted) setCatalog({ loading: false, error: error.message, provinces: [], cantons: [], glossary: [] })
+        if (!controller.signal.aborted) setCatalog({
+          loading: false,
+          error: timeoutSignal.aborted ? 'El servidor tardó demasiado en cargar. Espera unos segundos e inténtalo de nuevo.' : error.message,
+          provinces: [], cantons: [], glossary: [],
+        })
       }
     }
     loadCatalog()
@@ -380,7 +385,11 @@ export default function App() {
     api('catalog/analytics/place-view', { token, method: 'POST', body: { slug: selectedPlace.slug } }).catch(() => { })
   }, [selectedPlace?.slug, token])
 
-  function updateSession(value) {
+  const updateSession = useCallback((value) => {
+    if (!value && token) {
+      api('auth/logout', { token, method: 'POST' }).catch(() => {})
+    }
+
     // Limpia claves globales heredadas para garantizar aislamiento total entre cuentas
     ;[
       'rutea-profile-avatar',
@@ -421,13 +430,13 @@ export default function App() {
       setView(nextView)
     })
     window.scrollTo({ top: 0 })
-  }
+  }, [token])
 
   useEffect(() => {
     function expired() { updateSession('') }
     window.addEventListener('rutea-session-expired', expired)
     return () => window.removeEventListener('rutea-session-expired', expired)
-  }, [])
+  }, [updateSession])
 
   // Cierra la sesión automáticamente al cumplirse los 3 días (o al vencer el JWT)
   useEffect(() => {
@@ -453,7 +462,7 @@ export default function App() {
       window.removeEventListener('focus', onResume)
       document.removeEventListener('visibilitychange', onResume)
     }
-  }, [token])
+  }, [token, updateSession])
 
   useEffect(() => {
     if (emailAction || !token) return undefined

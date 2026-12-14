@@ -7,6 +7,10 @@ const { createPushService } = require('./services/pushService');
 const { createTripReminderScheduler } = require('./services/tripReminderScheduler');
 
 async function start() {
+  if (process.env.NODE_ENV === 'production' && !process.env.JWT_SECRET?.trim()) {
+    throw new Error('JWT_SECRET es obligatorio en producción.');
+  }
+
   const database = createDatabase();
 
   if (process.env.RUTEA_AUTO_MIGRATE !== 'false') {

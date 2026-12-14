@@ -1,6 +1,7 @@
 const bcrypt = require('bcrypt');
 const model = require('../models/governance.model');
 const { notifyWorkflow, removalWebhook } = require('../services/automation');
+const { sendAccountMail } = require('../services/mailService');
 const { httpError } = require('../utils/httpError');
 
 function page(rows) {
@@ -25,9 +26,11 @@ function createGovernanceController(database) {
       }
       const hash = await model.getPasswordHash(database, request.user.id);
       if (!hash || !await bcrypt.compare(password, hash)) throw httpError(403, 'No se pudo verificar tu contraseña.');
-      if (!await model.removeAccount(database, request.user.id, hash)) throw httpError(409, 'La cuenta cambió. Vuelve a iniciar sesión.');
+      const email = await model.removeAccount(database, request.user.id, hash);
+      if (!email) throw httpError(409, 'La cuenta cambi\u00f3. Vuelve a iniciar sesi\u00f3n.');
       void notifyWorkflow(removalWebhook(), { type: 'removed' }, database);
-      return response.json({ status: 'eliminada' });
+      const notificationSent = await sendAccountMail(database, email, 'deletion', '');
+      return response.json({ status: 'eliminada', notificationSent });
     },
   };
 }

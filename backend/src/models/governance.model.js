@@ -30,11 +30,11 @@ async function getPasswordHash(database, userId) {
 
 async function removeAccount(database, userId, passwordHash) {
   const { rows } = await database.query(`
-    with removed as (delete from rutea.users where id = $1 and password_hash = $2 returning id),
+    with removed as (delete from rutea.users where id = $1 and password_hash = $2 returning id, email),
       logged as (insert into rutea.account_removals (removed_at) select now() from removed)
-    select id from removed
+    select email from removed
   `, [userId, passwordHash]);
-  return rows.length > 0;
+  return rows[0]?.email ?? null;
 }
 
 module.exports = { listAgentRuns, listIntegrationLogs, getPasswordHash, removeAccount };
