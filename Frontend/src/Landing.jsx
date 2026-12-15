@@ -11,7 +11,6 @@ import {
   MapPin,
   Mountain,
   Navigation,
-  Search,
   ShieldCheck,
   Sparkles,
   Stamp,
@@ -237,12 +236,7 @@ const moodCards = [
   },
 ]
 
-const frequentQueries = [
-  { label: 'Volcán Arenal', preset: { search: 'Arenal' }, photo: photos.volcano.src, sub: 'La Fortuna, Alajuela' },
-  { label: 'Manuel Antonio', preset: { search: 'Manuel Antonio' }, photo: photos.beach.src, sub: 'Pacífico Central' },
-  { label: 'Museo del Jade', preset: { search: 'Jade' }, photo: photos.jade.src, sub: 'San José Centro' },
-  { label: 'Olla de carne', preset: { search: 'olla de carne' }, photo: '/media/olla-de-carne.jpg', sub: 'Gastronomía tica' },
-]
+/* Accesos rápidos del hero removidos para vista limpia a pantalla completa */
 
 const stampShowcaseTabs = [
   { id: 'todos', label: `Todos (${CUSTOM_STAMPS.length})` },
@@ -313,8 +307,6 @@ const landingSources = [
 ]
 
 export default function Landing({ onLogin, onOpenAuth, onOpenHelpLegal, onExplore, section, places = [], token = '' }) {
-  const [quickSearch, setQuickSearch] = useState('')
-  const [quickProvince, setQuickProvince] = useState('')
   const [stampFilter, setStampFilter] = useState('todos')
   const [stampLimit, setStampLimit] = useState(12)
   const [dailyPick] = useState(() => getDailyRecommendation())
@@ -409,14 +401,6 @@ export default function Landing({ onLogin, onOpenAuth, onOpenHelpLegal, onExplor
     ]
     const randomPick = picks[Math.floor(Math.random() * picks.length)]
     launchDiscovery(randomPick)
-  }
-
-  function handleQuickSearch(event) {
-    event.preventDefault()
-    launchDiscovery({
-      ...(quickSearch.trim() ? { search: quickSearch.trim() } : {}),
-      ...(quickProvince ? { province: quickProvince } : {}),
-    })
   }
 
   const heroProvinces = [
@@ -514,49 +498,6 @@ export default function Landing({ onLogin, onOpenAuth, onOpenHelpLegal, onExplor
               <span>Destino del día: {dailyPick.title}</span>
             </button>
           )}
-        </div>
-
-        {/* Buscador rápido en cristal esmerilado */}
-        <form className="rvh-search-dock rvh-fade-up" style={{ animationDelay: '0.52s' }} onSubmit={handleQuickSearch}>
-          <label className="rvh-search-input">
-            <Search size={17} aria-hidden="true" />
-            <input
-              aria-label="Buscar sendero, volcán, museo o platillo"
-              placeholder="Volcán, parque nacional, soda o museo..."
-              value={quickSearch}
-              onChange={(event) => setQuickSearch(event.target.value)}
-            />
-          </label>
-          <label className="rvh-search-select">
-            <MapPin size={15} aria-hidden="true" />
-            <select
-              aria-label="Elegir provincia"
-              value={quickProvince}
-              onChange={(event) => setQuickProvince(event.target.value)}
-            >
-              <option value="">Todas las provincias</option>
-              {heroProvinces.map((prov) => (
-                <option key={prov.slug} value={prov.slug}>{prov.name}</option>
-              ))}
-            </select>
-          </label>
-          <button type="submit" className="rvh-search-submit">
-            <span>{onExplore ? 'Buscar' : 'Empezar'}</span>
-            <ArrowRight size={15} aria-hidden="true" />
-          </button>
-        </form>
-
-        <div className="rvh-quick-chips rvh-fade-up" style={{ animationDelay: '0.58s' }}>
-          {frequentQueries.map((item) => (
-            <button
-              key={item.label}
-              type="button"
-              className="rvh-chip"
-              onClick={() => launchDiscovery(item.preset)}
-            >
-              {item.label}
-            </button>
-          ))}
         </div>
       </div>
 
