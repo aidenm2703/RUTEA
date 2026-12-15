@@ -3,6 +3,7 @@ import { ArrowLeft, Compass, ExternalLink, HelpCircle, ShieldCheck } from 'lucid
 import logo from './assets/rutea-logo.svg'
 import SettingsMenu from './SettingsMenu'
 import AccountRemoval from './AccountRemoval'
+import JournalStickers from './JournalStickers'
 import './AuthPage.css'
 
 export default function HelpLegalPage({ initialTab = 'faq', onBack, onStartTrip, embedded = false }) {
@@ -177,6 +178,7 @@ export default function HelpLegalPage({ initialTab = 'faq', onBack, onStartTrip,
       </header>
 
       <div className="journal-desk">
+        <JournalStickers page="ayuda" />
         <main className="journal-notebook help-legal-sheet rutea-page-turn--sheet" aria-label="Preguntas frecuentes y marco legal RUTEA">
           <div className="journal-corner-ribbon" aria-hidden="true"><span>CR &apos;26</span></div>
           {content}

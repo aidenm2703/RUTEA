@@ -17,6 +17,7 @@ import AuthPage from './AuthPage'
 import HelpLegalPage from './HelpLegalPage'
 import SmartNavbar from './SmartNavbar'
 import RuteaLoader from './RuteaLoader'
+import JournalStickers from './JournalStickers'
 import { accessibilityLabels, categories, cuisineLabel, filterPlaces, googlePriceLabels, serviceLabels } from './utils/catalog-filters'
 import { triggerDropletBurst } from './utils/burst'
 import { pulseRouteBar, runViewTransition } from './utils/view-transition'
@@ -707,6 +708,7 @@ export default function App() {
         }}
       />
       <div className="journal-desk">
+        <JournalStickers page={view} />
         {(bootLoading || routePill) && (
           <RuteaLoader
             variant="screen"

@@ -21,6 +21,7 @@ import {
 } from 'lucide-react'
 const LiveMapSection = lazy(() => import('./LiveMapSection'))
 import PassportStamp from './PassportStamp'
+import JournalStickers from './JournalStickers'
 import { CUSTOM_STAMPS, STAMP_COLLECTIONS } from './data/sellosManifest'
 import { triggerDropletBurst } from './utils/burst'
 import { catalogPhoto, photos } from './media'
@@ -939,6 +940,7 @@ export default function Landing({ onLogin, onOpenAuth, onOpenHelpLegal, onExplor
       {heroSection}
 
       <div className="journal-desk journal-desk--overlap">
+        <JournalStickers page="landing" />
         <main className="journal-notebook">
           <div className="journal-corner-ribbon" aria-hidden="true">
             <span>CR &apos;26</span>
