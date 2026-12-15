@@ -544,9 +544,19 @@ export default function InteractiveMap({ token, places = [], routeGeometry = [],
             <ProactiveNudge
               surface="mapa"
               token={token}
+              onAction={() => {
+                setDiscoveryArea('current')
+                if (currentCoords) mapRef.current?.flyTo([currentCoords.lat, currentCoords.lon], 12, { duration: 0.8 })
+              }}
               context={{
                 nearby: locationPlaces.map(({ name, category, distanceKm }) => ({ name, category, distanceKm })),
-                forecast: locationForecast ? { rainProbability: locationForecast.rainProbability, maxCelsius: locationForecast.maxCelsius } : null,
+                area: discovery?.detectedProvince ?? null,
+                forecast: discoveryArea === 'current' && locationForecast ? {
+                  rainProbability: locationForecast.days?.[0]?.rainProbability ?? null,
+                  maxCelsius: locationForecast.days?.[0]?.maxCelsius ?? null,
+                  currentCelsius: locationForecast.current?.temperatureCelsius ?? null,
+                  precipitationMm: locationForecast.current?.precipitationMm ?? null,
+                } : null,
               }}
             />
             <div className="p03-location-agent-buttons">
@@ -554,6 +564,24 @@ export default function InteractiveMap({ token, places = [], routeGeometry = [],
               <AgentCard agentId="maleta" token={token} compact autoRun provinces={provinces} cantons={cantons} initialPrompt="Con el clima actual de mi ubicación y estos destinos cercanos, ¿qué debo llevar y qué actividades me convienen hoy?" context={{ provinceSlug: discoveryArea === 'current' ? null : discoveryArea, ubicacionActual: discoveryArea === 'current' ? currentCoords : null, pronóstico: locationForecast, destinosCercanos: locationPlaces.slice(0, 8).map(({ name, province_slug, province, category, distanceKm, address, googleMapsUri, costStatus, source }) => ({ name, province: province || province_slug, category, distanceKm, address, url: googleMapsUri, costStatus, source })) }} />
             </div>
           </div>
+        )}
+        {locationPlaces.length === 0 && discoveryArea === 'current' && currentCoords && locationForecast && (
+          <ProactiveNudge
+            surface="mapa"
+            token={token}
+            onAction={() => {
+              if (currentCoords) mapRef.current?.flyTo([currentCoords.lat, currentCoords.lon], 12, { duration: 0.8 })
+            }}
+            context={{
+              area: discovery?.detectedProvince ?? null,
+              forecast: {
+                rainProbability: locationForecast.days?.[0]?.rainProbability ?? null,
+                maxCelsius: locationForecast.days?.[0]?.maxCelsius ?? null,
+                currentCelsius: locationForecast.current?.temperatureCelsius ?? null,
+                precipitationMm: locationForecast.current?.precipitationMm ?? null,
+              },
+            }}
+          />
         )}
         <div className="p03-discovery-panel" aria-label="Explorar lugares y actividades">
           <div className="p03-location-guide-heading">

@@ -27,6 +27,18 @@ describe('sanitizeProactiveInput', () => {
     expect(input.forecast.maxCelsius).toBe(25);
   });
 
+  test('crea una recomendación accionable con el clima actual de la zona', () => {
+    const input = sanitizeProactiveInput({
+      surface: 'mapa',
+      context: { area: 'San José', forecast: { currentCelsius: 29, precipitationMm: 0, rainProbability: 20, maxCelsius: 30 } },
+    });
+    const [suggestion] = buildProactiveSuggestions(input);
+    expect(suggestion.agenteId).toBe('maleta');
+    expect(suggestion.titulo).toContain('San José');
+    expect(suggestion.mensaje).toContain('29');
+    expect(suggestion.accion.etiqueta).toMatch(/clima/i);
+  });
+
   test('limita el número de paradas y empacados', () => {
     const input = sanitizeProactiveInput({ surface: 'viaje', context: { trip: { packingTotal: 99999, stopsCount: -4 } } });
     expect(input.trip.packingTotal).toBe(500);
