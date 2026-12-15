@@ -50,90 +50,35 @@
 .rutea-sticker {
   position: absolute;
   width: calc(var(--sticker-size, 96px) * 1.28);
+  height: auto;
+  max-height: calc(var(--sticker-size, 96px) * 1.48);
+  object-fit: contain;
   user-select: none;
   -webkit-user-select: none;
   pointer-events: auto;
   cursor: grab;
   touch-action: none;
-  transform: rotate(var(--sticker-rot, -6deg));
-  opacity: 0.97;
-  transition:
-    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 0.28s ease;
-}
-
-.rutea-sticker-front {
-  display: block;
-  width: 100%;
-  height: auto;
-  max-height: calc(var(--sticker-size, 96px) * 1.48);
-  object-fit: contain;
-  pointer-events: none;
   filter:
     drop-shadow(0 6px 12px rgba(23, 63, 74, 0.22))
     drop-shadow(0 1.5px 3px rgba(23, 63, 74, 0.14));
-  transition: filter 0.22s ease, clip-path 0.22s ease;
+  opacity: 0.97;
+  transition:
+    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 0.22s ease,
+    opacity 0.24s ease;
 }
 
-/* Reverso blanco adhesivo con la silueta troquelada exacta del sticker */
-.rutea-sticker-back {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  pointer-events: none;
-  opacity: 0;
-  filter:
-    brightness(0)
-    invert(0.96)
-    sepia(0.08)
-    drop-shadow(0 10px 18px rgba(23, 63, 74, 0.34))
-    drop-shadow(0 2px 4px rgba(23, 63, 74, 0.22));
-  transition: opacity 0.18s ease, transform 0.22s ease, clip-path 0.22s ease;
-}
-
-.rutea-sticker:hover .rutea-sticker-front {
+.rutea-sticker:hover {
   filter:
     drop-shadow(0 12px 20px rgba(23, 63, 74, 0.3))
     drop-shadow(0 3px 6px rgba(23, 63, 74, 0.18));
-}
-
-/* Al pasar el cursor, se levanta ligeramente una esquinita mostrando el doblez */
-.rutea-sticker--side-left:hover:not(.is-dragging):not(.is-peeling) .rutea-sticker-front {
-  clip-path: inset(0 0 0 12%);
-}
-.rutea-sticker--side-left:hover:not(.is-dragging):not(.is-peeling) .rutea-sticker-back {
   opacity: 1;
-  clip-path: inset(0 88% 0 0);
-  transform: translateX(-76%) scaleX(-1) rotate(-3deg);
-}
-
-.rutea-sticker--side-right:hover:not(.is-dragging):not(.is-peeling) .rutea-sticker-front {
-  clip-path: inset(0 12% 0 0);
-}
-.rutea-sticker--side-right:hover:not(.is-dragging):not(.is-peeling) .rutea-sticker-back {
-  opacity: 1;
-  clip-path: inset(0 0 0 88%);
-  transform: translateX(76%) scaleX(-1) rotate(3deg);
-}
-
-.rutea-sticker--side-bottom:hover:not(.is-dragging):not(.is-peeling) .rutea-sticker-front {
-  clip-path: inset(0 0 12% 0);
-}
-.rutea-sticker--side-bottom:hover:not(.is-dragging):not(.is-peeling) .rutea-sticker-back {
-  opacity: 1;
-  clip-path: inset(88% 0 0 0);
-  transform: translateY(76%) scaleY(-1);
 }
 
 .rutea-sticker.is-dragging {
   cursor: grabbing;
-  transition: none;
+  transition: filter 0.12s ease;
   z-index: 30;
-}
-
-.rutea-sticker.is-dragging .rutea-sticker-front {
   filter:
     drop-shadow(0 20px 28px rgba(23, 63, 74, 0.36))
     drop-shadow(0 6px 10px rgba(23, 63, 74, 0.22));
@@ -144,98 +89,58 @@
   z-index: 35;
 }
 
-/* ==========================================================================
-   Animación física de DOBLEZ REAL al despegar (reverso blanco doblándose
-   sobre el frente a lo largo del pliegue hasta desprenderse de la hoja)
-   ========================================================================== */
-
-/* Izquierda → se dobla de izquierda a derecha */
-@keyframes ruteaFoldFrontLeft {
-  0%   { clip-path: inset(0 0 0 0%); opacity: 1; }
-  75%  { clip-path: inset(0 0 0 100%); opacity: 1; }
-  100% { clip-path: inset(0 0 0 100%); opacity: 0; }
-}
-
-@keyframes ruteaFoldBackLeft {
+/* Doblez y despegue 3D limpio sobre el propio sticker (sin siluetas ni sombras blancas) */
+@keyframes ruteaPeelFoldLeft {
   0% {
     opacity: 1;
-    clip-path: inset(0 100% 0 0);
-    transform: translateX(-100%) scaleX(-1) rotate(0deg);
+    transform: perspective(540px) translate(calc(var(--sticker-inset, 25%) + var(--drag-x, 0px)), var(--drag-y, 0px)) rotate(var(--sticker-rot, -6deg)) rotateY(0deg) skewY(0deg) scale(1.04);
+    filter: drop-shadow(0 10px 16px rgba(23, 63, 74, 0.28));
   }
-  38% {
+  42% {
     opacity: 1;
-    clip-path: inset(0 50% 0 0);
-    transform: translateX(0%) scaleX(-1) rotate(-5deg) scale(1.04);
-  }
-  75% {
-    opacity: 1;
-    clip-path: inset(0 0% 0 0);
-    transform: translateX(96%) scaleX(-1) rotate(-14deg) scale(1.06);
+    transform: perspective(540px) translate(calc(var(--sticker-inset, 25%) + var(--drag-x, 0px) - 18px), calc(var(--drag-y, 0px) - 10px)) rotate(calc(var(--sticker-rot, -6deg) - 8deg)) rotateY(54deg) skewY(-6deg) scale(1.08);
+    filter: drop-shadow(16px 22px 20px rgba(23, 63, 74, 0.34));
   }
   100% {
     opacity: 0;
-    clip-path: inset(0 0% 0 0);
-    transform: translateX(132%) translateY(-28px) scaleX(-1) rotate(-28deg) scale(0.86);
+    transform: perspective(540px) translate(calc(var(--sticker-inset, 25%) + var(--drag-x, 0px) - 135px), calc(var(--drag-y, 0px) - 58px)) rotate(calc(var(--sticker-rot, -6deg) - 28deg)) rotateY(78deg) skewY(-10deg) scale(0.84);
+    filter: drop-shadow(24px 30px 24px rgba(23, 63, 74, 0.12));
   }
 }
 
-/* Derecha → se dobla de derecha a izquierda */
-@keyframes ruteaFoldFrontRight {
-  0%   { clip-path: inset(0 0% 0 0); opacity: 1; }
-  75%  { clip-path: inset(0 100% 0 0); opacity: 1; }
-  100% { clip-path: inset(0 100% 0 0); opacity: 0; }
-}
-
-@keyframes ruteaFoldBackRight {
+@keyframes ruteaPeelFoldRight {
   0% {
     opacity: 1;
-    clip-path: inset(0 0 0 100%);
-    transform: translateX(100%) scaleX(-1) rotate(0deg);
+    transform: perspective(540px) translate(calc(-1 * var(--sticker-inset, 25%) + var(--drag-x, 0px)), var(--drag-y, 0px)) rotate(var(--sticker-rot, 6deg)) rotateY(0deg) skewY(0deg) scale(1.04);
+    filter: drop-shadow(0 10px 16px rgba(23, 63, 74, 0.28));
   }
-  38% {
+  42% {
     opacity: 1;
-    clip-path: inset(0 0 0 50%);
-    transform: translateX(0%) scaleX(-1) rotate(5deg) scale(1.04);
-  }
-  75% {
-    opacity: 1;
-    clip-path: inset(0 0 0 0%);
-    transform: translateX(-96%) scaleX(-1) rotate(14deg) scale(1.06);
+    transform: perspective(540px) translate(calc(-1 * var(--sticker-inset, 25%) + var(--drag-x, 0px) + 18px), calc(var(--drag-y, 0px) - 10px)) rotate(calc(var(--sticker-rot, 6deg) + 8deg)) rotateY(-54deg) skewY(6deg) scale(1.08);
+    filter: drop-shadow(-16px 22px 20px rgba(23, 63, 74, 0.34));
   }
   100% {
     opacity: 0;
-    clip-path: inset(0 0 0 0%);
-    transform: translateX(-132%) translateY(-28px) scaleX(-1) rotate(28deg) scale(0.86);
+    transform: perspective(540px) translate(calc(-1 * var(--sticker-inset, 25%) + var(--drag-x, 0px) + 135px), calc(var(--drag-y, 0px) - 58px)) rotate(calc(var(--sticker-rot, 6deg) + 28deg)) rotateY(-78deg) skewY(10deg) scale(0.84);
+    filter: drop-shadow(-24px 30px 24px rgba(23, 63, 74, 0.12));
   }
 }
 
-/* Abajo → se dobla de abajo hacia arriba */
-@keyframes ruteaFoldFrontBottom {
-  0%   { clip-path: inset(0 0 0% 0); opacity: 1; }
-  75%  { clip-path: inset(0 0 100% 0); opacity: 1; }
-  100% { clip-path: inset(0 0 100% 0); opacity: 0; }
-}
-
-@keyframes ruteaFoldBackBottom {
+@keyframes ruteaPeelFoldBottom {
   0% {
     opacity: 1;
-    clip-path: inset(100% 0 0 0);
-    transform: translateY(100%) scaleY(-1);
+    transform: perspective(540px) translate(var(--drag-x, 0px), calc(-1 * var(--sticker-inset, 25%) + var(--drag-y, 0px))) rotate(var(--sticker-rot, -6deg)) rotateX(0deg) scale(1.04);
+    filter: drop-shadow(0 10px 16px rgba(23, 63, 74, 0.28));
   }
-  38% {
+  42% {
     opacity: 1;
-    clip-path: inset(50% 0 0 0);
-    transform: translateY(0%) scaleY(-1) scale(1.04);
-  }
-  75% {
-    opacity: 1;
-    clip-path: inset(0% 0 0 0);
-    transform: translateY(-96%) scaleY(-1) rotate(8deg) scale(1.06);
+    transform: perspective(540px) translate(calc(var(--drag-x, 0px) + 6px), calc(-1 * var(--sticker-inset, 25%) + var(--drag-y, 0px) + 16px)) rotate(calc(var(--sticker-rot, -6deg) + 6deg)) rotateX(56deg) scale(1.08);
+    filter: drop-shadow(0 22px 20px rgba(23, 63, 74, 0.34));
   }
   100% {
     opacity: 0;
-    clip-path: inset(0% 0 0 0);
-    transform: translateY(-136%) scaleY(-1) rotate(20deg) scale(0.86);
+    transform: perspective(540px) translate(calc(var(--drag-x, 0px) + 22px), calc(-1 * var(--sticker-inset, 25%) + var(--drag-y, 0px) + 112px)) rotate(calc(var(--sticker-rot, -6deg) + 22deg)) rotateX(78deg) scale(0.84);
+    filter: drop-shadow(0 28px 24px rgba(23, 63, 74, 0.12));
   }
 }
 
@@ -243,42 +148,50 @@
    usan --sticker-inset: 50% (2/4) para variar sin tapar texto ni tocar el filo de pantalla */
 .rutea-sticker--side-left {
   right: 100%;
-  transform: translate(calc(var(--sticker-inset, 25%) + var(--drag-x, 0px)), var(--drag-y, 0px)) rotate(calc(var(--sticker-rot, -6deg) + var(--drag-rot, 0deg))) scale(var(--sticker-scale, 1));
+  transform-origin: right center;
+  transform: perspective(540px) translate(calc(var(--sticker-inset, 25%) + var(--drag-x, 0px)), var(--drag-y, 0px)) rotate(calc(var(--sticker-rot, -6deg) + var(--drag-rot, 0deg))) rotateY(var(--bend-y, 0deg)) skewY(var(--bend-skew, 0deg)) scale(var(--sticker-scale, 1));
 }
 
 .rutea-sticker--side-right {
   left: 100%;
-  transform: translate(calc(-1 * var(--sticker-inset, 25%) + var(--drag-x, 0px)), var(--drag-y, 0px)) rotate(calc(var(--sticker-rot, 6deg) + var(--drag-rot, 0deg))) scale(var(--sticker-scale, 1));
+  transform-origin: left center;
+  transform: perspective(540px) translate(calc(-1 * var(--sticker-inset, 25%) + var(--drag-x, 0px)), var(--drag-y, 0px)) rotate(calc(var(--sticker-rot, 6deg) + var(--drag-rot, 0deg))) rotateY(var(--bend-y, 0deg)) skewY(var(--bend-skew, 0deg)) scale(var(--sticker-scale, 1));
 }
 
 .rutea-sticker--side-bottom {
   top: 100%;
-  transform: translate(var(--drag-x, 0px), calc(-1 * var(--sticker-inset, 25%) + var(--drag-y, 0px))) rotate(calc(var(--sticker-rot, -6deg) + var(--drag-rot, 0deg))) scale(var(--sticker-scale, 1));
-}
-
-.rutea-sticker--side-bottom .rutea-sticker-front {
   max-height: 142px;
+  transform-origin: center top;
+  transform: perspective(540px) translate(var(--drag-x, 0px), calc(-1 * var(--sticker-inset, 25%) + var(--drag-y, 0px))) rotate(calc(var(--sticker-rot, -6deg) + var(--drag-rot, 0deg))) rotateX(var(--bend-x, 0deg)) scale(var(--sticker-scale, 1));
 }
 
-.rutea-sticker--side-left.is-peeling .rutea-sticker-front {
-  animation: ruteaFoldFrontLeft 0.68s cubic-bezier(0.32, 0, 0.2, 1) forwards;
-}
-.rutea-sticker--side-left.is-peeling .rutea-sticker-back {
-  animation: ruteaFoldBackLeft 0.68s cubic-bezier(0.32, 0, 0.2, 1) forwards;
-}
-
-.rutea-sticker--side-right.is-peeling .rutea-sticker-front {
-  animation: ruteaFoldFrontRight 0.68s cubic-bezier(0.32, 0, 0.2, 1) forwards;
-}
-.rutea-sticker--side-right.is-peeling .rutea-sticker-back {
-  animation: ruteaFoldBackRight 0.68s cubic-bezier(0.32, 0, 0.2, 1) forwards;
+.rutea-sticker--side-left:hover:not(.is-dragging):not(.is-peeling) {
+  --sticker-scale: 1.05;
+  --bend-y: 22deg;
+  --bend-skew: -2.5deg;
 }
 
-.rutea-sticker--side-bottom.is-peeling .rutea-sticker-front {
-  animation: ruteaFoldFrontBottom 0.68s cubic-bezier(0.32, 0, 0.2, 1) forwards;
+.rutea-sticker--side-right:hover:not(.is-dragging):not(.is-peeling) {
+  --sticker-scale: 1.05;
+  --bend-y: -22deg;
+  --bend-skew: 2.5deg;
 }
-.rutea-sticker--side-bottom.is-peeling .rutea-sticker-back {
-  animation: ruteaFoldBackBottom 0.68s cubic-bezier(0.32, 0, 0.2, 1) forwards;
+
+.rutea-sticker--side-bottom:hover:not(.is-dragging):not(.is-peeling) {
+  --sticker-scale: 1.05;
+  --bend-x: 22deg;
+}
+
+.rutea-sticker--side-left.is-peeling {
+  animation: ruteaPeelFoldLeft 0.56s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.rutea-sticker--side-right.is-peeling {
+  animation: ruteaPeelFoldRight 0.56s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.rutea-sticker--side-bottom.is-peeling {
+  animation: ruteaPeelFoldBottom 0.56s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 /* En laptops (1240px–1660px) permitimos stickers grandes (hasta 172px) sin tocar el filo de pantalla */
@@ -297,7 +210,7 @@
 }
 
 /* Modo oscuro: el borde blanco troquelado resalta con sombra más profunda */
-html[data-theme='dark'] .rutea-sticker-front {
+html[data-theme='dark'] .rutea-sticker {
   filter:
     drop-shadow(0 8px 16px rgba(4, 14, 18, 0.48))
     drop-shadow(0 2px 4px rgba(4, 14, 18, 0.34));

@@ -119,7 +119,7 @@ function PeelableSticker({ item, stickerKey, onPeeled }) {
     } catch {
       // Ignorar si burst no está disponible
     }
-    window.setTimeout(() => onPeeled(stickerKey), 680)
+    window.setTimeout(() => onPeeled(stickerKey), 560)
   }
 
   function handlePointerDown(event) {
@@ -165,8 +165,13 @@ function PeelableSticker({ item, stickerKey, onPeeled }) {
   }
 
   return (
-    <div
+    <img
+      src={item.src}
+      alt=""
       title="Arrastrá o tocá para despegar este sticker"
+      loading="lazy"
+      decoding="async"
+      draggable="false"
       data-mobile={item.mobile ? 'keep' : 'hide'}
       className={`rutea-sticker rutea-sticker--side-${item.side}${drag.active ? ' is-dragging' : ''}${peeling ? ' is-peeling' : ''}`}
       onPointerDown={handlePointerDown}
@@ -183,25 +188,7 @@ function PeelableSticker({ item, stickerKey, onPeeled }) {
         '--drag-rot': `${drag.rot}deg`,
         '--sticker-scale': drag.scale,
       }}
-    >
-      <img
-        src={item.src}
-        alt=""
-        loading="lazy"
-        decoding="async"
-        draggable="false"
-        className="rutea-sticker-front"
-      />
-      <img
-        src={item.src}
-        alt=""
-        aria-hidden="true"
-        loading="lazy"
-        decoding="async"
-        draggable="false"
-        className="rutea-sticker-back"
-      />
-    </div>
+    />
   )
 }
 
