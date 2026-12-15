@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
   Award,
@@ -20,19 +20,19 @@ import {
 } from 'lucide-react'
 import logo from './assets/rutea-logo.svg'
 import { photos } from './media'
+import { triggerDropletBurst } from './utils/burst'
 import './RuteaWrappedModal.css'
 
 const MONTHS_SHORT = ['E', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D']
 const CHAPTERS = [
-  { id: 0, code: '01 · PORTADA', short: 'Portada' },
-  { id: 1, code: '02 · RITMO', short: 'Ritmo' },
-  { id: 2, code: '03 · TERRITORIO', short: 'Territorio' },
-  { id: 3, code: '04 · ARQUETIPO', short: 'Arquetipo' },
-  { id: 4, code: '05 · POSTAL', short: 'Postal' },
-  { id: 5, code: '06 · RESUMEN', short: 'Resumen' },
+  { id: 0, num: '01', short: 'Portada' },
+  { id: 1, num: '02', short: 'Ritmo' },
+  { id: 2, num: '03', short: 'Territorio' },
+  { id: 3, num: '04', short: 'Arquetipo' },
+  { id: 4, num: '05', short: 'Postal' },
+  { id: 5, num: '06', short: 'Resumen' },
 ]
 
-// Tema visual, fotografía y sticker personalizado según el arquetipo real de cada usuario
 const ARCHETYPE_THEMES = {
   'Guardabosques de Altura': {
     id: 'forest',
@@ -85,7 +85,7 @@ function getInitials(name) {
     .join('') || 'CR'
 }
 
-function useCountUp(target, active, durationMs = 680) {
+function useCountUp(target, active, durationMs = 740) {
   const numeric = Number(target) || 0
   const [value, setValue] = useState(0)
 
@@ -120,17 +120,11 @@ function drawWrappedPng({ year, summary, traveler, passportCode, theme }) {
   ctx.fillStyle = bg
   ctx.fillRect(0, 0, 1080, 1920)
 
-  // Tarjeta postal crema editorial
   ctx.fillStyle = '#FAF6EE'
   ctx.beginPath()
   ctx.roundRect(72, 104, 936, 1712, 46)
   ctx.fill()
 
-  ctx.strokeStyle = 'rgba(23, 63, 74, 0.16)'
-  ctx.lineWidth = 3
-  ctx.stroke()
-
-  // Cabecera RUTEA + año
   ctx.fillStyle = '#173F4A'
   ctx.font = '800 44px Epilogue, system-ui, sans-serif'
   ctx.fillText('RUTEA', 142, 218)
@@ -144,7 +138,6 @@ function drawWrappedPng({ year, summary, traveler, passportCode, theme }) {
   ctx.font = '800 28px ui-monospace, monospace'
   ctx.fillText(String(year), 834, 214)
 
-  // Nombre del viajero personalizado
   ctx.fillStyle = '#2D6F61'
   ctx.font = '700 24px Inter, system-ui, sans-serif'
   ctx.fillText(`BITÁCORA DE ${String(traveler.name || 'EXPLORADOR').toUpperCase()}`, 142, 274)
@@ -153,7 +146,6 @@ function drawWrappedPng({ year, summary, traveler, passportCode, theme }) {
   ctx.font = '600 20px ui-monospace, monospace'
   ctx.fillText(`PASAPORTE ${passportCode}${traveler.homeProvince ? ` · ${traveler.homeProvince}` : ''}`, 142, 312)
 
-  // Sello de arquetipo
   ctx.fillStyle = '#143A34'
   ctx.beginPath()
   ctx.roundRect(142, 358, 796, 206, 28)
@@ -171,14 +163,13 @@ function drawWrappedPng({ year, summary, traveler, passportCode, theme }) {
   ctx.font = '500 23px Inter, system-ui, sans-serif'
   ctx.fillText(theme.tagline, 184, 532)
 
-  // Top 3 destinos reales
   ctx.fillStyle = '#6D7F79'
   ctx.font = '800 22px Inter, system-ui, sans-serif'
   ctx.fillText(summary.topPlaces.length > 0 ? 'TUS DESTINOS FAVORITOS' : 'PRÓXIMAS METAS EN COSTA RICA', 142, 646)
 
   const topList = summary.topPlaces.length > 0
     ? summary.topPlaces
-    : ['Registra tu primera visita en Mi pasaporte', 'Colecciona sellos por las 7 provincias', 'Comparte tus postales en Comunidad']
+    : ['Registrá tu primera visita en Mi pasaporte', 'Coleccioná sellos por las 7 provincias', 'Compartí tus postales en Comunidad']
 
   topList.slice(0, 3).forEach((name, idx) => {
     const y = 686 + idx * 102
@@ -196,7 +187,6 @@ function drawWrappedPng({ year, summary, traveler, passportCode, theme }) {
     ctx.fillText(String(name).slice(0, 38), 244, y + 52)
   })
 
-  // 3 métricas clave
   const metrics = [
     { val: String(summary.stats.estimatedKm), label: 'km recorridos', color: '#173F4A' },
     { val: `${summary.stats.provinces}/7`, label: 'provincias', color: '#2D6F61' },
@@ -222,7 +212,6 @@ function drawWrappedPng({ year, summary, traveler, passportCode, theme }) {
     ctx.fillText(m.label, x + 28, y + 168)
   })
 
-  // Pie editorial
   ctx.strokeStyle = 'rgba(23, 63, 74, 0.16)'
   ctx.lineWidth = 2
   ctx.beginPath()
@@ -263,6 +252,9 @@ export default function RuteaWrappedModal({
   const [direction, setDirection] = useState('forward')
   const [playing, setPlaying] = useState(true)
   const [copied, setCopied] = useState(false)
+  const [tilt, setTilt] = useState({ rx: 0, ry: 0, gx: 50, gy: 35 })
+  const swipeStartRef = useRef(null)
+  const cardRef = useRef(null)
 
   const goTo = useCallback((nextIdx) => {
     setSlide((prev) => {
@@ -294,8 +286,18 @@ export default function RuteaWrappedModal({
     return () => window.clearTimeout(id)
   }, [open, playing, slide, goTo])
 
-  const animatedKm = useCountUp(summary?.stats?.estimatedKm ?? 0, open && slide === 1, 720)
-  const animatedProvPct = useCountUp(summary?.topProvince?.percent ?? 0, open && slide === 2, 680)
+  // Celebración sutil al llegar a la postal final
+  useEffect(() => {
+    if (!open || slide !== CHAPTERS.length - 1 || !cardRef.current) return
+    try {
+      triggerDropletBurst(cardRef.current, 'star', { count: 16, radius: 90 })
+    } catch {
+      // Ignorar si burst no está disponible
+    }
+  }, [open, slide])
+
+  const animatedKm = useCountUp(summary?.stats?.estimatedKm ?? 0, open && slide === 1, 760)
+  const animatedProvPct = useCountUp(summary?.topProvince?.percent ?? 0, open && slide === 2, 700)
 
   if (!open || !summary || typeof document === 'undefined') return null
 
@@ -306,6 +308,39 @@ export default function RuteaWrappedModal({
   const provRingR = 54
   const provRingC = 2 * Math.PI * provRingR
   const provRingOffset = provRingC - ((summary.topProvince?.percent || 0) / 100) * provRingC
+
+  function handleCardPointerMove(event) {
+    if (event.pointerType === 'touch') return
+    const rect = event.currentTarget.getBoundingClientRect()
+    const px = (event.clientX - rect.left) / rect.width
+    const py = (event.clientY - rect.top) / rect.height
+    setTilt({
+      rx: Number(((0.5 - py) * 7).toFixed(2)),
+      ry: Number(((px - 0.5) * 9).toFixed(2)),
+      gx: Math.round(px * 100),
+      gy: Math.round(py * 100),
+    })
+  }
+
+  function handleCardPointerLeave() {
+    setTilt({ rx: 0, ry: 0, gx: 50, gy: 35 })
+  }
+
+  function handleSwipeStart(event) {
+    if (event.target.closest('button')) return
+    swipeStartRef.current = { x: event.clientX, y: event.clientY }
+  }
+
+  function handleSwipeEnd(event) {
+    if (!swipeStartRef.current) return
+    const dx = event.clientX - swipeStartRef.current.x
+    const dy = event.clientY - swipeStartRef.current.y
+    swipeStartRef.current = null
+    if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy)) {
+      if (dx < 0) goTo(slide + 1)
+      else goTo(slide - 1)
+    }
+  }
 
   function handleShareText() {
     const text = `Mi RUTEA Wrapped ${year} (${traveler.name}): ${summary.stats.places} destinos, ${summary.stats.provinces}/7 provincias, ${summary.stats.estimatedKm} km recorridos y arquetipo "${summary.archetype.title}". RUTEA · Tu ruta, tu experiencia.`
@@ -323,14 +358,20 @@ export default function RuteaWrappedModal({
 
   return createPortal(
     <div
-      className={`rw-overlay rw-theme--${theme.id}`}
+      className={`rw-overlay rw-theme--${theme.id} rw-mood--${slide}`}
       role="dialog"
       aria-modal="true"
       aria-label={`RUTEA Wrapped ${year} de ${traveler.name}`}
       onClick={onClose}
     >
+      {/* Orbes de luz ambiental vivos que cambian suavemente con cada capítulo */}
+      <div className="rw-ambient-orbs" aria-hidden="true">
+        <span className="rw-orb rw-orb--1" />
+        <span className="rw-orb rw-orb--2" />
+      </div>
+
       <div className="rw-shell" onClick={(e) => e.stopPropagation()}>
-        {/* Barra superior de progreso + controles */}
+        {/* Barra superior minimalista con progreso fluido */}
         <header className="rw-topbar">
           <div className="rw-progress-bars" aria-label={`Capítulo ${slide + 1} de ${CHAPTERS.length}`}>
             {CHAPTERS.map((ch) => (
@@ -348,7 +389,7 @@ export default function RuteaWrappedModal({
 
           <div className="rw-topbar-row">
             <span className="rw-topbar-title">
-              RUTEA WRAPPED {year} · <strong>{firstName.toUpperCase()}</strong> · {slide + 1}/{CHAPTERS.length}
+              RUTEA WRAPPED {year} · <strong>{firstName.toUpperCase()}</strong>
             </span>
 
             <div className="rw-topbar-actions">
@@ -364,16 +405,29 @@ export default function RuteaWrappedModal({
                 type="button"
                 className="rw-glass-btn"
                 onClick={onClose}
+                aria-label="Cerrar RUTEA Wrapped"
               >
-                <span>Cerrar</span>
-                <X size={14} aria-hidden="true" />
+                <X size={15} aria-hidden="true" />
               </button>
             </div>
           </div>
         </header>
 
-        {/* Visor principal cinematográfico con flechas laterales */}
-        <div className="rw-viewer">
+        {/* Escenario 3D tipo baraja viva con tarjetas laterales asomándose */}
+        <div className="rw-deck-stage">
+          {/* Tarjeta anterior asomándose */}
+          {slide > 0 && (
+            <button
+              type="button"
+              className="rw-peek-card rw-peek-card--prev"
+              onClick={() => goTo(slide - 1)}
+              aria-label={`Volver a ${CHAPTERS[slide - 1].short}`}
+            >
+              <span>{CHAPTERS[slide - 1].num}</span>
+              <strong>{CHAPTERS[slide - 1].short}</strong>
+            </button>
+          )}
+
           <button
             type="button"
             className="rw-side-arrow"
@@ -384,8 +438,24 @@ export default function RuteaWrappedModal({
             <ChevronLeft size={22} />
           </button>
 
-          <article className={`rw-main-card rw-main-card--${cardVariant}`} style={{ '--rw-accent': theme.accent }}>
-            {/* Fondo fotográfico inmersivo en la portada */}
+          <article
+            ref={cardRef}
+            className={`rw-main-card rw-main-card--${cardVariant}`}
+            onPointerMove={handleCardPointerMove}
+            onPointerLeave={handleCardPointerLeave}
+            onPointerDown={handleSwipeStart}
+            onPointerUp={handleSwipeEnd}
+            style={{
+              '--rw-accent': theme.accent,
+              '--tilt-rx': `${tilt.rx}deg`,
+              '--tilt-ry': `${tilt.ry}deg`,
+              '--glare-x': `${tilt.gx}%`,
+              '--glare-y': `${tilt.gy}%`,
+            }}
+          >
+            {/* Reflejo especular dinámico al mover el cursor */}
+            <div className="rw-card-sheen" aria-hidden="true" />
+
             {slide === 0 && (
               <>
                 <img className="rw-card-bg-photo" src={theme.bgImage} alt="" aria-hidden="true" />
@@ -393,7 +463,7 @@ export default function RuteaWrappedModal({
               </>
             )}
 
-            {/* Sticker troquelado temático del arquetipo del usuario */}
+            {/* Sticker troquelado flotante del arquetipo del usuario */}
             <img
               className="rw-corner-sticker"
               src={theme.sticker}
@@ -440,7 +510,7 @@ export default function RuteaWrappedModal({
                 </div>
               )}
 
-              {/* 02 · RITMO Y KILÓMETROS CON COUNT-UP */}
+              {/* 02 · RITMO Y KILÓMETROS */}
               {slide === 1 && (
                 <div className="rw-chapter rw-chapter--rhythm">
                   <div className="rw-ch-meta rw-deco">
@@ -466,7 +536,7 @@ export default function RuteaWrappedModal({
                           <div className="rw-bar-rail">
                             <span
                               className={`rw-bar-col-fill${isPeak ? ' is-peak' : ''}`}
-                              style={{ height: `${h}%`, animationDelay: `${Math.min(idx * 24, 240)}ms` }}
+                              style={{ height: `${h}%`, animationDelay: `${Math.min(idx * 26, 260)}ms` }}
                             />
                           </div>
                           <small>{MONTHS_SHORT[idx]}</small>
@@ -479,16 +549,16 @@ export default function RuteaWrappedModal({
                     <Sparkles size={16} aria-hidden="true" />
                     <p>
                       {summary.peakMonthCount > 0 ? (
-                        <>Tu mes más aventurero fue <strong>{summary.peakMonthLabel}</strong> con <strong>{summary.peakMonthCount} {summary.peakMonthCount === 1 ? 'visita' : 'visitas'}</strong>.</>
+                        <>Tu mes más aventurero fue <strong>{summary.peakMonthLabel}</strong> ({summary.peakMonthCount} {summary.peakMonthCount === 1 ? 'visita' : 'visitas'}).</>
                       ) : (
-                        <>Cada visita que registrés en <strong>Mi pasaporte</strong> encenderá tu gráfica mensual aquí.</>
+                        <>Cada visita que registrés en <strong>Mi pasaporte</strong> encenderá tu gráfica mensual.</>
                       )}
                     </p>
                   </div>
                 </div>
               )}
 
-              {/* 03 · TERRITORIO CON ANILLO RADIAL SVG */}
+              {/* 03 · TERRITORIO */}
               {slide === 2 && (
                 <div className="rw-chapter rw-chapter--territory">
                   <div className="rw-ch-meta rw-deco">
@@ -498,7 +568,7 @@ export default function RuteaWrappedModal({
 
                   <div className="rw-terr-hero rw-lead">
                     <div className="rw-terr-ring-wrap">
-                      <svg width="128" height="128" viewBox="0 0 128 128" aria-hidden="true">
+                      <svg width="132" height="132" viewBox="0 0 128 128" aria-hidden="true">
                         <circle cx="64" cy="64" r={provRingR} fill="none" stroke="rgba(250,246,238,0.16)" strokeWidth="9" />
                         <circle
                           cx="64"
@@ -542,14 +612,14 @@ export default function RuteaWrappedModal({
                       ))
                     ) : (
                       <p className="rw-terr-empty">
-                        Aún no registrás visitas por provincia en {year}. Explorá el catálogo y sellá tu primera provincia.
+                        Explorá el catálogo de Costa Rica y sellá tu primera provincia en {year}.
                       </p>
                     )}
                   </div>
                 </div>
               )}
 
-              {/* 04 · ARQUETIPO PERSONALIZADO */}
+              {/* 04 · ARQUETIPO CON HALO BOTÁNICO */}
               {slide === 3 && (
                 <div className="rw-chapter rw-chapter--archetype">
                   <div className="rw-ch-meta rw-deco">
@@ -558,8 +628,11 @@ export default function RuteaWrappedModal({
                   </div>
 
                   <div className="rw-arch-seal-box rw-lead">
-                    <div className="rw-arch-emblem">
-                      <Trees size={28} aria-hidden="true" />
+                    <div className="rw-arch-emblem-wrap">
+                      <span className="rw-arch-halo" aria-hidden="true" />
+                      <div className="rw-arch-emblem">
+                        <Trees size={28} aria-hidden="true" />
+                      </div>
                     </div>
                     <span className="rw-kicker">SELLO OFICIAL DE {firstName.toUpperCase()}</span>
                     <h2>{summary.archetype.title}</h2>
@@ -567,14 +640,21 @@ export default function RuteaWrappedModal({
                   </div>
 
                   <div className="rw-arch-bars rw-support">
-                    {summary.categories.slice(0, 4).map((cat) => (
+                    {summary.categories.slice(0, 4).map((cat, idx) => (
                       <div key={cat.key} className="rw-arch-row">
                         <div className="rw-arch-row-head">
                           <span>{cat.label}</span>
                           <strong>{cat.percent}%</strong>
                         </div>
                         <div className="rw-arch-track">
-                          <i style={{ width: `${Math.max(cat.percent, 6)}%`, background: cat.color }} />
+                          <i
+                            className="rw-arch-fill"
+                            style={{
+                              width: `${Math.max(cat.percent, 6)}%`,
+                              background: cat.color,
+                              animationDelay: `${idx * 70}ms`,
+                            }}
+                          />
                         </div>
                       </div>
                     ))}
@@ -582,7 +662,7 @@ export default function RuteaWrappedModal({
                 </div>
               )}
 
-              {/* 05 · POSTAL Y SELLO DESTACADO */}
+              {/* 05 · POSTAL CON CINTA WASHI */}
               {slide === 4 && (
                 <div className="rw-chapter rw-chapter--postal">
                   <div className="rw-ch-meta rw-deco">
@@ -591,6 +671,7 @@ export default function RuteaWrappedModal({
                   </div>
 
                   <div className="rw-polaroid-frame rw-lead">
+                    <span className="rw-washi-tape" aria-hidden="true" />
                     {summary.featuredPhoto ? (
                       <>
                         <img
@@ -624,7 +705,7 @@ export default function RuteaWrappedModal({
                 </div>
               )}
 
-              {/* 06 · POSTAL RESUMEN FINAL PERSONALIZADA */}
+              {/* 06 · POSTAL RESUMEN FINAL */}
               {slide === 5 && (
                 <div className="rw-chapter rw-chapter--summary">
                   <div className="rw-summary-top rw-deco">
@@ -698,91 +779,57 @@ export default function RuteaWrappedModal({
           >
             <ChevronRight size={22} />
           </button>
+
+          {/* Tarjeta siguiente asomándose */}
+          {slide < CHAPTERS.length - 1 && (
+            <button
+              type="button"
+              className="rw-peek-card rw-peek-card--next"
+              onClick={() => goTo(slide + 1)}
+              aria-label={`Avanzar a ${CHAPTERS[slide + 1].short}`}
+            >
+              <span>{CHAPTERS[slide + 1].num}</span>
+              <strong>{CHAPTERS[slide + 1].short}</strong>
+            </button>
+          )}
         </div>
 
-        {/* Botones de acción justo debajo de la tarjeta principal */}
-        <div className="rw-primary-actions">
-          <button
-            type="button"
-            className="rw-cta-cream"
-            onClick={() => drawWrappedPng({ year, summary, traveler, passportCode, theme })}
-          >
-            <Download size={15} aria-hidden="true" />
-            <span>Descargar postal PNG</span>
-          </button>
-          <button
-            type="button"
-            className="rw-cta-lagoon"
-            onClick={handleShareText}
-          >
-            {copied ? <Check size={15} aria-hidden="true" /> : <Share2 size={15} aria-hidden="true" />}
-            <span>{copied ? '¡Resumen copiado!' : 'Compartir'}</span>
-          </button>
-        </div>
+        {/* Dock inferior fluido (sin scroll vertical): capítulos + acciones */}
+        <footer className="rw-bottom-dock">
+          <nav className="rw-chapter-dock" aria-label="Capítulos del Wrapped">
+            {CHAPTERS.map((ch) => (
+              <button
+                key={ch.id}
+                type="button"
+                className={`rw-dock-pill${ch.id === slide ? ' is-active' : ''}`}
+                onClick={() => goTo(ch.id)}
+                aria-current={ch.id === slide ? 'step' : undefined}
+              >
+                <small>{ch.num}</small>
+                <span>{ch.short}</span>
+              </button>
+            ))}
+          </nav>
 
-        {/* Franja inferior interactiva de 6 capítulos */}
-        <section className="rw-storyboard" aria-label={`Tu Historia Completa ${year}`}>
-          <div className="rw-storyboard-head">
-            <div>
-              <h3>Historia de {firstName} · {year}</h3>
-              <p>Hacé clic en cualquier postal para verla en detalle en el visor principal</p>
-            </div>
-            <span className="rw-chapters-badge">6 capítulos de bitácora</span>
+          <div className="rw-primary-actions">
+            <button
+              type="button"
+              className="rw-cta-cream"
+              onClick={() => drawWrappedPng({ year, summary, traveler, passportCode, theme })}
+            >
+              <Download size={15} aria-hidden="true" />
+              <span>Descargar PNG</span>
+            </button>
+            <button
+              type="button"
+              className="rw-cta-lagoon"
+              onClick={handleShareText}
+            >
+              {copied ? <Check size={15} aria-hidden="true" /> : <Share2 size={15} aria-hidden="true" />}
+              <span>{copied ? '¡Copiado!' : 'Compartir'}</span>
+            </button>
           </div>
-
-          <div className="rw-thumbs-grid">
-            {CHAPTERS.map((ch) => {
-              const isActive = ch.id === slide
-              return (
-                <button
-                  key={ch.id}
-                  type="button"
-                  className={`rw-thumb${isActive ? ' is-active' : ''}${ch.id === 2 ? ' rw-thumb--teal' : ''}`}
-                  onClick={() => goTo(ch.id)}
-                  aria-current={isActive ? 'step' : undefined}
-                >
-                  <span className="rw-thumb-code">{ch.code}</span>
-                  {ch.id === 0 && (
-                    <div className="rw-thumb-body">
-                      <strong>{firstName}</strong>
-                      <small>{summary.stats.places} destinos</small>
-                    </div>
-                  )}
-                  {ch.id === 1 && (
-                    <div className="rw-thumb-body">
-                      <strong>{summary.stats.estimatedKm} km</strong>
-                      <small>{summary.peakMonthCount > 0 ? `Pico: ${summary.peakMonthLabel}` : 'Ritmo anual'}</small>
-                    </div>
-                  )}
-                  {ch.id === 2 && (
-                    <div className="rw-thumb-body">
-                      <strong>{summary.topProvince?.name || traveler.homeProvince || 'Costa Rica'}</strong>
-                      <small>{summary.stats.provinces}/7 provincias</small>
-                    </div>
-                  )}
-                  {ch.id === 3 && (
-                    <div className="rw-thumb-body">
-                      <strong>{summary.archetype.title}</strong>
-                      <small>Tu arquetipo</small>
-                    </div>
-                  )}
-                  {ch.id === 4 && (
-                    <div className="rw-thumb-body">
-                      <strong>{summary.featuredPhoto?.place_name || 'Postal del año'}</strong>
-                      <small>{summary.stampsCount} sellos</small>
-                    </div>
-                  )}
-                  {ch.id === 5 && (
-                    <div className="rw-thumb-body">
-                      <strong>Postal {year}</strong>
-                      <small>Tu ruta, tu experiencia.</small>
-                    </div>
-                  )}
-                </button>
-              )
-            })}
-          </div>
-        </section>
+        </footer>
       </div>
     </div>,
     document.body,
