@@ -183,6 +183,7 @@ function getInitials(name) {
 export default function YearReview({ token }) {
   const [year, setYear] = useState(CURRENT_YEAR)
   const [review, setReview] = useState(null)
+  const [profile, setProfile] = useState(null)
   const [friends, setFriends] = useState({ friends: [], incoming: [], outgoing: [] })
   const [search, setSearch] = useState('')
   const [results, setResults] = useState([])
@@ -203,10 +204,12 @@ export default function YearReview({ token }) {
     Promise.all([
       api(path, { token, signal: controller.signal }),
       api('me/friends', { token, signal: controller.signal }),
-    ]).then(([data, people]) => {
+      api('me/profile', { token, signal: controller.signal }).catch(() => null),
+    ]).then(([data, people, meProfile]) => {
       if (controller.signal.aborted) return
       setReview(data)
       setFriends(people)
+      if (meProfile) setProfile(meProfile)
       setError('')
     }).catch((failure) => {
       if (!controller.signal.aborted) setError(failure.message)
@@ -312,6 +315,12 @@ export default function YearReview({ token }) {
   }, [review])
 
   const readOnly = Boolean(friendId)
+  const activeFriend = readOnly ? friends.friends.find((f) => String(f.other_id) === String(friendId)) : null
+  const traveler = {
+    name: activeFriend?.other_name || profile?.display_name || 'Explorador RUTEA',
+    avatar: readOnly ? '' : (profile?.avatar_url || ''),
+    homeProvince: readOnly ? '' : (PROVINCE_LABELS[profile?.home_province_slug] || ''),
+  }
   const isPublicShare = review?.shareVisibility === 'friends'
   const activeMonth = selectedMonth ?? (analytics?.peakMonthCount > 0 ? analytics.peakMonthIndex : null)
   const maxBar = analytics ? Math.max(1, ...analytics.monthlyCounts) : 1
@@ -800,6 +809,7 @@ export default function YearReview({ token }) {
         onClose={() => setWrappedOpen(false)}
         year={year}
         summary={analytics}
+        traveler={traveler}
         passportCode={passportCode}
       />
     </section>
