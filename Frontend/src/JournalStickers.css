@@ -1,7 +1,8 @@
 /* ==========================================================================
-   RUTEA · Capa de Pegatinas Troqueladas (Stickers dispersos por página)
-   Pegatinas con franja blanca real, sombra suave de vinilo y posiciones
-   dispersas alrededor de todo el perímetro de la libreta sin tapar contenido.
+   RUTEA · Capa de Pegatinas Troqueladas (Cero solapamiento con el contenido)
+   Todos los stickers viven estrictamente en el margen exterior del escritorio
+   (izquierda, derecha o franja inferior debajo de la libreta) para jamás tapar
+   ningún texto, fotografía, tarjeta ni botón.
    ========================================================================== */
 
 .journal-desk,
@@ -9,15 +10,31 @@
   position: relative;
 }
 
+/* Espacio inferior dedicado debajo de la libreta para stickers del borde inferior */
+.journal-desk {
+  padding-bottom: clamp(78px, 8vw, 108px);
+}
+
+/* En escritorio amplio (>= 1240px) reservamos margen lateral limpio fuera de la libreta */
+@media (min-width: 1240px) {
+  .journal-desk {
+    padding-inline: 94px;
+  }
+
+  .rutea-stickers-layer {
+    width: min(1340px, calc(100% - 188px));
+  }
+}
+
 .rutea-stickers-layer {
   position: absolute;
   top: clamp(14px, 2.4vw, 28px);
-  bottom: clamp(28px, 4vw, 48px);
+  bottom: clamp(78px, 8vw, 108px);
   left: 50%;
   transform: translateX(-50%);
   width: min(1340px, calc(100% - clamp(16px, 4vw, 48px)));
   pointer-events: none;
-  z-index: 12;
+  z-index: 4;
 }
 
 .rutea-stickers-layer--auth {
@@ -44,6 +61,28 @@
   opacity: 0.96;
 }
 
+/* Estrictamente FUERA de la libreta: izquierda, derecha y debajo */
+.rutea-sticker--side-left {
+  right: calc(100% + 10px);
+}
+
+.rutea-sticker--side-right {
+  left: calc(100% + 10px);
+}
+
+.rutea-sticker--side-bottom {
+  top: calc(100% + 10px);
+  max-height: 74px;
+}
+
+/* En laptops (1240px–1540px) ajustamos tamaño lateral para caber 100% en el margen de 94px */
+@media (max-width: 1540px) and (min-width: 1240px) {
+  .rutea-sticker--side-left,
+  .rutea-sticker--side-right {
+    max-width: 78px;
+  }
+}
+
 /* Modo oscuro: el borde blanco troquelado resalta con sombra más profunda */
 html[data-theme='dark'] .rutea-sticker {
   filter:
@@ -51,25 +90,30 @@ html[data-theme='dark'] .rutea-sticker {
     drop-shadow(0 2px 4px rgba(4, 14, 18, 0.34));
 }
 
-/* Pantallas medianas y tablets: escala más contenida */
-@media (max-width: 1180px) {
-  .rutea-sticker {
-    width: calc(var(--sticker-size, 96px) * 0.78);
+/* Bajo 1240px no hay margen lateral externo: ocultamos laterales para JAMÁS tapar nada */
+@media (max-width: 1239px) {
+  .rutea-sticker--side-left,
+  .rutea-sticker--side-right {
+    display: none;
   }
 }
 
-/* En acceso compacto (<= 960px) ocultamos stickers para dejar el formulario 100% limpio */
-@media (max-width: 960px) {
+/* En acceso compacto (<= 1340px) ocultamos laterales para que no se salgan ni tapen el borde */
+@media (max-width: 1340px) {
   .rutea-stickers-layer--auth {
     display: none;
   }
 }
 
-/* Teléfonos (<= 767px): solo los 1–2 stickers marcados para móvil, compactos y en el borde */
+/* Teléfonos (<= 767px): sticker inferior discreto en la franja libre debajo de la libreta */
 @media (max-width: 767px) {
+  .journal-desk {
+    padding-bottom: 66px;
+  }
+
   .rutea-stickers-layer {
     top: 6px;
-    bottom: 22px;
+    bottom: 66px;
     width: calc(100% - 12px);
   }
 
@@ -77,8 +121,9 @@ html[data-theme='dark'] .rutea-sticker {
     display: none;
   }
 
-  .rutea-sticker {
-    width: calc(var(--sticker-size, 96px) * 0.5);
-    opacity: 0.94;
+  .rutea-sticker--side-bottom {
+    top: calc(100% + 6px);
+    width: calc(var(--sticker-size, 84px) * 0.65);
+    max-height: 52px;
   }
 }
