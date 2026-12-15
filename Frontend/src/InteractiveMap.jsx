@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { Compass, EyeOff, LocateFixed, Minus, Plus, Radar, Search } from 'lucide-react'
@@ -178,7 +178,10 @@ export default function InteractiveMap({ token, places = [], routeGeometry = [],
   const [viewState, setViewState] = useState({ lat: CR_CENTER[0], lon: CR_CENTER[1], zoom: CR_ZOOM })
   const loadDiscoveryRef = useRef(null)
   const discoveryAreaRef = useRef(discoveryArea)
-  discoveryAreaRef.current = discoveryArea
+
+  useEffect(() => {
+    discoveryAreaRef.current = discoveryArea
+  }, [discoveryArea])
 
   useEffect(() => {
     onSelectPlaceRef.current = onSelectPlace
@@ -261,7 +264,7 @@ export default function InteractiveMap({ token, places = [], routeGeometry = [],
     }
   }, [token, showSnitLayers])
 
-  async function loadDiscovery({ lat, lon, provinceSlug = '', radiusKm = discoveryRadius, category = discoveryCategory, cost = discoveryCost }) {
+  const loadDiscovery = useCallback(async ({ lat, lon, provinceSlug = '', radiusKm = discoveryRadius, category = discoveryCategory, cost = discoveryCost }) => {
     if (!token) return
     setDiscoveryLoading(true)
     setDiscoveryError('')
@@ -289,8 +292,11 @@ export default function InteractiveMap({ token, places = [], routeGeometry = [],
     } finally {
       setDiscoveryLoading(false)
     }
-  }
-  loadDiscoveryRef.current = loadDiscovery
+  }, [token, discoveryRadius, discoveryCategory, discoveryCost])
+
+  useEffect(() => {
+    loadDiscoveryRef.current = loadDiscovery
+  }, [loadDiscovery])
 
   // Watch the browser's granted location continuously; the server cannot read a visitor's GPS itself.
   useEffect(() => {

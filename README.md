@@ -6,7 +6,29 @@ Consulta [proyecto.md](proyecto.md) para conocer los módulos, rutas, integracio
 
 ## Ejecutar en local
 
-En terminales separadas, instala dependencias con `npm ci` en `backend` y `Frontend`. Inicia `npm run demo` desde `backend` y `npm run dev` desde `Frontend`. Abre [RUTEA](http://127.0.0.1:5173/). La base embebida de la demo se inicializa y actualiza al arrancar.
+Requisitos: Git y Node.js 20 o superior. Después de clonar el repositorio:
+
+```sh
+npm run verify:repo
+npm ci --prefix backend
+npm ci --prefix Frontend
+```
+
+Copia `backend/.env.example` a `backend/.env` y configura únicamente las integraciones que vayas a probar. En terminales separadas, inicia `npm run demo` desde `backend` y `npm run dev` desde `Frontend`. Abre [RUTEA](http://127.0.0.1:5173/). La base embebida de la demo se inicializa y actualiza al arrancar. Nunca subas `.env` ni credenciales.
+
+El registro está deshabilitado por defecto en la plantilla. Para crear cuentas nuevas en la demo local, establece `ALLOW_DEMO_REGISTRATION=true` en `backend/.env`; la configuración de producción se controla por separado desde Render.
+
+## Verificación automatizada
+
+```sh
+npm test --prefix backend
+npm audit --prefix backend
+npm audit --prefix Frontend
+npm run lint --prefix Frontend
+npm run build --prefix Frontend
+```
+
+`npm run verify:repo` comprueba que Git no incluya archivos `.env`, que la plantilla contenga las variables de entorno usadas por el backend y que no haya credenciales de formatos conocidos en archivos rastreados. GitHub Actions repite estas verificaciones, las suites Jest y Node, ESLint y el build en cada push a `main` y pull request hacia `main`. Revisa el resultado verde de **Actions → CI → verify** antes de entregar.
 
 Para crear cuentas de prueba con los cinco roles, detén la API de demo y ejecuta `npm run demo -- --accounts-only` desde `backend`. Guarda las contraseñas generadas de forma privada. El comando muestra cada contraseña únicamente al crear su cuenta. Arranca de nuevo la demo. El menú **Moderación** está disponible para moderadores y administradores. **Auditoría** está disponible para auditores y administradores.
 

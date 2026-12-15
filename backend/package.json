@@ -6,7 +6,7 @@
   "scripts": {
     "test": "npm run test:jest && npm run test:node",
     "test:jest": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --runInBand",
-    "test:node": "node --test test/google-photo-resolver.node.cjs test/place-photo-endpoint.node.cjs test/location-aware-agents.node.cjs test/agent-smoke.node.cjs test/agent-memory-retention.node.cjs",
+    "test:node": "node --test test/google-photo-resolver.node.cjs test/place-photo-endpoint.node.cjs test/location-aware-agents.node.cjs test/agent-smoke.node.cjs test/agent-memory-retention.node.cjs test/n8n-workflows.node.cjs",
     "dev": "nodemon src/server.js",
     "demo": "node src/demo.js",
     "start": "node src/server.js",
@@ -17,8 +17,8 @@
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
+    "@huggingface/transformers": "4.3.2",
     "@turf/turf": "^7.5.1",
-    "@xenova/transformers": "^2.17.2",
     "bcrypt": "^6.0.0",
     "compression": "^1.8.2",
     "cors": "^2.8.6",
@@ -36,7 +36,11 @@
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.6.1",
-    "jest": "^30.5.2",
-    "nodemon": "^3.1.14"
+    "jest": "30.5.2",
+    "nodemon": "3.1.14"
+  },
+  "overrides": {
+    "glob": "14.0.6",
+    "minimatch": "11.0.13"
   }
 }

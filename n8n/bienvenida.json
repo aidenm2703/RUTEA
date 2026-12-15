@@ -24,7 +24,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "parameters": {
-        "jsCode": "const body = $input.first().json.body; if (body?.type !== 'onboarding') throw new Error('Evento inválido'); return [{ json: { status: 'confirmado', evento: body.type, fecha: new Date().toISOString() } }];"
+        "jsCode": "const body = $input.first().json.body; if (body?.type !== 'onboarding' || body.role !== 'traveler' || typeof body.termsVersion !== 'string') throw new Error('Evento de onboarding inválido'); return [{ json: { status: 'confirmado', evento: body.type, role: body.role, termsVersion: body.termsVersion, fecha: new Date().toISOString() } }];"
       },
       "position": [
         250,

@@ -8,6 +8,7 @@
   },
   "main": "server.js",
   "scripts": {
+    "verify:repo": "node scripts/verify-repository.mjs",
     "start": "node backend/src/server.js",
     "build": "npm --prefix backend install --omit=dev --no-audit --no-fund && npm --prefix Frontend install --no-audit --no-fund && npm --prefix Frontend run build",
     "render:start": "node backend/src/server.js",

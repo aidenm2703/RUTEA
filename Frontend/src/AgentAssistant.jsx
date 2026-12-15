@@ -126,6 +126,7 @@ export default function AgentAssistant({
         },
       })
       setResult(response)
+      setSelectedDraftSlugs(response.itineraryDraft?.stops?.map((stop) => stop.slug) ?? [])
       if (response.conversation_id) setConversationId(response.conversation_id)
       if (Array.isArray(response.usedMemories)) setUsedMemories(response.usedMemories)
       setMessages((prev) => [
@@ -146,10 +147,6 @@ export default function AgentAssistant({
     autoSendStarted.current = true
     void sendQuery(prompt)
   }, [agentId, autoSend, available, prompt, sendQuery])
-
-  useEffect(() => {
-    if (result?.itineraryDraft?.stops) setSelectedDraftSlugs(result.itineraryDraft.stops.map((stop) => stop.slug))
-  }, [result])
 
   async function forgetThis() {
     await sendQuery('Olvida eso por favor')

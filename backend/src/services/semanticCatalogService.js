@@ -1,11 +1,11 @@
-const MODEL = 'Xenova/all-MiniLM-L6-v2';
+const MODEL = 'onnx-community/all-MiniLM-L6-v2-ONNX';
 let extractorPromise;
 
 async function createExtractor() {
-  const transformers = await import('@xenova/transformers');
+  const transformers = await import('@huggingface/transformers');
   transformers.env.allowRemoteModels = true;
   transformers.env.allowLocalModels = true;
-  return transformers.pipeline('feature-extraction', MODEL, { quantized: true });
+  return transformers.pipeline('feature-extraction', MODEL, { dtype: 'q4' });
 }
 
 function lexicalScore(query, text) {
