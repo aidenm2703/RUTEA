@@ -1,14 +1,17 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Award, Calendar, CheckCircle2, Compass, Download, Info, Lock, MapPin, Stamp, X } from 'lucide-react'
 import { api } from './services/api'
 import { photos } from './media'
 import PassportStamp from './PassportStamp'
 import RuteaLoader from './RuteaLoader'
+import Pagination from './Pagination'
 import { CUSTOM_STAMPS, STAMP_COLLECTIONS, resolveStampImage } from './data/sellosManifest'
 import ProactiveNudge from './ProactiveNudge'
 import AgentCard from './AgentCard'
 import { triggerDropletBurst } from './utils/burst'
+
+const STAMPS_PAGE_SIZE = 16
 
 const STATUS_TABS = [
   { id: 'todos', label: 'Todos' },
@@ -185,9 +188,10 @@ export default function StampCollection({
   const [fetching, setFetching] = useState(Boolean(token) && !initialPassport)
   const [statusFilter, setStatusFilter] = useState('todos')
   const [selectedCollection, setSelectedCollection] = useState('todos')
-  const [galleryLimit, setGalleryLimit] = useState(24)
+  const [stampPage, setStampPage] = useState(1)
   const [detailStamp, setDetailStamp] = useState(null)
   const [error, setError] = useState('')
+  const gridTopRef = useRef(null)
 
   const passport = initialPassport ?? fetchedPassport
   const loading = !initialPassport && fetching
@@ -288,7 +292,12 @@ export default function StampCollection({
     return true
   })
 
-  const visibleStamps = filteredStamps.slice(0, galleryLimit)
+  const totalStampPages = Math.max(1, Math.ceil(filteredStamps.length / STAMPS_PAGE_SIZE))
+  const safeStampPage = Math.min(stampPage, totalStampPages)
+  const visibleStamps = filteredStamps.slice(
+    (safeStampPage - 1) * STAMPS_PAGE_SIZE,
+    safeStampPage * STAMPS_PAGE_SIZE,
+  )
 
   function handleUnlockRoute(stamp) {
     setDetailStamp(null)
@@ -418,7 +427,7 @@ export default function StampCollection({
               className={`stamps-filter-pill ${statusFilter === tab.id ? 'is-active' : ''}`}
               onClick={() => {
                 setStatusFilter(tab.id)
-                setGalleryLimit(24)
+                setStampPage(1)
               }}
             >
               {tab.label}
@@ -433,7 +442,7 @@ export default function StampCollection({
             value={selectedCollection}
             onChange={(event) => {
               setSelectedCollection(event.target.value)
-              setGalleryLimit(24)
+              setStampPage(1)
             }}
           >
             <option value="todos">Todas las categorías ({unifiedStamps.length})</option>
@@ -445,6 +454,8 @@ export default function StampCollection({
           </select>
         </label>
       </div>
+
+      <div ref={gridTopRef} />
 
       {filteredStamps.length === 0 ? (
         <div className="panel" style={{ textAlign: 'center', padding: '28px' }}>
@@ -533,17 +544,15 @@ export default function StampCollection({
         </div>
       )}
 
-      {filteredStamps.length > galleryLimit && (
-        <div className="stamps-more-wrap">
-          <button
-            type="button"
-            className="stamp-action-btn"
-            onClick={() => setGalleryLimit((count) => count + 24)}
-          >
-            Ver más sellos ({filteredStamps.length - galleryLimit} restantes)
-          </button>
-        </div>
-      )}
+      <Pagination
+        currentPage={safeStampPage}
+        totalItems={filteredStamps.length}
+        pageSize={STAMPS_PAGE_SIZE}
+        onPageChange={setStampPage}
+        itemLabel="sellos"
+        ariaLabel="Paginación del catálogo de sellos"
+        scrollTargetRef={gridTopRef}
+      />
 
       {/* Ficha oficial del sello (renderizada en document.body vía portal para centrarse siempre sobre toda la pantalla) */}
       {detailStamp && typeof document !== 'undefined' && createPortal(

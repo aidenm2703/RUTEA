@@ -1,6 +1,6 @@
 import { lazy, useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Accessibility, ArrowUpRight, BedDouble, CalendarDays, Camera, ChevronLeft, ChevronRight, Clock3, CloudRain, CloudSun, Compass, Droplets, Landmark, Leaf, Map as MapIcon, MapPin, PawPrint, Search, SlidersHorizontal, Sun, Thermometer, Trees, Utensils, X } from 'lucide-react'
+import { Accessibility, ArrowUpRight, BedDouble, CalendarDays, Camera, Clock3, CloudRain, CloudSun, Compass, Droplets, Landmark, Leaf, Map as MapIcon, MapPin, PawPrint, Search, SlidersHorizontal, Sun, Thermometer, Trees, Utensils, X } from 'lucide-react'
 import { api } from './services/api'
 import { ConfirmEmail } from './Account'
 import GooglePlaces from './GooglePlaces'
@@ -18,6 +18,7 @@ import HelpLegalPage from './HelpLegalPage'
 import SmartNavbar from './SmartNavbar'
 import RuteaLoader from './RuteaLoader'
 import JournalStickers from './JournalStickers'
+import Pagination from './Pagination'
 import { accessibilityLabels, categories, cuisineLabel, filterPlaces, googlePriceLabels, serviceLabels } from './utils/catalog-filters'
 import { triggerDropletBurst } from './utils/burst'
 import { pulseRouteBar, runViewTransition } from './utils/view-transition'
@@ -63,19 +64,7 @@ const emptyFilters = {
   openNow: false, minRating: '', priceLevel: '', order: '', petFriendly: false, hasMenu: false, plants: false, events: false,
   accessibleOnly: false, ruralOnly: false
 }
-const pageSize = 24
-
-function buildPageNumbers(current, total) {
-  if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1)
-  const pages = [1]
-  const start = Math.max(2, current - 1)
-  const end = Math.min(total - 1, current + 1)
-  if (start > 2) pages.push('ellipsis-start')
-  for (let p = start; p <= end; p += 1) pages.push(p)
-  if (end < total - 1) pages.push('ellipsis-end')
-  pages.push(total)
-  return pages
-}
+const pageSize = 12
 const SESSION_DURATION_MS = 3 * 24 * 60 * 60 * 1000
 
 function decodeJwtExpMs(jwtToken) {
@@ -568,7 +557,6 @@ export default function App() {
   const totalPages = Math.max(1, Math.ceil(visiblePlaces.length / pageSize))
   const currentPage = Math.min(page, totalPages)
   const paginatedPlaces = visiblePlaces.slice((currentPage - 1) * pageSize, currentPage * pageSize)
-  const pageNumbers = buildPageNumbers(currentPage, totalPages)
   const dish = findDish(search)
   const dishPlaces = dish ? filterPlaces(places, cantonNames, { ...filters, withPhotos: false })
     .filter((place) => place.menu_url && place.menu_preview?.some(({ dish: item }) => findDish(item) === dish)) : []
@@ -1544,48 +1532,14 @@ export default function App() {
                       onVisit={() => { setDestination(place.slug); navigate('pasaporte') }}
                     />
                   ))}</div>
-                  {totalPages > 1 && (
-                    <nav className="p03-pagination" aria-label="Paginación del catálogo">
-                      <button
-                        type="button"
-                        className="p03-page-btn p03-page-arrow"
-                        onClick={() => goToPage(currentPage - 1)}
-                        disabled={currentPage <= 1}
-                        aria-label="Página anterior"
-                        title="Página anterior"
-                      >
-                        <ChevronLeft size={18} strokeWidth={2.3} aria-hidden="true" />
-                      </button>
-                      <div className="p03-page-numbers">
-                        {pageNumbers.map((item) => (
-                          typeof item === 'number' ? (
-                            <button
-                              key={item}
-                              type="button"
-                              className={`p03-page-btn${item === currentPage ? ' is-active' : ''}`}
-                              onClick={() => goToPage(item)}
-                              aria-label={`Página ${item}`}
-                              aria-current={item === currentPage ? 'page' : undefined}
-                            >
-                              {item}
-                            </button>
-                          ) : (
-                            <span key={item} className="p03-page-ellipsis" aria-hidden="true">…</span>
-                          )
-                        ))}
-                      </div>
-                      <button
-                        type="button"
-                        className="p03-page-btn p03-page-arrow"
-                        onClick={() => goToPage(currentPage + 1)}
-                        disabled={currentPage >= totalPages}
-                        aria-label="Página siguiente"
-                        title="Página siguiente"
-                      >
-                        <ChevronRight size={18} strokeWidth={2.3} aria-hidden="true" />
-                      </button>
-                    </nav>
-                  )}
+                  <Pagination
+                    currentPage={currentPage}
+                    totalItems={visiblePlaces.length}
+                    pageSize={pageSize}
+                    onPageChange={goToPage}
+                    itemLabel="lugares"
+                    ariaLabel="Paginación del catálogo de lugares"
+                  />
                   <p className="osm-attribution">Datos cartográficos © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">colaboradores de OpenStreetMap</a>.</p>
                 </>}
               </>}

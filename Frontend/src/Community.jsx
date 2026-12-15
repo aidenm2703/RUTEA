@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Bookmark,
   BookOpen,
@@ -27,6 +27,9 @@ import { resizePhoto } from './utils/resizePhoto'
 
 import ProactiveNudge from './ProactiveNudge'
 import AgentCard from './AgentCard'
+import Pagination from './Pagination'
+
+const COMMUNITY_PAGE_SIZE = 10
 const THEMES = [
   { id: '', label: 'Todas', tone: 'all' },
   { id: 'general', label: 'General', tone: 'sky' },
@@ -407,12 +410,22 @@ export default function Community({
     return [...photoPosts, ...routePosts].sort((a, b) => b.timestamp - a.timestamp)
   }, [photosList, routes])
 
+  const [feedPage, setFeedPage] = useState(1)
+  const feedTopRef = useRef(null)
+
   const displayedFeed = useMemo(() => {
     if (feedTab === 'photos') return unifiedFeed.filter((item) => item.kind === 'photo')
     if (feedTab === 'routes') return unifiedFeed.filter((item) => item.kind === 'route')
     if (feedTab === 'saved') return unifiedFeed.filter((item) => savedIds.has(item.key))
     return unifiedFeed
   }, [unifiedFeed, feedTab, savedIds])
+
+  const totalFeedPages = Math.max(1, Math.ceil(displayedFeed.length / COMMUNITY_PAGE_SIZE))
+  const safeFeedPage = Math.min(feedPage, totalFeedPages)
+  const paginatedFeed = displayedFeed.slice(
+    (safeFeedPage - 1) * COMMUNITY_PAGE_SIZE,
+    safeFeedPage * COMMUNITY_PAGE_SIZE,
+  )
 
   const trendingPlaces = useMemo(() => {
     const counts = new Map()
@@ -734,8 +747,10 @@ export default function Community({
                 )}
               </div>
             ) : (
-              <div className="com-social-feed">
-                {displayedFeed.map((post) => {
+              <>
+                <div ref={feedTopRef} />
+                <div className="com-social-feed">
+                  {paginatedFeed.map((post) => {
                   const [fg, bg] = avatarToneFor(post.author)
                   const isLiked = post.likedByMe
                   const isSaved = savedIds.has(post.key)
@@ -891,7 +906,17 @@ export default function Community({
                     </article>
                   )
                 })}
-              </div>
+                </div>
+                <Pagination
+                  currentPage={safeFeedPage}
+                  totalItems={displayedFeed.length}
+                  pageSize={COMMUNITY_PAGE_SIZE}
+                  onPageChange={setFeedPage}
+                  itemLabel="publicaciones"
+                  ariaLabel="Paginación de publicaciones de comunidad"
+                  scrollTargetRef={feedTopRef}
+                />
+              </>
             )}
         </div>
 

@@ -1,9 +1,12 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { BookOpen, Compass, ExternalLink, MapPin, MessageCircle, Search, Sparkles, Utensils, X } from 'lucide-react'
 import { photos } from './media'
 
 import ProactiveNudge from './ProactiveNudge'
 import AgentCard from './AgentCard'
+import Pagination from './Pagination'
+
+const GLOSSARY_PAGE_SIZE = 12
 const foodCategories = new Set(['gastronomy', 'gastronomia', 'food', 'drinks'])
 
 const CATEGORY_LABELS = {
@@ -32,6 +35,8 @@ function getToneForCategory(cat, index = 0) {
 export default function Glossary({ terms = [], provinces = [], token = null }) {
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState('')
+  const [page, setPage] = useState(1)
+  const listTopRef = useRef(null)
 
   const categories = useMemo(() => {
     const unique = Array.from(new Set(terms.map((t) => t.category).filter(Boolean)))
@@ -66,6 +71,10 @@ export default function Glossary({ terms = [], provinces = [], token = null }) {
     () => terms.filter((t) => foodCategories.has(t.category)).length,
     [terms],
   )
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / GLOSSARY_PAGE_SIZE))
+  const safePage = Math.min(page, totalPages)
+  const paginatedTerms = filtered.slice((safePage - 1) * GLOSSARY_PAGE_SIZE, safePage * GLOSSARY_PAGE_SIZE)
 
   return (
     <section className="tn-page glo-page" aria-label="Glosario de viaje y expresiones costarricenses">
@@ -137,14 +146,14 @@ export default function Glossary({ terms = [], provinces = [], token = null }) {
               aria-label="Buscar término, plato o significado"
               placeholder="Buscá un modismo, plato o significado (ej. pura vida, casado, presa, soda…)"
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => { setSearch(e.target.value); setPage(1) }}
             />
             {search && (
               <button
                 type="button"
                 className="glo-search-clear"
                 aria-label="Borrar búsqueda"
-                onClick={() => setSearch('')}
+                onClick={() => { setSearch(''); setPage(1) }}
               >
                 <X size={14} />
               </button>
@@ -161,7 +170,7 @@ export default function Glossary({ terms = [], provinces = [], token = null }) {
           <button
             type="button"
             className={`glo-cat-pill glo-tone--all ${category === '' ? 'active' : ''}`}
-            onClick={() => setCategory('')}
+            onClick={() => { setCategory(''); setPage(1) }}
           >
             Todas <span className="glo-cat-count">{terms.length}</span>
           </button>
@@ -172,7 +181,7 @@ export default function Glossary({ terms = [], provinces = [], token = null }) {
                 key={cat}
                 type="button"
                 className={`glo-cat-pill glo-tone--${tone} ${category === cat ? 'active' : ''}`}
-                onClick={() => setCategory(cat)}
+                onClick={() => { setCategory(cat); setPage(1) }}
               >
                 <span className="glo-cat-dot" aria-hidden="true" />
                 {CATEGORY_LABELS[cat] || cat}
@@ -183,6 +192,8 @@ export default function Glossary({ terms = [], provinces = [], token = null }) {
         </div>
       </section>
 
+      <div ref={listTopRef} />
+
       {filtered.length === 0 ? (
         <div className="tn-empty glo-empty">
           <Search size={24} style={{ opacity: 0.65 }} />
@@ -192,44 +203,55 @@ export default function Glossary({ terms = [], provinces = [], token = null }) {
               type="button"
               className="tn-btn tn-btn-secondary"
               style={{ marginTop: 12 }}
-              onClick={() => { setSearch(''); setCategory('') }}
+              onClick={() => { setSearch(''); setCategory(''); setPage(1) }}
             >
               Ver todos los términos
             </button>
           )}
         </div>
       ) : (
-        <div className="glo-grid">
-          {filtered.map((item, idx) => {
-            const word = item.expression || item.term || item.slug || 'Expresión tica'
-            const [note, rawExample] = String(item.usage_notes || '').split(' Ejemplo: ')
-            const example = rawExample ? rawExample.trim().replace(/^[«"“]+|[»"”.]+$/g, '') : ''
-            const isFood = foodCategories.has(item.category)
-            const prov = item.province_slug ? provinceName[item.province_slug] : null
-            const tone = getToneForCategory(item.category, idx)
-            return (
-              <article key={item.id || item.slug || word} className={`glo-card glo-card--${tone}`}>
-                <div>
-                  <div className="glo-card-badges">
-                    <span className={`glo-badge glo-badge--${tone}`}>
-                      {isFood && <Utensils size={11} aria-hidden="true" />}
-                      {CATEGORY_LABELS[item.category] || item.category || item.language || 'Cultura'}
-                    </span>
-                    {prov && (
-                      <span className="glo-prov-badge">
-                        <MapPin size={11} aria-hidden="true" /> {prov}
+        <>
+          <div className="glo-grid">
+            {paginatedTerms.map((item, idx) => {
+              const word = item.expression || item.term || item.slug || 'Expresión tica'
+              const [note, rawExample] = String(item.usage_notes || '').split(' Ejemplo: ')
+              const example = rawExample ? rawExample.trim().replace(/^[«"“]+|[»"”.]+$/g, '') : ''
+              const isFood = foodCategories.has(item.category)
+              const prov = item.province_slug ? provinceName[item.province_slug] : null
+              const tone = getToneForCategory(item.category, idx)
+              return (
+                <article key={item.id || item.slug || word} className={`glo-card glo-card--${tone}`}>
+                  <div>
+                    <div className="glo-card-badges">
+                      <span className={`glo-badge glo-badge--${tone}`}>
+                        {isFood && <Utensils size={11} aria-hidden="true" />}
+                        {CATEGORY_LABELS[item.category] || item.category || item.language || 'Cultura'}
                       </span>
-                    )}
+                      {prov && (
+                        <span className="glo-prov-badge">
+                          <MapPin size={11} aria-hidden="true" /> {prov}
+                        </span>
+                      )}
+                    </div>
+                    <h3 className="glo-word">{word}</h3>
+                    {item.meaning && <p className="glo-meaning">{item.meaning}</p>}
+                    {note && <p className="glo-note">{note}</p>}
                   </div>
-                  <h3 className="glo-word">{word}</h3>
-                  {item.meaning && <p className="glo-meaning">{item.meaning}</p>}
-                  {note && <p className="glo-note">{note}</p>}
-                </div>
-                {example && <p className="glo-example">&laquo;{example}&raquo;</p>}
-              </article>
-            )
-          })}
-        </div>
+                  {example && <p className="glo-example">&laquo;{example}&raquo;</p>}
+                </article>
+              )
+            })}
+          </div>
+          <Pagination
+            currentPage={safePage}
+            totalItems={filtered.length}
+            pageSize={GLOSSARY_PAGE_SIZE}
+            onPageChange={setPage}
+            itemLabel="términos"
+            ariaLabel="Paginación del glosario"
+            scrollTargetRef={listTopRef}
+          />
+        </>
       )}
     </section>
   )

@@ -5,6 +5,9 @@ import { photos } from './media'
 
 import ProactiveNudge from './ProactiveNudge'
 import AgentCard from './AgentCard'
+import Pagination from './Pagination'
+
+const BIO_PAGE_SIZE = 6
 const TAXA = [
   { id: '', label: 'Todos los grupos', tone: 'all' },
   { id: 'Aves', label: 'Aves', tone: 'aves' },
@@ -28,6 +31,9 @@ export default function Biodiversity({ token, places = [] }) {
   const [retry, setRetry] = useState(0)
   const [state, setState] = useState({ key: '', data: null, error: '' })
   const [speciesDetails, setSpeciesDetails] = useState({})
+  const [inatPage, setInatPage] = useState(1)
+  const [ebirdPage, setEbirdPage] = useState(1)
+  const [gbifPage, setGbifPage] = useState(1)
 
   const selectedPark = useMemo(() => parks.find((p) => p.slug === selectedSlug) ?? null, [parks, selectedSlug])
 
@@ -238,25 +244,39 @@ export default function Biodiversity({ token, places = [] }) {
               <h3><Compass size={16} style={{ verticalAlign: '-2px', marginRight: 6 }} />iNaturalist</h3>
               <span className="tn-badge tn-badge-ok">{data.inaturalist?.length ?? 0} obs.</span>
             </div>
-            {data.inaturalist?.length ? (
-              <div className="bio-obs-list">
-                {data.inaturalist.map((obs) => (
-                  <article key={obs.id} className="bio-obs-item">
-                    {obs.photoUrl && <img className="bio-obs-img" src={obs.photoUrl} alt={obs.commonName} loading="lazy" />}
-                    <div style={{ minWidth: 0, flex: 1 }}>
-                      <strong style={{ display: 'block', color: 'var(--rutea-night)', fontSize: '0.92rem' }}>{obs.commonName}</strong>
-                      <em style={{ display: 'block', fontSize: '0.78rem', color: 'var(--rutea-ink-muted)' }}>{obs.scientificName}</em>
-                      <small style={{ display: 'block', fontSize: '0.75rem', color: 'rgba(23,63,74,0.68)' }}>
-                        {obs.placeGuess} {obs.observedOn ? `· ${obs.observedOn}` : ''}
-                      </small>
-                      <a href={obs.url} target="_blank" rel="noopener noreferrer" style={{ fontSize: '0.76rem', fontWeight: 700, color: 'var(--rutea-forest)' }}>
-                        Ver observación ↗
-                      </a>
-                    </div>
-                  </article>
-                ))}
-              </div>
-            ) : (
+            {data.inaturalist?.length ? (() => {
+              const safeInat = Math.min(inatPage, Math.max(1, Math.ceil(data.inaturalist.length / BIO_PAGE_SIZE)))
+              const pageInat = data.inaturalist.slice((safeInat - 1) * BIO_PAGE_SIZE, safeInat * BIO_PAGE_SIZE)
+              return (
+                <>
+                  <div className="bio-obs-list">
+                    {pageInat.map((obs) => (
+                      <article key={obs.id} className="bio-obs-item">
+                        {obs.photoUrl && <img className="bio-obs-img" src={obs.photoUrl} alt={obs.commonName} loading="lazy" />}
+                        <div style={{ minWidth: 0, flex: 1 }}>
+                          <strong style={{ display: 'block', color: 'var(--rutea-night)', fontSize: '0.92rem' }}>{obs.commonName}</strong>
+                          <em style={{ display: 'block', fontSize: '0.78rem', color: 'var(--rutea-ink-muted)' }}>{obs.scientificName}</em>
+                          <small style={{ display: 'block', fontSize: '0.75rem', color: 'rgba(23,63,74,0.68)' }}>
+                            {obs.placeGuess} {obs.observedOn ? `· ${obs.observedOn}` : ''}
+                          </small>
+                          <a href={obs.url} target="_blank" rel="noopener noreferrer" style={{ fontSize: '0.76rem', fontWeight: 700, color: 'var(--rutea-forest)' }}>
+                            Ver observación ↗
+                          </a>
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                  <Pagination
+                    currentPage={safeInat}
+                    totalItems={data.inaturalist.length}
+                    pageSize={BIO_PAGE_SIZE}
+                    onPageChange={setInatPage}
+                    ariaLabel="Paginación de observaciones iNaturalist"
+                    compact
+                  />
+                </>
+              )
+            })() : (
               <div className="tn-empty">{data.sources?.inaturalist?.status === 'error' ? 'iNaturalist no respondió; intenta de nuevo cuando el servidor tenga conexión.' : 'Sin observaciones para este filtro.'}</div>
             )}
           </section>
@@ -273,24 +293,38 @@ export default function Biodiversity({ token, places = [] }) {
               <div className="tn-empty">
                 eBird requiere clave API (`EBIRD_API_KEY`). Los registros de aves siguen visibles vía iNaturalist y GBIF.
               </div>
-            ) : data.ebird.birds?.length ? (
-              <div className="bio-obs-list">
-                {data.ebird.birds.map((bird, idx) => (
-                  <article key={`${bird.speciesCode}-${idx}`} className="bio-obs-item">
-                    <div style={{ minWidth: 0, flex: 1 }}>
-                      <strong style={{ display: 'block', color: 'var(--rutea-night)', fontSize: '0.92rem' }}>{bird.commonName}</strong>
-                      <em style={{ display: 'block', fontSize: '0.78rem', color: 'var(--rutea-ink-muted)' }}>{bird.scientificName}</em>
-                      <small style={{ display: 'block', fontSize: '0.75rem' }}>
-                        {bird.count} ind. · {bird.locationName}
-                      </small>
-                      <a href={bird.url} target="_blank" rel="noopener noreferrer" style={{ fontSize: '0.76rem', fontWeight: 700, color: 'var(--rutea-lagoon)' }}>
-                        Ficha eBird ↗
-                      </a>
-                    </div>
-                  </article>
-                ))}
-              </div>
-            ) : (
+            ) : data.ebird.birds?.length ? (() => {
+              const safeEbird = Math.min(ebirdPage, Math.max(1, Math.ceil(data.ebird.birds.length / BIO_PAGE_SIZE)))
+              const pageBirds = data.ebird.birds.slice((safeEbird - 1) * BIO_PAGE_SIZE, safeEbird * BIO_PAGE_SIZE)
+              return (
+                <>
+                  <div className="bio-obs-list">
+                    {pageBirds.map((bird, idx) => (
+                      <article key={`${bird.speciesCode}-${idx}`} className="bio-obs-item">
+                        <div style={{ minWidth: 0, flex: 1 }}>
+                          <strong style={{ display: 'block', color: 'var(--rutea-night)', fontSize: '0.92rem' }}>{bird.commonName}</strong>
+                          <em style={{ display: 'block', fontSize: '0.78rem', color: 'var(--rutea-ink-muted)' }}>{bird.scientificName}</em>
+                          <small style={{ display: 'block', fontSize: '0.75rem' }}>
+                            {bird.count} ind. · {bird.locationName}
+                          </small>
+                          <a href={bird.url} target="_blank" rel="noopener noreferrer" style={{ fontSize: '0.76rem', fontWeight: 700, color: 'var(--rutea-lagoon)' }}>
+                            Ficha eBird ↗
+                          </a>
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                  <Pagination
+                    currentPage={safeEbird}
+                    totalItems={data.ebird.birds.length}
+                    pageSize={BIO_PAGE_SIZE}
+                    onPageChange={setEbirdPage}
+                    ariaLabel="Paginación de avistamientos eBird"
+                    compact
+                  />
+                </>
+              )
+            })() : (
               <div className="tn-empty">{data.sources?.ebird?.status === 'error' ? 'eBird no respondió; revisa la conexión del servidor.' : 'Sin reportes recientes de aves en esta área.'}</div>
             )}
           </section>
@@ -301,28 +335,42 @@ export default function Biodiversity({ token, places = [] }) {
               <h3><Database size={16} style={{ verticalAlign: '-2px', marginRight: 6 }} />GBIF</h3>
               <span className="tn-badge tn-badge-warn">{data.gbif?.totalInArea ?? 0} en área</span>
             </div>
-            {data.gbif?.records?.length ? (
-              <div className="bio-obs-list">
-                {data.gbif.records.map((rec) => (
-                  <article key={rec.key} className="bio-obs-item">
-                    <div style={{ minWidth: 0, flex: 1 }}>
-                      <strong style={{ display: 'block', color: 'var(--rutea-night)', fontSize: '0.9rem' }}>
-                        {rec.vernacularName || rec.scientificName}
-                      </strong>
-                      <em style={{ display: 'block', fontSize: '0.78rem', color: 'var(--rutea-ink-muted)' }}>
-                        {rec.scientificName} {rec.family ? `(${rec.family})` : ''}
-                      </em>
-                      <small style={{ display: 'block', fontSize: '0.75rem' }}>
-                        {rec.locality} {rec.eventDate ? `· ${rec.eventDate}` : ''}
-                      </small>
-                      <a href={rec.url} target="_blank" rel="noopener noreferrer" style={{ fontSize: '0.76rem', fontWeight: 700, color: 'var(--rutea-forest)' }}>
-                        Registro GBIF ↗
-                      </a>
-                    </div>
-                  </article>
-                ))}
-              </div>
-            ) : (
+            {data.gbif?.records?.length ? (() => {
+              const safeGbif = Math.min(gbifPage, Math.max(1, Math.ceil(data.gbif.records.length / BIO_PAGE_SIZE)))
+              const pageRecords = data.gbif.records.slice((safeGbif - 1) * BIO_PAGE_SIZE, safeGbif * BIO_PAGE_SIZE)
+              return (
+                <>
+                  <div className="bio-obs-list">
+                    {pageRecords.map((rec) => (
+                      <article key={rec.key} className="bio-obs-item">
+                        <div style={{ minWidth: 0, flex: 1 }}>
+                          <strong style={{ display: 'block', color: 'var(--rutea-night)', fontSize: '0.9rem' }}>
+                            {rec.vernacularName || rec.scientificName}
+                          </strong>
+                          <em style={{ display: 'block', fontSize: '0.78rem', color: 'var(--rutea-ink-muted)' }}>
+                            {rec.scientificName} {rec.family ? `(${rec.family})` : ''}
+                          </em>
+                          <small style={{ display: 'block', fontSize: '0.75rem' }}>
+                            {rec.locality} {rec.eventDate ? `· ${rec.eventDate}` : ''}
+                          </small>
+                          <a href={rec.url} target="_blank" rel="noopener noreferrer" style={{ fontSize: '0.76rem', fontWeight: 700, color: 'var(--rutea-forest)' }}>
+                            Registro GBIF ↗
+                          </a>
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                  <Pagination
+                    currentPage={safeGbif}
+                    totalItems={data.gbif.records.length}
+                    pageSize={BIO_PAGE_SIZE}
+                    onPageChange={setGbifPage}
+                    ariaLabel="Paginación de registros GBIF"
+                    compact
+                  />
+                </>
+              )
+            })() : (
               <div className="tn-empty">{data.sources?.gbif?.status === 'error' ? 'GBIF no respondió; revisa la conexión del servidor.' : 'Sin ocurrencias registradas para esta búsqueda.'}</div>
             )}
           </section>

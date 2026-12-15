@@ -1,7 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Calendar, ExternalLink, MapPin, Sparkles, Ticket } from 'lucide-react'
 import { api } from './services/api'
 import AgentCard from './AgentCard'
+import Pagination from './Pagination'
+
+const EVENTS_PAGE_SIZE = 9
 
 const EVENT_CATEGORIES = [
   { id: '', label: 'Todos' },
@@ -21,6 +24,8 @@ export default function Events({ token, province = '', canton = '', search = '' 
   const [toDate, setToDate] = useState('')
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
+  const [page, setPage] = useState(1)
+  const listTopRef = useRef(null)
 
   useEffect(() => {
     if (!token) return
@@ -39,6 +44,7 @@ export default function Events({ token, province = '', canton = '', search = '' 
       .then((res) => {
         if (!controller.signal.aborted) {
           setData(res)
+          setPage(1)
           setError('')
         }
       })
@@ -136,49 +142,69 @@ export default function Events({ token, province = '', canton = '', search = '' 
         <div className="tn-empty">No se encontraron eventos próximos con los filtros seleccionados.</div>
       )}
 
-      {data?.events?.length > 0 && (
-        <div className="evt-grid">
-          {data.events.map((ev) => (
-            <article key={ev.slug || `${ev.title}-${ev.start_date}`} className="evt-card">
-              <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-                  <span className="tn-badge tn-badge-lagoon">
-                    <Calendar size={12} /> {ev.start_date}{ev.end_date && ev.end_date !== ev.start_date ? ` al ${ev.end_date}` : ''}
-                  </span>
-                  {ev.is_free === true && (
-                    <span className="tn-badge tn-badge-ok"><Ticket size={12} /> Gratuito</span>
-                  )}
-                </div>
-                <h3 style={{ margin: '0 0 6px', fontFamily: 'var(--font-display)', fontSize: '1.08rem', color: 'var(--rutea-night)' }}>
-                  {ev.title}
-                </h3>
-                <p style={{ margin: '0 0 8px', fontSize: '0.84rem', color: 'var(--rutea-forest-dark)', fontWeight: 600 }}>
-                  <MapPin size={13} style={{ verticalAlign: '-2px', marginRight: 4 }} />
-                  {ev.venue} {ev.province_slug ? `· ${ev.province_slug}` : ''}
-                </p>
-                <p style={{ margin: 0, fontSize: '0.88rem', color: 'var(--rutea-ink-muted)' }}>{ev.description}</p>
-              </div>
+      {data?.events?.length > 0 && (() => {
+        const totalEvents = data.events.length
+        const safePage = Math.min(page, Math.max(1, Math.ceil(totalEvents / EVENTS_PAGE_SIZE)))
+        const paginatedEvents = data.events.slice(
+          (safePage - 1) * EVENTS_PAGE_SIZE,
+          safePage * EVENTS_PAGE_SIZE,
+        )
+        return (
+          <>
+            <div ref={listTopRef} />
+            <div className="evt-grid">
+              {paginatedEvents.map((ev) => (
+                <article key={ev.slug || `${ev.title}-${ev.start_date}`} className="evt-card">
+                  <div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+                      <span className="tn-badge tn-badge-lagoon">
+                        <Calendar size={12} /> {ev.start_date}{ev.end_date && ev.end_date !== ev.start_date ? ` al ${ev.end_date}` : ''}
+                      </span>
+                      {ev.is_free === true && (
+                        <span className="tn-badge tn-badge-ok"><Ticket size={12} /> Gratuito</span>
+                      )}
+                    </div>
+                    <h3 style={{ margin: '0 0 6px', fontFamily: 'var(--font-display)', fontSize: '1.08rem', color: 'var(--rutea-night)' }}>
+                      {ev.title}
+                    </h3>
+                    <p style={{ margin: '0 0 8px', fontSize: '0.84rem', color: 'var(--rutea-forest-dark)', fontWeight: 600 }}>
+                      <MapPin size={13} style={{ verticalAlign: '-2px', marginRight: 4 }} />
+                      {ev.venue} {ev.province_slug ? `· ${ev.province_slug}` : ''}
+                    </p>
+                    <p style={{ margin: 0, fontSize: '0.88rem', color: 'var(--rutea-ink-muted)' }}>{ev.description}</p>
+                  </div>
 
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: 10, borderTop: '1px dashed rgba(176,137,104,0.4)' }}>
-                <small style={{ fontSize: '0.76rem', color: 'rgba(23,63,74,0.68)' }}>
-                  Fuente: {ev.source_name || 'MCJ'}
-                </small>
-                {ev.source_url && (
-                  <a
-                    href={ev.source_url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="tn-btn tn-btn-secondary"
-                    style={{ padding: '5px 11px', fontSize: '0.78rem' }}
-                  >
-                    Detalles <ExternalLink size={12} />
-                  </a>
-                )}
-              </div>
-            </article>
-          ))}
-        </div>
-      )}
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: 10, borderTop: '1px dashed rgba(176,137,104,0.4)' }}>
+                    <small style={{ fontSize: '0.76rem', color: 'rgba(23,63,74,0.68)' }}>
+                      Fuente: {ev.source_name || 'MCJ'}
+                    </small>
+                    {ev.source_url && (
+                      <a
+                        href={ev.source_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="tn-btn tn-btn-secondary"
+                        style={{ padding: '5px 11px', fontSize: '0.78rem' }}
+                      >
+                        Detalles <ExternalLink size={12} />
+                      </a>
+                    )}
+                  </div>
+                </article>
+              ))}
+            </div>
+            <Pagination
+              currentPage={safePage}
+              totalItems={totalEvents}
+              pageSize={EVENTS_PAGE_SIZE}
+              onPageChange={setPage}
+              itemLabel="eventos"
+              ariaLabel="Paginación de la agenda cultural"
+              scrollTargetRef={listTopRef}
+            />
+          </>
+        )
+      })()}
     </section>
   )
 }

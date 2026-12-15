@@ -1,0 +1,152 @@
+/* ==========================================================================
+   RUTEA · Paginación reutilizable de catálogos (Bitácora naturalista)
+   ========================================================================== */
+
+.rutea-pagination-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 18px;
+  margin-top: 22px;
+  padding-top: 16px;
+  border-top: 1.5px dashed rgba(111, 147, 162, 0.35);
+}
+
+.rutea-pagination-summary {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--rutea-ink-muted, #4b5d56);
+}
+
+.rutea-pagination-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.rutea-page-numbers {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.rutea-page-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 36px;
+  height: 36px;
+  padding: 0 11px;
+  border-radius: 10px;
+  border: 1px solid rgba(111, 147, 162, 0.42);
+  background: var(--rutea-paper, #fffdf9);
+  color: var(--rutea-night, #173f4a);
+  font-family: var(--font-display, 'Epilogue', sans-serif);
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.14s ease;
+}
+
+.rutea-page-btn:hover:not(:disabled) {
+  background: rgba(45, 111, 97, 0.1);
+  border-color: var(--rutea-forest, #2d6f61);
+  color: var(--rutea-forest, #1f574a);
+  transform: translateY(-1px);
+}
+
+.rutea-page-btn.is-active {
+  background: var(--rutea-forest, #2d6f61);
+  border-color: var(--rutea-forest, #2d6f61);
+  color: #fffdf9;
+  box-shadow: 0 6px 14px -6px rgba(23, 63, 74, 0.42);
+}
+
+.rutea-page-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.rutea-page-arrow {
+  padding: 0 12px;
+}
+
+.rutea-page-ellipsis {
+  padding: 0 4px;
+  color: var(--rutea-ink-muted, #4b5d56);
+  font-weight: 700;
+  user-select: none;
+}
+
+/* Variante compacta (para columnas de biodiversidad u otras tarjetas estrechas) */
+.rutea-pagination-bar.is-compact {
+  margin-top: 14px;
+  padding-top: 12px;
+  gap: 8px;
+}
+
+.rutea-pagination-bar.is-compact .rutea-pagination-summary {
+  font-size: 0.76rem;
+}
+
+.rutea-pagination-bar.is-compact .rutea-page-btn {
+  min-width: 30px;
+  height: 30px;
+  padding: 0 7px;
+  border-radius: 8px;
+}
+
+.rutea-page-compact-count {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--rutea-night, #173f4a);
+  padding: 0 6px;
+}
+
+/* Modo oscuro */
+html[data-theme='dark'] .rutea-pagination-bar {
+  border-top-color: rgba(140, 184, 174, 0.24);
+}
+
+html[data-theme='dark'] .rutea-pagination-summary,
+html[data-theme='dark'] .rutea-page-ellipsis {
+  color: rgba(230, 244, 240, 0.74);
+}
+
+html[data-theme='dark'] .rutea-page-btn {
+  background: rgba(18, 42, 46, 0.85);
+  border-color: rgba(140, 184, 174, 0.3);
+  color: #edf7f5;
+}
+
+html[data-theme='dark'] .rutea-page-btn:hover:not(:disabled) {
+  background: rgba(66, 148, 128, 0.24);
+  border-color: #79d2be;
+  color: #ffffff;
+}
+
+html[data-theme='dark'] .rutea-page-btn.is-active {
+  background: #2f7d6d;
+  border-color: #79d2be;
+  color: #ffffff;
+}
+
+html[data-theme='dark'] .rutea-page-compact-count {
+  color: #edf7f5;
+}
+
+@media (max-width: 640px) {
+  .rutea-pagination-bar {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+
+  .rutea-page-arrow span {
+    display: none;
+  }
+}
