@@ -311,6 +311,7 @@ export default function Landing({ onLogin, onOpenAuth, onOpenHelpLegal, onExplor
   const [stampLimit, setStampLimit] = useState(12)
   const [dailyPick] = useState(() => getDailyRecommendation())
   const [videoReady, setVideoReady] = useState(false)
+  const [heroWarmScene, setHeroWarmScene] = useState(false)
   const rootRef = useRef(null)
 
   const filteredStamps =
@@ -436,6 +437,10 @@ export default function Landing({ onLogin, onOpenAuth, onOpenHelpLegal, onExplor
           muted
           playsInline
           onCanPlay={() => setVideoReady(true)}
+          onTimeUpdate={(e) => {
+            const isSecondLandscape = e.currentTarget.currentTime >= 20
+            setHeroWarmScene((prev) => (prev === isSecondLandscape ? prev : isSecondLandscape))
+          }}
         />
       </div>
 
@@ -448,7 +453,14 @@ export default function Landing({ onLogin, onOpenAuth, onOpenHelpLegal, onExplor
       <div className="rvh-content">
         <h1 className="rvh-heading rvh-fade-up" style={{ animationDelay: '0.2s' }}>
           <span className="rvh-heading-solid">Tu ruta, tu experiencia.</span>
-          <span className="rvh-heading-gradient">Costa Rica, en tu bitácora.</span>
+          <span className={`rvh-heading-gradient-wrap ${heroWarmScene ? 'is-warm-scene' : ''}`}>
+            <span className="rvh-heading-gradient rvh-heading-gradient--cool">
+              Costa Rica, en tu bitácora.
+            </span>
+            <span className="rvh-heading-gradient rvh-heading-gradient--warm" aria-hidden="true">
+              Costa Rica, en tu bitácora.
+            </span>
+          </span>
         </h1>
 
         <p className="rvh-subheading rvh-fade-up" style={{ animationDelay: '0.35s' }}>
