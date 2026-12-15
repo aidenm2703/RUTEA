@@ -34,7 +34,7 @@
   transform: translateX(-50%);
   width: min(1340px, calc(100% - clamp(16px, 4vw, 48px)));
   pointer-events: none;
-  z-index: 4;
+  z-index: 10;
 }
 
 .rutea-stickers-layer--auth {
@@ -61,25 +61,25 @@
   opacity: 0.96;
 }
 
-/* Estrictamente FUERA de la libreta: izquierda, derecha y debajo */
+/* Pegados justo en el borde exterior de la hoja (solo muerden el margen vacío del papel, nunca el contenido) */
 .rutea-sticker--side-left {
-  right: calc(100% + 10px);
+  right: calc(100% - 26px);
 }
 
 .rutea-sticker--side-right {
-  left: calc(100% + 10px);
+  left: calc(100% - 18px);
 }
 
 .rutea-sticker--side-bottom {
-  top: calc(100% + 10px);
-  max-height: 74px;
+  top: calc(100% - 16px);
+  max-height: 78px;
 }
 
-/* En laptops (1240px–1540px) ajustamos tamaño lateral para caber 100% en el margen de 94px */
+/* En laptops (1240px–1540px) ajustamos tamaño lateral para no pasarse del borde de pantalla */
 @media (max-width: 1540px) and (min-width: 1240px) {
   .rutea-sticker--side-left,
   .rutea-sticker--side-right {
-    max-width: 78px;
+    max-width: 96px;
   }
 }
 
