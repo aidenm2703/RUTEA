@@ -49,11 +49,18 @@ const CATEGORY_PALETTE = [
 const VISIBILITY_LABELS = { friends: 'Privada', public: 'Pública' }
 
 function classifyVisitCategory(visit) {
-  const hay = `${visit.category || ''} ${visit.place_name || ''} ${visit.place_slug || ''}`.toLowerCase()
+  const cat = String(visit.category || '').toLowerCase()
+  if (cat === 'beach') return 'beach'
+  if (['restaurant', 'cafe', 'soda', 'gastronomy', 'food'].includes(cat)) return 'food'
+  if (['museum', 'culture', 'heritage', 'theatre', 'theater', 'library', 'church'].includes(cat)) return 'culture'
+  if (['viewpoint', 'waterfall', 'adventure', 'lodging', 'trail'].includes(cat)) return 'viewpoint'
+  if (['national_park', 'nature_reserve', 'garden', 'park', 'volcano'].includes(cat)) return 'nature'
+
+  const hay = `${cat} ${visit.place_name || ''} ${visit.place_slug || ''}`.toLowerCase()
   if (/playa|bahia|bahía|costa|cahuita|manuel antonio|tamarindo|jaco|jacó|marino/.test(hay)) return 'beach'
-  if (/soda|café|cafe|restaur|mercado|gastro|comida|chifrijo|casado/.test(hay)) return 'food'
-  if (/museo|teatro|iglesia|basilica|basílica|cultura|monumento|ruina|fortin|fortín|jade/.test(hay)) return 'culture'
-  if (/mirador|catarata|sendero|puente|lago|laguna/.test(hay)) return 'viewpoint'
+  if (/soda|café|cafe|restaur|mercado|gastro|comida|chifrijo|casado|bar/.test(hay)) return 'food'
+  if (/museo|teatro|iglesia|basilica|basílica|cultura|monumento|ruina|fortin|fortín|jade|biblioteca/.test(hay)) return 'culture'
+  if (/mirador|catarata|sendero|puente|lago|laguna|hotel|alojamiento|cabina|resort/.test(hay)) return 'viewpoint'
   return 'nature'
 }
 

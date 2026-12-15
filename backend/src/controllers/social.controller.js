@@ -14,11 +14,40 @@ function createSocialController(database, routing) {
     if (ownerId !== viewerId && !await model.isYearReviewSharedWithFriends(database, ownerId, viewerId, year)) {
       throw httpError(404, 'El resumen no está compartido contigo.');
     }
-    const [visits, photos, passport] = await Promise.all([
+    const [passportVisits, photos, reviews, passport] = await Promise.all([
       model.getYearVisits(database, ownerId, year),
       model.getYearPhotos(database, ownerId, year, viewerId),
+      model.getYearReviews(database, ownerId, year),
       getPassport(database, ownerId),
     ]);
+
+    // Combinar visitas del pasaporte + postales publicadas + reseñas del usuario (sin duplicar mismo lugar/fecha)
+    const seenActivity = new Set();
+    const visits = [];
+    const pushActivity = (entry, source) => {
+      const dateStr = String(entry.visited_on || '').slice(0, 10);
+      const key = `${entry.place_slug || entry.place_name || ''}|${dateStr}`;
+      if (entry.place_slug && seenActivity.has(key)) return;
+      if (entry.place_slug) seenActivity.add(key);
+      visits.push({
+        id: `${source}-${entry.id}`,
+        place_slug: entry.place_slug || null,
+        place_name: entry.place_name || 'Destino registrado',
+        visited_on: dateStr,
+        province_slug: entry.province_slug || null,
+        canton_code: entry.canton_code || null,
+        lat: entry.lat ?? null,
+        lon: entry.lon ?? null,
+        category: entry.category || null,
+        source,
+      });
+    };
+
+    passportVisits.forEach((v) => pushActivity(v, 'visit'));
+    photos.forEach((ph) => pushActivity(ph, 'photo'));
+    reviews.forEach((rev) => pushActivity(rev, 'review'));
+    visits.sort((a, b) => String(a.visited_on).localeCompare(String(b.visited_on)));
+
     let estimatedKm = 0;
     const geoVisits = visits.filter((visit) => visit.lat != null && visit.lon != null);
     for (let index = 1; index < geoVisits.length; index++) {
@@ -44,7 +73,7 @@ function createSocialController(database, routing) {
         estimatedKm: Number(estimatedKm.toFixed(1)),
       },
       visits,
-      stamps: passport.earnedStamps.filter((stamp) => stamp.earned && stamp.date?.startsWith(String(year))),
+      stamps: passport.earnedStamps.filter((stamp) => stamp.earned && (!stamp.date || stamp.date.startsWith(String(year)))),
       photos,
       shareVisibility: ownerId === viewerId ? await model.getYearReviewShare(database, ownerId, year) : 'friends',
       message: available || preview ? null : 'El resumen oficial se habilita el 1 de diciembre. Puedes abrir una vista previa.',

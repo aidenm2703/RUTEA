@@ -110,14 +110,40 @@ async function getYearPhotos(database, userId, year, viewerId = userId) {
   const own = userId === viewerId;
   const { rows } = await database.query(`
     select ph.id, ph.place_slug, p.name as place_name, ph.caption, ph.image_url,
-      ph.visibility, ph.status, ph.visited_on::text as visited_on
+      ph.visibility, ph.status,
+      coalesce(ph.visited_on, ph.created_at::date)::text as visited_on,
+      p.province_slug, p.canton_code, p.category,
+      p.latitude::float8 as lat, p.longitude::float8 as lon
     from rutea.community_photos ph join rutea.places p on p.slug = ph.place_slug
-    where ph.user_id = $1 and ph.visited_on >= make_date($2, 1, 1) and ph.visited_on < make_date($2 + 1, 1, 1)
+    where ph.user_id = $1
+      and coalesce(ph.visited_on, ph.created_at::date) >= make_date($2, 1, 1)
+      and coalesce(ph.visited_on, ph.created_at::date) < make_date($2 + 1, 1, 1)
       and (($3::boolean and ph.user_id = $4)
         or (not $3::boolean and ph.visibility in ('friends', 'public') and ph.status = 'aprobada'))
-    order by ph.visited_on, ph.created_at
+    order by coalesce(ph.visited_on, ph.created_at::date), ph.created_at
   `, [userId, year, own, viewerId]);
   return rows;
+}
+
+async function getYearReviews(database, userId, year) {
+  try {
+    const { rows } = await database.query(`
+      select r.id, r.place_slug,
+        coalesce(p.name, 'Destino reseñado') as place_name,
+        r.created_at::date::text as visited_on,
+        p.province_slug, p.canton_code, p.category,
+        p.latitude::float8 as lat, p.longitude::float8 as lon
+      from rutea.reviews r
+      join rutea.places p on p.slug = r.place_slug
+      where r.user_id = $1
+        and r.created_at::date >= make_date($2, 1, 1)
+        and r.created_at::date < make_date($2 + 1, 1, 1)
+      order by r.created_at
+    `, [userId, year]);
+    return rows;
+  } catch {
+    return [];
+  }
 }
 
 async function isYearReviewSharedWithFriends(database, ownerId, viewerId, year) {
@@ -144,6 +170,6 @@ async function updatePhotoVisibility(database, userId, photoId, visibility) {
 
 module.exports = {
   findTravelers, getFriendCode, listFriendships, requestFriendship, acceptFriendship, areFriends,
-  setYearReviewShare, getYearReviewShare, getYearVisits, getYearPhotos,
+  setYearReviewShare, getYearReviewShare, getYearVisits, getYearPhotos, getYearReviews,
   isYearReviewSharedWithFriends, updatePhotoVisibility,
 };
