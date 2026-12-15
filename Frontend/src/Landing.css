@@ -4099,65 +4099,81 @@
     0 1px 4px rgba(5, 18, 14, 0.55);
 }
 
-.rvh-heading-gradient-wrap {
-  position: relative;
-  display: inline-block;
-  margin-top: 0.04em;
-  filter:
-    drop-shadow(0 4px 14px rgba(5, 18, 14, 0.78))
-    drop-shadow(0 1px 3px rgba(5, 18, 14, 0.64));
+@property --rvh-c1 {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #fff6dc;
+}
+@property --rvh-c2 {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #fde08d;
+}
+@property --rvh-c3 {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #f4b465;
+}
+@property --rvh-c4 {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #ffe7a8;
+}
+@property --rvh-ul {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: rgba(253, 224, 141, 0.92);
 }
 
+/* Una sola capa de texto cuyos stops de degradado se transforman orgánicamente
+   en sincronía con el cambio de paisaje del video (00:00–00:19 cálido → 00:20+ celeste-menta) */
 .rvh-heading-gradient {
+  --rvh-c1: #fff6dc;
+  --rvh-c2: #fde08d;
+  --rvh-c3: #f4b465;
+  --rvh-c4: #ffe7a8;
+  --rvh-ul: rgba(253, 224, 141, 0.92);
   display: inline-block;
+  margin-top: 0.04em;
   padding: 0;
   border: 0;
   border-radius: 0;
   background-color: transparent;
+  color: var(--rvh-c2);
+  background-image: linear-gradient(112deg,
+      var(--rvh-c1) 0%,
+      var(--rvh-c2) 32%,
+      var(--rvh-c3) 66%,
+      var(--rvh-c4) 100%);
   background-size: 200% 100%;
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
+  filter:
+    drop-shadow(0 4px 14px rgba(5, 18, 14, 0.78))
+    drop-shadow(0 1px 3px rgba(5, 18, 14, 0.64));
   animation: rvhGradientDrift 5.5s ease-in-out infinite alternate;
   text-decoration: underline;
   text-decoration-style: wavy;
+  text-decoration-color: var(--rvh-ul);
   text-underline-offset: 6px;
   text-decoration-thickness: 2.5px;
+  transition:
+    --rvh-c1 1.35s ease-in-out,
+    --rvh-c2 1.35s ease-in-out,
+    --rvh-c3 1.35s ease-in-out,
+    --rvh-c4 1.35s ease-in-out,
+    --rvh-ul 1.35s ease-in-out;
 }
 
-/* 00:00–00:19 · Primer paisaje: degradado cálido naranja / oro-ámbar siempre sólido de base */
-.rvh-heading-gradient--warm {
-  color: #fde08d;
-  background-image: linear-gradient(112deg,
-      #fff7df 0%,
-      #fde08d 26%,
-      #f6b668 54%,
-      #ffe9ad 78%,
-      #f8ca72 100%);
-  text-decoration-color: rgba(253, 224, 141, 0.92);
-}
-
-/* 00:20+ · Segundo paisaje: barrido limpio de izquierda a derecha en azul celeste-menta */
-.rvh-heading-gradient--cool {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  color: #9EEBFA;
-  background-image: linear-gradient(112deg,
-      #88E8FF 0%,
-      #5BD8F5 26%,
-      #7BE8B4 54%,
-      #A7F29E 78%,
-      #70DDF7 100%);
-  text-decoration-color: rgba(142, 238, 198, 0.92);
-  clip-path: inset(0 100% 0 0);
-  transition: clip-path 0.8s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.rvh-heading-gradient-wrap.is-warm-scene .rvh-heading-gradient--cool {
-  clip-path: inset(0 0% 0 0);
+.rvh-heading-gradient.is-cool-scene {
+  --rvh-c1: #e4fbff;
+  --rvh-c2: #88e8ff;
+  --rvh-c3: #6ce3c2;
+  --rvh-c4: #a7f29e;
+  --rvh-ul: rgba(142, 238, 198, 0.92);
 }
 
 @media (prefers-reduced-motion: reduce) {

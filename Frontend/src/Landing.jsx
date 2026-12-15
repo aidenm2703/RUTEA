@@ -438,7 +438,7 @@ export default function Landing({ onLogin, onOpenAuth, onOpenHelpLegal, onExplor
           playsInline
           onCanPlay={() => setVideoReady(true)}
           onTimeUpdate={(e) => {
-            const isSecondLandscape = e.currentTarget.currentTime >= 20
+            const isSecondLandscape = e.currentTarget.currentTime >= 19.6
             setHeroWarmScene((prev) => (prev === isSecondLandscape ? prev : isSecondLandscape))
           }}
         />
@@ -453,13 +453,8 @@ export default function Landing({ onLogin, onOpenAuth, onOpenHelpLegal, onExplor
       <div className="rvh-content">
         <h1 className="rvh-heading rvh-fade-up" style={{ animationDelay: '0.2s' }}>
           <span className="rvh-heading-solid">Tu ruta, tu experiencia.</span>
-          <span className={`rvh-heading-gradient-wrap ${heroWarmScene ? 'is-warm-scene' : ''}`}>
-            <span className="rvh-heading-gradient rvh-heading-gradient--warm">
-              Costa Rica, en tu bitácora.
-            </span>
-            <span className="rvh-heading-gradient rvh-heading-gradient--cool" aria-hidden="true">
-              Costa Rica, en tu bitácora.
-            </span>
+          <span className={`rvh-heading-gradient${heroWarmScene ? ' is-cool-scene' : ''}`}>
+            Costa Rica, en tu bitácora.
           </span>
         </h1>
 
