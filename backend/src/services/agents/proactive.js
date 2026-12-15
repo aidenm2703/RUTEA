@@ -6,7 +6,11 @@
 // Solo usa memoria o preferencias si la persona dio consentimiento.
 
 const SURFACES = ['mapa', 'lugar', 'viaje', 'pasaporte', 'explorar', 'sellos', 'comunidad', 'notificaciones', 'biodiversidad', 'resumen', 'glosario'];
-const PROACTIVE_ROLES = ['traveler', 'admin'];
+const PROACTIVE_ROLES = ['traveler', 'admin', 'moderator', 'auditor'];
+const AGENT_PROACTIVE_IDS = [
+  'preguntale', 'itinerario', 'accesibilidad', 'maleta', 'presupuesto', 'recuerdos', 'moderacion', 'privacidad',
+  'explorador', 'eventos', 'planificador', 'cultura', 'biodiversidad', 'sellos',
+];
 const DAY_MS = 86400000;
 const TOTAL_PROVINCES = 7;
 const MAX_DISMISSED = 50;
@@ -42,8 +46,10 @@ function toList(value) {
 function sanitizeProactiveInput(body) {
   if (!body || typeof body !== 'object') return null;
   const surface = String(body.surface ?? '');
-  if (!SURFACES.includes(surface)) return null;
+  if (!SURFACES.includes(surface) && surface !== 'agente') return null;
   const ctx = body.context && typeof body.context === 'object' ? body.context : {};
+  const agentId = surface === 'agente' && AGENT_PROACTIVE_IDS.includes(ctx.agentId) ? ctx.agentId : null;
+  if (surface === 'agente' && !agentId) return null;
 
   const dismissed = Array.isArray(body.dismissed)
     ? body.dismissed.map((id) => clampText(id, 80)).filter(Boolean).slice(0, MAX_DISMISSED)
@@ -84,7 +90,7 @@ function sanitizeProactiveInput(body) {
     provincesVisited: Math.max(0, Math.min(TOTAL_PROVINCES, Math.trunc(Number(ctx.passport.provincesVisited) || 0))),
   } : null;
 
-  return { surface, dismissed, nearby, forecast, area, place, trip, passport };
+  return { surface, agentId, dismissed, nearby, forecast, area, place, trip, passport };
 }
 
 /** Preferencias de memoria ya filtradas por consentimiento (el llamador decide si se pasan). */
@@ -267,6 +273,7 @@ const CLIENT_BUILDERS = {
   lugar: (input, prefs) => candidatesForPlace(input, prefs),
   viaje: (input, prefs, now) => candidatesForTrip(input, prefs, now),
   pasaporte: (input) => candidatesForPassport(input),
+  agente: (input, prefs, now) => input.agentId === 'maleta' ? candidatesForMap(input, prefs).filter((item) => item.agenteId === 'maleta') : [],
 };
 
 /**
@@ -287,6 +294,7 @@ function buildProactiveSuggestions(input, rawPrefs = null, { now = Date.now(), l
 module.exports = {
   SURFACES,
   PROACTIVE_ROLES,
+  AGENT_PROACTIVE_IDS,
   METRIC_UNITS,
   CATEGORY_HINTS,
   sanitizeProactiveInput,

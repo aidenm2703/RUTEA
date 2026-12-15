@@ -9,6 +9,8 @@ const NOW = Date.parse('2026-12-11T12:00:00Z');
 describe('sanitizeProactiveInput', () => {
   test('rechaza pantallas desconocidas y cuerpos vacíos', () => {
     expect(sanitizeProactiveInput({ surface: 'admin-panel', context: {} })).toBeNull();
+    expect(sanitizeProactiveInput({ surface: 'agente', context: { agentId: 'orquestador' } })).toBeNull();
+    expect(sanitizeProactiveInput({ surface: 'agente', context: { agentId: 'maleta' } }).agentId).toBe('maleta');
     expect(sanitizeProactiveInput(null)).toBeNull();
     expect(sanitizeProactiveInput('texto')).toBeNull();
   });
@@ -260,6 +262,40 @@ describe('Planificador (servidor)', () => {
   test('sin precio de combustible no inventa un costo', async () => {
     const trip = { id: 't2', title: 'X', startDate: '2026-12-20', stops: [{ latitude: 9.9, longitude: -84 }, { latitude: 10, longitude: -84 }] };
     expect(await agents.planificador(baseCtx({ upcomingTrip: trip }), { database: fakeDb() })).toEqual([]);
+  });
+});
+
+describe('Agentes proactivos de viaje', () => {
+  test('Itinerario avisa sin chat cuando el viaje tiene paradas sin día', async () => {
+    const [suggestion] = await agents.itinerario({ upcomingTrip: {
+      id: 'trip-1', title: 'Cartago', stops: [{ day_number: 1 }, { day_number: null }, { day_number: null }],
+    } });
+    expect(suggestion.agenteId).toBe('itinerario');
+    expect(suggestion.mensaje).toMatch(/traslados/);
+    expect(suggestion.accion.tipo).toBe('abrir-viajes');
+  });
+
+  test('Maleta avisa antes de la salida si todavía no existe lista', async () => {
+    const now = Date.parse('2026-12-15T12:00:00Z');
+    const [suggestion] = await agents.maleta({ now, upcomingTrip: {
+      id: 'trip-2', title: 'Puntarenas', startDate: '2026-12-18', packing: { total: 0, packed: 0 },
+    } });
+    expect(suggestion.agenteId).toBe('maleta');
+    expect(suggestion.mensaje).toMatch(/lista de equipaje/);
+  });
+
+  test('Moderación solo alerta al personal cuando hay contenido pendiente', async () => {
+    const database = { query: async (sql) => ({ rows: [{ total: String(sql).includes('reviews') ? 2 : 0 }] }) };
+    expect(await agents.moderacion({}, { database, role: 'traveler' })).toEqual([]);
+    const [suggestion] = await agents.moderacion({}, { database, role: 'moderator' });
+    expect(suggestion.titulo).toContain('2 contenidos');
+    expect(suggestion.accion.tipo).toBe('abrir-moderacion');
+  });
+
+  test('Privacidad recuerda revisar memorias solo si están activas', async () => {
+    expect(await agents.privacidad({ memoryEnabled: false }, { role: 'admin' })).toEqual([]);
+    const [suggestion] = await agents.privacidad({ memoryEnabled: true }, { role: 'admin' });
+    expect(suggestion.mensaje).toContain('corregirlos o borrarlos');
   });
 });
 
