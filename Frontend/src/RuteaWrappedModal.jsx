@@ -463,14 +463,6 @@ export default function RuteaWrappedModal({
               </>
             )}
 
-            {/* Sticker troquelado flotante del arquetipo del usuario */}
-            <img
-              className="rw-corner-sticker"
-              src={theme.sticker}
-              alt=""
-              aria-hidden="true"
-            />
-
             <div key={slide} className={`rw-slide-stage rw-enter--${direction}`}>
               {/* 01 · PORTADA PERSONALIZADA */}
               {slide === 0 && (

@@ -337,30 +337,6 @@
       rgba(8, 26, 20, 0.88) 100%);
 }
 
-/* Sticker troquelado flotante suave */
-.rw-corner-sticker {
-  position: absolute;
-  right: -10px;
-  bottom: 58px;
-  width: 82px;
-  height: auto;
-  pointer-events: none;
-  opacity: 0.94;
-  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.26));
-  z-index: 2;
-  animation: rwStickerFloat 4.6s ease-in-out infinite alternate;
-}
-
-.rw-main-card--photo .rw-corner-sticker,
-.rw-main-card--teal .rw-corner-sticker {
-  bottom: 84px;
-}
-
-@keyframes rwStickerFloat {
-  from { transform: translateY(0) rotate(8deg); }
-  to { transform: translateY(-7px) rotate(13deg); }
-}
-
 .rw-slide-stage {
   position: relative;
   z-index: 2;
@@ -1197,9 +1173,5 @@
   .rw-main-card {
     padding: 20px;
     min-height: 440px;
-  }
-
-  .rw-corner-sticker {
-    width: 62px;
   }
 }
