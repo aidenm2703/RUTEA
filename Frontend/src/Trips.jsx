@@ -1102,6 +1102,7 @@ export default function Trips({ token, provinces = [], cantons = [], places = []
                 <InteractiveMap
                   token={token}
                   places={tripMapPlaces.length > 0 ? tripMapPlaces : mappablePlaces.slice(0, 20)}
+                  provinces={provinces}
                   routeGeometry={detail?.route?.geometry ?? []}
                   onSelectPlace={(pl) => onVisitCatalog && onVisitCatalog(pl.name)}
                 />

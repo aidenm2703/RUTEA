@@ -143,7 +143,7 @@ function buildPopupHtml(place) {
   `
 }
 
-export default function InteractiveMap({ token, places = [], routeGeometry = [], onSelectPlace, onOpenDetail, onHideMap, showSnitLayers = false, insightSlug = null }) {
+export default function InteractiveMap({ token, places = [], routeGeometry = [], provinces = [], onSelectPlace, onOpenDetail, onHideMap, showSnitLayers = false, insightSlug = null }) {
   const mapNodeRef = useRef(null)
   const mapRef = useRef(null)
   const markersLayerRef = useRef(null)
@@ -159,6 +159,14 @@ export default function InteractiveMap({ token, places = [], routeGeometry = [],
   const [locationPlaces, setLocationPlaces] = useState([])
   const [locationRestaurants, setLocationRestaurants] = useState([])
   const [locationForecast, setLocationForecast] = useState(null)
+  const [currentCoords, setCurrentCoords] = useState(null)
+  const [discoveryArea, setDiscoveryArea] = useState('current')
+  const [discoveryCategory, setDiscoveryCategory] = useState('all')
+  const [discoveryCost, setDiscoveryCost] = useState('all')
+  const [discoveryRadius, setDiscoveryRadius] = useState(25)
+  const [discovery, setDiscovery] = useState(null)
+  const [discoveryLoading, setDiscoveryLoading] = useState(false)
+  const [discoveryError, setDiscoveryError] = useState('')
   const [locationRetry, setLocationRetry] = useState(() => (typeof localStorage !== 'undefined' && localStorage.getItem('rutea-location-consent') === 'granted' ? 1 : 0))
   const [surveyOpen, setSurveyOpen] = useState(false)
   const [surveyInterests, setSurveyInterests] = useState([])
@@ -249,7 +257,25 @@ export default function InteractiveMap({ token, places = [], routeGeometry = [],
     }
   }, [token, showSnitLayers])
 
-  // The map asks for browser location when it opens, then recommends only from RUTEA's nearby catalog.
+  async function loadDiscovery({ lat, lon, provinceSlug = '', radiusKm = discoveryRadius, category = discoveryCategory, cost = discoveryCost }) {
+    if (!token) return
+    setDiscoveryLoading(true)
+    setDiscoveryError('')
+    try {
+      const params = new URLSearchParams({ radiusKm: String(radiusKm), category, cost })
+      if (provinceSlug) params.set('provinceSlug', provinceSlug)
+      else { params.set('lat', String(lat)); params.set('lon', String(lon)) }
+      const data = await api(`explore/discover?${params}`, { token })
+      setDiscovery(data)
+      if (data.center) mapRef.current?.flyTo([data.center.lat, data.center.lon], provinceSlug ? 9 : 12, { duration: 0.8 })
+    } catch (error) {
+      setDiscoveryError(error.message || 'No se pudo buscar lugares en esta zona.')
+    } finally {
+      setDiscoveryLoading(false)
+    }
+  }
+
+  // The map asks for browser location when it opens, then combines RUTEA's catalog with Google Maps.
   useEffect(() => {
     if (!token || !locationRetry || typeof navigator === 'undefined' || !navigator.geolocation) return undefined
     let cancelled = false
@@ -261,6 +287,9 @@ export default function InteractiveMap({ token, places = [], routeGeometry = [],
         setLocationState('outside')
         return
       }
+      setCurrentCoords({ lat, lon })
+      setDiscoveryArea('current')
+      void loadDiscovery({ lat, lon })
       mapRef.current?.flyTo([lat, lon], 11, { duration: 0.8 })
       setViewState((current) => ({ ...current, lat, lon, zoom: 11 }))
       try {
@@ -513,6 +542,49 @@ export default function InteractiveMap({ token, places = [], routeGeometry = [],
             </div>
           </div>
         )}
+        <div className="p03-discovery-panel" aria-label="Explorar lugares y actividades">
+          <div className="p03-location-guide-heading">
+            <div><span className="p03-map-eyebrow">Catálogo RUTEA + Google Maps</span><h3>Explora qué hacer aquí o en otra provincia</h3></div>
+          </div>
+          <div className="p03-discovery-controls">
+            <label>Zona<select value={discoveryArea} onChange={(event) => setDiscoveryArea(event.target.value)}>
+              <option value="current">Mi ubicación actual</option>
+              {provinces.map((province) => <option key={province.slug} value={province.slug}>{province.name}</option>)}
+            </select></label>
+            <label>Actividad<select value={discoveryCategory} onChange={(event) => setDiscoveryCategory(event.target.value)}>
+              <option value="all">Todas</option><option value="nature">Naturaleza y aire libre</option><option value="culture">Cultura e historia</option><option value="food">Comida</option>
+            </select></label>
+            <label>Costo<select value={discoveryCost} onChange={(event) => setDiscoveryCost(event.target.value)}>
+              <option value="all">Cualquier costo</option><option value="free">Gratis documentado</option><option value="paid">De pago documentado</option><option value="unknown">Precio por confirmar</option>
+            </select></label>
+            <label>Radio<select value={discoveryRadius} onChange={(event) => setDiscoveryRadius(Number(event.target.value))}>
+              {[5, 10, 25, 50].map((radius) => <option key={radius} value={radius}>{radius} km</option>)}
+            </select></label>
+            <button type="button" className="p03-map-tool-btn" disabled={discoveryLoading || (discoveryArea === 'current' && !currentCoords)} onClick={() => {
+              if (discoveryArea === 'current') { if (currentCoords) void loadDiscovery({ ...currentCoords }) }
+              else void loadDiscovery({ provinceSlug: discoveryArea })
+            }}>{discoveryLoading ? 'Buscando…' : 'Buscar opciones'}</button>
+          </div>
+          {discoveryArea === 'current' && !currentCoords && <p>Activa tu ubicación arriba para recomendarte lugares cercanos, o elige una provincia.</p>}
+          {discoveryError && <p role="status">{discoveryError}</p>}
+          {discovery && <>
+            <p className="p03-discovery-summary">{discovery.scope === 'province' ? `Explorando ${discovery.province}` : `Tu ubicación actual${discovery.detectedProvince ? ` · cerca de ${discovery.detectedProvince}` : ''} · radio de ${discovery.radiusKm} km`} · {discovery.catalog.length + discovery.google.length} opciones encontradas</p>
+            {!discovery.googleSearchAvailable && <p>La búsqueda ampliada de Google Maps no está configurada temporalmente; mostramos el catálogo RUTEA.</p>}
+            {discovery.googleSearchAvailable && discovery.google.length === 0 && <p>Google Maps no devolvió más lugares para esos filtros. Prueba otra categoría o amplía la zona.</p>}
+            <div className="p03-discovery-results">
+              {[...discovery.catalog, ...discovery.google].slice(0, 30).map((place) => <article className="p03-discovery-card" key={place.slug || place.id}>
+                <div><strong>{place.name}</strong><small>{place.distanceKm != null ? `${place.distanceKm} km · ` : ''}{place.province || place.address || place.primaryType || place.subtype || 'Actividad o destino'}</small></div>
+                <span className={`p03-cost-tag p03-cost-tag--${place.costStatus}`}>{place.costStatus === 'free' ? 'Gratis documentado' : place.costStatus === 'paid' ? 'De pago documentado' : 'Precio por confirmar'}</span>
+                <small className="p03-source-tag">{place.source}{place.rating ? ` · ★ ${place.rating} (${place.userRatingCount || 0})` : ''}{place.openNow === true ? ' · Abierto' : place.openNow === false ? ' · Cerrado' : ''}</small>
+                {place.address && <small>{place.address}</small>}
+                {place.latitude != null && place.longitude != null && <button type="button" className="p03-map-tool-btn" onClick={() => mapRef.current?.flyTo([place.latitude, place.longitude], 14, { duration: 0.8 })}>Ubicar en el mapa</button>}
+                {place.googleMapsUri && <a href={place.googleMapsUri} target="_blank" rel="noopener noreferrer">Ver en Google Maps ↗</a>}
+                {place.slug && <button type="button" className="p03-map-tool-btn" onClick={() => onOpenDetailRef.current?.(place)}>Ver ficha RUTEA</button>}
+              </article>)}
+            </div>
+            <small>El costo solo se marca como gratis o de pago cuando RUTEA tiene ese dato documentado. En los demás casos, confirma el precio con el lugar.</small>
+          </>}
+        </div>
       </section>
 
       <form className="p03-geocode-bar" onSubmit={runGeocode}>

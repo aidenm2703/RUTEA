@@ -837,6 +837,7 @@ export default function App() {
                       <InteractiveMap
                         token={token}
                         places={visiblePlaces}
+                        provinces={catalog.provinces}
                         insightSlug={mapInsightSlug}
                         onSelectPlace={(place) => changeFilters({ ...emptyFilters, search: place.name })}
                         onOpenDetail={(place) => setSelectedPlace(place)}

@@ -3,6 +3,7 @@ const { rateLimit } = require('express-rate-limit');
 const { loadGeminiCredentials } = require('../services/geminiService');
 const { placesWithinRadius } = require('../services/proximityService');
 const { integrationStatus } = require('../config/integrationStatus');
+const { requestGoogle } = require('./google-places.routes');
 const {
   resolveGooglePlaceForCatalogItem,
   fetchFreshGooglePhotoList,
@@ -12,7 +13,7 @@ const {
 
 function createExploreRouter(database, services) {
   const router = Router();
-  const { events, biodiversity, geoExplore, routing, recope, weather, exchange, earthquakes, snitLayers, exploreData, push } = services;
+  const { events, biodiversity, geoExplore, routing, recope, weather, exchange, earthquakes, snitLayers, exploreData, push, googlePlacesKey } = services;
   const integrationStatusFor = (name) => ({ ...integrationStatus(name), status: integrationStatus(name).configured ? 'configured' : 'not_configured' });
 
   router.get('/status', async (_request, response) => {
@@ -163,6 +164,125 @@ function createExploreRouter(database, services) {
       from rutea.places where latitude is not null and longitude is not null
     `);
     return response.json({ places: placesWithinRadius({ lat, lon }, rows, radiusKm), radiusKm });
+  });
+
+  router.get('/discover', rateLimit({ windowMs: 60000, limit: 12 }), async (request, response) => {
+    const provinceSlug = typeof request.query.provinceSlug === 'string' ? request.query.provinceSlug : '';
+    const radiusKm = Number(request.query.radiusKm ?? 25);
+    const category = String(request.query.category || 'all');
+    const cost = String(request.query.cost || 'all');
+    const allowedCategories = new Set(['all', 'nature', 'culture', 'food']);
+    if ((provinceSlug && !/^[a-z-]{1,30}$/.test(provinceSlug)) || !allowedCategories.has(category)
+      || !['all', 'free', 'paid', 'unknown'].includes(cost) || !Number.isFinite(radiusKm) || radiusKm < 1 || radiusKm > 50) {
+      return response.status(400).json({ error: 'Filtros o ubicación inválidos.' });
+    }
+
+    const provinceCenters = {
+      'san-jose': { lat: 9.9333, lon: -84.0833 },
+      alajuela: { lat: 10.0163, lon: -84.2116 },
+      cartago: { lat: 9.8644, lon: -83.9194 },
+      heredia: { lat: 10.0024, lon: -84.1165 },
+      guanacaste: { lat: 10.6346, lon: -85.4407 },
+      puntarenas: { lat: 9.9763, lon: -84.8384 },
+      limon: { lat: 9.9907, lon: -83.0350 },
+    };
+    let center = null;
+    let provinceName = null;
+    if (provinceSlug) {
+      center = provinceCenters[provinceSlug];
+      const { rows: [province] } = await database.query('select name from rutea.provinces where slug = $1', [provinceSlug]);
+      if (!province) return response.status(400).json({ error: 'Provincia no encontrada.' });
+      provinceName = province.name;
+      if (!center) return response.status(400).json({ error: 'No hay centro de búsqueda configurado para esa provincia.' });
+    } else {
+      const lat = Number(request.query.lat);
+      const lon = Number(request.query.lon);
+      if (!Number.isFinite(lat) || lat < 7 || lat > 12 || !Number.isFinite(lon) || lon < -87 || lon > -82) {
+        return response.status(400).json({ error: 'Comparte una ubicación válida de Costa Rica o elige una provincia.' });
+      }
+      center = { lat, lon };
+    }
+
+    const categorySql = category === 'food' ? "and p.category = 'restaurant'"
+      : category === 'nature' ? "and p.category = 'nature'"
+        : category === 'culture' ? "and p.category = 'culture'" : '';
+    const { rows } = await database.query(`
+      select p.slug, p.name, p.province_slug, pr.name as province, p.canton_code,
+        p.category, p.subtype, p.visit_notes, p.address, p.hours, p.services,
+        p.accessibility_features, p.evidence_kind, p.latitude::float8, p.longitude::float8
+      from rutea.places p join rutea.provinces pr on pr.slug = p.province_slug
+      where p.latitude is not null and p.longitude is not null
+        and ($1::text is null or p.province_slug = $1) ${categorySql}
+    `, [provinceSlug || null]);
+    const localPlaces = provinceSlug
+      ? rows.map((place) => ({ ...place, distanceKm: Number((Math.hypot((place.latitude - center.lat) * 111, (place.longitude - center.lon) * 70) || 0).toFixed(1)) }))
+      : placesWithinRadius(center, rows, radiusKm);
+    const local = localPlaces.map((place) => ({
+      ...place,
+      costStatus: place.services?.includes('free') ? 'free' : place.services?.includes('paid') ? 'paid' : 'unknown',
+      source: place.evidence_kind === 'openstreetmap' ? 'OpenStreetMap · catálogo RUTEA' : 'Catálogo verificado RUTEA',
+    })).filter((place) => cost === 'all' || place.costStatus === cost);
+
+    const key = googlePlacesKey || process.env.GOOGLE_PLACES_API_KEY?.trim();
+    let googlePlaces = [];
+    let googleSearchAvailable = Boolean(key);
+    if (key) {
+      const fields = 'places.id,places.displayName,places.formattedAddress,places.location,places.googleMapsUri,places.primaryType,places.types,places.currentOpeningHours.openNow,places.websiteUri,places.rating,places.userRatingCount';
+      try {
+        let result;
+        if (provinceSlug) {
+          const categoryText = category === 'food' ? 'restaurantes y cafeterías'
+            : category === 'nature' ? 'parques, playas, senderos y naturaleza'
+              : category === 'culture' ? 'museos, patrimonio y cultura' : 'lugares turísticos, naturaleza, cultura y actividades';
+          result = await requestGoogle(key, 'places:searchText', {
+            fields, database,
+            body: {
+              textQuery: `${categoryText} en ${provinceName}, Costa Rica`,
+              languageCode: 'es', regionCode: 'CR', pageSize: 20,
+              locationBias: { circle: { center: { latitude: center.lat, longitude: center.lon }, radius: 50000 } },
+            },
+          });
+        } else {
+          const types = category === 'food' ? ['restaurant', 'cafe', 'bakery']
+              : category === 'nature' ? ['park', 'national_park', 'hiking_area', 'beach', 'botanical_garden']
+              : category === 'culture' ? ['museum', 'art_gallery', 'cultural_center', 'historical_landmark']
+                : ['tourist_attraction', 'park', 'national_park', 'museum', 'art_gallery', 'beach', 'hiking_area', 'cultural_center', 'restaurant', 'cafe', 'zoo', 'aquarium'];
+          result = await requestGoogle(key, 'places:searchNearby', {
+            fields, database,
+            body: {
+              includedTypes: types, maxResultCount: 20, languageCode: 'es', regionCode: 'CR', rankPreference: 'DISTANCE',
+              locationRestriction: { circle: { center: { latitude: center.lat, longitude: center.lon }, radius: Math.min(radiusKm * 1000, 50000) } },
+            },
+          });
+        }
+        googlePlaces = (result.places ?? []).map((place) => ({
+          id: place.id,
+          name: place.displayName?.text ?? 'Lugar en Google Maps',
+          address: place.formattedAddress ?? null,
+          latitude: place.location?.latitude ?? null,
+          longitude: place.location?.longitude ?? null,
+          primaryType: place.primaryType ?? place.types?.[0] ?? null,
+          types: place.types ?? [],
+          googleMapsUri: place.googleMapsUri ?? null,
+          websiteUri: place.websiteUri ?? null,
+          rating: place.rating ?? null,
+          userRatingCount: place.userRatingCount ?? null,
+          openNow: place.currentOpeningHours?.openNow ?? null,
+          costStatus: 'unknown',
+          source: 'Google Maps',
+        })).filter((place) => cost === 'all' || cost === 'unknown');
+        googlePlaces = placesWithinRadius(center, googlePlaces, provinceSlug ? 500 : radiusKm);
+      } catch {
+        googleSearchAvailable = false;
+      }
+    }
+    const localNames = new Set(local.map((place) => String(place.name).normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()));
+    googlePlaces = googlePlaces.filter((place) => !localNames.has(String(place.name).normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()));
+    return response.json({
+      center, province: provinceName, detectedProvince: provinceSlug ? provinceName : local[0]?.province || null, radiusKm, scope: provinceSlug ? 'province' : 'nearby',
+      catalog: local, google: googlePlaces, googleSearchAvailable,
+      costDefinitions: { free: 'Gratuito documentado', paid: 'De pago documentado', unknown: 'Precio no documentado; confirmar con el lugar' },
+    });
   });
 
   router.get('/geocode', rateLimit({ windowMs: 60000, limit: 20 }), async (request, response) => {
