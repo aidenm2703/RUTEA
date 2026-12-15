@@ -32,6 +32,7 @@ import {
 import { api } from './services/api'
 import Moderation from './Moderation'
 import Audit from './Audit'
+import AdminCalendar from './AdminCalendar'
 import {
   AnimatedAreaChart,
   AnimatedBarChart,
@@ -47,6 +48,7 @@ const NAV_GROUPS = [
     title: 'General',
     items: [
       { id: 'overview', label: 'Resumen', icon: Activity },
+      { id: 'calendar', label: 'Calendario CR', icon: CalendarDays },
       { id: 'quality', label: 'Calidad del catálogo', icon: ClipboardCheck },
     ],
   },
@@ -219,6 +221,7 @@ export default function AdminPanel({ token, onNavigate }) {
   const [editing, setEditing] = useState(null)
   const [tripEditing, setTripEditing] = useState(null)
   const [navOpen, setNavOpen] = useState(false)
+  const [calendarKey, setCalendarKey] = useState(0)
 
   const load = useCallback(async () => {
     setBusy(true)
@@ -239,7 +242,7 @@ export default function AdminPanel({ token, onNavigate }) {
       } else if (section === 'trips') {
         const suffix = query.trim() ? `?q=${encodeURIComponent(query.trim())}` : ''
         setItems(await api(`admin/trips${suffix}`, { token }))
-      } else if (section === 'exports') {
+      } else if (section === 'exports' || section === 'calendar') {
         setItems([])
       } else if (section === 'community') {
         setCommunityQueue(await api('admin/community', { token }))
@@ -293,6 +296,7 @@ export default function AdminPanel({ token, onNavigate }) {
       await api(path, { token, method, body })
       setNotice(success)
       setEditing(null)
+      if (section === 'calendar') setCalendarKey((k) => k + 1)
       await load()
     } catch (failure) {
       setError(failure.message)
@@ -303,15 +307,16 @@ export default function AdminPanel({ token, onNavigate }) {
 
   function submitForm(event) {
     event.preventDefault()
+    const targetSection = editing?.__targetSection || section
     const data = Object.fromEntries(new FormData(event.currentTarget))
-    for (const [key, , type] of fields[section] ?? []) {
+    for (const [key, , type] of fields[targetSection] ?? []) {
       if (type === 'checkbox') data[key] = event.currentTarget.elements[key].checked
       else if (type === 'number' && data[key] !== '') data[key] = Number(data[key])
       else if (type === 'date' && !data[key]) delete data[key]
     }
     const method = editing?.slug ? 'PATCH' : 'POST'
-    const path = editing?.slug ? `admin/${section}/${encodeURIComponent(editing.slug)}` : `admin/${section}`
-    void mutate(path, method, data, `${labels[section]} ${method === 'POST' ? 'creado' : 'actualizado'}.`)
+    const path = editing?.slug ? `admin/${targetSection}/${encodeURIComponent(editing.slug)}` : `admin/${targetSection}`
+    void mutate(path, method, data, `${labels[targetSection]} ${method === 'POST' ? 'creado' : 'actualizado'}.`)
   }
 
   function remove(item, entity = section) {
@@ -545,6 +550,23 @@ export default function AdminPanel({ token, onNavigate }) {
           <div className="adm-stack">
             <Audit token={token} />
           </div>
+        )}
+
+        {/* CALENDARIO DE EVENTOS COSTA RICA */}
+        {section === 'calendar' && (
+          <AdminCalendar
+            key={calendarKey}
+            token={token}
+            onCreateEvent={(isoDate) => setEditing({
+              __targetSection: 'events',
+              start_date: isoDate,
+              end_date: isoDate,
+              category: 'culture',
+              is_free: true,
+              family_friendly: true,
+            })}
+            onEditEvent={(ev) => setEditing({ ...ev, __targetSection: 'events' })}
+          />
         )}
 
         {/* 1. RESUMEN GENERAL */}
@@ -1202,10 +1224,10 @@ export default function AdminPanel({ token, onNavigate }) {
       </div>
 
       {/* Drawer lateral derecho estilo Stitch para crear / editar fichas */}
-      {editing && fields[section] && typeof document !== 'undefined' && createPortal(
+      {editing && fields[editing.__targetSection || section] && typeof document !== 'undefined' && createPortal(
         <div className="adm-drawer-backdrop" role="dialog" aria-modal="true" onClick={() => setEditing(null)}>
           <Editor
-            section={section}
+            section={editing.__targetSection || section}
             item={editing}
             busy={busy}
             onCancel={() => setEditing(null)}
