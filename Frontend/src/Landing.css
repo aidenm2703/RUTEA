@@ -3961,10 +3961,10 @@
   position: absolute;
   inset: 0;
   background: linear-gradient(180deg,
-      rgba(10, 30, 24, 0.44) 0%,
-      rgba(10, 30, 24, 0.28) 52%,
-      rgba(10, 30, 24, 0.34) 82%,
-      rgba(10, 30, 24, 0.1) 100%);
+      rgba(10, 30, 24, 0.14) 0%,
+      rgba(10, 30, 24, 0.06) 52%,
+      rgba(10, 30, 24, 0.12) 82%,
+      transparent 100%);
   z-index: 2;
 }
 
@@ -3976,6 +3976,7 @@
   height: 100%;
   object-fit: cover;
   display: block;
+  filter: brightness(1.1) saturate(1.08);
 }
 
 .rvh-fallback-img {
