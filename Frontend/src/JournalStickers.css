@@ -61,17 +61,17 @@
   opacity: 0.96;
 }
 
-/* Pegados justo en el borde exterior de la hoja (solo muerden el margen vacío del papel, nunca el contenido) */
+/* Pegados justo en el borde exterior de la hoja (se meten un poco en el margen del papel sin tapar contenido) */
 .rutea-sticker--side-left {
-  right: calc(100% - 28px);
+  right: calc(100% - 44px);
 }
 
 .rutea-sticker--side-right {
-  left: calc(100% - 20px);
+  left: calc(100% - 34px);
 }
 
 .rutea-sticker--side-bottom {
-  top: calc(100% - 18px);
+  top: calc(100% - 30px);
   max-height: 128px;
 }
 
