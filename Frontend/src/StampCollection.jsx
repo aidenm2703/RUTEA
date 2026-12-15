@@ -6,12 +6,13 @@ import { photos } from './media'
 import PassportStamp from './PassportStamp'
 import RuteaLoader from './RuteaLoader'
 import Pagination from './Pagination'
+import { useGridPageSize } from './utils/useGridPageSize'
 import { CUSTOM_STAMPS, STAMP_COLLECTIONS, resolveStampImage } from './data/sellosManifest'
 import ProactiveNudge from './ProactiveNudge'
 import AgentCard from './AgentCard'
 import { triggerDropletBurst } from './utils/burst'
 
-const STAMPS_PAGE_SIZE = 10
+const MAX_STAMPS_PER_PAGE = 10
 
 const STATUS_TABS = [
   { id: 'todos', label: 'Todos' },
@@ -192,6 +193,8 @@ export default function StampCollection({
   const [detailStamp, setDetailStamp] = useState(null)
   const [error, setError] = useState('')
   const gridTopRef = useRef(null)
+  const stampsGridRef = useRef(null)
+  const stampsPageSize = useGridPageSize(stampsGridRef, MAX_STAMPS_PER_PAGE, 8, `${loading}-${statusFilter}-${selectedCollection}`)
 
   const passport = initialPassport ?? fetchedPassport
   const loading = !initialPassport && fetching
@@ -292,11 +295,11 @@ export default function StampCollection({
     return true
   })
 
-  const totalStampPages = Math.max(1, Math.ceil(filteredStamps.length / STAMPS_PAGE_SIZE))
+  const totalStampPages = Math.max(1, Math.ceil(filteredStamps.length / stampsPageSize))
   const safeStampPage = Math.min(stampPage, totalStampPages)
   const visibleStamps = filteredStamps.slice(
-    (safeStampPage - 1) * STAMPS_PAGE_SIZE,
-    safeStampPage * STAMPS_PAGE_SIZE,
+    (safeStampPage - 1) * stampsPageSize,
+    safeStampPage * stampsPageSize,
   )
 
   function handleUnlockRoute(stamp) {
@@ -462,7 +465,7 @@ export default function StampCollection({
           <p style={{ margin: 0 }}>No hay sellos en esta combinación de filtros todavía.</p>
         </div>
       ) : (
-        <div className="stamps-album-grid">
+        <div ref={stampsGridRef} className="stamps-album-grid">
           {visibleStamps.map((stamp, index) => {
             const pctTarget = Math.max(1, stamp.threshold || 1)
             const pctVal = Math.min(pctTarget, stamp.current || 0)
@@ -547,7 +550,7 @@ export default function StampCollection({
       <Pagination
         currentPage={safeStampPage}
         totalItems={filteredStamps.length}
-        pageSize={STAMPS_PAGE_SIZE}
+        pageSize={stampsPageSize}
         onPageChange={setStampPage}
         itemLabel="sellos"
         ariaLabel="Paginación del catálogo de sellos"

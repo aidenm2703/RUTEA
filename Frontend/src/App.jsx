@@ -19,6 +19,7 @@ import SmartNavbar from './SmartNavbar'
 import RuteaLoader from './RuteaLoader'
 import JournalStickers from './JournalStickers'
 import Pagination from './Pagination'
+import { useGridPageSize } from './utils/useGridPageSize'
 import { accessibilityLabels, categories, cuisineLabel, filterPlaces, googlePriceLabels, serviceLabels } from './utils/catalog-filters'
 import { triggerDropletBurst } from './utils/burst'
 import { pulseRouteBar, runViewTransition } from './utils/view-transition'
@@ -64,7 +65,7 @@ const emptyFilters = {
   openNow: false, minRating: '', priceLevel: '', order: '', petFriendly: false, hasMenu: false, plants: false, events: false,
   accessibleOnly: false, ruralOnly: false
 }
-const pageSize = 10
+const MAX_PLACES_PER_PAGE = 10
 const SESSION_DURATION_MS = 3 * 24 * 60 * 60 * 1000
 
 function decodeJwtExpMs(jwtToken) {
@@ -157,6 +158,8 @@ export default function App() {
   const [retry, setRetry] = useState(0)
   const [filters, setFilters] = useState(emptyFilters)
   const [page, setPage] = useState(1)
+  const placesGridRef = useRef(null)
+  const pageSize = useGridPageSize(placesGridRef, MAX_PLACES_PER_PAGE, 9, `${view}-${catalog.provinces.length}`)
   const catalogSectionRef = useRef(null)
   const [destination, setDestination] = useState('')
   const [publishContext, setPublishContext] = useState({ mode: 'photo', returnTo: 'comunidad' })
@@ -1519,7 +1522,7 @@ export default function App() {
                     ? <div className="photo-filter-empty"><p>No hay fichas con foto verificada para estos filtros.</p>
                       <button className="secondary" onClick={() => changeFilters({ withPhotos: false })}>Quitar «Con fotos»</button></div>
                     : <p>El catálogo aún no tiene lugares que cumplan todos estos filtros.</p>)}
-                  <div className="card-grid place-results-grid">{paginatedPlaces.map((place) => (
+                  <div ref={placesGridRef} className="card-grid place-results-grid">{paginatedPlaces.map((place) => (
                     <PlaceCard
                       key={place.id || place.slug}
                       place={place}

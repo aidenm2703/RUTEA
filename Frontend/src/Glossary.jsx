@@ -5,8 +5,9 @@ import { photos } from './media'
 import ProactiveNudge from './ProactiveNudge'
 import AgentCard from './AgentCard'
 import Pagination from './Pagination'
+import { useGridPageSize } from './utils/useGridPageSize'
 
-const GLOSSARY_PAGE_SIZE = 10
+const MAX_GLOSSARY_PER_PAGE = 10
 const foodCategories = new Set(['gastronomy', 'gastronomia', 'food', 'drinks'])
 
 const CATEGORY_LABELS = {
@@ -37,6 +38,8 @@ export default function Glossary({ terms = [], provinces = [], token = null }) {
   const [category, setCategory] = useState('')
   const [page, setPage] = useState(1)
   const listTopRef = useRef(null)
+  const gridRef = useRef(null)
+  const glossaryPageSize = useGridPageSize(gridRef, MAX_GLOSSARY_PER_PAGE, 9, `${terms.length}-${category}-${search}`)
 
   const categories = useMemo(() => {
     const unique = Array.from(new Set(terms.map((t) => t.category).filter(Boolean)))
@@ -72,9 +75,9 @@ export default function Glossary({ terms = [], provinces = [], token = null }) {
     [terms],
   )
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / GLOSSARY_PAGE_SIZE))
+  const totalPages = Math.max(1, Math.ceil(filtered.length / glossaryPageSize))
   const safePage = Math.min(page, totalPages)
-  const paginatedTerms = filtered.slice((safePage - 1) * GLOSSARY_PAGE_SIZE, safePage * GLOSSARY_PAGE_SIZE)
+  const paginatedTerms = filtered.slice((safePage - 1) * glossaryPageSize, safePage * glossaryPageSize)
 
   return (
     <section className="tn-page glo-page" aria-label="Glosario de viaje y expresiones costarricenses">
@@ -211,7 +214,7 @@ export default function Glossary({ terms = [], provinces = [], token = null }) {
         </div>
       ) : (
         <>
-          <div className="glo-grid">
+          <div ref={gridRef} className="glo-grid">
             {paginatedTerms.map((item, idx) => {
               const word = item.expression || item.term || item.slug || 'Expresión tica'
               const [note, rawExample] = String(item.usage_notes || '').split(' Ejemplo: ')
@@ -245,7 +248,7 @@ export default function Glossary({ terms = [], provinces = [], token = null }) {
           <Pagination
             currentPage={safePage}
             totalItems={filtered.length}
-            pageSize={GLOSSARY_PAGE_SIZE}
+            pageSize={glossaryPageSize}
             onPageChange={setPage}
             itemLabel="términos"
             ariaLabel="Paginación del glosario"

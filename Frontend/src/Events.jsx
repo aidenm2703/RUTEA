@@ -3,8 +3,9 @@ import { Calendar, ExternalLink, MapPin, Sparkles, Ticket } from 'lucide-react'
 import { api } from './services/api'
 import AgentCard from './AgentCard'
 import Pagination from './Pagination'
+import { useGridPageSize } from './utils/useGridPageSize'
 
-const EVENTS_PAGE_SIZE = 9
+const MAX_EVENTS_PER_PAGE = 10
 
 const EVENT_CATEGORIES = [
   { id: '', label: 'Todos' },
@@ -26,6 +27,8 @@ export default function Events({ token, province = '', canton = '', search = '' 
   const [error, setError] = useState('')
   const [page, setPage] = useState(1)
   const listTopRef = useRef(null)
+  const gridRef = useRef(null)
+  const eventsPageSize = useGridPageSize(gridRef, MAX_EVENTS_PER_PAGE, 9, data?.events?.length ?? 0)
 
   useEffect(() => {
     if (!token) return
@@ -144,15 +147,15 @@ export default function Events({ token, province = '', canton = '', search = '' 
 
       {data?.events?.length > 0 && (() => {
         const totalEvents = data.events.length
-        const safePage = Math.min(page, Math.max(1, Math.ceil(totalEvents / EVENTS_PAGE_SIZE)))
+        const safePage = Math.min(page, Math.max(1, Math.ceil(totalEvents / eventsPageSize)))
         const paginatedEvents = data.events.slice(
-          (safePage - 1) * EVENTS_PAGE_SIZE,
-          safePage * EVENTS_PAGE_SIZE,
+          (safePage - 1) * eventsPageSize,
+          safePage * eventsPageSize,
         )
         return (
           <>
             <div ref={listTopRef} />
-            <div className="evt-grid">
+            <div ref={gridRef} className="evt-grid">
               {paginatedEvents.map((ev) => (
                 <article key={ev.slug || `${ev.title}-${ev.start_date}`} className="evt-card">
                   <div>
@@ -196,7 +199,7 @@ export default function Events({ token, province = '', canton = '', search = '' 
             <Pagination
               currentPage={safePage}
               totalItems={totalEvents}
-              pageSize={EVENTS_PAGE_SIZE}
+              pageSize={eventsPageSize}
               onPageChange={setPage}
               itemLabel="eventos"
               ariaLabel="Paginación de la agenda cultural"
