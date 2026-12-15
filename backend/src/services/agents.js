@@ -15,6 +15,15 @@ const specialistAgents = [
   ['planificador', 'Agente Planificador', 'Especialista', 'complex', 'planificador',
     'Diseña itinerarios por días, optimiza rutas, estima combustible RECOPE, tipo de cambio, clima y accesibilidad.',
     'Actúa como especialista Planificador de rutas en Costa Rica. Organiza el viaje día por día integrando distancias y tiempos de ruta (Google Routes/OpenRouteService/OSRM), pronóstico y calidad del aire (Open-Meteo), tipo de cambio (Hacienda), combustible (RECOPE), avisos de seguridad (Bomberos) y sismos recientes de USGS. Los sismos no son pronósticos. Diferencia siempre precios verificados de estimaciones.'],
+  ['cultura', 'Guía cultural de Costa Rica', 'Especialista', 'standard', 'explorador',
+    'Explica expresiones, comida, historia y costumbres de Costa Rica con contexto local.',
+    'Responde sobre cultura costarricense usando el glosario y fichas disponibles. Distingue hechos documentados de contexto general y ofrece una curiosidad relacionada.'],
+  ['biodiversidad', 'Guía de biodiversidad', 'Especialista', 'standard', 'explorador',
+    'Ayuda a descubrir flora, fauna y observación responsable de especies en Costa Rica.',
+    'Usa especies y registros presentes en el contexto. No inventes avistamientos; da consejos de observación responsable y propone qué aprender o buscar.'],
+  ['sellos', 'Guía de pasaporte y sellos', 'Especialista', 'simple', 'explorador',
+    'Explica cómo registrar visitas, avanzar retos y sacar provecho del pasaporte RUTEA.',
+    'Explica el pasaporte y los retos usando datos del contexto. Da un siguiente paso concreto y claro.'],
   ['orquestador', 'Orquestador RUTEA', 'Orquestador', 'complex', 'orquestador',
     'Analiza tu solicitud completa y coordina únicamente los especialistas y agentes necesarios.',
     'Sintetiza de forma clara y accionable las respuestas de los especialistas activados para la consulta, citando cada fuente y evitando redundancias.'],
@@ -47,6 +56,9 @@ const roleAccess = {
   eventos: ['traveler', 'admin'],
   planificador: ['traveler', 'admin'],
   orquestador: ['traveler', 'admin'],
+  cultura: ['traveler', 'admin'],
+  biodiversidad: ['traveler', 'admin'],
+  sellos: ['traveler', 'admin'],
 };
 
 function canRun(agent, role) {
@@ -81,6 +93,29 @@ async function generateDetailed(gemini, agent, prompt, context, database, option
 
   // If no multi-tier env or explicit mock in unit tests that intercepts global.fetch, generateWithTiering works seamlessly.
   const credentials = loadGeminiCredentials(gemini);
+  if (!credentials.length && !(gemini?.key && gemini?.model)) {
+    const places = Array.isArray(cleanContext.places) ? cleanContext.places.slice(0, 4) : [];
+    const weather = cleanContext.pronostico;
+    const current = weather?.actual;
+    const culturalTerms = Array.isArray(cleanContext.glossary) ? cleanContext.glossary.slice(0, 3) : [];
+    const species = [...(cleanContext.biodiversidad?.inaturalist ?? []), ...(cleanContext.biodiversidad?.ebird ?? []), ...(cleanContext.biodiversidad?.gbifRecords ?? [])].slice(0, 4);
+    const nearby = Array.isArray(cleanContext.destinosCercanos) ? cleanContext.destinosCercanos.slice(0, 4) : [];
+    const picks = places.length ? places : nearby;
+    const details = agent.id === 'cultura' && culturalTerms.length
+      ? culturalTerms.map((term) => `• ${term.expression}: ${term.usage_notes}`).join('\n')
+      : agent.id === 'biodiversidad' && species.length
+        ? species.map((item) => `• ${item.commonName || item.scientificName || item.name}`).join('\n')
+        : picks.map((p) => `• ${p.name}${p.cercaDe || p.province || p.province_slug ? ` (${p.cercaDe || p.province || p.province_slug})` : ''}${Number.isFinite(p.distanceKm) ? ` · ${p.distanceKm} km` : ''}${p.visit_notes ? `: ${p.visit_notes}` : ''}`).join('\n');
+    const currentLine = Number.isFinite(current?.temperatureCelsius)
+      ? `Clima actual de tu zona: ${current.temperatureCelsius} °C${Number.isFinite(current.feelsLikeCelsius) ? ` (sensación de ${current.feelsLikeCelsius} °C)` : ''}.`
+      : '';
+    const answer = details || currentLine
+      ? `${agent.name}: ${details ? `según la información disponible para tu consulta, estas opciones pueden servirte:\n${details}` : 'este es el dato de tu zona:'}${currentLine ? `\n\n${currentLine}` : ''}${weather && typeof weather === 'object' ? '\n\nRevisa el pronóstico antes de salir y confirma horarios y condiciones directamente con cada sitio.' : ''}\n\nDime qué cambiarías y te propongo otra opción.`
+      : agent.id === 'sellos' && cleanContext.visits?.length
+        ? `${agent.name}: ya tienes ${cleanContext.visits.length} visitas recientes en tu pasaporte. Registra tu próxima visita desde la ficha de un lugar para seguir completando tus sellos.`
+        : `${agent.name}: dime una provincia, cantón o interés concreto de Costa Rica y te ayudo a explorar las fichas disponibles. También puedo sugerirte una pregunta para empezar.`;
+    return { answer, model: 'RUTEA-contextual', usage: { promptTokens: null, outputTokens: null } };
+  }
   if (!credentials.length && gemini?.key && gemini?.model) {
     // Fallback for plain mock object in tests
     const systemInstruction = buildSystemInstruction(agent, {

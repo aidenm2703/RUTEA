@@ -107,12 +107,12 @@ afterAll(async () => {
   if (db) await db.close();
 });
 
-test('preserves 8 registered agents and adds 3 specialists plus orchestrator', async () => {
-  expect(agents.length).toBe(12);
+test('preserves 8 registered agents and exposes 6 specialists plus orchestrator', async () => {
+  expect(agents.length).toBe(15);
   const res = await call('agents');
   expect(res.status).toBe(200);
   const ids = res.data.agents.map((a) => a.id);
-  for (const required of ['preguntale', 'itinerario', 'accesibilidad', 'maleta', 'presupuesto', 'moderacion', 'recuerdos', 'privacidad', 'explorador', 'eventos', 'planificador', 'orquestador']) {
+  for (const required of ['preguntale', 'itinerario', 'accesibilidad', 'maleta', 'presupuesto', 'moderacion', 'recuerdos', 'privacidad', 'explorador', 'eventos', 'planificador', 'cultura', 'biodiversidad', 'sellos', 'orquestador']) {
     expect(ids).toContain(required);
   }
 });

@@ -26,7 +26,7 @@
       "typeVersion": 4.2,
       "parameters": {
         "method": "POST",
-        "url": "http://127.0.0.1:3000/api/internal/exchange-rate/refresh",
+        "url": "https://CONFIGURAR-RUTEA-API/api/internal/exchange-rate/refresh",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "options": {

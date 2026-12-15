@@ -64,14 +64,14 @@ const PROFILES = {
     nombre: 'Guía de campo',
     funcion: 'Especies de tu zona',
     secciones: ['biodiversidad'],
-    chat: false,
+    chat: true,
     tagline: 'Te cuento qué se ha registrado por tu zona, según fuentes reales.',
   },
   sellos: {
     nombre: 'Estampa',
     funcion: 'Tu colección de sellos',
     secciones: ['sellos'],
-    chat: false,
+    chat: true,
     tagline: 'Llevo la cuenta de tu colección para que no te quede ninguno a medias.',
   },
   recuerdos: {
@@ -85,7 +85,7 @@ const PROFILES = {
     nombre: 'Charla',
     funcion: 'Expresiones y costumbres',
     secciones: ['glosario', 'comunidad'],
-    chat: false,
+    chat: true,
     tagline: 'Te explico cómo se habla en cada provincia para que no te pierdas en la conversación.',
   },
   moderacion: {

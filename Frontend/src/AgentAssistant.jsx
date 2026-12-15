@@ -16,6 +16,7 @@ export default function AgentAssistant({
   provinces = [],
   cantons = [],
   openPassport,
+  onSaveItinerary,
   context = null,
 }) {
   const agentId = agent?.id
@@ -34,7 +35,9 @@ export default function AgentAssistant({
   const [memorySaving, setMemorySaving] = useState(false)
   const [memoryFeedback, setMemoryFeedback] = useState('')
   const [memorySettingsLoaded, setMemorySettingsLoaded] = useState(false)
+  const [selectedDraftSlugs, setSelectedDraftSlugs] = useState([])
   const autoSendStarted = useRef(false)
+  const lastTravelPrompt = useRef('')
 
   const supportsMemory = Boolean(token && agentId) && !EXCLUDED_MEMORY.has(agentId) && agentId !== 'orquestador'
 
@@ -108,19 +111,27 @@ export default function AgentAssistant({
     }
     setError('')
     setBusy(true)
+    lastTravelPrompt.current = text
+    const effectiveProvince = customProvince || context?.provinceSlug || null
+    const requestContext = context ? { ...context } : null
+    if (effectiveProvince && requestContext) {
+      delete requestContext.ubicacionActual
+      delete requestContext.location
+    }
     try {
       const response = await api(`agents/${agentId}`, {
         token,
         method: 'POST',
         body: {
           prompt: text,
-          provinceSlug: customProvince || null,
+          provinceSlug: effectiveProvince,
           cantonCode: cantonCode || null,
           ...(conversationId ? { conversation_id: conversationId } : {}),
-          ...(context ? { context_ref: context } : {}),
+          ...(requestContext ? { context_ref: requestContext } : {}),
         },
       })
       setResult(response)
+      setSelectedDraftSlugs(response.itineraryDraft?.stops?.map((stop) => stop.slug) ?? [])
       if (response.conversation_id) setConversationId(response.conversation_id)
       if (Array.isArray(response.usedMemories)) setUsedMemories(response.usedMemories)
       setMessages((prev) => [
@@ -301,6 +312,23 @@ export default function AgentAssistant({
             </select>
           )}
         </div>
+      )}
+
+      {result?.itineraryDraft?.stops?.length > 0 && (
+        <section className="p06-itinerary-draft" aria-label="Propuesta de itinerario editable">
+          <h3>{result.itineraryDraft.title}</h3>
+          <p>Revisa la propuesta, quita paradas que no te gusten o pide otra combinación. Solo se guardará cuando tú lo elijas.</p>
+          {result.itineraryDraft.stops.map((stop) => (
+            <label key={stop.slug}>
+              <input type="checkbox" checked={selectedDraftSlugs.includes(stop.slug)} onChange={(event) => setSelectedDraftSlugs((current) => event.target.checked ? [...current, stop.slug] : current.filter((slug) => slug !== stop.slug))} />
+              Día {stop.dayNumber} · {stop.plannedTime} · {stop.name}{stop.province ? ` (${stop.province})` : ''}
+            </label>
+          ))}
+          <div className="p06-itinerary-actions">
+            <button type="button" className="secondary" disabled={!selectedDraftSlugs.length || busy} onClick={() => onSaveItinerary?.({ ...result.itineraryDraft, stops: result.itineraryDraft.stops.filter((stop) => selectedDraftSlugs.includes(stop.slug)) })}>Crear viaje con estas paradas</button>
+            <button type="button" className="secondary" disabled={busy} onClick={() => sendQuery(`${lastTravelPrompt.current || 'Planifica un viaje por Costa Rica'}. Propón otra combinación de paradas del catálogo, manteniendo el destino y la duración.`)}>Probar otra opción</button>
+          </div>
+        </section>
       )}
 
       <form

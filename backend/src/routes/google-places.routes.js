@@ -19,7 +19,8 @@ const photoNamePattern = /^places\/[A-Za-z0-9_-]{1,255}\/photos\/[A-Za-z0-9_-]{1
 
 async function requestGoogle(key, path, { fields, body, timeout = 12000, database } = {}) {
   const endpoint = path.includes('/media') ? '/v1/places/:id/photos/:name/media'
-    : path === 'places:searchText' ? '/v1/places:searchText' : '/v1/places/:id';
+    : path === 'places:searchText' ? '/v1/places:searchText'
+      : path === 'places:searchNearby' ? '/v1/places:searchNearby' : '/v1/places/:id';
   return tracked(database, 'Google Places', endpoint, () => readGoogle(key, path, { fields, body, timeout }));
 }
 async function readGoogle(key, path, { fields, body, timeout }) {

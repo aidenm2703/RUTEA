@@ -171,6 +171,7 @@ export default function GooglePlaces({ query, token, hasLocalFilters, minRating,
   }, [query, token, retry, minRating, priceLevel, openNow, withPhotos])
 
   const visiblePlaces = withPhotos ? places?.filter((place) => place.photo && !brokenPhotos.has(place.id)) : places
+  const matchesWithoutPhotos = withPhotos ? places?.filter((place) => !place.photo || brokenPhotos.has(place.id)) : []
 
   async function openDetails(id) {
     setBusy(true)
@@ -198,6 +199,9 @@ export default function GooglePlaces({ query, token, hasLocalFilters, minRating,
         </div>
         <span className="tn-badge tn-badge-lagoon" translate="no">Google Maps Places</span>
       </div>
+      <p style={{ margin: '0 0 10px', fontSize: '0.85rem' }}>
+        ¿No aparece una ficha? <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`} target="_blank" rel="noopener noreferrer">Buscar “{query}” directamente en Google Maps</a>.
+      </p>
 
       {hasLocalFilters && (
         <p style={{ margin: '0 0 8px', fontSize: '0.84rem', color: 'var(--rutea-ink-muted)' }}>
@@ -280,6 +284,17 @@ export default function GooglePlaces({ query, token, hasLocalFilters, minRating,
             </li>
           ))}
         </ul>
+      )}
+
+      {Boolean(matchesWithoutPhotos?.length) && (
+        <section className="tn-empty" aria-label="Coincidencias sin foto">
+          <h3>Lugares encontrados sin foto disponible</h3>
+          <p>El filtro de fotos sigue activo; estas coincidencias se muestran para que puedas abrirlas en el mapa.</p>
+          <ul>{matchesWithoutPhotos.slice(0, 8).map((place) => <li key={place.id}>
+            <strong>{place.displayName?.text}</strong>{place.formattedAddress && ` · ${place.formattedAddress}`} ·{' '}
+            <a href={place.googleMapsUri || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${place.displayName?.text ?? ''} ${place.formattedAddress ?? ''}`)}`} target="_blank" rel="noopener noreferrer">Abrir en Google Maps</a>
+          </li>)}</ul>
+        </section>
       )}
 
       {details && (

@@ -17,7 +17,7 @@ function credentials(body) {
   return { email, password };
 }
 
-function createAuthController(database, secret, requireEmail) {
+function createAuthController(database, secret, requireEmail, allowRegistration = true) {
   const administratorEmails = new Set((process.env.RUTEA_ADMIN_EMAILS || '').split(',')
     .map((email) => email.trim().toLowerCase()).filter(Boolean));
   const isAdministratorEmail = (email) => administratorEmails.has(String(email || '').trim().toLowerCase());
@@ -30,6 +30,7 @@ function createAuthController(database, secret, requireEmail) {
     register: async (request, response) => {
       const input = credentials(request.body);
       const name = typeof request.body?.displayName === 'string' ? request.body.displayName.trim() : '';
+      if (!allowRegistration) return response.status(403).json({ error: 'El registro de cuentas está deshabilitado en este entorno.', code: 'REGISTRATION_DISABLED' });
       if (!input || name.length < 1 || name.length > 80) return response.status(400).json({ error: 'Indica nombre, correo y una contraseña de 12 caracteres como mínimo' });
       if (request.body.acceptTerms !== true) return response.status(400).json({ error: 'Acepta los términos y la política de privacidad.' });
       if (requireEmail && !emailConfigured()) return response.status(503).json({ error: 'La verificación por correo no está disponible.' });
@@ -103,6 +104,7 @@ function createAuthController(database, secret, requireEmail) {
       }
       let user = await model.findGoogleUser(database, profile.sub, profile.email);
       if (user?.google_sub && user.google_sub !== profile.sub) return response.status(409).json({ error: 'Ese correo ya está vinculado con otra cuenta de Google.' });
+      if (!user && !allowRegistration) return response.status(403).json({ error: 'El registro de cuentas está deshabilitado en este entorno.', code: 'REGISTRATION_DISABLED' });
       if (user && !user.google_sub) user = await model.linkGoogleUser(database, { id: user.id, sub: profile.sub });
       if (!user) {
         if (acceptTerms !== true) return response.status(428).json({ error: 'Acepta los términos y la política de privacidad para crear tu cuenta.', requiresTerms: true });

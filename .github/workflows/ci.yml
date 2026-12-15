@@ -23,10 +23,16 @@ jobs:
           cache-dependency-path: |
             backend/package-lock.json
             Frontend/package-lock.json
+      - name: Verify repository safety and configuration
+        run: npm run verify:repo
       - name: Install backend dependencies
         run: npm ci --prefix backend
       - name: Install frontend dependencies
         run: npm ci --prefix Frontend
+      - name: Audit backend dependencies
+        run: npm audit --prefix backend
+      - name: Audit frontend dependencies
+        run: npm audit --prefix Frontend
       - name: Test backend
         run: npm test --prefix backend
       - name: Lint frontend

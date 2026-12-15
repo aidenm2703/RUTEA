@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { BookOpen, CalendarDays, Compass, Coins, Accessibility, Languages, ListChecks, Briefcase, MessageCircle, Route, ShieldCheck, Sparkles, Stamp, Trees } from 'lucide-react'
 import { api } from './services/api'
 import AgentAssistant from './AgentAssistant'
+import { useLiveLocation } from './services/liveLocation'
 import './AgentCard.css'
 
 const ICONS = {
@@ -22,6 +23,28 @@ const ICONS = {
   orquestador: Sparkles,
 }
 
+const LOCATION_AWARE_AGENTS = new Set([
+  'preguntale', 'itinerario', 'accesibilidad', 'maleta', 'presupuesto',
+  'explorador', 'eventos', 'planificador', 'cultura', 'biodiversidad', 'sellos',
+])
+
+const FACTS = {
+  explorador: 'Costa Rica reúne más del 5 % de la biodiversidad mundial en menos del 0,1 % de la superficie terrestre.',
+  eventos: 'La agenda cultural del país incluye ferias comunales y actividades gratuitas organizadas en cada provincia.',
+  planificador: 'En Costa Rica, una ruta corta en kilómetros puede tardar más por montaña, lluvia o caminos sinuosos.',
+  itinerario: 'Agrupar paradas cercanas por día suele dejar más tiempo para disfrutar y menos para trasladarse.',
+  presupuesto: 'El precio oficial de los combustibles cambia con los ajustes publicados por RECOPE.',
+  maleta: 'En una misma salida puede haber sol en la costa y lluvia en la montaña: revisa el pronóstico del destino.',
+  accesibilidad: 'Las condiciones de acceso pueden cambiar; conviene confirmar directamente con cada sitio antes de viajar.',
+  preguntale: 'Cada región tiene historias y detalles locales que no siempre aparecen en las guías generales.',
+  biodiversidad: 'Observar fauna a distancia y sin alimentar animales ayuda a proteger sus hábitos naturales.',
+  sellos: 'Cada visita registrada en tu pasaporte puede acercarte a nuevos retos y colecciones.',
+  recuerdos: 'Tu pasaporte convierte los lugares visitados en una bitácora personal de Costa Rica.',
+  cultura: '“Pura vida” puede ser saludo, agradecimiento o una forma de decir que todo está bien.',
+  moderacion: 'Una reseña útil cuenta qué ocurrió, cuándo y qué puede esperar otra persona visitante.',
+  privacidad: 'Puedes revisar, corregir y borrar los recuerdos que RUTEA guarda con tu consentimiento.',
+}
+
 // Catálogo de chat compartido entre tarjetas: se pide una sola vez por sesión.
 let catalogPromise = null
 function loadCatalog(token) {
@@ -38,10 +61,11 @@ function loadCatalog(token) {
  * Tarjeta de un agente dentro de su sección. Saluda con su nombre y función, recuerda lo que la persona
  * permitió guardar y, si el agente conversa, ofrece el chat como recurso secundario.
  */
-export default function AgentCard({ agentId, token, initialPrompt = null, context = null, compact = false, autoRun = false }) {
+export default function AgentCard({ agentId, token, initialPrompt = null, context = null, compact = false, autoRun = false, onSaveItinerary = null, provinces = [], cantons = [] }) {
   const [greeting, setGreeting] = useState(null)
   const [catalog, setCatalog] = useState(null)
   const [open, setOpen] = useState(Boolean(initialPrompt))
+  const liveLocation = useLiveLocation()
 
   useEffect(() => {
     if (!token || !agentId) return undefined
@@ -66,6 +90,14 @@ export default function AgentCard({ agentId, token, initialPrompt = null, contex
   const Icon = ICONS[agentId] ?? Sparkles
   const agent = catalog?.agents?.find((item) => item.id === agentId) ?? null
   const canChat = Boolean(greeting.chat && agent)
+  const hasExplicitLocation = context && (Object.hasOwn(context, 'ubicacionActual') || Object.hasOwn(context, 'location'))
+  const sharedCoordinates = LOCATION_AWARE_AGENTS.has(agentId) ? liveLocation.coordinates : null
+  const chatContext = context || sharedCoordinates
+    ? {
+        ...(context ?? {}),
+        ...(!hasExplicitLocation && sharedCoordinates ? { ubicacionActual: sharedCoordinates } : {}),
+      }
+    : null
 
   return (
     <article className={`agent-card${compact ? ' agent-card--compact' : ''}`} aria-label={`Agente ${greeting.nombre}`}>
@@ -78,6 +110,7 @@ export default function AgentCard({ agentId, token, initialPrompt = null, contex
       </header>
 
       <p className="agent-card-greeting">{greeting.saludo}</p>
+      {FACTS[agentId] && <p className="agent-card-fact"><Sparkles size={14} aria-hidden="true" /> <span><strong>Dato para llevar:</strong> {FACTS[agentId]}</span></p>}
       {greeting.recuerdo && <p className="agent-card-memory"><span aria-hidden="true">✦</span> {greeting.recuerdo}</p>}
       {!greeting.memoriaActiva && (
         <p className="agent-card-hint">Activa la memoria en Ajustes si quieres que recuerde tus gustos.</p>
@@ -85,7 +118,7 @@ export default function AgentCard({ agentId, token, initialPrompt = null, contex
 
       {canChat && !open && (
         <button type="button" className="agent-card-chat-btn" onClick={() => setOpen(true)}>
-          <MessageCircle size={14} aria-hidden="true" /> Hablar con {greeting.nombre}
+          <MessageCircle size={14} aria-hidden="true" /> ¿Quieres saber más de Costa Rica? Pregúntale a {greeting.nombre}
         </button>
       )}
 
@@ -97,7 +130,10 @@ export default function AgentCard({ agentId, token, initialPrompt = null, contex
             available={catalog?.available !== false}
             autoSend={autoRun}
             token={token}
-            context={initialPrompt ? { prompt: initialPrompt, ...(context ?? {}) } : context}
+            onSaveItinerary={onSaveItinerary}
+            provinces={provinces}
+            cantons={cantons}
+            context={initialPrompt ? { prompt: initialPrompt, ...(chatContext ?? {}) } : chatContext}
           />
         </div>
       )}

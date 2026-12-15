@@ -58,7 +58,10 @@ function sanitizeProactiveInput(body) {
   const forecast = ctx.forecast && typeof ctx.forecast === 'object' ? {
     rainProbability: toNumber(ctx.forecast.rainProbability, 0, 100),
     maxCelsius: toNumber(ctx.forecast.maxCelsius, -10, 60),
+    currentCelsius: toNumber(ctx.forecast.currentCelsius, -10, 60),
+    precipitationMm: toNumber(ctx.forecast.precipitationMm, 0, 500),
   } : null;
+  const area = clampText(ctx.area, 80);
 
   const place = ctx.place && typeof ctx.place === 'object' ? {
     name: clampText(ctx.place.name, 80),
@@ -81,7 +84,7 @@ function sanitizeProactiveInput(body) {
     provincesVisited: Math.max(0, Math.min(TOTAL_PROVINCES, Math.trunc(Number(ctx.passport.provincesVisited) || 0))),
   } : null;
 
-  return { surface, dismissed, nearby, forecast, place, trip, passport };
+  return { surface, dismissed, nearby, forecast, area, place, trip, passport };
 }
 
 /** Preferencias de memoria ya filtradas por consentimiento (el llamador decide si se pasan). */
@@ -136,6 +139,20 @@ function candidatesForMap(input, prefs) {
       titulo: `Calor fuerte (${Math.round(input.forecast.maxCelsius)} °C)`, mensaje: 'Lleva agua extra, protector solar y una gorra.',
       porqueTeLoDigo: 'La máxima prevista para la zona supera los 30 °C.',
       accion: { tipo: 'ver-clima', etiqueta: 'Ver pronóstico' } }));
+  }
+  if (input.forecast && (input.forecast.precipitationMm > 0 || input.forecast.currentCelsius >= 27)) {
+    const rainNow = input.forecast.precipitationMm > 0;
+    const temperature = input.forecast.currentCelsius;
+    out.push(insight({
+      id: rainNow ? 'mapa-clima-ahora-lluvia' : 'mapa-clima-ahora-calor',
+      agenteId: 'maleta', tipo: 'clima', prioridad: 95,
+      titulo: rainNow ? `Lluvia ahora${input.area ? ` cerca de ${input.area}` : ' cerca de ti'}` : `Calor ahora${input.area ? ` cerca de ${input.area}` : ' cerca de ti'}`,
+      mensaje: rainNow
+        ? `${input.forecast.precipitationMm} mm de precipitacion en este momento${temperature != null ? ` y ${Math.round(temperature)} C` : ''}. Si vas a salir, lleva impermeable y elige una actividad bajo techo.`
+        : `${Math.round(temperature)} C ahora. Lleva agua, protector solar y busca sombra durante la caminata.`,
+      porqueTeLoDigo: 'Esta sugerencia usa el clima actual de la ubicacion que compartiste.',
+      accion: { tipo: 'ver-clima', etiqueta: 'Ver clima y pronostico' },
+    }));
   }
   if (first && prefs.accessibilityNeeds.length) {
     out.push(insight({ id: 'mapa-accesible', agenteId: 'accesibilidad', tipo: 'accesibilidad', prioridad: 75,

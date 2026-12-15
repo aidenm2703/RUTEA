@@ -22,6 +22,7 @@ import { accessibilityLabels, categories, cuisineLabel, filterPlaces, googlePric
 import { triggerDropletBurst } from './utils/burst'
 import { pulseRouteBar, runViewTransition } from './utils/view-transition'
 import { subscribeCommunityStream } from './utils/realtime'
+import { stopLiveLocationWatch } from './services/liveLocation'
 import './App.css'
 import './Landing.css'
 import './TravelJournal.css'
@@ -90,7 +91,7 @@ function decodeJwtExpMs(jwtToken) {
 }
 
 function getSessionExpiryMs(jwtToken) {
-  const storedRaw = Number(localStorage.getItem('rutea-session-expires'))
+  const storedRaw = Number(sessionStorage.getItem('rutea-session-expires') || localStorage.getItem('rutea-session-expires'))
   const storedExp = Number.isFinite(storedRaw) && storedRaw > 0 ? storedRaw : null
   const jwtExp = decodeJwtExpMs(jwtToken)
   if (storedExp && jwtExp) return Math.min(storedExp, jwtExp)
@@ -98,7 +99,9 @@ function getSessionExpiryMs(jwtToken) {
 }
 
 function readStoredSession() {
-  const token = localStorage.getItem('rutea-session') || sessionStorage.getItem('rutea-session') || ''
+  const sessionToken = sessionStorage.getItem('rutea-session') || ''
+  const legacyToken = localStorage.getItem('rutea-session') || ''
+  const token = sessionToken || legacyToken
   if (!token) return ''
   const expMs = getSessionExpiryMs(token)
   if (expMs && Date.now() >= expMs) {
@@ -106,6 +109,13 @@ function readStoredSession() {
     localStorage.removeItem('rutea-session-expires')
     sessionStorage.removeItem('rutea-session')
     return ''
+  }
+  if (!sessionToken && legacyToken) {
+    sessionStorage.setItem('rutea-session', legacyToken)
+    const expires = localStorage.getItem('rutea-session-expires')
+    if (expires) sessionStorage.setItem('rutea-session-expires', expires)
+    localStorage.removeItem('rutea-session')
+    localStorage.removeItem('rutea-session-expires')
   }
   return token
 }
@@ -182,7 +192,12 @@ export default function App() {
     if (h === '#privacidad-legal') return 'legal'
     return 'landing'
   })
+  const [registrationEnabled, setRegistrationEnabled] = useState(false)
   const [soundEnabled, setSoundEnabled] = useState(() => localStorage.getItem('rutea-sounds') !== 'off')
+
+  useEffect(() => {
+    api('auth/config').then((config) => setRegistrationEnabled(config.registrationEnabled === true)).catch(() => setRegistrationEnabled(false))
+  }, [])
   const notebookRef = useRef(null)
   const [showFiltersModal, setShowFiltersModal] = useState(false)
 
@@ -395,6 +410,10 @@ export default function App() {
   }, [selectedPlace?.slug, token])
 
   const updateSession = useCallback((value) => {
+    if (!value) {
+      stopLiveLocationWatch()
+      localStorage.removeItem('rutea-location-consent')
+    }
     if (!value && token) {
       api('auth/logout', { token, method: 'POST' }).catch(() => {})
     }
@@ -414,13 +433,15 @@ export default function App() {
       const jwtExp = decodeJwtExpMs(value)
       const threeDaysFromNow = Date.now() + SESSION_DURATION_MS
       const expiresAt = jwtExp ? Math.min(jwtExp, threeDaysFromNow) : threeDaysFromNow
-      localStorage.setItem('rutea-session', value)
-      localStorage.setItem('rutea-session-expires', String(expiresAt))
-      sessionStorage.removeItem('rutea-session')
+      sessionStorage.setItem('rutea-session', value)
+      sessionStorage.setItem('rutea-session-expires', String(expiresAt))
+      localStorage.removeItem('rutea-session')
+      localStorage.removeItem('rutea-session-expires')
     } else {
       localStorage.removeItem('rutea-session')
       localStorage.removeItem('rutea-session-expires')
       sessionStorage.removeItem('rutea-session')
+      sessionStorage.removeItem('rutea-session-expires')
     }
     const nextView = value ? 'explorar' : 'inicio'
     sessionStorage.setItem('rutea-view', nextView)
@@ -618,6 +639,7 @@ export default function App() {
           <AuthPage
             onLogin={updateSession}
             register={authView === 'register'}
+            registrationEnabled={registrationEnabled}
             setRegister={(isReg) => openAuthPage(isReg)}
             onBack={closeAuthPage}
           />
@@ -837,6 +859,8 @@ export default function App() {
                       <InteractiveMap
                         token={token}
                         places={visiblePlaces}
+                        provinces={catalog.provinces}
+                        cantons={catalog.cantons}
                         insightSlug={mapInsightSlug}
                         onSelectPlace={(place) => changeFilters({ ...emptyFilters, search: place.name })}
                         onOpenDetail={(place) => setSelectedPlace(place)}
@@ -949,7 +973,7 @@ export default function App() {
                 </div>
               </header>
 
-              <AgentCard agentId="explorador" token={token} />
+              <AgentCard agentId="explorador" token={token} provinces={catalog.provinces} cantons={catalog.cantons} />
               <ProactiveNudge
                 surface="explorar"
                 token={token}

@@ -79,7 +79,7 @@ La interfaz diferencia estos resultados del catálogo de RUTEA. El backend manti
 1. Completar cuentas y roles con verificación y recuperación por correo, y consentimiento versionado.
 2. Catálogo editorial con accesibilidad documentada, favoritos, reseñas, moderación y gestión de establecimientos.
 3. Viajes, pasaporte, insignias, amistades y fotos privadas en Supabase Storage.
-4. Completar distancias PostGIS y verificar Brevo y activar los flujos de n8n con la configuración del entorno de entrega.
+4. Completar distancias PostGIS y verificar Brevo en el entorno de entrega. Los flujos n8n importables y sus pasos de activación externa están en [n8n/README.md](../n8n/README.md); no se activan desde Git porque requieren credenciales y dominio de la instancia.
 
 Registra cada actualización en la rama `Aiden` con un commit que describa el cambio.
 ### Demo local

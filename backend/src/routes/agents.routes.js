@@ -38,6 +38,46 @@ function createAgentsRouter(database, gemini, exchange, forecastService, service
   const available = Boolean(credentials.length || (gemini?.key && gemini?.model));
   const { recope, events, biodiversity, geoExplore, routing, googlePlacesKey, elevation, earthquakes, semanticCatalog, exploreData } = services;
 
+  function safeAgentSurfaceContext(value) {
+    if (!value || typeof value !== 'object') return {};
+    const clean = {};
+    if (typeof value.pantalla === 'string') clean.pantalla = value.pantalla.slice(0, 80);
+    const location = value.ubicacionActual ?? value.location;
+    if (location && Number.isFinite(Number(location.lat)) && Number(location.lat) >= 7 && Number(location.lat) <= 12
+      && Number.isFinite(Number(location.lon)) && Number(location.lon) >= -87 && Number(location.lon) <= -82) {
+      clean.ubicacionActual = { lat: Number(location.lat), lon: Number(location.lon) };
+    }
+    const nearby = value.destinosCercanos ?? value.nearby;
+    if (Array.isArray(nearby)) clean.destinosCercanos = nearby.slice(0, 8).map((place) => ({
+      name: String(place?.name ?? '').slice(0, 100),
+      category: String(place?.category ?? '').slice(0, 30),
+      province: String(place?.province ?? place?.province_slug ?? '').slice(0, 50),
+      distanceKm: Number.isFinite(Number(place?.distanceKm)) ? Number(place.distanceKm) : null,
+      address: String(place?.address ?? '').slice(0, 180),
+      url: typeof place?.url === 'string' && /^https:\/\//.test(place.url) ? place.url.slice(0, 500) : null,
+      costStatus: ['free', 'paid', 'unknown'].includes(place?.costStatus) ? place.costStatus : null,
+      source: String(place?.source ?? '').slice(0, 60),
+    })).filter((place) => place.name);
+    const forecast = value.pronóstico ?? value.pronostico ?? value.forecast;
+    if (forecast && typeof forecast === 'object') {
+      clean.pronostico = {};
+      if (forecast.current && typeof forecast.current === 'object') {
+        clean.pronostico.actual = {
+          temperatureCelsius: Number.isFinite(Number(forecast.current.temperatureCelsius)) ? Number(forecast.current.temperatureCelsius) : null,
+          feelsLikeCelsius: Number.isFinite(Number(forecast.current.feelsLikeCelsius)) ? Number(forecast.current.feelsLikeCelsius) : null,
+          precipitationMm: Number.isFinite(Number(forecast.current.precipitationMm)) ? Number(forecast.current.precipitationMm) : null,
+        };
+      }
+      if (Array.isArray(forecast.days)) clean.pronostico.dias = forecast.days.slice(0, 5).map((day) => ({
+        date: String(day?.date ?? '').slice(0, 10),
+        minCelsius: Number.isFinite(Number(day?.minCelsius)) ? Number(day.minCelsius) : null,
+        maxCelsius: Number.isFinite(Number(day?.maxCelsius)) ? Number(day.maxCelsius) : null,
+        rainProbability: Number.isFinite(Number(day?.rainProbability)) ? Number(day.rainProbability) : null,
+      }));
+    }
+    return clean;
+  }
+
   async function lookupGooglePlacesContext(textQuery) {
     const key = googlePlacesKey || process.env.GOOGLE_PLACES_API_KEY?.trim();
     if (!key || !textQuery) return [];
@@ -64,8 +104,49 @@ function createAgentsRouter(database, gemini, exchange, forecastService, service
     }
   }
 
+  async function lookupGooglePlacesNear(location, prompt) {
+    const key = googlePlacesKey || process.env.GOOGLE_PLACES_API_KEY?.trim();
+    if (!key || !location) return [];
+    const foodIntent = /comer|comida|restaurante|caf[eé]|pizza|snack|antojo|desayuno|almuerzo/i.test(prompt);
+    const types = foodIntent ? ['restaurant', 'cafe', 'bakery'] : ['tourist_attraction', 'park', 'museum', 'restaurant', 'cafe'];
+    try {
+      const result = await requestGoogle(key, 'places:searchNearby', {
+        fields: 'places.id,places.displayName,places.formattedAddress,places.location,places.googleMapsUri,places.primaryType,places.types,places.rating,places.userRatingCount',
+        timeout: 8000,
+        database,
+        body: {
+          includedTypes: types,
+          maxResultCount: 20,
+          languageCode: 'es',
+          regionCode: 'CR',
+          rankPreference: 'DISTANCE',
+          locationRestriction: { circle: { center: { latitude: location.lat, longitude: location.lon }, radius: foodIntent ? 5000 : 12000 } },
+        },
+      });
+      return (result.places ?? []).map((place) => {
+        const lat = place.location?.latitude;
+        const lon = place.location?.longitude;
+        const distanceKm = Number.isFinite(lat) && Number.isFinite(lon)
+          ? Math.hypot((lat - location.lat) * 111, (lon - location.lon) * 70) : null;
+        return {
+          name: place.displayName?.text ?? 'Lugar en Google Maps',
+          address: place.formattedAddress ?? null,
+          category: place.primaryType ?? place.types?.[0] ?? 'destino',
+          distanceKm: distanceKm == null ? null : Number(distanceKm.toFixed(2)),
+          rating: place.rating ?? null,
+          url: place.googleMapsUri ?? null,
+          costStatus: 'unknown',
+          source: 'Google Maps',
+        };
+      }).filter((place) => place.name).sort((a, b) => (a.distanceKm ?? Infinity) - (b.distanceKm ?? Infinity)).slice(0, 10);
+    } catch {
+      return [];
+    }
+  }
+
   router.get('/', (_request, response) => response.json({
-    available,
+    available: true,
+    aiAvailable: available,
     credentialsConfigured: credentials.length,
     agents: agents.map(({ id, name, audience, kind, specialist, complexity, description, inputs, outputs }) => ({
       id, name, audience, kind, specialist, complexity, description, inputs, outputs, example: examples[id],
@@ -197,7 +278,7 @@ function createAgentsRouter(database, gemini, exchange, forecastService, service
     return response.json({ exportedAt: new Date().toISOString(), settings, memories, conversations, messages });
   });
 
-  async function buildCatalogContext(agentId, prompt, provinceSlug, sources) {
+  async function buildCatalogContext(agentId, prompt, provinceSlug, sources, userLocation = null) {
     const province = provinceSlug ? await findProvince(database, provinceSlug) : null;
     if (provinceSlug && !province) throw Object.assign(new Error('Provincia inválida'), { httpStatus: 400 });
     const allProvincesMeta = await listProvinces(database);
@@ -217,7 +298,7 @@ function createAgentsRouter(database, gemini, exchange, forecastService, service
     const words = prompt.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '').match(/[a-z]{4,}/g) ?? [];
     const placeMatches = [];
     const termMatches = [];
-    const regionSummary = regions.map((region) => {
+    let regionSummary = regions.map((region) => {
       if (province || locationIntent.provinceSlug) sources.push({ label: `Información de ${region.name}`, url: region.source_url });
       region.glossary.forEach(({ slug, expression, usage_notes }) => {
         const term = { slug, expression, usage_notes };
@@ -234,25 +315,45 @@ function createAgentsRouter(database, gemini, exchange, forecastService, service
             content: `${place.name}. ${region.name}. ${place.visit_notes}. ${place.subtype ?? ''}. ${place.category ?? ''}. ${place.accessibility_features?.join(' ') ?? ''}`,
             place,
             region: region.name,
+            regionSlug: region.slug,
             score: explicitBonus + words.filter((word) => searchable.includes(word)).length,
+            distanceKm: userLocation && place.latitude != null && place.longitude != null
+              ? Math.hypot((Number(place.latitude) - userLocation.lat) * 111, (Number(place.longitude) - userLocation.lon) * 70)
+              : null,
           });
         }
       }
-      return { name: region.name, curiosity: region.curiosity };
+      return { slug: region.slug, name: region.name, curiosity: region.curiosity };
     });
 
     let topPlaces = [];
     let selectedTerms;
-    if (agentId === 'preguntale' && semanticCatalog) {
+    if (userLocation && !provinceSlug) {
+      const nearest = placeMatches.filter((item) => item.distanceKm != null).sort((a, b) => a.distanceKm - b.distanceKm)[0];
+      if (nearest) {
+        const nearProvince = nearest.regionSlug;
+        regions = regions.filter((region) => region.slug === nearProvince);
+        regionSummary = regionSummary.filter((region) => region.slug === nearProvince);
+        for (let index = placeMatches.length - 1; index >= 0; index -= 1) {
+          if (placeMatches[index].regionSlug !== nearProvince || placeMatches[index].distanceKm > 15) placeMatches.splice(index, 1);
+        }
+      } else {
+        placeMatches.length = 0;
+      }
+    }
+
+    if (agentId === 'preguntale' && semanticCatalog && !userLocation) {
       if (placeMatches.length) topPlaces = await semanticCatalog.rankDocuments(prompt, placeMatches, 5);
       selectedTerms = (await semanticCatalog.rankDocuments(prompt, termMatches, 5)).map(({ term }) => term);
     } else {
-      topPlaces = placeMatches.sort((left, right) => right.score - left.score).slice(0, 12);
+      topPlaces = userLocation
+        ? placeMatches.sort((left, right) => (left.distanceKm ?? Infinity) - (right.distanceKm ?? Infinity)).slice(0, 12)
+        : placeMatches.sort((left, right) => right.score - left.score).slice(0, 12);
       selectedTerms = [...terms.values()].slice(0, 15);
     }
     const firstWithCoords = topPlaces.find(({ place }) => place.latitude != null && place.longitude != null)?.place;
     const places = topPlaces.map(({ place: { slug, name, visit_notes, category, subtype, vegan_menu, canton_code, links, cuisine_codes,
-      vegetarian_options, accessibility_features, services: placeServices, evidence_kind }, region }) => {
+      vegetarian_options, accessibility_features, services: placeServices, evidence_kind }, region, distanceKm }) => {
       const link = links.find(({ kind }) => kind === 'official_site' || kind === 'source');
       if (link) sources.push({ label: name, url: link.url });
       return {
@@ -270,6 +371,7 @@ function createAgentsRouter(database, gemini, exchange, forecastService, service
         accessibility_features,
         services: placeServices,
         evidence_kind,
+        distanceKm: distanceKm == null ? null : Number(distanceKm.toFixed(1)),
       };
     });
     return {
@@ -281,20 +383,24 @@ function createAgentsRouter(database, gemini, exchange, forecastService, service
     };
   }
 
-  async function gatherSpecialistContext(agentId, { prompt, provinceSlug, cantonCode, userId }, sources) {
+  async function gatherSpecialistContext(agentId, { prompt, provinceSlug, cantonCode, userId, location }, sources) {
     const context = {};
     let weather;
     let isGeneral = false;
-    const needsCatalog = ['preguntale', 'itinerario', 'accesibilidad', 'maleta', 'explorador', 'planificador'].includes(agentId);
+    const needsCatalog = ['preguntale', 'itinerario', 'accesibilidad', 'maleta', 'explorador', 'planificador', 'cultura', 'biodiversidad', 'sellos'].includes(agentId);
     let focusPoint = { lat: 9.9333, lon: -84.0833 };
 
     if (needsCatalog) {
-      const cat = await buildCatalogContext(agentId, prompt, provinceSlug, sources);
+      const cat = await buildCatalogContext(agentId, prompt, provinceSlug, sources, location);
       isGeneral = cat.isGeneral;
       if (cat.regions.length) context.regions = cat.regions;
       if (cat.places.length) context.places = cat.places;
       if (cat.glossary.length) context.glossary = cat.glossary;
       focusPoint = cat.focusPoint;
+    }
+    if (location) {
+      focusPoint = location;
+      context.ubicacionActual = 'Costa Rica, ubicación compartida por la persona para esta consulta';
     }
 
     if (isGeneral && agentId === 'preguntale') {
@@ -348,7 +454,15 @@ function createAgentsRouter(database, gemini, exchange, forecastService, service
     if (agentId === 'maleta' || agentId === 'planificador') {
       const fallbackCanton = context.places?.find((p) => Number.isInteger(Number(p.canton_code)))?.canton_code ?? null;
       const resolvedCanton = cantonCode != null ? Number(cantonCode) : (fallbackCanton != null ? Number(fallbackCanton) : null);
-      if (resolvedCanton != null && resolvedCanton >= 101) {
+      if (location && forecastService.forCoordinates) {
+        weather = await forecastService.forCoordinates(location.lat, location.lon);
+        if (weather) sources.push({ label: 'Clima en tu ubicación actual — Open-Meteo', url: weather.source });
+        if (forecastService.airQualityForCoordinates) {
+          const air = await forecastService.airQualityForCoordinates(location.lat, location.lon, 2).catch(() => null);
+          context.calidadAire = air ?? 'Desconocido';
+        }
+      }
+      if (!weather && resolvedCanton != null && resolvedCanton >= 101) {
         weather = await forecastService.forCanton(resolvedCanton, 5);
         context.pronostico = weather ?? 'Desconocido';
         context.reglasEquipaje = weather ? packingRules(weather.days) : [];
@@ -366,6 +480,10 @@ function createAgentsRouter(database, gemini, exchange, forecastService, service
             if (altitude?.points?.[0]) sources.push({ label: 'Open-Elevation', url: altitude.source });
           }
         }
+      }
+      if (weather && location) {
+        context.pronostico = weather;
+        context.reglasEquipaje = packingRules(weather.days ?? []);
       }
     }
 
@@ -402,14 +520,16 @@ function createAgentsRouter(database, gemini, exchange, forecastService, service
     }
 
     if (['explorador', 'eventos', 'planificador'].includes(agentId)) {
-      const gPlaces = await lookupGooglePlacesContext(prompt.trim());
+      const gPlaces = location
+        ? await lookupGooglePlacesNear(location, prompt.trim())
+        : await lookupGooglePlacesContext(prompt.trim());
       if (gPlaces.length) {
         context.establecimientosGooglePlaces = gPlaces;
         sources.push({ label: 'Google Places', url: 'https://maps.google.com/' });
       }
     }
 
-    if (agentId === 'explorador') {
+    if (['explorador', 'biodiversidad'].includes(agentId)) {
       if (geoExplore) {
         const geo = await geoExplore.discoverNearby({ lat: focusPoint.lat, lon: focusPoint.lon, query: prompt.slice(0, 60) }).catch(() => null);
         if (geo) {
@@ -423,7 +543,7 @@ function createAgentsRouter(database, gemini, exchange, forecastService, service
           if (geo.flickr?.photos?.length) sources.push({ label: 'Flickr Creative Commons', url: 'https://www.flickr.com/' });
         }
       }
-      if (biodiversity && /\b(naturaleza|biodiversidad|ave|pajaro|flora|fauna|especie|parque|bosque|volcan)\b/i.test(prompt)) {
+      if (biodiversity && (agentId === 'biodiversidad' || /\b(naturaleza|biodiversidad|ave|pajaro|flora|fauna|especie|parque|bosque|volcan)\b/i.test(prompt))) {
         const bio = await biodiversity.explore({ lat: focusPoint.lat, lon: focusPoint.lon }).catch(() => null);
         if (bio) {
           context.biodiversidad = {
@@ -602,7 +722,6 @@ function createAgentsRouter(database, gemini, exchange, forecastService, service
     const agent = agents.find((item) => item.id === request.params.id);
     if (!agent) return response.status(404).json({ error: 'Agente no encontrado' });
     if (!canRun(agent, request.user.role)) return response.status(403).json({ error: 'Tu rol no tiene acceso a este agente' });
-    if (!available) return response.status(503).json({ error: 'Configura la llave y el modelo de Gemini en el backend' });
 
     const { prompt, provinceSlug, cantonCode, conversation_id: conversationId, context_ref: contextRef } = request.body ?? {};
     if (typeof prompt !== 'string' || prompt.trim().length < 5 || prompt.length > 2500
@@ -627,6 +746,9 @@ function createAgentsRouter(database, gemini, exchange, forecastService, service
 
     try {
       if (agent.id === 'orquestador') {
+        const surfaceContext = safeAgentSurfaceContext(contextRef);
+        const currentLocation = surfaceContext.ubicacionActual;
+        delete surfaceContext.ubicacionActual;
         const selectedSlugs = routeIntent(prompt);
         const specialistsUsed = [];
         let weatherResult = null;
@@ -637,13 +759,13 @@ function createAgentsRouter(database, gemini, exchange, forecastService, service
           if (!specAgent) continue;
           const startedSpec = Date.now();
           const { context, weather } = await gatherSpecialistContext(specSlug, {
-            prompt, provinceSlug, cantonCode, userId: request.user.id,
+            prompt, provinceSlug, cantonCode, userId: request.user.id, location: currentLocation,
           }, sources);
           if (weather) weatherResult = weather;
           let specRes;
           let specErr;
           try {
-          specRes = await generateDetailed(gemini, specAgent, providerPrompt, context, database, { specialistSlug: specSlug });
+            specRes = await generateDetailed(gemini, specAgent, providerPrompt, { ...context, ...surfaceContext }, database, { specialistSlug: specSlug });
             specialistReports.push({ specialist: specSlug, name: specAgent.name, model: specRes.model, summary: specRes.answer });
             specialistsUsed.push(specSlug);
           } catch (error) {
@@ -700,9 +822,13 @@ function createAgentsRouter(database, gemini, exchange, forecastService, service
         });
       }
 
+      const safeSurfaceContext = safeAgentSurfaceContext(contextRef);
+      const currentLocation = safeSurfaceContext.ubicacionActual;
+      delete safeSurfaceContext.ubicacionActual;
       const [{ context, weather, isGeneral }, memoryState] = await Promise.all([
         gatherSpecialistContext(agent.id, {
           prompt, provinceSlug, cantonCode, userId: request.user.id,
+          location: currentLocation,
         }, sources),
         loadMemoryContext(database, {
           userId: request.user.id,
@@ -712,6 +838,7 @@ function createAgentsRouter(database, gemini, exchange, forecastService, service
           contextRef: contextRef || null,
         }),
       ]);
+      const agentContext = { ...context, ...safeSurfaceContext };
       const started = Date.now();
       let res;
       let guardEvent = null;
@@ -720,7 +847,7 @@ function createAgentsRouter(database, gemini, exchange, forecastService, service
         const guarded = await generateWithResponseGuard(
           agent,
           providerPrompt,
-          context,
+          agentContext,
           { specialistSlug: agent.specialist, memoryBlock: memoryState.memoryBlock },
           { isGeneral },
         );
@@ -747,13 +874,17 @@ function createAgentsRouter(database, gemini, exchange, forecastService, service
 
       let savedConvId = conversationId || null;
       if (memoryState.enabled) {
+        const persistedContextRef = contextRef && typeof contextRef === 'object'
+          ? { ...contextRef } : (provinceSlug ? { provinceSlug } : {});
+        delete persistedContextRef.ubicacionActual;
+        delete persistedContextRef.location;
         const persisted = await persistTurnAndExtract(database, {
           userId: request.user.id,
           agentId: agent.id,
           conversationId: savedConvId,
           prompt: providerPrompt,
           answer: res.answer,
-          contextRef: contextRef || (provinceSlug ? { provinceSlug } : {}),
+          contextRef: persistedContextRef,
           retentionDays: memoryState.settings?.agent_history_retention_days || 180,
         }).catch(() => ({ conversationId: savedConvId }));
         savedConvId = persisted.conversationId || savedConvId;
@@ -770,6 +901,21 @@ function createAgentsRouter(database, gemini, exchange, forecastService, service
         ...(isGeneral && {
           suggestions: ['Playa', 'Volcanes y naturaleza', 'Cultura y ciudad'],
           provinceSelector: true,
+        }),
+        ...((agent.id === 'itinerario' || agent.id === 'planificador') && Array.isArray(context.places) && context.places.length > 0 && {
+          itineraryDraft: {
+            title: `Ruta sugerida: ${agentContext.regions?.[0]?.name || 'Costa Rica'}`,
+            provinceSlug: provinceSlug || agentContext.regions?.[0]?.slug || null,
+            days: Math.max(1, Math.min(7, Number((prompt.match(/(\d+)\s*d[ií]as?/i) || [])[1]) || 2)),
+            stops: agentContext.places.filter((place) => place.slug).slice(0, 8).map((place, index) => ({
+              slug: place.slug,
+              name: place.name,
+              category: place.category,
+              province: place.provincia,
+              dayNumber: Math.floor(index / 2) + 1,
+              plannedTime: index % 2 ? '13:30' : '09:00',
+            })),
+          },
         }),
         meta: { model: res.model, specialist: agent.specialist },
       });

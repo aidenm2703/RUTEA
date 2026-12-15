@@ -27,7 +27,7 @@ services:
       - key: INTERNAL_API_KEY
         generateValue: true
       - key: ALLOW_DEMO_REGISTRATION
-        value: "true"
+        value: "false"
       - key: REQUIRE_EMAIL_VERIFICATION
         value: "false"
       - key: RUTEA_AUTO_MIGRATE

@@ -5,7 +5,7 @@ const { createPublicPlacePhotoRouter } = require('../src/routes/place-photos.rou
 const { buildGooglePhotoUrl } = require('../src/services/googlePhotoResolver');
 const { createGeoExploreService } = require('../src/services/geoExploreService');
 
-const FAKE_KEY = 'AIzaSyTestSecretKeyNeverExpose123456789';
+const FAKE_KEY = 'test-google-api-key-not-real';
 const FAKE_JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46]);
 
 function startTestServer(router) {

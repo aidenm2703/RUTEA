@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { Compass, EyeOff, LocateFixed, Minus, Plus, Radar, Search } from 'lucide-react'
@@ -7,6 +7,7 @@ import { catalogPhoto } from './media'
 import { categories } from './utils/catalog-filters'
 import AgentCard from './AgentCard'
 import ProactiveNudge from './ProactiveNudge'
+import { startLiveLocationWatch, stopLiveLocationWatch, useLiveLocation } from './services/liveLocation'
 
 const CR_CENTER = [9.9333, -84.0833]
 const CR_ZOOM = 8
@@ -29,6 +30,29 @@ function computeScaleInfo(lat, zoom) {
   const label = niceMeters >= 1000 ? `${niceMeters / 1000} km` : `${niceMeters} m`
   const ratio = Math.max(1000, Math.round((metersPerPixel * 3779.527) / 1000) * 1000)
   return { barWidth, label, ratioText: `1:${ratio.toLocaleString('es-CR')}` }
+}
+
+const FOOD_CHOICES = [
+  { id: 'tipica', label: 'Comida típica' },
+  { id: 'carne', label: 'Con carne' },
+  { id: 'vegetariana', label: 'Vegetariano' },
+  { id: 'mariscos', label: 'Mariscos' },
+  { id: 'cafe', label: 'Café o algo dulce' },
+  { id: 'cualquiera', label: 'Sorpréndeme' },
+]
+
+function restaurantMatchesCravings(place, cravings) {
+  if (!cravings.length || cravings.includes('cualquiera')) return true
+  const text = `${place.name} ${place.subtype ?? ''} ${place.visit_notes ?? ''} ${(place.cuisine_codes ?? []).join(' ')}`.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
+  return cravings.every((craving) => {
+    if (craving === 'vegetariana') return Boolean(place.vegan_menu || place.vegetarian_options)
+    if (craving === 'carne') return place.meat_options === true
+    if (craving === 'cafe') return (place.cuisine_codes ?? []).includes('coffee_shop') || /cafe|cafeteria|panaderia/.test(text)
+    if (craving === 'mariscos') return (place.cuisine_codes ?? []).includes('seafood') || /marisco|pescado|seafood|fish|sushi/.test(text)
+    if (craving === 'tipica') return (place.cuisine_codes ?? []).some((code) => ['costa_rican', 'local', 'regional'].includes(code))
+      || /comida tipica|comida tradicional|costarricense|casado|gallo pinto/.test(text)
+    return true
+  })
 }
 
 function createAuthTileLayer(token) {
@@ -120,37 +144,73 @@ function buildPopupHtml(place) {
   `
 }
 
-export default function InteractiveMap({ token, places = [], routeGeometry = [], onSelectPlace, onOpenDetail, onHideMap, showSnitLayers = false, insightSlug = null }) {
+export default function InteractiveMap({ token, places = [], routeGeometry = [], provinces = [], cantons = [], onSelectPlace, onOpenDetail, onHideMap, showSnitLayers = false, insightSlug = null }) {
   const mapNodeRef = useRef(null)
   const mapRef = useRef(null)
   const markersLayerRef = useRef(null)
   const routeLayerRef = useRef(null)
   const onSelectPlaceRef = useRef(onSelectPlace)
   const onOpenDetailRef = useRef(onOpenDetail)
+  const liveLocation = useLiveLocation()
 
   const [geoQuery, setGeoQuery] = useState('')
   const [geoResults, setGeoResults] = useState([])
   const [nearby, setNearby] = useState(null)
   const [busyNearby, setBusyNearby] = useState(false)
-  const [locationState, setLocationState] = useState(() => (
-    typeof navigator !== 'undefined' && navigator.geolocation ? 'loading' : 'unavailable'
-  ))
+  const [locationState, setLocationState] = useState('idle')
   const [locationPlaces, setLocationPlaces] = useState([])
+  const [locationRestaurants, setLocationRestaurants] = useState([])
   const [locationForecast, setLocationForecast] = useState(null)
-  const [locationRetry, setLocationRetry] = useState(0)
+  const currentCoords = liveLocation.coordinates
+  const locationAccuracy = liveLocation.accuracy
+  const [discoveryArea, setDiscoveryArea] = useState('current')
+  const [discoveryCategory, setDiscoveryCategory] = useState('all')
+  const [discoveryCost, setDiscoveryCost] = useState('all')
+  const [discoveryRadius, setDiscoveryRadius] = useState(25)
+  const [discovery, setDiscovery] = useState(null)
+  const [discoveryLoading, setDiscoveryLoading] = useState(false)
+  const [discoveryError, setDiscoveryError] = useState('')
+  const [surveyOpen, setSurveyOpen] = useState(false)
+  const [surveyInterests, setSurveyInterests] = useState([])
+  const [savedPreferences, setSavedPreferences] = useState({})
+  const [surveySaved, setSurveySaved] = useState(false)
+  const [foodFilters, setFoodFilters] = useState([])
   const [selectedSlug, setSelectedSlug] = useState('')
   const [viewState, setViewState] = useState({ lat: CR_CENTER[0], lon: CR_CENTER[1], zoom: CR_ZOOM })
+  const loadDiscoveryRef = useRef(null)
+  const discoveryAreaRef = useRef(discoveryArea)
+
+  useEffect(() => {
+    discoveryAreaRef.current = discoveryArea
+  }, [discoveryArea])
 
   useEffect(() => {
     onSelectPlaceRef.current = onSelectPlace
     onOpenDetailRef.current = onOpenDetail
   }, [onSelectPlace, onOpenDetail])
 
+  useEffect(() => {
+    if (!token) return
+    api('me/preferences', { token }).then(({ preferences }) => {
+      if (Array.isArray(preferences?.interests)) setSurveyInterests(preferences.interests)
+      setSavedPreferences(preferences ?? {})
+    }).catch(() => {})
+  }, [token])
+
+  useEffect(() => {
+    if (token && typeof localStorage !== 'undefined' && localStorage.getItem('rutea-location-consent') === 'granted') {
+      startLiveLocationWatch()
+    }
+  }, [token])
+
   const mappable = useMemo(
     () => places.filter((p) => p.latitude != null && p.longitude != null
       && Number.isFinite(Number(p.latitude)) && Number.isFinite(Number(p.longitude))).slice(0, 120),
     [places],
   )
+  const nearbyRestaurants = locationRestaurants
+  const matchingRestaurants = nearbyRestaurants.filter((place) => restaurantMatchesCravings(place, foodFilters))
+  const cravingMatches = matchingRestaurants.slice(0, 5)
 
   // Initialize Leaflet map once
   useEffect(() => {
@@ -204,40 +264,75 @@ export default function InteractiveMap({ token, places = [], routeGeometry = [],
     }
   }, [token, showSnitLayers])
 
-  // The map asks for browser location when it opens, then recommends only from RUTEA's nearby catalog.
-  useEffect(() => {
-    if (!token || typeof navigator === 'undefined' || !navigator.geolocation) return undefined
-    let cancelled = false
-    navigator.geolocation.getCurrentPosition(async ({ coords }) => {
-      if (cancelled) return
-      const lat = Number(coords.latitude)
-      const lon = Number(coords.longitude)
-      if (lat < 7 || lat > 12 || lon < -87 || lon > -82) {
-        setLocationState('outside')
-        return
-      }
-      mapRef.current?.flyTo([lat, lon], 11, { duration: 0.8 })
-      setViewState((current) => ({ ...current, lat, lon, zoom: 11 }))
-      try {
-        const result = await api(`explore/proximity?lat=${lat.toFixed(5)}&lon=${lon.toFixed(5)}&radiusKm=35`, { token })
-        if (cancelled) return
-        const placesNear = result.places ?? []
-        setLocationPlaces(placesNear.slice(0, 3))
+  const loadDiscovery = useCallback(async ({ lat, lon, provinceSlug = '', radiusKm = discoveryRadius, category = discoveryCategory, cost = discoveryCost }) => {
+    if (!token) return
+    setDiscoveryLoading(true)
+    setDiscoveryError('')
+    try {
+      const params = new URLSearchParams({ radiusKm: String(radiusKm), category, cost })
+      if (provinceSlug) params.set('provinceSlug', provinceSlug)
+      else { params.set('lat', String(lat)); params.set('lon', String(lon)) }
+      const data = await api(`explore/discover?${params}`, { token })
+      setDiscovery(data)
+      {
+        const placesNear = [...(data.catalog ?? []), ...(data.google ?? []).map((place) => ({
+          ...place,
+          category: (place.types ?? []).some((type) => ['restaurant', 'cafe', 'bakery'].includes(type)) ? 'restaurant' : place.primaryType,
+          province_slug: data.detectedProvince ?? '',
+          province: data.detectedProvince ?? '',
+        }))].sort((a, b) => (a.distanceKm ?? Infinity) - (b.distanceKm ?? Infinity))
+        setLocationPlaces(placesNear.slice(0, 80))
+        setLocationRestaurants(provinceSlug ? [] : placesNear.filter((place) => place.category === 'restaurant'))
         setLocationState(placesNear.length ? 'ready' : 'empty')
-        const nearestCanton = placesNear.find((place) => place.canton_code)?.canton_code
-        if (nearestCanton) {
-          const weather = await api(`weather?canton=${encodeURIComponent(nearestCanton)}&days=1`, { token }).catch(() => null)
-          if (!cancelled) setLocationForecast(weather?.forecast?.days?.[0] ?? null)
-        }
-      } catch {
-        if (!cancelled) setLocationState('error')
       }
-    }, (error) => {
-      if (cancelled) return
-      setLocationState(error.code === 1 ? 'denied' : 'unavailable')
-    }, { enableHighAccuracy: false, maximumAge: 10 * 60 * 1000, timeout: 12000 })
-    return () => { cancelled = true }
-  }, [token, locationRetry])
+      if (data.center) mapRef.current?.flyTo([data.center.lat, data.center.lon], provinceSlug ? 9 : 12, { duration: 0.8 })
+    } catch (error) {
+      setDiscoveryError(error.message || 'No se pudo buscar lugares en esta zona.')
+      if (!provinceSlug) setLocationState('error')
+    } finally {
+      setDiscoveryLoading(false)
+    }
+  }, [token, discoveryRadius, discoveryCategory, discoveryCost])
+
+  useEffect(() => {
+    loadDiscoveryRef.current = loadDiscovery
+  }, [loadDiscovery])
+
+  // The shared watch stays alive as the traveler moves between RUTEA sections.
+  const lastNearbyRequestRef = useRef(null)
+  const lastWeatherRequestAtRef = useRef(0)
+  useEffect(() => {
+    if (!token || !currentCoords) return
+    const { lat, lon } = currentCoords
+    const now = Date.now()
+    const previous = lastNearbyRequestRef.current
+    const movedKm = previous ? Math.hypot((lat - previous.lat) * 111, (lon - previous.lon) * 70) : Infinity
+    if (discoveryArea === 'current' && (!previous || movedKm >= 0.2 || now - previous.at >= 60_000)) {
+      lastNearbyRequestRef.current = { lat, lon, at: now }
+      setLocationState('loading')
+      void loadDiscoveryRef.current?.({ lat, lon })
+    }
+    if (now - lastWeatherRequestAtRef.current >= 5 * 60_000) {
+      lastWeatherRequestAtRef.current = now
+      api(`weather?lat=${lat.toFixed(4)}&lon=${lon.toFixed(4)}&days=3`, { token })
+        .then((weather) => { if (weather?.forecast) setLocationForecast(weather.forecast) })
+        .catch(() => {})
+    }
+  }, [token, currentCoords, discoveryArea])
+
+  async function saveExplorerSurvey(event) {
+    event.preventDefault()
+    try {
+      const response = await api('me/preferences', { token, method: 'PUT', body: { ...savedPreferences, interests: surveyInterests, dietaryPrefs: savedPreferences.dietary_prefs ?? [], accessibilityNeeds: savedPreferences.accessibility_needs ?? [], travelStyle: savedPreferences.travel_style ?? 'balanced', allowPersonalization: true, passportVisibility: savedPreferences.passport_visibility ?? 'private' } })
+      setSavedPreferences(response.preferences ?? {})
+      setSurveySaved(true)
+      setSurveyOpen(false)
+      const preferenceScore = (place) => Number(surveyInterests.includes(place.category)
+        || (place.category === 'nature' && surveyInterests.includes('biodiversity'))
+        || (place.category === 'restaurant' && surveyInterests.includes('gastronomy')))
+      setLocationPlaces((items) => [...items].sort((a, b) => preferenceScore(b) - preferenceScore(a) || a.distanceKm - b.distanceKm))
+    } catch { setSurveySaved(false) }
+  }
 
   // Render markers whenever mappable places or selection changes
   useEffect(() => {
@@ -342,7 +437,7 @@ export default function InteractiveMap({ token, places = [], routeGeometry = [],
     ? 'login'
     : (typeof navigator === 'undefined' || !navigator.geolocation)
       ? 'unavailable'
-      : locationState
+      : liveLocation.status === 'granted' ? locationState : liveLocation.status
 
   return (
     <section className="p03-map-shell" aria-label="Mapa interactivo de Costa Rica">
@@ -376,19 +471,33 @@ export default function InteractiveMap({ token, places = [], routeGeometry = [],
         <div className="p03-location-guide-heading">
           <div>
             <span className="p03-map-eyebrow">Agente de exploración</span>
-            <h3>{effectiveLocationState === 'loading' ? 'Buscando destinos cerca de ti' : 'Ideas cerca de ti'}</h3>
+            <h3>{effectiveLocationState === 'loading' ? 'Buscando destinos cerca de ti' : discoveryArea === 'current' ? 'Ideas cerca de ti' : `Ideas en ${provinces.find((province) => province.slug === discoveryArea)?.name || 'la provincia elegida'}`}</h3>
           </div>
-          {['denied', 'unavailable', 'error'].includes(effectiveLocationState) && (
+          {['idle', 'denied', 'unavailable', 'error'].includes(effectiveLocationState) && (
             <button
               type="button"
               className="p03-map-tool-btn"
               onClick={() => {
+                if (typeof localStorage !== 'undefined') localStorage.setItem('rutea-location-consent', 'granted')
                 setLocationState('loading')
-                setLocationRetry((value) => value + 1)
+                startLiveLocationWatch()
               }}
             >
               Activar ubicación
             </button>
+          )}
+          {effectiveLocationState === 'granted' && (
+            <button type="button" className="p03-map-tool-btn" onClick={() => {
+              stopLiveLocationWatch()
+              if (typeof localStorage !== 'undefined') localStorage.removeItem('rutea-location-consent')
+              lastNearbyRequestRef.current = null
+              lastWeatherRequestAtRef.current = 0
+              setLocationPlaces([])
+              setLocationRestaurants([])
+              setLocationForecast(null)
+              setDiscovery(null)
+              setLocationState('idle')
+            }}>Dejar de compartir</button>
           )}
         </div>
         {effectiveLocationState === 'login' && <p>Inicia sesión para recibir recomendaciones del catálogo según tu ubicación.</p>}
@@ -398,10 +507,33 @@ export default function InteractiveMap({ token, places = [], routeGeometry = [],
         {effectiveLocationState === 'outside' && <p>La ubicación detectada está fuera de Costa Rica. El mapa sigue disponible para explorar el país.</p>}
         {effectiveLocationState === 'error' && <p>No se pudieron cargar las fichas cercanas. Puedes volver a intentarlo.</p>}
         {effectiveLocationState === 'empty' && <p>No encontramos fichas del catálogo dentro de 35 km. Prueba ampliando la zona con el mapa.</p>}
+        {locationForecast?.current && <p className="p03-location-weather"><strong>Clima ahora cerca de ti:</strong> {locationForecast.current.temperatureCelsius} °C (sensación de {locationForecast.current.feelsLikeCelsius} °C) · precipitación {locationForecast.current.precipitationMm ?? 0} mm. <small>Open-Meteo</small></p>}
+        {locationAccuracy != null && currentCoords && <p className="p03-location-weather"><strong>Ubicación en vivo activa.</strong> Precisión aproximada reportada por el dispositivo: {locationAccuracy} m. Esto depende del GPS, Wi-Fi y permisos del dispositivo.</p>}
+        {nearbyRestaurants.length > 0 && <div className="p03-food-guide">
+          <strong>Encontré {nearbyRestaurants.length} restaurantes del catálogo cerca de ti. ¿Qué se te antoja?</strong>
+          <p>Combina los filtros que quieras. Solo indicaré cocina o dieta cuando esté documentada en la ficha.</p>
+          <div className="p03-food-choices">{FOOD_CHOICES.map((choice) => <button key={choice.id} type="button" className={`p03-map-tool-btn${foodFilters.includes(choice.id) ? ' is-active' : ''}`} aria-pressed={foodFilters.includes(choice.id)} onClick={() => setFoodFilters((current) => current.includes(choice.id) ? current.filter((item) => item !== choice.id) : choice.id === 'cualquiera' ? ['cualquiera'] : [...current.filter((item) => item !== 'cualquiera'), choice.id])}>{choice.label}</button>)}</div>
+          {foodFilters.length > 0 && <>
+            {cravingMatches.length === 0 ? <p>No hay fichas cercanas con todos esos datos de cocina documentados. Quita un filtro para ver más opciones.</p> : <>
+              <p>{matchingRestaurants.length} coincidencias cercanas{foodFilters.includes('vegetariana') ? ' · con opciones vegetarianas documentadas' : ''}{foodFilters.includes('carne') ? ' · con opciones de carne documentadas' : ''}</p>
+              <ul>{cravingMatches.map((place) => <li key={place.slug}><strong>{place.name}</strong> · {place.distanceKm} km</li>)}</ul>
+              <AgentCard key={`antojo-${foodFilters.join('-')}`} agentId="explorador" token={token} compact autoRun provinces={provinces} cantons={cantons} initialPrompt={`Tengo antojo de ${foodFilters.map((id) => FOOD_CHOICES.find((choice) => choice.id === id)?.label.toLowerCase()).join(' y ')}. Recomiéndame lugares para comer cerca de mi ubicación usando estas opciones y no supongas dietas que no pedí.`} context={{ pantalla: 'antojos cerca de mí', ubicacionActual: currentCoords, destinosCercanos: cravingMatches.map(({ name, province_slug, province, category, distanceKm, address, googleMapsUri, costStatus, source }) => ({ name, province: province || province_slug, category, distanceKm, address, url: googleMapsUri, costStatus, source })) }} />
+            </>}
+          </>}
+        </div>}
+        {token && <div className="p03-explorer-survey">
+          <button type="button" className="p03-map-tool-btn" onClick={() => setSurveyOpen((open) => !open)}>{surveySaved ? 'Actualizar mis gustos' : 'Personalizar recomendaciones'}</button>
+          {surveySaved && <small>El Explorador usará tus gustos para ordenar las sugerencias cercanas.</small>}
+          {surveyOpen && <form onSubmit={saveExplorerSurvey}>
+            <strong>¿Qué te gustaría descubrir en Costa Rica?</strong>
+            <div>{[['nature','Naturaleza'],['biodiversity','Aves y biodiversidad'],['culture','Cultura e historia'],['restaurant','Comida local'],['rural','Turismo rural'],['free','Actividades gratis']].map(([id,label]) => <label key={id}><input type="checkbox" checked={surveyInterests.includes(id)} onChange={(event) => setSurveyInterests((list) => event.target.checked ? [...list,id] : list.filter((item) => item !== id))} /> {label}</label>)}</div>
+            <button type="submit" className="p03-map-tool-btn">Guardar preferencias</button>
+          </form>}
+        </div>}
         {locationPlaces.length > 0 && (
           <div className="p03-location-guide-content">
             <ul className="p03-location-suggestions">
-              {locationPlaces.map((place) => (
+              {locationPlaces.slice(0, 3).map((place) => (
                 <li key={place.slug}>
                   <strong>{place.name}</strong>
                   <span>{place.distanceKm} km · {place.category === 'nature' ? 'Naturaleza y aire libre' : place.category === 'culture' ? 'Cultura y patrimonio' : place.category === 'restaurant' ? 'Comida local' : 'Destino de Costa Rica'}</span>
@@ -412,17 +544,88 @@ export default function InteractiveMap({ token, places = [], routeGeometry = [],
             <ProactiveNudge
               surface="mapa"
               token={token}
+              onAction={() => {
+                setDiscoveryArea('current')
+                if (currentCoords) mapRef.current?.flyTo([currentCoords.lat, currentCoords.lon], 12, { duration: 0.8 })
+              }}
               context={{
                 nearby: locationPlaces.map(({ name, category, distanceKm }) => ({ name, category, distanceKm })),
-                forecast: locationForecast ? { rainProbability: locationForecast.rainProbability, maxCelsius: locationForecast.maxCelsius } : null,
+                area: discovery?.detectedProvince ?? null,
+                forecast: discoveryArea === 'current' && locationForecast ? {
+                  rainProbability: locationForecast.days?.[0]?.rainProbability ?? null,
+                  maxCelsius: locationForecast.days?.[0]?.maxCelsius ?? null,
+                  currentCelsius: locationForecast.current?.temperatureCelsius ?? null,
+                  precipitationMm: locationForecast.current?.precipitationMm ?? null,
+                } : null,
               }}
             />
             <div className="p03-location-agent-buttons">
-              <AgentCard agentId="explorador" token={token} compact autoRun initialPrompt="¿Qué puedo hacer cerca?" context={{ pantalla: 'mapa vivo', destinosCercanos: locationPlaces.map(({ name, province_slug, category, distanceKm }) => ({ name, province_slug, category, distanceKm })) }} />
-              <AgentCard agentId="maleta" token={token} compact autoRun initialPrompt="¿Qué llevo para esta zona?" context={{ cantón: locationPlaces.find((place) => place.canton_code)?.canton_code, pronóstico: locationForecast, destinosCercanos: locationPlaces.map(({ name, category }) => ({ name, category })) }} />
+              <AgentCard agentId="explorador" token={token} compact autoRun provinces={provinces} cantons={cantons} initialPrompt="¿Qué puedo hacer cerca?" context={{ pantalla: 'mapa vivo', provinceSlug: discoveryArea === 'current' ? null : discoveryArea, ubicacionActual: discoveryArea === 'current' ? currentCoords : null, destinosCercanos: locationPlaces.slice(0, 8).map(({ name, province_slug, province, category, distanceKm, address, googleMapsUri, costStatus, source }) => ({ name, province: province || province_slug, category, distanceKm, address, url: googleMapsUri, costStatus, source })) }} />
+              <AgentCard agentId="maleta" token={token} compact autoRun provinces={provinces} cantons={cantons} initialPrompt="Con el clima actual de mi ubicación y estos destinos cercanos, ¿qué debo llevar y qué actividades me convienen hoy?" context={{ provinceSlug: discoveryArea === 'current' ? null : discoveryArea, ubicacionActual: discoveryArea === 'current' ? currentCoords : null, pronóstico: locationForecast, destinosCercanos: locationPlaces.slice(0, 8).map(({ name, province_slug, province, category, distanceKm, address, googleMapsUri, costStatus, source }) => ({ name, province: province || province_slug, category, distanceKm, address, url: googleMapsUri, costStatus, source })) }} />
             </div>
           </div>
         )}
+        {locationPlaces.length === 0 && discoveryArea === 'current' && currentCoords && locationForecast && (
+          <ProactiveNudge
+            surface="mapa"
+            token={token}
+            onAction={() => {
+              if (currentCoords) mapRef.current?.flyTo([currentCoords.lat, currentCoords.lon], 12, { duration: 0.8 })
+            }}
+            context={{
+              area: discovery?.detectedProvince ?? null,
+              forecast: {
+                rainProbability: locationForecast.days?.[0]?.rainProbability ?? null,
+                maxCelsius: locationForecast.days?.[0]?.maxCelsius ?? null,
+                currentCelsius: locationForecast.current?.temperatureCelsius ?? null,
+                precipitationMm: locationForecast.current?.precipitationMm ?? null,
+              },
+            }}
+          />
+        )}
+        <div className="p03-discovery-panel" aria-label="Explorar lugares y actividades">
+          <div className="p03-location-guide-heading">
+            <div><span className="p03-map-eyebrow">Catálogo RUTEA + Google Maps</span><h3>Explora qué hacer aquí o en otra provincia</h3></div>
+          </div>
+          <div className="p03-discovery-controls">
+            <label>Zona<select value={discoveryArea} onChange={(event) => setDiscoveryArea(event.target.value)}>
+              <option value="current">Mi ubicación actual</option>
+              {provinces.map((province) => <option key={province.slug} value={province.slug}>{province.name}</option>)}
+            </select></label>
+            <label>Actividad<select value={discoveryCategory} onChange={(event) => setDiscoveryCategory(event.target.value)}>
+              <option value="all">Todas</option><option value="nature">Naturaleza y aire libre</option><option value="culture">Cultura e historia</option><option value="food">Comida</option>
+            </select></label>
+            <label>Costo<select value={discoveryCost} onChange={(event) => setDiscoveryCost(event.target.value)}>
+              <option value="all">Cualquier costo</option><option value="free">Gratis documentado</option><option value="paid">De pago documentado</option><option value="unknown">Precio por confirmar</option>
+            </select></label>
+            <label>Radio<select value={discoveryRadius} onChange={(event) => setDiscoveryRadius(Number(event.target.value))}>
+              {[5, 10, 25, 50].map((radius) => <option key={radius} value={radius}>{radius} km</option>)}
+            </select></label>
+            <button type="button" className="p03-map-tool-btn" disabled={discoveryLoading || (discoveryArea === 'current' && !currentCoords)} onClick={() => {
+              if (discoveryArea === 'current') { if (currentCoords) void loadDiscovery({ ...currentCoords }) }
+              else void loadDiscovery({ provinceSlug: discoveryArea })
+            }}>{discoveryLoading ? 'Buscando…' : 'Buscar opciones'}</button>
+          </div>
+          {discoveryArea === 'current' && !currentCoords && <p>Activa tu ubicación arriba para recomendarte lugares cercanos, o elige una provincia.</p>}
+          {discoveryError && <p role="status">{discoveryError}</p>}
+          {discovery && <>
+            <p className="p03-discovery-summary">{discovery.scope === 'province' ? `Explorando ${discovery.province}` : `Tu ubicación actual${discovery.detectedProvince ? ` · cerca de ${discovery.detectedProvince}` : ''} · radio de ${discovery.radiusKm} km`} · {discovery.catalog.length + discovery.google.length} opciones encontradas</p>
+            {!discovery.googleSearchAvailable && <p>La búsqueda ampliada de Google Maps no está configurada temporalmente; mostramos el catálogo RUTEA.</p>}
+            {discovery.googleSearchAvailable && discovery.google.length === 0 && <p>Google Maps no devolvió más lugares para esos filtros. Prueba otra categoría o amplía la zona.</p>}
+            <div className="p03-discovery-results">
+              {[...discovery.catalog, ...discovery.google].slice(0, 30).map((place) => <article className="p03-discovery-card" key={place.slug || place.id}>
+                <div><strong>{place.name}</strong><small>{place.distanceKm != null ? `${place.distanceKm} km · ` : ''}{place.province || place.address || place.primaryType || place.subtype || 'Actividad o destino'}</small></div>
+                <span className={`p03-cost-tag p03-cost-tag--${place.costStatus}`}>{place.costStatus === 'free' ? 'Gratis documentado' : place.costStatus === 'paid' ? 'De pago documentado' : 'Precio por confirmar'}</span>
+                <small className="p03-source-tag">{place.source}{place.rating ? ` · ★ ${place.rating} (${place.userRatingCount || 0})` : ''}{place.openNow === true ? ' · Abierto' : place.openNow === false ? ' · Cerrado' : ''}</small>
+                {place.address && <small>{place.address}</small>}
+                {place.latitude != null && place.longitude != null && <button type="button" className="p03-map-tool-btn" onClick={() => mapRef.current?.flyTo([place.latitude, place.longitude], 14, { duration: 0.8 })}>Ubicar en el mapa</button>}
+                {place.googleMapsUri && <a href={place.googleMapsUri} target="_blank" rel="noopener noreferrer">Ver en Google Maps ↗</a>}
+                {place.slug && <button type="button" className="p03-map-tool-btn" onClick={() => onOpenDetailRef.current?.(place)}>Ver ficha RUTEA</button>}
+              </article>)}
+            </div>
+            <small>El costo solo se marca como gratis o de pago cuando RUTEA tiene ese dato documentado. En los demás casos, confirma el precio con el lugar.</small>
+          </>}
+        </div>
       </section>
 
       <form className="p03-geocode-bar" onSubmit={runGeocode}>
