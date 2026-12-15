@@ -2,7 +2,6 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import {
   Accessibility,
   ArrowRight,
-  Bookmark,
   CloudRain,
   Compass,
   Database,
@@ -319,6 +318,7 @@ export default function Landing({ onLogin, onOpenAuth, onOpenHelpLegal, onExplor
   const [stampFilter, setStampFilter] = useState('todos')
   const [stampLimit, setStampLimit] = useState(12)
   const [dailyPick] = useState(() => getDailyRecommendation())
+  const [videoReady, setVideoReady] = useState(false)
   const rootRef = useRef(null)
 
   const filteredStamps =
@@ -419,144 +419,165 @@ export default function Landing({ onLogin, onOpenAuth, onOpenHelpLegal, onExplor
     })
   }
 
+  const heroProvinces = [
+    { slug: 'san-jose', name: 'San José' },
+    { slug: 'alajuela', name: 'Alajuela' },
+    { slug: 'cartago', name: 'Cartago' },
+    { slug: 'heredia', name: 'Heredia' },
+    { slug: 'guanacaste', name: 'Guanacaste' },
+    { slug: 'puntarenas', name: 'Puntarenas' },
+    { slug: 'limon', name: 'Limón' },
+  ]
+
   const heroSection = (
-    <section id="portada-rutea" aria-label="Portada de RUTEA" className={`landing-hero ${onLogin ? 'landing-hero--public' : 'landing-hero--cover'}`}>
-      <img className="landing-cover" src={photos.forest.src} alt="" fetchPriority="high" />
-      <div className="landing-hero-inner">
-        <div className="hero-telemetry-bar">
-          <div className="hero-telemetry-left">
-            <span className="glass-forest telemetry-tag">
-              <Bookmark size={13} aria-hidden="true" />
-              ENTRADA DE BITÁCORA Nº 001 · COSTA RICA
-            </span>
-            <span className="hero-handwriting">— &ldquo;Conociendo lo nuestro&rdquo;</span>
-          </div>
-          <div className="glass-forest telemetry-coords">
-            <span className="live-dot" aria-hidden="true" />
-            <span>9°44&apos;51&quot; N, 84°14&apos;02&quot; O</span>
-          </div>
+    <section
+      id="portada-rutea"
+      aria-label="Portada de RUTEA"
+      className={`rutea-video-hero ${onLogin ? 'rutea-video-hero--public' : 'rutea-video-hero--cover'}`}
+    >
+      {/* Capa de video ambiental en bucle (se muestra en la mitad inferior) */}
+      <div className="rvh-media-stage" aria-hidden="true">
+        <img
+          className={`rvh-fallback-img ${videoReady ? 'is-hidden' : ''}`}
+          src={photos.forest.src}
+          alt=""
+          fetchPriority="high"
+        />
+        <video
+          className={`rvh-bg-video ${videoReady ? 'is-ready' : ''}`}
+          src="/videos/hero-costa-rica.mp4"
+          poster={photos.forest.src}
+          autoPlay
+          loop
+          muted
+          playsInline
+          onCanPlay={() => setVideoReady(true)}
+        />
+      </div>
+
+      {/* Máscaras de degradado marfil superior + velo oscuro inferior para legibilidad */}
+      <div className="rvh-fade-top-cap" aria-hidden="true" />
+      <div className="rvh-fade-top-soft" aria-hidden="true" />
+      <div className="rvh-fade-bottom-scrim" aria-hidden="true" />
+
+      {/* Contenido editorial centrado */}
+      <div className="rvh-content">
+        <div className="rvh-proof-pill rvh-fade-up" style={{ animationDelay: '0.15s' }}>
+          <span className="rvh-avatars" aria-hidden="true">
+            <span className="rvh-av rvh-av--1">CR</span>
+            <span className="rvh-av rvh-av--2">SJ</span>
+            <span className="rvh-av rvh-av--3">GU</span>
+          </span>
+          <span>7 provincias · 84 cantones · +500 destinos verificados</span>
         </div>
 
-        <div className="hero-grid">
-          <div className="hero-copy">
-            <h1>
-              Tu próxima historia <span className="hero-accent-word">empieza aquí</span>.
-            </h1>
-            <p className="hero-lead">
-              Descubre destinos por provincia y cantón, consulta agentes locales y guarda cada visita como un sello en
-              tu pasaporte de Costa Rica.
-            </p>
+        <h1 className="rvh-heading rvh-fade-up" style={{ animationDelay: '0.25s' }}>
+          <span className="rvh-heading-solid">Tu ruta, tu experiencia.</span>
+          <span className="rvh-heading-gradient">Costa Rica, en tu bitácora.</span>
+        </h1>
 
-            {/* Dock de búsqueda con Glassmorphism cálido */}
-            <form className="hero-glass-dock glass-ivory" onSubmit={handleQuickSearch}>
-              <div className="hero-dock-fields">
-                <label className="hero-dock-input">
-                  <Search size={18} aria-hidden="true" />
-                  <input
-                    aria-label="Buscar sendero, volcán, museo o platillo"
-                    placeholder="Volcán, parque nacional, soda o museo..."
-                    value={quickSearch}
-                    onChange={(event) => setQuickSearch(event.target.value)}
-                  />
-                </label>
-                <label className="hero-dock-select">
-                  <MapPin size={16} aria-hidden="true" />
-                  <select
-                    aria-label="Elegir provincia"
-                    value={quickProvince}
-                    onChange={(event) => setQuickProvince(event.target.value)}
-                  >
-                    <option value="">Todas las provincias</option>
-                    <option value="san-jose">San José</option>
-                    <option value="alajuela">Alajuela</option>
-                    <option value="cartago">Cartago</option>
-                    <option value="heredia">Heredia</option>
-                    <option value="guanacaste">Guanacaste</option>
-                    <option value="puntarenas">Puntarenas</option>
-                    <option value="limon">Limón</option>
-                  </select>
-                </label>
-                <button type="submit" className="hero-dock-submit">
-                  <span>{onExplore ? 'Registrar en ruta' : 'Empezar bitácora'}</span>
-                  <ArrowRight size={17} aria-hidden="true" />
-                </button>
-              </div>
+        <p className="rvh-subheading rvh-fade-up" style={{ animationDelay: '0.35s' }}>
+          Descubre parques nacionales, playas, sodas y museos con accesibilidad Ley 7600, mapa vivo y sellos
+          coleccionables en tu pasaporte digital.
+        </p>
 
-              <div className="hero-frequent-row">
-                <span className="hero-frequent-label">Frecuentes:</span>
-                {frequentQueries.map((item) => (
-                  <button
-                    key={item.label}
-                    type="button"
-                    className="hero-chip"
-                    data-pointer-photo={item.photo}
-                    data-pointer-title={item.label}
-                    data-pointer-sub={item.sub}
-                    onClick={() => launchDiscovery(item.preset)}
-                  >
-                    {item.label}
-                  </button>
-                ))}
-              </div>
-            </form>
+        <div className="rvh-cta-row rvh-fade-up" style={{ animationDelay: '0.45s' }}>
+          <button
+            type="button"
+            className="rvh-btn-primary"
+            onClick={() => launchDiscovery()}
+          >
+            <span>{onExplore ? 'Explorar catálogo completo' : 'Crear mi cuenta gratis'}</span>
+            <ArrowRight size={16} aria-hidden="true" />
+          </button>
 
-            <div className="landing-actions">
-              <button type="button" onClick={() => launchDiscovery()}>
-                <span>{onExplore ? 'Abrir catálogo completo' : 'Crear mi cuenta gratis'}</span>
-                <ArrowRight size={17} aria-hidden="true" />
-              </button>
-              {onLogin && (
-                <button type="button" className="landing-outline glass-forest" onClick={() => openAccount(false)}>
-                  Ya tengo una cuenta
-                </button>
-              )}
-            </div>
-          </div>
+          {onLogin ? (
+            <button
+              type="button"
+              className="rvh-btn-secondary"
+              onClick={() => openAccount(false)}
+            >
+              <span className="rvh-btn-badge" aria-hidden="true">
+                <Compass size={12} />
+              </span>
+              <span>Ya tengo una cuenta</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="rvh-btn-secondary"
+              onClick={() => launchDiscovery(dailyPick.preset)}
+            >
+              <span className="rvh-btn-badge" aria-hidden="true">
+                <Sun size={12} />
+              </span>
+              <span>Destino del día: {dailyPick.title}</span>
+            </button>
+          )}
+        </div>
 
-          {/* Postal física flotante: Recomendación del día actual */}
-          <div className="hero-postcard-col">
-            <article className="hero-postcard">
-              <span className="washi-tape washi-tape-top" aria-hidden="true" />
-              <span className="washi-tape washi-tape-bottom" aria-hidden="true" />
-              <div className="hero-postcard-media">
-                <img src={dailyPick.photo.src} alt={dailyPick.title} />
-                <div className="postcard-stamp glass-forest" aria-hidden="true">
-                  <small>RECOMENDADO DE HOY · {dailyPick.dateLabel}</small>
-                  <strong>DESTINO DEL DÍA</strong>
-                  <span>{dailyPick.coords}</span>
-                </div>
-                <div className="postcard-weather glass-forest">
-                  <Sun size={14} aria-hidden="true" />
-                  <span>{dailyPick.weather}</span>
-                </div>
-              </div>
-              <div className="hero-postcard-body">
-                <div className="postcard-location">
-                  <MapPin size={13} aria-hidden="true" />
-                  <span>{dailyPick.location}</span>
-                </div>
-                <div className="hero-postcard-title-row">
-                  <h2>{dailyPick.title}</h2>
-                  <button
-                    type="button"
-                    className="hero-postcard-go"
-                    aria-label={`Explorar ${dailyPick.title}`}
-                    title="Explorar destino del día"
-                    onClick={() => launchDiscovery(dailyPick.preset)}
-                  >
-                    <ArrowRight size={15} />
-                  </button>
-                </div>
-                <div className="postcard-footer">
-                  <span className="handwriting-note">&ldquo;{dailyPick.note}&rdquo;</span>
-                  <span className="folio-code">{dailyPick.folio}</span>
-                </div>
-              </div>
-            </article>
-          </div>
+        {/* Buscador rápido en cristal esmerilado */}
+        <form className="rvh-search-dock rvh-fade-up" style={{ animationDelay: '0.52s' }} onSubmit={handleQuickSearch}>
+          <label className="rvh-search-input">
+            <Search size={17} aria-hidden="true" />
+            <input
+              aria-label="Buscar sendero, volcán, museo o platillo"
+              placeholder="Volcán, parque nacional, soda o museo..."
+              value={quickSearch}
+              onChange={(event) => setQuickSearch(event.target.value)}
+            />
+          </label>
+          <label className="rvh-search-select">
+            <MapPin size={15} aria-hidden="true" />
+            <select
+              aria-label="Elegir provincia"
+              value={quickProvince}
+              onChange={(event) => setQuickProvince(event.target.value)}
+            >
+              <option value="">Todas las provincias</option>
+              {heroProvinces.map((prov) => (
+                <option key={prov.slug} value={prov.slug}>{prov.name}</option>
+              ))}
+            </select>
+          </label>
+          <button type="submit" className="rvh-search-submit">
+            <span>{onExplore ? 'Buscar' : 'Empezar'}</span>
+            <ArrowRight size={15} aria-hidden="true" />
+          </button>
+        </form>
+
+        <div className="rvh-quick-chips rvh-fade-up" style={{ animationDelay: '0.58s' }}>
+          {frequentQueries.map((item) => (
+            <button
+              key={item.label}
+              type="button"
+              className="rvh-chip"
+              onClick={() => launchDiscovery(item.preset)}
+            >
+              {item.label}
+            </button>
+          ))}
         </div>
       </div>
-      <PhotoCredit photo={photos.forest} />
+
+      {/* Barra inferior liquid-glass con las 7 provincias en cursiva editorial */}
+      <div className="rvh-bottom-bar rvh-fade-up" style={{ animationDelay: '0.62s' }}>
+        <span className="rvh-glass-pill">
+          Explora las 7 provincias de Costa Rica
+        </span>
+        <div className="rvh-provinces-row" role="navigation" aria-label="Provincias de Costa Rica">
+          {heroProvinces.map((prov) => (
+            <button
+              key={prov.slug}
+              type="button"
+              className="rvh-province-name"
+              onClick={() => launchDiscovery({ province: prov.slug })}
+            >
+              {prov.name}
+            </button>
+          ))}
+        </div>
+      </div>
     </section>
   )
 
