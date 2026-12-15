@@ -482,6 +482,7 @@
   0% {
     background-position: 0% 50%;
   }
+
   100% {
     background-position: 100% 50%;
   }
@@ -489,14 +490,12 @@
 
 .hero-accent-word {
   color: #9EEBFA;
-  background-image: linear-gradient(
-    112deg,
-    #88E8FF 0%,
-    #5BD8F5 26%,
-    #7BE8B4 54%,
-    #A7F29E 78%,
-    #70DDF7 100%
-  );
+  background-image: linear-gradient(112deg,
+      #88E8FF 0%,
+      #5BD8F5 26%,
+      #7BE8B4 54%,
+      #A7F29E 78%,
+      #70DDF7 100%);
   background-size: 200% 100%;
   -webkit-background-clip: text;
   background-clip: text;
@@ -3841,6 +3840,7 @@
 }
 
 @media (max-width: 960px) {
+
   .landing-about-pillars,
   .landing-how-steps {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -3848,6 +3848,7 @@
 }
 
 @media (max-width: 640px) {
+
   .landing-about-pillars,
   .landing-how-steps {
     grid-template-columns: 1fr;
@@ -3875,5 +3876,668 @@
   .reveal {
     opacity: 1;
     transform: none;
+  }
+}
+
+
+/* ============================================================================
+   HERO EDITORIAL CON VIDEO EN BUCLE Y DEGRADADO MARFIL (Estilo Halcyon → RUTEA)
+   Mitad superior limpia en marfil cálido (#FAF7F2) que se funde con el video
+   de Costa Rica en la mitad inferior y barra liquid-glass al pie.
+   ============================================================================ */
+@keyframes rvhFadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes rvhGradientDrift {
+  from {
+    background-position: 0% 50%;
+  }
+
+  to {
+    background-position: 100% 50%;
+  }
+}
+
+@keyframes rvhKenBurns {
+  0% {
+    transform: scale(1.03) translate3d(0, 0, 0);
+  }
+
+  100% {
+    transform: scale(1.12) translate3d(-1.5%, -1.5%, 0);
+  }
+}
+
+.rutea-video-hero {
+  position: relative;
+  width: 100%;
+  min-height: calc(100dvh - 64px + 180px);
+  background: transparent;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  isolation: isolate;
+}
+
+.rutea-video-hero--cover {
+  border-radius: 22px;
+  min-height: 620px;
+  margin-bottom: 24px;
+  border: 1px solid rgba(148, 107, 73, 0.24);
+}
+
+.rvh-media-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(to bottom,
+      #000 0%,
+      #000 calc(100% - 175px),
+      rgba(0, 0, 0, 0.72) calc(100% - 110px),
+      rgba(0, 0, 0, 0.24) calc(100% - 48px),
+      transparent 100%);
+  mask-image: linear-gradient(to bottom,
+      #000 0%,
+      #000 calc(100% - 175px),
+      rgba(0, 0, 0, 0.72) calc(100% - 110px),
+      rgba(0, 0, 0, 0.24) calc(100% - 48px),
+      transparent 100%);
+}
+
+.rvh-media-stage::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 72% 48% at 50% 44%, rgba(6, 22, 18, 0.34) 0%, rgba(6, 22, 18, 0.14) 55%, transparent 100%),
+    linear-gradient(180deg,
+      rgba(6, 22, 18, 0.18) 0%,
+      rgba(6, 22, 18, 0.1) 46%,
+      rgba(6, 22, 18, 0.36) 76%,
+      rgba(6, 22, 18, 0.46) 86%,
+      transparent 100%);
+  z-index: 2;
+}
+
+.rvh-bg-video,
+.rvh-fallback-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  filter: brightness(1.1) saturate(1.08);
+}
+
+.rvh-fallback-img {
+  animation: rvhKenBurns 22s ease-in-out infinite alternate;
+  transition: opacity 0.6s ease;
+}
+
+.rvh-fallback-img.is-hidden {
+  opacity: 0;
+}
+
+.rvh-bg-video {
+  opacity: 0;
+  transition: opacity 0.7s ease;
+}
+
+.rvh-bg-video.is-ready {
+  opacity: 1;
+}
+
+/* Sin degradado blanco arriba: el video llena toda la parte superior */
+.rvh-fade-top-cap,
+.rvh-fade-top-soft {
+  display: none;
+}
+
+/* Sin degradado sólido ni línea: la máscara alfa en .rvh-media-stage hace la transición real */
+.rvh-fade-bottom-scrim {
+  display: none;
+}
+
+/* Contenido editorial centrado en el medio óptico de la pantalla */
+.rvh-content {
+  position: relative;
+  z-index: 20;
+  width: min(1040px, 92%);
+  margin: 0 auto;
+  flex: 1 0 auto;
+  padding: clamp(54px, 8.5vh, 108px) 0 clamp(20px, 3.2vh, 38px);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.rvh-fade-up {
+  opacity: 0;
+  animation: rvhFadeInUp 0.62s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.rvh-proof-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: clamp(16px, 2.4vh, 26px);
+  padding: 5px 15px 5px 7px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  background: rgba(15, 38, 32, 0.48);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #f7fbf9;
+}
+
+.rvh-avatars {
+  display: inline-flex;
+  align-items: center;
+}
+
+.rvh-av {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 9px;
+  font-weight: 800;
+  color: #fffdf9;
+  box-shadow: 0 0 0 2px #faf7f2;
+}
+
+.rvh-av+.rvh-av {
+  margin-left: -7px;
+}
+
+.rvh-av--1 {
+  background: linear-gradient(135deg, #2d6f61, #173f4a);
+}
+
+.rvh-av--2 {
+  background: linear-gradient(135deg, #2a7992, #1b5263);
+}
+
+.rvh-av--3 {
+  background: linear-gradient(135deg, #d18367, #a85231);
+}
+
+.rvh-heading {
+  margin: 0 0 16px;
+  font-family: var(--font-display, 'Epilogue', sans-serif);
+  font-size: clamp(2.35rem, 6vw, 4.85rem);
+  font-weight: 800;
+  line-height: 1.04;
+  letter-spacing: -0.035em;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.rvh-heading-solid {
+  color: #fffdf8;
+  text-shadow:
+    0 4px 22px rgba(5, 18, 14, 0.68),
+    0 1px 4px rgba(5, 18, 14, 0.55);
+}
+
+.rvh-heading-gradient-wrap {
+  position: relative;
+  display: inline-block;
+  margin-top: 0.04em;
+}
+
+.rvh-heading-gradient {
+  display: inline-block;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background-color: transparent;
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  filter:
+    drop-shadow(0 4px 14px rgba(5, 18, 14, 0.78))
+    drop-shadow(0 1px 3px rgba(5, 18, 14, 0.64));
+  animation: rvhGradientDrift 5.5s ease-in-out infinite alternate;
+  text-decoration: underline;
+  text-decoration-style: wavy;
+  text-underline-offset: 6px;
+  text-decoration-thickness: 2.5px;
+  transition: opacity 0.85s ease-in-out;
+}
+
+/* 00:00–00:19 · Sendero del bosque: degradado celeste-turquesa-menta */
+.rvh-heading-gradient--cool {
+  color: #9EEBFA;
+  background-image: linear-gradient(112deg,
+      #88E8FF 0%,
+      #5BD8F5 26%,
+      #7BE8B4 54%,
+      #A7F29E 78%,
+      #70DDF7 100%);
+  text-decoration-color: rgba(142, 238, 198, 0.92);
+  opacity: 1;
+}
+
+/* 00:20+ · Segundo paisaje (catarata y montañas): degradado cálido oro-ámbar-marfil */
+.rvh-heading-gradient--warm {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  color: #fde08d;
+  background-image: linear-gradient(112deg,
+      #fff7df 0%,
+      #fde08d 26%,
+      #f6b668 54%,
+      #ffe9ad 78%,
+      #f8ca72 100%);
+  text-decoration-color: rgba(253, 224, 141, 0.92);
+  opacity: 0;
+}
+
+.rvh-heading-gradient-wrap.is-warm-scene .rvh-heading-gradient--cool {
+  opacity: 0;
+}
+
+.rvh-heading-gradient-wrap.is-warm-scene .rvh-heading-gradient--warm {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rvh-heading-gradient {
+    animation: none;
+  }
+}
+
+.rvh-subheading {
+  margin: 0 auto 24px;
+  max-width: 56ch;
+  font-size: clamp(0.98rem, 1.45vw, 1.16rem);
+  line-height: 1.55;
+  color: #fdfbf5;
+  font-weight: 500;
+  text-shadow:
+    0 2px 14px rgba(5, 18, 14, 0.76),
+    0 1px 3px rgba(5, 18, 14, 0.65);
+}
+
+.rvh-cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.rvh-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 26px;
+  border-radius: 999px;
+  border: 1px solid rgba(253, 224, 141, 0.36);
+  background: #143a34;
+  color: #fffdf8;
+  font-family: var(--font-display, 'Epilogue', sans-serif);
+  font-size: 0.94rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 12px 28px -6px rgba(5, 18, 14, 0.56);
+  transition: background-color 0.2s ease, transform 0.2s ease, border-color 0.2s ease;
+}
+
+.rvh-btn-primary:hover:not(:disabled) {
+  background: #1d5147;
+  border-color: rgba(253, 224, 141, 0.65);
+  color: #fffdf8;
+  transform: translateY(-1px);
+}
+
+.rvh-btn-primary svg {
+  transition: transform 0.2s ease;
+}
+
+.rvh-btn-primary:hover:not(:disabled) svg {
+  transform: translateX(3px);
+}
+
+.rvh-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 10px 20px 10px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 248, 232, 0.85);
+  background: rgba(255, 251, 242, 0.9);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: #143a34;
+  font-family: var(--font-display, 'Epilogue', sans-serif);
+  font-size: 0.92rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 10px 24px -8px rgba(5, 18, 14, 0.45);
+  transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+
+.rvh-btn-secondary:hover:not(:disabled) {
+  background: #fffdf8;
+  border-color: #fde08d;
+  color: #143a34;
+  transform: translateY(-1px);
+}
+
+.rvh-btn-badge {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: #173f4a;
+  color: #faf7f2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+/* Buscador flotante en cristal esmerilado */
+.rvh-search-dock {
+  width: min(760px, 100%);
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(180px, 0.85fr) auto;
+  gap: 8px;
+  padding: 7px;
+  border-radius: 999px;
+  border: 1px solid rgba(217, 207, 194, 0.85);
+  background: rgba(255, 253, 249, 0.78);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 14px 32px -12px rgba(23, 63, 74, 0.18);
+}
+
+.rvh-search-input,
+.rvh-search-select {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px;
+  min-height: 42px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.72);
+  color: #24728a;
+}
+
+.rvh-search-input input,
+.rvh-search-select select {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: #173f4a;
+  font-size: 0.9rem;
+  font-weight: 500;
+  outline: none;
+  box-shadow: none;
+  padding: 6px 0;
+}
+
+.rvh-search-input input::placeholder {
+  color: #4b5d56;
+  opacity: 1;
+}
+
+.rvh-search-submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 20px;
+  min-height: 42px;
+  border-radius: 999px;
+  border: 0;
+  background: #2d6f61;
+  color: #faf7f2;
+  font-family: var(--font-display, 'Epilogue', sans-serif);
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.rvh-search-submit:hover:not(:disabled) {
+  background: #1f574a;
+  color: #faf7f2;
+}
+
+.rvh-quick-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 7px;
+  margin-top: 12px;
+}
+
+.rvh-chip {
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  background: rgba(255, 253, 249, 0.74);
+  backdrop-filter: blur(8px);
+  color: #173f4a;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.16s ease, transform 0.16s ease;
+}
+
+.rvh-chip:hover:not(:disabled) {
+  background: #ffffff;
+  color: #1f574a;
+  transform: translateY(-1px);
+}
+
+/* Barra inferior liquid-glass sobre video puro; los 180px finales quedan bajo el pliegue para el degradado */
+.rvh-bottom-bar {
+  position: relative;
+  z-index: 20;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px calc(180px + clamp(22px, 3.2vh, 38px));
+}
+
+.rvh-glass-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 15px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: #fffdf8;
+  background: rgba(12, 34, 28, 0.44);
+  border: 1px solid rgba(253, 224, 141, 0.38);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  letter-spacing: 0.01em;
+}
+
+.rvh-provinces-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px clamp(20px, 3.8vw, 52px);
+}
+
+.rvh-province-name {
+  border: 0;
+  background: transparent;
+  padding: 2px 4px;
+  font-family: 'Instrument Serif', Georgia, serif;
+  font-style: italic;
+  font-size: clamp(1.35rem, 2.5vw, 2.05rem);
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  color: #fffdf8;
+  text-shadow:
+    0 2px 16px rgba(5, 18, 14, 0.85),
+    0 1px 3px rgba(5, 18, 14, 0.72);
+  cursor: pointer;
+  transition: transform 0.18s ease, color 0.18s ease;
+}
+
+.rvh-province-name:hover:not(:disabled) {
+  background: transparent;
+  color: #fde08d;
+  transform: translateY(-2px);
+}
+
+/* Ajuste del solapamiento de libreta para entrar suavemente en la cola del degradado */
+.journal-desk--overlap {
+  margin-top: -56px;
+}
+
+/* Modo oscuro: fondo transparente para heredar el degradado nocturno sin ninguna línea */
+html[data-theme='dark'] .rutea-video-hero {
+  background: transparent;
+}
+
+/* Móvil (<= 767px) */
+@media (max-width: 767px) {
+  .rutea-video-hero {
+    min-height: calc(100dvh - 56px + 120px);
+  }
+
+  .rvh-media-stage {
+    padding-top: 0;
+    -webkit-mask-image: linear-gradient(to bottom,
+        #000 0%,
+        #000 calc(100% - 115px),
+        rgba(0, 0, 0, 0.72) calc(100% - 72px),
+        rgba(0, 0, 0, 0.24) calc(100% - 32px),
+        transparent 100%);
+    mask-image: linear-gradient(to bottom,
+        #000 0%,
+        #000 calc(100% - 115px),
+        rgba(0, 0, 0, 0.72) calc(100% - 72px),
+        rgba(0, 0, 0, 0.24) calc(100% - 32px),
+        transparent 100%);
+  }
+
+  .rvh-bg-video,
+  .rvh-fallback-img {
+    inset: 0;
+    height: 100%;
+  }
+
+  .rvh-fade-bottom-scrim {
+    height: 110px;
+  }
+
+  .rvh-content {
+    width: 94%;
+    padding: 42px 0 18px;
+  }
+
+  .rvh-bottom-bar {
+    padding: 8px 14px calc(120px + 20px);
+  }
+
+  .journal-desk--overlap {
+    margin-top: -36px;
+  }
+
+  .rvh-proof-pill {
+    font-size: 0.74rem;
+    padding: 4px 12px 4px 6px;
+  }
+
+  .rvh-heading {
+    font-size: clamp(2rem, 9.2vw, 2.75rem);
+  }
+
+  .rvh-heading-gradient {
+    text-underline-offset: 4px;
+    text-decoration-thickness: 2px;
+  }
+
+  .rvh-subheading {
+    font-size: 0.94rem;
+    margin-bottom: 18px;
+  }
+
+  .rvh-cta-row {
+    width: 100%;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .rvh-btn-primary,
+  .rvh-btn-secondary {
+    width: 100%;
+  }
+
+  .rvh-search-dock {
+    grid-template-columns: 1fr;
+    border-radius: 20px;
+    padding: 10px;
+    gap: 8px;
+  }
+
+  .rvh-search-input,
+  .rvh-search-select,
+  .rvh-search-submit {
+    border-radius: 12px;
+    width: 100%;
+  }
+
+  .rvh-bottom-bar {
+    padding: 20px 12px 24px;
+    gap: 10px;
+  }
+
+  .rvh-provinces-row {
+    gap: 6px 16px;
+  }
+
+  .rvh-province-name {
+    font-size: 1.25rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rvh-fade-up {
+    opacity: 1;
+    animation: none;
+  }
+
+  .rvh-heading-gradient,
+  .rvh-fallback-img {
+    animation: none;
   }
 }

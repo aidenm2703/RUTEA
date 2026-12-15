@@ -11,25 +11,14 @@
 }
 
 /* Espacio inferior dedicado debajo de la libreta para stickers del borde inferior */
-.journal-desk {
-  padding-bottom: clamp(92px, 9vw, 126px);
-}
-
-/* En escritorio amplio (>= 1240px) reservamos margen lateral limpio fuera de la libreta */
-@media (min-width: 1240px) {
-  .journal-desk {
-    padding-inline: 106px;
-  }
-
-  .rutea-stickers-layer {
-    width: min(1340px, calc(100% - 212px));
-  }
+.journal-desk.journal-desk {
+  padding-bottom: clamp(132px, 11vw, 164px);
 }
 
 .rutea-stickers-layer {
   position: absolute;
   top: clamp(14px, 2.4vw, 28px);
-  bottom: clamp(92px, 9vw, 126px);
+  bottom: clamp(132px, 11vw, 164px);
   left: 50%;
   transform: translateX(-50%);
   width: min(1340px, calc(100% - clamp(16px, 4vw, 48px)));
@@ -37,19 +26,32 @@
   z-index: 10;
 }
 
+/* En escritorio amplio (>= 1240px) reservamos margen lateral limpio fuera de la libreta
+   (especificidad mayor a TravelJournal.css y después de la regla base) para que ningún
+   sticker tape contenido ni llegue a tocar o cortarse en el filo de la pantalla. */
+@media (min-width: 1240px) {
+  .journal-desk.journal-desk {
+    padding-inline: 158px;
+  }
+
+  .rutea-stickers-layer {
+    width: min(1340px, calc(100% - 316px));
+  }
+}
+
 .rutea-stickers-layer--auth {
   top: 10px;
   bottom: 14px;
-  width: min(1160px, calc(100% - 24px));
+  width: min(1160px, calc(100% - 316px));
   max-height: 700px;
   margin-block: auto;
 }
 
 .rutea-sticker {
   position: absolute;
-  width: var(--sticker-size, 96px);
+  width: calc(var(--sticker-size, 96px) * 1.28);
   height: auto;
-  max-height: calc(var(--sticker-size, 96px) * 1.18);
+  max-height: calc(var(--sticker-size, 96px) * 1.48);
   object-fit: contain;
   user-select: none;
   -webkit-user-select: none;
@@ -61,25 +63,36 @@
   opacity: 0.96;
 }
 
-/* Pegados justo en el borde exterior de la hoja (solo muerden el margen vacío del papel, nunca el contenido) */
+/* Por defecto 1/4 (25%) del sticker dentro del borde de la hoja; algunos seleccionados
+   usan --sticker-inset: 50% (2/4) para variar sin tapar texto ni tocar el filo de pantalla */
 .rutea-sticker--side-left {
-  right: calc(100% - 26px);
+  right: 100%;
+  transform: translateX(var(--sticker-inset, 25%)) rotate(var(--sticker-rot, -6deg));
 }
 
 .rutea-sticker--side-right {
-  left: calc(100% - 18px);
+  left: 100%;
+  transform: translateX(calc(-1 * var(--sticker-inset, 25%))) rotate(var(--sticker-rot, 6deg));
 }
 
 .rutea-sticker--side-bottom {
-  top: calc(100% - 16px);
-  max-height: 104px;
+  top: 100%;
+  max-height: 142px;
+  transform: translateY(calc(-1 * var(--sticker-inset, 25%))) rotate(var(--sticker-rot, -6deg));
 }
 
-/* En laptops (1240px–1540px) ajustamos tamaño lateral para no pasarse del borde de pantalla */
-@media (max-width: 1540px) and (min-width: 1240px) {
+/* En laptops (1240px–1660px) permitimos stickers grandes (hasta 172px) sin tocar el filo de pantalla */
+@media (max-width: 1660px) and (min-width: 1240px) {
   .rutea-sticker--side-left,
   .rutea-sticker--side-right {
-    max-width: 118px;
+    max-width: 172px;
+  }
+}
+
+@media (min-width: 1661px) {
+  .rutea-sticker--side-left,
+  .rutea-sticker--side-right {
+    max-width: 208px;
   }
 }
 
@@ -107,13 +120,13 @@ html[data-theme='dark'] .rutea-sticker {
 
 /* Teléfonos (<= 767px): sticker inferior discreto en la franja libre debajo de la libreta */
 @media (max-width: 767px) {
-  .journal-desk {
-    padding-bottom: 66px;
+  .journal-desk.journal-desk {
+    padding-bottom: 84px;
   }
 
   .rutea-stickers-layer {
     top: 6px;
-    bottom: 66px;
+    bottom: 84px;
     width: calc(100% - 12px);
   }
 
@@ -122,8 +135,9 @@ html[data-theme='dark'] .rutea-sticker {
   }
 
   .rutea-sticker--side-bottom {
-    top: calc(100% + 6px);
-    width: calc(var(--sticker-size, 84px) * 0.65);
-    max-height: 52px;
+    top: 100%;
+    width: calc(var(--sticker-size, 84px) * 0.8);
+    max-height: 64px;
+    transform: translateY(-25%) rotate(var(--sticker-rot, -6deg));
   }
 }

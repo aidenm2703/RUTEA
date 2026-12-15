@@ -1627,8 +1627,10 @@
 
 .stc-upv-banner {
   position: relative;
+  z-index: 1;
   height: 196px;
-  background: linear-gradient(135deg, #e7decb 0%, #d9cfb8 100%);
+  background: linear-gradient(125deg, #173f4a 0%, #245b4f 48%, #2e7868 78%, #7db289 100%);
+  overflow: hidden;
 }
 
 .stc-upv-banner img,
@@ -1637,6 +1639,14 @@
   height: 100%;
   object-fit: cover;
   display: block;
+}
+
+.stc-upv-banner-fallback {
+  background:
+    radial-gradient(circle at 18% 30%, rgba(184, 233, 134, 0.24), transparent 46%),
+    radial-gradient(circle at 82% 72%, rgba(125, 206, 224, 0.26), transparent 50%),
+    repeating-radial-gradient(circle at 74% 120%, rgba(255, 253, 248, 0.08) 0 1px, transparent 1px 22px),
+    linear-gradient(125deg, #173f4a 0%, #23594d 52%, #2d6f61 100%);
 }
 
 .stc-upv-vis-pill {
@@ -1656,31 +1666,38 @@
 }
 
 .stc-upv-body {
-  padding: 0 28px 24px;
+  position: relative;
+  z-index: 3;
+  padding: 0 28px 26px;
 }
 
 .stc-upv-identity {
+  position: relative;
+  z-index: 3;
   display: flex;
   align-items: flex-end;
   gap: 18px;
-  margin-top: -44px;
+  margin-top: -52px;
   flex-wrap: wrap;
 }
 
 .stc-upv-avatar {
-  width: 96px;
-  height: 96px;
-  border-radius: 16px;
-  border: 4px solid #fffdf8;
-  background: #1e4d2b;
+  position: relative;
+  z-index: 4;
+  width: 104px;
+  height: 104px;
+  border-radius: 20px;
+  border: 5px solid #fffdf8;
+  background: linear-gradient(145deg, #1f574a 0%, #173f4a 100%);
   color: #ffffff;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.7rem;
+  font-family: var(--font-display);
+  font-size: 2rem;
   font-weight: 800;
   overflow: hidden;
-  box-shadow: 0 8px 20px rgba(15, 28, 20, 0.14);
+  box-shadow: 0 10px 24px rgba(15, 38, 32, 0.22);
   flex-shrink: 0;
 }
 
@@ -1693,7 +1710,7 @@
 .stc-upv-name-col {
   flex: 1;
   min-width: 180px;
-  padding-top: 48px;
+  padding-top: 58px;
 }
 
 .stc-upv-name-col h1 {
@@ -1714,7 +1731,7 @@
 }
 
 .stc-upv-friend-col {
-  padding-top: 48px;
+  padding-top: 58px;
 }
 
 .stc-friend-status {
@@ -1740,23 +1757,35 @@
 
 .stc-upv-stats {
   margin-top: 20px;
-  padding-top: 16px;
-  border-top: 1px solid #ece3d3;
+  padding-top: 18px;
+  border-top: 1px dashed #dfd5c5;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
 }
 
+.stc-upv-stats > div {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #f6f1e6;
+  border: 1px solid #e6dcc8;
+}
+
 .stc-upv-stats strong {
   display: block;
-  font-size: 1.25rem;
+  font-family: var(--font-display);
+  font-size: 1.3rem;
   font-weight: 800;
-  color: #172a20;
+  color: #173f4a;
+  line-height: 1.15;
 }
 
 .stc-upv-stats span {
+  display: block;
+  margin-top: 3px;
   font-size: 0.76rem;
-  color: #6b7870;
+  font-weight: 600;
+  color: #4c5e56;
 }
 
 .stc-upv-locked {

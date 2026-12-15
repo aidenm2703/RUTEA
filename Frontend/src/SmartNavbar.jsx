@@ -3,6 +3,7 @@ import { Bell, HelpCircle, Menu, Moon, ShieldCheck, Sun, Volume2, VolumeX, X } f
 import logo from './assets/rutea-logo.svg'
 import SettingsMenu from './SettingsMenu'
 import { useTheme } from './utils/theme'
+import { useSettings } from './utils/settings'
 import { getActiveSeason } from './utils/seasonal'
 import { Garland } from './SeasonalChristmas'
 import './SmartNavbar.css'
@@ -46,6 +47,7 @@ export default function SmartNavbar({
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [liveAvatar, setLiveAvatar] = useState(null)
   const { isDark, toggleTheme } = useTheme()
+  const { settings } = useSettings()
 
   const avatarUrl = liveAvatar?.token === token && 'avatarUrl' in liveAvatar ? liveAvatar.avatarUrl : profileAvatar
   const avatarInitial = liveAvatar?.token === token && liveAvatar.initial ? liveAvatar.initial : profileInitial
@@ -164,8 +166,8 @@ export default function SmartNavbar({
         ref={headerRef}
         className={`rutea-smart-nav ${items.length > 5 ? 'is-dense' : ''} ${scrolled ? 'is-scrolled' : ''} ${hidden && !mobileOpen && !moreOpen && !settingsOpen ? 'is-hidden' : ''}`}
       >
-        {/* La guirnalda navideña va dentro de la barra para subir y bajar con ella */}
-        {getActiveSeason() === 'christmas' && <Garland />}
+        {/* La guirnalda de días festivos respeta el ajuste global de decoraciones festivas */}
+        {settings.seasonalDecor && getActiveSeason() === 'christmas' && <Garland />}
         <div className="rutea-nav-inner">
           {/* Isotipo oficial intacto + nombre RUTEA (siempre visible) */}
           <button
