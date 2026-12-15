@@ -429,7 +429,7 @@ export default function Landing({ onLogin, onOpenAuth, onOpenHelpLegal, onExplor
         />
         <video
           className={`rvh-bg-video ${videoReady ? 'is-ready' : ''}`}
-          src="/videos/hero-costa-rica.mp4"
+          src="/videos/hero-costa-rica.mp4?v=2"
           poster={photos.forest.src}
           autoPlay
           loop
