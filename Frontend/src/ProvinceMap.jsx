@@ -288,7 +288,7 @@ export default function ProvinceMap({
                   }}
                   aria-hidden="true"
                 />
-                <span>{name}{isVisited ? ' ✓' : ' (Pendiente)'}</span>
+                <span>{name}{isVisited ? ' ✓' : ''}</span>
               </button>
             )
           })}

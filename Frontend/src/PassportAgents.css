@@ -1035,13 +1035,13 @@
 }
 
 .sp-eyebrow {
-  display: inline-block;
+  display: block;
   font-size: 0.68rem;
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: #004c59;
-  margin-bottom: 3px;
+  color: #1d5e70;
+  margin-bottom: 4px;
 }
 
 /* 1. Hero Banner + Identity + Stats */
@@ -1576,31 +1576,33 @@
 .sp-map-legend {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 12px;
+  gap: 8px;
 }
 
 .sp-map-chip {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  background: transparent;
-  border: 1px solid transparent;
-  padding: 3px 8px;
+  gap: 7px;
+  background: #fffdf8;
+  border: 1px solid #e4dac8;
+  padding: 5px 12px;
   border-radius: 999px;
-  font-size: 0.78rem;
-  color: #1f1b13;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #1f2d27;
   cursor: pointer;
   transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
 .sp-map-chip.is-pending {
-  color: #5c645c;
+  color: #4f5d56;
 }
 
 .sp-map-chip.is-selected,
 .sp-map-chip:hover {
-  background: #ffffff;
-  border-color: rgba(193, 201, 190, 0.75);
+  background: #edf7f1;
+  border-color: var(--rutea-forest);
+  color: #173f4a;
 }
 
 .sp-map-dot {
@@ -1677,15 +1679,66 @@
 }
 
 .sp-pct-highlight {
-  background: #ffffff;
-  border: 1px solid rgba(193, 201, 190, 0.5);
+  background: #fffdf9;
+  border: 1px solid #e2d8c5;
   border-radius: 14px;
-  padding: 18px;
-  margin: 16px 0;
+  padding: 16px 18px;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sp-pct-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+}
+
+.sp-pct-track {
+  width: 100%;
+  height: 7px;
+  border-radius: 999px;
+  background: #ebe4d5;
+  overflow: hidden;
+}
+
+.sp-pct-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #2d6f61 0%, #24728a 100%);
+  transition: width 0.35s ease;
+}
+
+.sp-passport-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.sp-passport-meta-cell {
+  background: #f8f3e9;
+  border: 1px solid #e5dccb;
+  border-radius: 11px;
+  padding: 10px 13px;
+}
+
+.sp-passport-meta-cell span {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #52615a;
+}
+
+.sp-passport-meta-cell strong {
+  display: block;
+  margin-top: 2px;
+  font-family: 'Epilogue', system-ui, sans-serif;
+  font-size: 1.08rem;
+  font-weight: 800;
+  color: #173f4a;
 }
 
 .sp-pct-label {
@@ -1727,19 +1780,30 @@
 }
 
 .sp-suggestion-box {
-  background: rgba(247, 237, 222, 0.85);
-  border-left: 4px solid var(--rutea-forest);
-  border-radius: 12px;
+  background: #fffdf8;
+  border: 1px solid #dfd5c5;
+  border-radius: 13px;
   padding: 14px 16px;
   display: flex;
   align-items: flex-start;
   gap: 12px;
 }
 
+.sp-suggestion-badge {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: #edf6f0;
+  border: 1px solid rgba(45, 111, 97, 0.22);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
 .sp-suggestion-icon {
   color: var(--rutea-forest);
   flex-shrink: 0;
-  margin-top: 2px;
 }
 
 .sp-suggestion-box h3 {
@@ -2251,9 +2315,13 @@ html[data-theme='dark'] .sp-avatar {
   padding: 18px 20px 20px;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: 14px;
   flex: 1;
+}
+
+.sp-passport-body .sp-share-btn {
+  margin-top: auto;
 }
 
 .sp-passport-body .sp-pct-highlight {

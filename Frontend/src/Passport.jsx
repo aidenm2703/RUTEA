@@ -334,6 +334,7 @@ function PersonalPassport({
 
   const visitedProvinces = new Set(passport.visits.map((visit) => visit.province_slug).filter(Boolean))
   const totalProvinces = provinces.length || 7
+  const totalCantons = 84
   const coveragePct = Math.round((visitedProvinces.size / totalProvinces) * 100)
   const pendingProvinces = provinces.filter((p) => !visitedProvinces.has(p.slug))
 
@@ -1295,18 +1296,36 @@ function PersonalPassport({
 
               <div className="sp-passport-body">
                 <div className="sp-pct-highlight">
-                  <div>
-                    <span className="sp-pct-label">Costa Rica explorado</span>
-                    <strong className="sp-pct-value">{coveragePct}%</strong>
+                  <div className="sp-pct-top">
+                    <div>
+                      <span className="sp-pct-label">Costa Rica explorado</span>
+                      <strong className="sp-pct-value">{coveragePct}%</strong>
+                    </div>
+                    <div className="sp-pct-right">
+                      <span className="sp-cantons-pill">{passport.progress.cantons} / {totalCantons} cantones</span>
+                      <small>Meta anual: 100%</small>
+                    </div>
                   </div>
-                  <div className="sp-pct-right">
-                    <span className="sp-cantons-pill">{passport.progress.cantons} cantones</span>
-                    <small>Meta anual: 100%</small>
+                  <div className="sp-pct-track" role="progressbar" aria-valuenow={coveragePct} aria-valuemin={0} aria-valuemax={100}>
+                    <span className="sp-pct-fill" style={{ width: `${Math.max(coveragePct, 2)}%` }} />
+                  </div>
+                </div>
+
+                <div className="sp-passport-meta-grid">
+                  <div className="sp-passport-meta-cell">
+                    <span>Provincias</span>
+                    <strong>{visitedProvinces.size} / {totalProvinces}</strong>
+                  </div>
+                  <div className="sp-passport-meta-cell">
+                    <span>Sellos activos</span>
+                    <strong>{earnedCount}</strong>
                   </div>
                 </div>
 
                 <div className="sp-suggestion-box">
-                  <Footprints size={19} className="sp-suggestion-icon" aria-hidden="true" />
+                  <span className="sp-suggestion-badge" aria-hidden="true">
+                    <Footprints size={17} className="sp-suggestion-icon" />
+                  </span>
                   <div>
                     <span className="sp-eyebrow">Próximo destino sugerido</span>
                     <h3>{nextSuggestion.name}</h3>
