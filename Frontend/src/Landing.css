@@ -3920,8 +3920,7 @@
 .rutea-video-hero {
   position: relative;
   width: 100%;
-  min-height: min(calc(100dvh - 64px), 900px);
-  min-height: min(calc(100dvh - 64px), 780px);
+  min-height: calc(100dvh - 64px + 180px);
   background: transparent;
   overflow: hidden;
   display: flex;
@@ -3944,15 +3943,15 @@
   pointer-events: none;
   -webkit-mask-image: linear-gradient(to bottom,
       #000 0%,
-      #000 76%,
-      rgba(0, 0, 0, 0.82) 85%,
-      rgba(0, 0, 0, 0.34) 93%,
+      #000 calc(100% - 175px),
+      rgba(0, 0, 0, 0.72) calc(100% - 110px),
+      rgba(0, 0, 0, 0.24) calc(100% - 48px),
       transparent 100%);
   mask-image: linear-gradient(to bottom,
       #000 0%,
-      #000 76%,
-      rgba(0, 0, 0, 0.82) 85%,
-      rgba(0, 0, 0, 0.34) 93%,
+      #000 calc(100% - 175px),
+      rgba(0, 0, 0, 0.72) calc(100% - 110px),
+      rgba(0, 0, 0, 0.24) calc(100% - 48px),
       transparent 100%);
 }
 
@@ -4008,18 +4007,19 @@
   display: none;
 }
 
-/* Contenido editorial centrado */
+/* Contenido editorial centrado en el medio óptico de la pantalla */
 .rvh-content {
   position: relative;
   z-index: 20;
   width: min(1040px, 92%);
   margin: 0 auto;
-  padding: clamp(32px, 5vh, 62px) 0 28px;
-  padding: clamp(28px, 5vh, 54px) 0 12px;
+  flex: 1 0 auto;
+  padding: clamp(54px, 8.5vh, 108px) 0 clamp(20px, 3.2vh, 38px);
   text-align: center;
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
 }
 
 .rvh-fade-up {
@@ -4310,8 +4310,7 @@
   transform: translateY(-1px);
 }
 
-/* Barra inferior liquid-glass sobre el video (encima de la zona de desvanecimiento inferior) */
-/* Barra inferior liquid-glass sobre el video (visible al entrar, encima del desvanecimiento) */
+/* Barra inferior liquid-glass sobre video puro; los 180px finales quedan bajo el pliegue para el degradado */
 .rvh-bottom-bar {
   position: relative;
   z-index: 20;
@@ -4319,10 +4318,8 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
-  padding: 20px 16px 118px;
   gap: 10px;
-  padding: 12px 16px clamp(72px, 10vh, 108px);
+  padding: 10px 16px calc(180px + clamp(22px, 3.2vh, 38px));
 }
 
 .rvh-glass-pill {
@@ -4369,9 +4366,9 @@
   transform: translateY(-2px);
 }
 
-/* Ajuste del solapamiento de libreta cuando el hero es marfil con video */
+/* Ajuste del solapamiento de libreta para entrar suavemente en la cola del degradado */
 .journal-desk--overlap {
-  margin-top: 0;
+  margin-top: -56px;
 }
 
 /* Modo oscuro: fondo transparente para heredar el degradado nocturno sin ninguna línea */
@@ -4382,11 +4379,23 @@ html[data-theme='dark'] .rutea-video-hero {
 /* Móvil (<= 767px) */
 @media (max-width: 767px) {
   .rutea-video-hero {
-    min-height: calc(100dvh - 56px);
+    min-height: calc(100dvh - 56px + 120px);
   }
 
   .rvh-media-stage {
     padding-top: 0;
+    -webkit-mask-image: linear-gradient(to bottom,
+        #000 0%,
+        #000 calc(100% - 115px),
+        rgba(0, 0, 0, 0.72) calc(100% - 72px),
+        rgba(0, 0, 0, 0.24) calc(100% - 32px),
+        transparent 100%);
+    mask-image: linear-gradient(to bottom,
+        #000 0%,
+        #000 calc(100% - 115px),
+        rgba(0, 0, 0, 0.72) calc(100% - 72px),
+        rgba(0, 0, 0, 0.24) calc(100% - 32px),
+        transparent 100%);
   }
 
   .rvh-bg-video,
@@ -4401,7 +4410,15 @@ html[data-theme='dark'] .rutea-video-hero {
 
   .rvh-content {
     width: 94%;
-    padding: 22px 0 18px;
+    padding: 42px 0 18px;
+  }
+
+  .rvh-bottom-bar {
+    padding: 8px 14px calc(120px + 20px);
+  }
+
+  .journal-desk--overlap {
+    margin-top: -36px;
   }
 
   .rvh-proof-pill {
