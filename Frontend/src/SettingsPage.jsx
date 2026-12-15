@@ -12,7 +12,7 @@ import {
   Globe,
   Landmark,
   Leaf,
-  Snowflake,
+  Sparkles,
   Lock,
   MessageSquare,
   Moon,
@@ -569,11 +569,12 @@ export default function SettingsPage({
               </div>
 
               <div className="stg-pref-row">
-                <span><Snowflake size={15} /> Decoración festiva</span>
+                <span><Sparkles size={15} /> Decoraciones de días festivos (Navidad, Año Nuevo y fechas especiales)</span>
                 <button
                   type="button"
                   role="switch"
                   aria-checked={settings.seasonalDecor}
+                  aria-label="Activar o desactivar decoraciones de días festivos"
                   className={`rutea-qs-switch ${settings.seasonalDecor ? 'is-on' : ''}`}
                   onClick={() => updateSettings({ seasonalDecor: !settings.seasonalDecor })}
                 >

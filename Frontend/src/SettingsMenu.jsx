@@ -7,6 +7,7 @@ import {
   Moon,
   Settings,
   SlidersHorizontal,
+  Sparkles,
   Store,
   Sun,
   Volume2,
@@ -223,6 +224,23 @@ export default function SettingsMenu({
                 aria-checked={activeSounds}
                 className={`rutea-qs-switch ${activeSounds ? 'is-on' : ''}`}
                 onClick={handleSoundToggle}
+              >
+                <span />
+              </button>
+            </div>
+
+            <div className="rutea-qs-row">
+              <span className="rutea-qs-row-title">
+                <Sparkles size={15} aria-hidden="true" />
+                Decoraciones festivas
+              </span>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={settings.seasonalDecor}
+                aria-label="Activar o desactivar decoraciones de días festivos"
+                className={`rutea-qs-switch ${settings.seasonalDecor ? 'is-on' : ''}`}
+                onClick={() => updateSettings({ seasonalDecor: !settings.seasonalDecor })}
               >
                 <span />
               </button>
