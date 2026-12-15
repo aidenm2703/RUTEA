@@ -446,16 +446,7 @@ export default function Landing({ onLogin, onOpenAuth, onOpenHelpLegal, onExplor
 
       {/* Contenido editorial centrado */}
       <div className="rvh-content">
-        <div className="rvh-proof-pill rvh-fade-up" style={{ animationDelay: '0.15s' }}>
-          <span className="rvh-avatars" aria-hidden="true">
-            <span className="rvh-av rvh-av--1">CR</span>
-            <span className="rvh-av rvh-av--2">SJ</span>
-            <span className="rvh-av rvh-av--3">GU</span>
-          </span>
-          <span>7 provincias · 84 cantones · +500 destinos verificados</span>
-        </div>
-
-        <h1 className="rvh-heading rvh-fade-up" style={{ animationDelay: '0.25s' }}>
+        <h1 className="rvh-heading rvh-fade-up" style={{ animationDelay: '0.2s' }}>
           <span className="rvh-heading-solid">Tu ruta, tu experiencia.</span>
           <span className="rvh-heading-gradient">Costa Rica, en tu bitácora.</span>
         </h1>
