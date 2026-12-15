@@ -1,4 +1,25 @@
+import { useRef, useState } from 'react'
+import { triggerDropletBurst } from './utils/burst'
 import './JournalStickers.css'
+
+const PEELED_STORAGE_KEY = 'rutea-peeled-stickers-v1'
+
+function readPeeledSet() {
+  try {
+    const raw = sessionStorage.getItem(PEELED_STORAGE_KEY)
+    return new Set(raw ? JSON.parse(raw) : [])
+  } catch {
+    return new Set()
+  }
+}
+
+function savePeeledSet(set) {
+  try {
+    sessionStorage.setItem(PEELED_STORAGE_KEY, JSON.stringify([...set]))
+  } catch {
+    // Ignorar si sessionStorage no está disponible
+  }
+}
 
 /**
  * 51 stickers troquelados únicos (cero repeticiones entre vistas),
@@ -93,9 +114,117 @@ const PAGE_STICKERS = {
   ],
 }
 
+function PeelableSticker({ item, stickerKey, onPeeled }) {
+  const [drag, setDrag] = useState({ active: false, x: 0, y: 0, rot: 0, scale: 1 })
+  const [peeling, setPeeling] = useState(false)
+  const startRef = useRef(null)
+
+  const inlinePos = item.side === 'bottom'
+    ? { left: item.at }
+    : { top: item.at }
+
+  function triggerPeel(dx, dy, targetEl) {
+    if (peeling) return
+    setPeeling(true)
+    const dirX = Math.abs(dx) > 10
+      ? Math.sign(dx) * (Math.abs(dx) + 120)
+      : item.side === 'left' ? -130 : item.side === 'right' ? 130 : 24
+    const dirY = Math.abs(dy) > 10
+      ? Math.sign(dy) * (Math.abs(dy) + 90)
+      : item.side === 'bottom' ? 115 : -70
+    const spin = item.side === 'left' ? -32 : 32
+    setDrag({ active: false, x: dirX, y: dirY, rot: spin, scale: 0.82 })
+    try {
+      triggerDropletBurst(targetEl, 'stamp', { count: 10, radius: 42 })
+    } catch {
+      // Ignorar si burst no está disponible
+    }
+    window.setTimeout(() => onPeeled(stickerKey), 380)
+  }
+
+  function handlePointerDown(event) {
+    if (peeling || event.button !== 0) return
+    event.preventDefault()
+    event.currentTarget.setPointerCapture?.(event.pointerId)
+    startRef.current = { x: event.clientX, y: event.clientY, maxDist: 0 }
+    setDrag({ active: true, x: 0, y: 0, rot: item.side === 'left' ? -4 : 4, scale: 1.09 })
+  }
+
+  function handlePointerMove(event) {
+    if (!startRef.current || peeling) return
+    const dx = event.clientX - startRef.current.x
+    const dy = event.clientY - startRef.current.y
+    const dist = Math.hypot(dx, dy)
+    if (dist > startRef.current.maxDist) startRef.current.maxDist = dist
+    const rot = Math.max(-28, Math.min(28, dx * 0.22))
+    setDrag({ active: true, x: dx, y: dy, rot, scale: 1.1 })
+    if (dist >= 58) {
+      startRef.current = null
+      triggerPeel(dx, dy, event.currentTarget)
+    }
+  }
+
+  function handlePointerUp(event) {
+    if (!startRef.current || peeling) return
+    const dx = event.clientX - startRef.current.x
+    const dy = event.clientY - startRef.current.y
+    const dist = Math.hypot(dx, dy)
+    const wasTap = startRef.current.maxDist < 8
+    startRef.current = null
+    if (wasTap || dist >= 38) {
+      triggerPeel(dx, dy, event.currentTarget)
+    } else {
+      setDrag({ active: false, x: 0, y: 0, rot: 0, scale: 1 })
+    }
+  }
+
+  function handlePointerCancel() {
+    if (peeling) return
+    startRef.current = null
+    setDrag({ active: false, x: 0, y: 0, rot: 0, scale: 1 })
+  }
+
+  return (
+    <img
+      src={item.src}
+      alt=""
+      title="Arrastrá o tocá para arrancar este sticker"
+      loading="lazy"
+      decoding="async"
+      draggable="false"
+      data-mobile={item.mobile ? 'keep' : 'hide'}
+      className={`rutea-sticker rutea-sticker--side-${item.side}${drag.active ? ' is-dragging' : ''}${peeling ? ' is-peeling' : ''}`}
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={handlePointerUp}
+      onPointerCancel={handlePointerCancel}
+      style={{
+        ...inlinePos,
+        '--sticker-size': `${item.size}px`,
+        '--sticker-rot': `${item.rot}deg`,
+        '--sticker-inset': item.half ? '50%' : '25%',
+        '--drag-x': `${drag.x}px`,
+        '--drag-y': `${drag.y}px`,
+        '--drag-rot': `${drag.rot}deg`,
+        '--sticker-scale': drag.scale,
+      }}
+    />
+  )
+}
+
 export default function JournalStickers({ page = 'inicio', variant = 'notebook' }) {
+  const [peeled, setPeeled] = useState(() => readPeeledSet())
   const items = PAGE_STICKERS[page] || []
   if (items.length === 0) return null
+
+  function handlePeeled(key) {
+    setPeeled((prev) => {
+      const next = new Set(prev)
+      next.add(key)
+      savePeeledSet(next)
+      return next
+    })
+  }
 
   return (
     <div
@@ -103,25 +232,14 @@ export default function JournalStickers({ page = 'inicio', variant = 'notebook' 
       aria-hidden="true"
     >
       {items.map((item, idx) => {
-        const inlinePos = item.side === 'bottom'
-          ? { left: item.at }
-          : { top: item.at }
+        const key = `${page}-${idx}-${item.src}`
+        if (peeled.has(key)) return null
         return (
-          <img
-            key={`${page}-${idx}-${item.src}`}
-            src={item.src}
-            alt=""
-            loading="lazy"
-            decoding="async"
-            draggable="false"
-            data-mobile={item.mobile ? 'keep' : 'hide'}
-            className={`rutea-sticker rutea-sticker--side-${item.side}`}
-            style={{
-              ...inlinePos,
-              '--sticker-size': `${item.size}px`,
-              '--sticker-rot': `${item.rot}deg`,
-              '--sticker-inset': item.half ? '50%' : '25%',
-            }}
+          <PeelableSticker
+            key={key}
+            item={item}
+            stickerKey={key}
+            onPeeled={handlePeeled}
           />
         )
       })}
