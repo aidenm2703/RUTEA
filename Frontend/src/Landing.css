@@ -3916,8 +3916,8 @@
 .rutea-video-hero {
   position: relative;
   width: 100%;
-  min-height: min(calc(100dvh - 64px), 880px);
-  background: #d2eadb;
+  min-height: min(calc(100dvh - 64px), 900px);
+  background: transparent;
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -3937,6 +3937,22 @@
   inset: 0;
   z-index: 1;
   pointer-events: none;
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    #000 0%,
+    #000 76%,
+    rgba(0, 0, 0, 0.82) 85%,
+    rgba(0, 0, 0, 0.34) 93%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    #000 0%,
+    #000 76%,
+    rgba(0, 0, 0, 0.82) 85%,
+    rgba(0, 0, 0, 0.34) 93%,
+    transparent 100%
+  );
 }
 
 .rvh-media-stage::after {
@@ -3987,22 +4003,9 @@
   display: none;
 }
 
-/* Transición suave abajo del video hacia el color sólido del fondo de la página */
+/* Sin degradado sólido ni línea: la máscara alfa en .rvh-media-stage hace la transición real */
 .rvh-fade-bottom-scrim {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  height: 140px;
-  background: linear-gradient(
-    to bottom,
-    transparent 0%,
-    rgba(210, 234, 219, 0.42) 48%,
-    rgba(210, 234, 219, 0.86) 80%,
-    #d2eadb 100%
-  );
-  z-index: 6;
-  pointer-events: none;
+  display: none;
 }
 
 /* Contenido editorial centrado */
@@ -4284,7 +4287,7 @@
   transform: translateY(-1px);
 }
 
-/* Barra inferior liquid-glass sobre el video (justo encima de la transición inferior) */
+/* Barra inferior liquid-glass sobre el video (encima de la zona de desvanecimiento inferior) */
 .rvh-bottom-bar {
   position: relative;
   z-index: 20;
@@ -4293,7 +4296,7 @@
   flex-direction: column;
   align-items: center;
   gap: 12px;
-  padding: 20px 16px 76px;
+  padding: 20px 16px 118px;
 }
 
 .rvh-glass-pill {
@@ -4345,19 +4348,9 @@
   margin-top: 0;
 }
 
-/* Modo oscuro: transición inferior hacia el fondo nocturno real */
+/* Modo oscuro: fondo transparente para heredar el degradado nocturno sin ninguna línea */
 html[data-theme='dark'] .rutea-video-hero {
-  background: #0f242a;
-}
-
-html[data-theme='dark'] .rvh-fade-bottom-scrim {
-  background: linear-gradient(
-    to bottom,
-    transparent 0%,
-    rgba(15, 36, 42, 0.48) 48%,
-    rgba(15, 36, 42, 0.88) 80%,
-    #0f242a 100%
-  );
+  background: transparent;
 }
 
 /* Móvil (<= 767px) */
