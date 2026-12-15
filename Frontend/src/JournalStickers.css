@@ -87,36 +87,113 @@
 
 .rutea-sticker.is-peeling {
   pointer-events: none;
-  opacity: 0;
-  transition:
-    transform 0.38s cubic-bezier(0.32, 0, 0.67, 0),
-    opacity 0.34s ease-out,
-    filter 0.3s ease;
+  z-index: 35;
+}
+
+/* Animación física 3D de despegue de sticker desde la hoja */
+@keyframes ruteaPeelLeft {
+  0% {
+    opacity: 1;
+    transform: perspective(680px) translate(calc(var(--sticker-inset, 25%) + var(--drag-x, 0px)), var(--drag-y, 0px)) rotate(var(--sticker-rot, -6deg)) rotateY(0deg) rotateX(0deg) scale(1.06);
+    filter: drop-shadow(0 10px 16px rgba(23, 63, 74, 0.28));
+  }
+  38% {
+    opacity: 1;
+    transform: perspective(680px) translate(calc(var(--sticker-inset, 25%) + var(--drag-x, 0px) - 24px), calc(var(--drag-y, 0px) - 14px)) rotate(calc(var(--sticker-rot, -6deg) - 10deg)) rotateY(46deg) rotateX(12deg) scale(1.12);
+    filter: drop-shadow(18px 24px 22px rgba(23, 63, 74, 0.36));
+  }
+  100% {
+    opacity: 0;
+    transform: perspective(680px) translate(calc(var(--sticker-inset, 25%) + var(--drag-x, 0px) - 145px), calc(var(--drag-y, 0px) - 72px)) rotate(calc(var(--sticker-rot, -6deg) - 34deg)) rotateY(72deg) rotateX(22deg) scale(0.84);
+    filter: drop-shadow(28px 34px 28px rgba(23, 63, 74, 0.14));
+  }
+}
+
+@keyframes ruteaPeelRight {
+  0% {
+    opacity: 1;
+    transform: perspective(680px) translate(calc(-1 * var(--sticker-inset, 25%) + var(--drag-x, 0px)), var(--drag-y, 0px)) rotate(var(--sticker-rot, 6deg)) rotateY(0deg) rotateX(0deg) scale(1.06);
+    filter: drop-shadow(0 10px 16px rgba(23, 63, 74, 0.28));
+  }
+  38% {
+    opacity: 1;
+    transform: perspective(680px) translate(calc(-1 * var(--sticker-inset, 25%) + var(--drag-x, 0px) + 24px), calc(var(--drag-y, 0px) - 14px)) rotate(calc(var(--sticker-rot, 6deg) + 10deg)) rotateY(-46deg) rotateX(12deg) scale(1.12);
+    filter: drop-shadow(-18px 24px 22px rgba(23, 63, 74, 0.36));
+  }
+  100% {
+    opacity: 0;
+    transform: perspective(680px) translate(calc(-1 * var(--sticker-inset, 25%) + var(--drag-x, 0px) + 145px), calc(var(--drag-y, 0px) - 72px)) rotate(calc(var(--sticker-rot, 6deg) + 34deg)) rotateY(-72deg) rotateX(22deg) scale(0.84);
+    filter: drop-shadow(-28px 34px 28px rgba(23, 63, 74, 0.14));
+  }
+}
+
+@keyframes ruteaPeelBottom {
+  0% {
+    opacity: 1;
+    transform: perspective(680px) translate(var(--drag-x, 0px), calc(-1 * var(--sticker-inset, 25%) + var(--drag-y, 0px))) rotate(var(--sticker-rot, -6deg)) rotateX(0deg) scale(1.06);
+    filter: drop-shadow(0 10px 16px rgba(23, 63, 74, 0.28));
+  }
+  38% {
+    opacity: 1;
+    transform: perspective(680px) translate(calc(var(--drag-x, 0px) + 8px), calc(-1 * var(--sticker-inset, 25%) + var(--drag-y, 0px) + 20px)) rotate(calc(var(--sticker-rot, -6deg) + 8deg)) rotateX(48deg) scale(1.12);
+    filter: drop-shadow(0 24px 22px rgba(23, 63, 74, 0.36));
+  }
+  100% {
+    opacity: 0;
+    transform: perspective(680px) translate(calc(var(--drag-x, 0px) + 28px), calc(-1 * var(--sticker-inset, 25%) + var(--drag-y, 0px) + 115px)) rotate(calc(var(--sticker-rot, -6deg) + 24deg)) rotateX(74deg) scale(0.84);
+    filter: drop-shadow(0 32px 26px rgba(23, 63, 74, 0.14));
+  }
 }
 
 /* Por defecto 1/4 (25%) del sticker dentro del borde de la hoja; algunos seleccionados
    usan --sticker-inset: 50% (2/4) para variar sin tapar texto ni tocar el filo de pantalla */
 .rutea-sticker--side-left {
   right: 100%;
-  transform: translate(calc(var(--sticker-inset, 25%) + var(--drag-x, 0px)), var(--drag-y, 0px)) rotate(calc(var(--sticker-rot, -6deg) + var(--drag-rot, 0deg))) scale(var(--sticker-scale, 1));
+  transform-origin: right center;
+  transform: perspective(680px) translate(calc(var(--sticker-inset, 25%) + var(--drag-x, 0px)), var(--drag-y, 0px)) rotate(calc(var(--sticker-rot, -6deg) + var(--drag-rot, 0deg))) rotateY(var(--peel-tilt-y, 0deg)) scale(var(--sticker-scale, 1));
 }
 
 .rutea-sticker--side-right {
   left: 100%;
-  transform: translate(calc(-1 * var(--sticker-inset, 25%) + var(--drag-x, 0px)), var(--drag-y, 0px)) rotate(calc(var(--sticker-rot, 6deg) + var(--drag-rot, 0deg))) scale(var(--sticker-scale, 1));
+  transform-origin: left center;
+  transform: perspective(680px) translate(calc(-1 * var(--sticker-inset, 25%) + var(--drag-x, 0px)), var(--drag-y, 0px)) rotate(calc(var(--sticker-rot, 6deg) + var(--drag-rot, 0deg))) rotateY(var(--peel-tilt-y, 0deg)) scale(var(--sticker-scale, 1));
 }
 
 .rutea-sticker--side-bottom {
   top: 100%;
   max-height: 142px;
-  transform: translate(var(--drag-x, 0px), calc(-1 * var(--sticker-inset, 25%) + var(--drag-y, 0px))) rotate(calc(var(--sticker-rot, -6deg) + var(--drag-rot, 0deg))) scale(var(--sticker-scale, 1));
+  transform-origin: center top;
+  transform: perspective(680px) translate(var(--drag-x, 0px), calc(-1 * var(--sticker-inset, 25%) + var(--drag-y, 0px))) rotate(calc(var(--sticker-rot, -6deg) + var(--drag-rot, 0deg))) rotateX(var(--peel-tilt-x, 0deg)) scale(var(--sticker-scale, 1));
 }
 
-.rutea-sticker--side-left:hover:not(.is-dragging):not(.is-peeling),
-.rutea-sticker--side-right:hover:not(.is-dragging):not(.is-peeling),
-.rutea-sticker--side-bottom:hover:not(.is-dragging):not(.is-peeling) {
+.rutea-sticker--side-left:hover:not(.is-dragging):not(.is-peeling) {
   --sticker-scale: 1.06;
   --drag-rot: -3deg;
+  --peel-tilt-y: 16deg;
+}
+
+.rutea-sticker--side-right:hover:not(.is-dragging):not(.is-peeling) {
+  --sticker-scale: 1.06;
+  --drag-rot: 3deg;
+  --peel-tilt-y: -16deg;
+}
+
+.rutea-sticker--side-bottom:hover:not(.is-dragging):not(.is-peeling) {
+  --sticker-scale: 1.06;
+  --drag-rot: 2deg;
+  --peel-tilt-x: 16deg;
+}
+
+.rutea-sticker--side-left.is-peeling {
+  animation: ruteaPeelLeft 0.56s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.rutea-sticker--side-right.is-peeling {
+  animation: ruteaPeelRight 0.56s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.rutea-sticker--side-bottom.is-peeling {
+  animation: ruteaPeelBottom 0.56s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 /* En laptops (1240px–1660px) permitimos stickers grandes (hasta 172px) sin tocar el filo de pantalla */

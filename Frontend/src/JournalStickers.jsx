@@ -2,24 +2,9 @@ import { useRef, useState } from 'react'
 import { triggerDropletBurst } from './utils/burst'
 import './JournalStickers.css'
 
-const PEELED_STORAGE_KEY = 'rutea-peeled-stickers-v1'
-
-function readPeeledSet() {
-  try {
-    const raw = sessionStorage.getItem(PEELED_STORAGE_KEY)
-    return new Set(raw ? JSON.parse(raw) : [])
-  } catch {
-    return new Set()
-  }
-}
-
-function savePeeledSet(set) {
-  try {
-    sessionStorage.setItem(PEELED_STORAGE_KEY, JSON.stringify([...set]))
-  } catch {
-    // Ignorar si sessionStorage no está disponible
-  }
-}
+// Estado en memoria: se mantiene al navegar entre vistas, pero al recargar la página
+// todos los stickers vuelven a aparecer pegados en la libreta.
+const sessionPeeledStickers = new Set()
 
 /**
  * 51 stickers troquelados únicos (cero repeticiones entre vistas),
@@ -126,20 +111,15 @@ function PeelableSticker({ item, stickerKey, onPeeled }) {
   function triggerPeel(dx, dy, targetEl) {
     if (peeling) return
     setPeeling(true)
-    const dirX = Math.abs(dx) > 10
-      ? Math.sign(dx) * (Math.abs(dx) + 120)
-      : item.side === 'left' ? -130 : item.side === 'right' ? 130 : 24
-    const dirY = Math.abs(dy) > 10
-      ? Math.sign(dy) * (Math.abs(dy) + 90)
-      : item.side === 'bottom' ? 115 : -70
-    const spin = item.side === 'left' ? -32 : 32
-    setDrag({ active: false, x: dirX, y: dirY, rot: spin, scale: 0.82 })
+    const dirX = Math.abs(dx) > 10 ? dx : 0
+    const dirY = Math.abs(dy) > 10 ? dy : 0
+    setDrag({ active: false, x: dirX, y: dirY, rot: 0, scale: 1 })
     try {
       triggerDropletBurst(targetEl, 'stamp', { count: 10, radius: 42 })
     } catch {
       // Ignorar si burst no está disponible
     }
-    window.setTimeout(() => onPeeled(stickerKey), 380)
+    window.setTimeout(() => onPeeled(stickerKey), 560)
   }
 
   function handlePointerDown(event) {
@@ -213,17 +193,13 @@ function PeelableSticker({ item, stickerKey, onPeeled }) {
 }
 
 export default function JournalStickers({ page = 'inicio', variant = 'notebook' }) {
-  const [peeled, setPeeled] = useState(() => readPeeledSet())
+  const [peeled, setPeeled] = useState(() => new Set(sessionPeeledStickers))
   const items = PAGE_STICKERS[page] || []
   if (items.length === 0) return null
 
   function handlePeeled(key) {
-    setPeeled((prev) => {
-      const next = new Set(prev)
-      next.add(key)
-      savePeeledSet(next)
-      return next
-    })
+    sessionPeeledStickers.add(key)
+    setPeeled(new Set(sessionPeeledStickers))
   }
 
   return (
