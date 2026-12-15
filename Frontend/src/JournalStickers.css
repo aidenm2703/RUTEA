@@ -63,22 +63,22 @@
   opacity: 0.96;
 }
 
-/* Exactamente 1/4 (25%) del sticker sobre el borde de la hoja y 3/4 afuera,
-   sin tapar texto ni tocar el filo de la pantalla */
+/* Por defecto 1/4 (25%) del sticker dentro del borde de la hoja; algunos seleccionados
+   usan --sticker-inset: 50% (2/4) para variar sin tapar texto ni tocar el filo de pantalla */
 .rutea-sticker--side-left {
   right: 100%;
-  transform: translateX(25%) rotate(var(--sticker-rot, -6deg));
+  transform: translateX(var(--sticker-inset, 25%)) rotate(var(--sticker-rot, -6deg));
 }
 
 .rutea-sticker--side-right {
   left: 100%;
-  transform: translateX(-25%) rotate(var(--sticker-rot, 6deg));
+  transform: translateX(calc(-1 * var(--sticker-inset, 25%))) rotate(var(--sticker-rot, 6deg));
 }
 
 .rutea-sticker--side-bottom {
   top: 100%;
   max-height: 112px;
-  transform: translateY(-25%) rotate(var(--sticker-rot, -6deg));
+  transform: translateY(calc(-1 * var(--sticker-inset, 25%))) rotate(var(--sticker-rot, -6deg));
 }
 
 /* En laptops (1240px–1660px) ajustamos tamaño lateral para mantener aire limpio respecto al filo */
