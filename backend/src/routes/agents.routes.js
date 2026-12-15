@@ -683,11 +683,13 @@ function createAgentsRouter(database, gemini, exchange, forecastService, service
       candidates = await serverSurfaceInsights(input.surface, {
         database,
         userId: request.user.id,
+        agentId: input.agentId,
+        role: request.user.role,
         biodiversity: services.biodiversity ?? null,
         now,
       });
     }
-    if (!serverSurface || input.surface === 'viaje') {
+    if (!serverSurface || input.surface === 'viaje' || input.surface === 'agente') {
       candidates = candidates.concat(clientCandidates(input, prefs, now));
     }
 

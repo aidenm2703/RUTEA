@@ -58,6 +58,7 @@ export default function ProactiveNudge({ surface, token, context, onAction, onIn
     try { return JSON.stringify(context ?? {}) } catch { return '{}' }
   }, [context])
   const dismissedKey = JSON.stringify(dismissed)
+  const claimKey = surface === 'agente' && context?.agentId ? `${surface}:${context.agentId}` : surface
 
   useEffect(() => {
     if (!token || !surface) return undefined
@@ -69,7 +70,7 @@ export default function ProactiveNudge({ surface, token, context, onAction, onIn
       body: { surface, context: JSON.parse(contextKey), dismissed: JSON.parse(dismissedKey) },
     }).then((res) => {
       if (controller.signal.aborted) return
-      const next = res.insight && claimSlot(surface, res.insight.id) ? res.insight : null
+      const next = res.insight && claimSlot(claimKey, res.insight.id) ? res.insight : null
       setInsight(next)
       onInsight?.(next)
     }).catch(() => {
@@ -78,7 +79,7 @@ export default function ProactiveNudge({ surface, token, context, onAction, onIn
     return () => controller.abort()
     // onInsight cambia de identidad en cada render del padre; no debe disparar otra petición.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [surface, token, contextKey, dismissedKey])
+  }, [surface, claimKey, token, contextKey, dismissedKey])
 
   if (!token || !insight) return null
 

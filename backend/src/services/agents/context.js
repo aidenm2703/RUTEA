@@ -108,6 +108,12 @@ async function buildUserContext(database, userId, { now = Date.now() } = {}) {
       [trip.id],
     )
     : [];
+  const packing = trip
+    ? (await safeQuery(`
+      select count(*)::int as total, count(*) filter (where packed = true)::int as packed
+      from rutea.packing_items where trip_id = $1
+    `, [trip.id]))[0] ?? { total: 0, packed: 0 }
+    : { total: 0, packed: 0 };
 
   const context = {
     userId,
@@ -127,7 +133,7 @@ async function buildUserContext(database, userId, { now = Date.now() } = {}) {
     lastVisitName: visits[0]?.name ?? null,
     visitCount: visits.length,
     ...deriveVisitSignals(visits, clock.year),
-    upcomingTrip: trip ? { id: trip.id, title: trip.title, startDate: trip.start_date, stops } : null,
+    upcomingTrip: trip ? { id: trip.id, title: trip.title, startDate: trip.start_date, stops, packing } : null,
     unreadNotifications: notifRows[0]?.unread ?? 0,
     challenges: Array.isArray(passport?.challenges) ? passport.challenges : [],
   };

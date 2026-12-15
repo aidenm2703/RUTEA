@@ -309,6 +309,103 @@ async function cultura(ctx, { database }) {
   })];
 }
 
+async function itinerario(ctx) {
+  const trip = ctx.upcomingTrip;
+  if (!trip || trip.stops.length < 2) return [];
+  const withoutDay = trip.stops.filter((stop) => !stop.day_number).length;
+  if (!withoutDay) return [];
+  return [insight({
+    id: `itinerario-paradas-${trip.id}`, agenteId: 'itinerario', tipo: 'itinerario', prioridad: 76,
+    titulo: `${withoutDay} parada${withoutDay === 1 ? '' : 's'} sin día asignado`,
+    mensaje: 'Agrúpalas por jornada para reducir traslados y dejar tiempo para disfrutar cada lugar.',
+    porqueTeLoDigo: `Tu viaje «${trip.title || 'próximo viaje'}» ya tiene ${trip.stops.length} paradas guardadas.`,
+    accion: { tipo: 'abrir-viajes', etiqueta: 'Ordenar itinerario' },
+  })];
+}
+
+async function maleta(ctx) {
+  const trip = ctx.upcomingTrip;
+  if (!trip) return [];
+  const days = Math.ceil((Date.parse(trip.startDate) - ctx.now) / 86400000);
+  if (days < 0 || days > 7) return [];
+  const total = Number(trip.packing?.total) || 0;
+  const packed = Number(trip.packing?.packed) || 0;
+  const missing = Math.max(0, total - packed);
+  if (total && !missing) return [];
+  return [insight({
+    id: `maleta-lista-${trip.id}`, agenteId: 'maleta', tipo: 'equipaje', prioridad: 82,
+    titulo: days === 0 ? 'Tu viaje es hoy' : `Tu viaje empieza en ${days} día${days === 1 ? '' : 's'}`,
+    mensaje: total ? `Te faltan ${missing} artículos por marcar como empacados.` : 'Aún no has creado la lista de equipaje; prepárala según el clima de tu destino.',
+    porqueTeLoDigo: `Detecté la fecha de salida de «${trip.title || 'tu viaje'}» en tus viajes guardados.`,
+    accion: { tipo: 'abrir-viajes', etiqueta: 'Revisar equipaje' },
+  })];
+}
+
+async function accesibilidad(ctx, { database }) {
+  const trip = ctx.upcomingTrip;
+  const needs = ctx.preferences?.accessibilityNeeds ?? [];
+  if (!trip || !needs.length) return [];
+  const { rows: [place] } = await database.query(`
+    select p.slug, p.name
+    from rutea.trip_stops s join rutea.places p on p.slug = s.place_slug
+    where s.trip_id = $1 and coalesce(cardinality(p.accessibility_features), 0) = 0
+    order by s.stop_order limit 1
+  `, [trip.id]).catch(() => ({ rows: [] }));
+  if (!place) return [];
+  return [insight({
+    id: `accesibilidad-confirmar-${place.slug}`, agenteId: 'accesibilidad', tipo: 'accesibilidad', prioridad: 88,
+    titulo: `Confirma el acceso a ${place.name}`,
+    mensaje: 'La ficha no tiene datos de accesibilidad documentados. Contacta el lugar antes de salir para confirmar las condiciones que necesitas.',
+    porqueTeLoDigo: 'Guardaste necesidades de accesibilidad y este lugar aparece en tu próximo viaje.',
+    accion: { tipo: 'abrir-viajes', etiqueta: 'Revisar parada' },
+  })];
+}
+
+async function moderacion(_ctx, { database, role }) {
+  if (!['admin', 'moderator'].includes(role)) return [];
+  const tables = ['reviews', 'shared_routes', 'community_photos', 'place_corrections', 'business_claims'];
+  const counts = await Promise.all(tables.map((table) => database.query(
+    `select count(*)::int as total from rutea.${table} where status = 'pendiente'`,
+  ).then((result) => Number(result.rows[0]?.total) || 0).catch(() => 0)));
+  const pending = counts.reduce((sum, count) => sum + count, 0);
+  if (!pending) return [];
+  return [insight({
+    id: 'moderacion-pendiente', agenteId: 'moderacion', tipo: 'revision', prioridad: 90,
+    titulo: `${pending} contenido${pending === 1 ? '' : 's'} espera${pending === 1 ? '' : 'n'} revisión`,
+    mensaje: 'Revisa las publicaciones pendientes para que la información de la comunidad siga siendo útil y confiable.',
+    porqueTeLoDigo: 'Conteo actual de reseñas, rutas, fotos, correcciones y solicitudes de negocio pendientes.',
+    accion: { tipo: 'abrir-moderacion', etiqueta: 'Revisar contenido' },
+  })];
+}
+
+async function privacidad(ctx, { role }) {
+  if (!['admin', 'auditor'].includes(role) || !ctx.memoryEnabled) return [];
+  return [insight({
+    id: 'privacidad-memoria-activa', agenteId: 'privacidad', tipo: 'privacidad', prioridad: 45,
+    titulo: 'Tus recuerdos de viaje están activos',
+    mensaje: 'Revisa qué preferencias y gustos se guardaron; puedes corregirlos o borrarlos desde Ajustes.',
+    porqueTeLoDigo: 'La memoria personal está activada en tus preferencias.',
+    accion: { tipo: 'abrir-ajustes', etiqueta: 'Revisar privacidad' },
+  })];
+}
+
+const AGENT_INSIGHT_AGENTS = {
+  preguntale: [explorador, cultura],
+  itinerario: [itinerario, planificador],
+  accesibilidad: [accesibilidad],
+  maleta: [maleta],
+  presupuesto: [planificador],
+  recuerdos: [resumen],
+  explorador: [explorador],
+  eventos: [eventos],
+  planificador: [planificador],
+  cultura: [cultura],
+  biodiversidad: [biodiversidad],
+  sellos: [sellos],
+  moderacion: [moderacion],
+  privacidad: [privacidad],
+};
+
 const SERVER_SURFACE_AGENTS = {
   explorar: [explorador],
   sellos: [sellos],
@@ -318,6 +415,7 @@ const SERVER_SURFACE_AGENTS = {
   biodiversidad: [biodiversidad],
   resumen: [resumen],
   glosario: [cultura],
+  agente: [],
 };
 
 const SERVER_SURFACES = Object.keys(SERVER_SURFACE_AGENTS);
@@ -326,14 +424,16 @@ const SERVER_SURFACES = Object.keys(SERVER_SURFACE_AGENTS);
  * Corre los agentes de servidor de una superficie y devuelve sus candidatos.
  * Caché corta por usuario y superficie. Cualquier fallo de un agente se aísla.
  */
-async function serverSurfaceInsights(surface, { database, userId, biodiversity = null, now = Date.now() }) {
-  const key = `${userId}|${surface}`;
+async function serverSurfaceInsights(surface, { database, userId, agentId = null, role = null, biodiversity = null, now = Date.now() }) {
+  const key = `${userId}|${surface}|${agentId ?? ''}|${role ?? ''}`;
   const hit = cacheGet(key, now);
   if (hit) return hit;
 
   const ctx = await buildUserContext(database, userId, { now });
-  const agents = SERVER_SURFACE_AGENTS[surface] ?? [];
-  const results = await Promise.all(agents.map((agent) => agent(ctx, { database, biodiversity }).catch(() => [])));
+  const agents = surface === 'agente'
+    ? AGENT_INSIGHT_AGENTS[agentId] ?? []
+    : SERVER_SURFACE_AGENTS[surface] ?? [];
+  const results = await Promise.all(agents.map((agent) => agent(ctx, { database, biodiversity, role }).catch(() => [])));
   const candidates = results.flat();
 
   rememberFindings(userId, candidates, now);
@@ -356,7 +456,7 @@ module.exports = {
   recordDismissal,
   decide,
   // Para pruebas unitarias de cada agente.
-  agents: { explorador, eventos, planificador, biodiversidad, sellos, resumen, cultura },
+  agents: { explorador, eventos, planificador, itinerario, maleta, accesibilidad, moderacion, privacidad, biodiversidad, sellos, resumen, cultura },
   haversineKm,
   _clearCaches() {
     cache.clear();
