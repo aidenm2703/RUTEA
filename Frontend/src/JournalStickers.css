@@ -12,24 +12,24 @@
 
 /* Espacio inferior dedicado debajo de la libreta para stickers del borde inferior */
 .journal-desk {
-  padding-bottom: clamp(92px, 9vw, 126px);
+  padding-bottom: clamp(112px, 10vw, 150px);
 }
 
 /* En escritorio amplio (>= 1240px) reservamos margen lateral limpio fuera de la libreta */
 @media (min-width: 1240px) {
   .journal-desk {
-    padding-inline: 106px;
+    padding-inline: 126px;
   }
 
   .rutea-stickers-layer {
-    width: min(1340px, calc(100% - 212px));
+    width: min(1340px, calc(100% - 252px));
   }
 }
 
 .rutea-stickers-layer {
   position: absolute;
   top: clamp(14px, 2.4vw, 28px);
-  bottom: clamp(92px, 9vw, 126px);
+  bottom: clamp(112px, 10vw, 150px);
   left: 50%;
   transform: translateX(-50%);
   width: min(1340px, calc(100% - clamp(16px, 4vw, 48px)));
@@ -47,9 +47,9 @@
 
 .rutea-sticker {
   position: absolute;
-  width: var(--sticker-size, 96px);
+  width: calc(var(--sticker-size, 96px) * 1.24);
   height: auto;
-  max-height: calc(var(--sticker-size, 96px) * 1.18);
+  max-height: calc(var(--sticker-size, 96px) * 1.44);
   object-fit: contain;
   user-select: none;
   -webkit-user-select: none;
@@ -63,23 +63,23 @@
 
 /* Pegados justo en el borde exterior de la hoja (solo muerden el margen vacío del papel, nunca el contenido) */
 .rutea-sticker--side-left {
-  right: calc(100% - 26px);
+  right: calc(100% - 28px);
 }
 
 .rutea-sticker--side-right {
-  left: calc(100% - 18px);
+  left: calc(100% - 20px);
 }
 
 .rutea-sticker--side-bottom {
-  top: calc(100% - 16px);
-  max-height: 104px;
+  top: calc(100% - 18px);
+  max-height: 128px;
 }
 
 /* En laptops (1240px–1540px) ajustamos tamaño lateral para no pasarse del borde de pantalla */
 @media (max-width: 1540px) and (min-width: 1240px) {
   .rutea-sticker--side-left,
   .rutea-sticker--side-right {
-    max-width: 118px;
+    max-width: 146px;
   }
 }
 
@@ -123,7 +123,7 @@ html[data-theme='dark'] .rutea-sticker {
 
   .rutea-sticker--side-bottom {
     top: calc(100% + 6px);
-    width: calc(var(--sticker-size, 84px) * 0.65);
-    max-height: 52px;
+    width: calc(var(--sticker-size, 84px) * 0.8);
+    max-height: 68px;
   }
 }
