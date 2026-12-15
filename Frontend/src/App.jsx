@@ -64,7 +64,7 @@ const emptyFilters = {
   openNow: false, minRating: '', priceLevel: '', order: '', petFriendly: false, hasMenu: false, plants: false, events: false,
   accessibleOnly: false, ruralOnly: false
 }
-const pageSize = 12
+const pageSize = 10
 const SESSION_DURATION_MS = 3 * 24 * 60 * 60 * 1000
 
 function decodeJwtExpMs(jwtToken) {

@@ -11,7 +11,7 @@ import ProactiveNudge from './ProactiveNudge'
 import AgentCard from './AgentCard'
 import { triggerDropletBurst } from './utils/burst'
 
-const STAMPS_PAGE_SIZE = 16
+const STAMPS_PAGE_SIZE = 10
 
 const STATUS_TABS = [
   { id: 'todos', label: 'Todos' },

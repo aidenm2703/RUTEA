@@ -6,7 +6,7 @@ import ProactiveNudge from './ProactiveNudge'
 import AgentCard from './AgentCard'
 import Pagination from './Pagination'
 
-const GLOSSARY_PAGE_SIZE = 12
+const GLOSSARY_PAGE_SIZE = 10
 const foodCategories = new Set(['gastronomy', 'gastronomia', 'food', 'drinks'])
 
 const CATEGORY_LABELS = {
