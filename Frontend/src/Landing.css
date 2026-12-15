@@ -4102,37 +4102,37 @@
 @property --rvh-c1 {
   syntax: '<color>';
   inherits: true;
-  initial-value: #fff6dc;
+  initial-value: #ffe866;
 }
 @property --rvh-c2 {
   syntax: '<color>';
   inherits: true;
-  initial-value: #fde08d;
+  initial-value: #ffb830;
 }
 @property --rvh-c3 {
   syntax: '<color>';
   inherits: true;
-  initial-value: #f4b465;
+  initial-value: #ff7a3d;
 }
 @property --rvh-c4 {
   syntax: '<color>';
   inherits: true;
-  initial-value: #ffe7a8;
+  initial-value: #ffd95a;
 }
 @property --rvh-ul {
   syntax: '<color>';
   inherits: true;
-  initial-value: rgba(253, 224, 141, 0.92);
+  initial-value: rgba(255, 196, 61, 0.96);
 }
 
 /* Una sola capa de texto cuyos stops de degradado se transforman orgánicamente
-   en sincronía con el cambio de paisaje del video (00:00–00:19 cálido → 00:20+ celeste-menta) */
+   en sincronía con el cambio de paisaje del video (00:00–00:19 naranja-oro vivo → 00:20+ turquesa-esmeralda) */
 .rvh-heading-gradient {
-  --rvh-c1: #fff6dc;
-  --rvh-c2: #fde08d;
-  --rvh-c3: #f4b465;
-  --rvh-c4: #ffe7a8;
-  --rvh-ul: rgba(253, 224, 141, 0.92);
+  --rvh-c1: #ffe866;
+  --rvh-c2: #ffb830;
+  --rvh-c3: #ff7a3d;
+  --rvh-c4: #ffd95a;
+  --rvh-ul: rgba(255, 196, 61, 0.96);
   display: inline-block;
   margin-top: 0.04em;
   padding: 0;
@@ -4152,14 +4152,14 @@
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
   filter:
-    drop-shadow(0 4px 14px rgba(5, 18, 14, 0.78))
-    drop-shadow(0 1px 3px rgba(5, 18, 14, 0.64));
+    drop-shadow(0 5px 16px rgba(4, 16, 12, 0.84))
+    drop-shadow(0 1px 3px rgba(4, 16, 12, 0.72));
   animation: rvhGradientDrift 5.5s ease-in-out infinite alternate;
   text-decoration: underline;
   text-decoration-style: wavy;
   text-decoration-color: var(--rvh-ul);
   text-underline-offset: 6px;
-  text-decoration-thickness: 2.5px;
+  text-decoration-thickness: 2.8px;
   transition:
     --rvh-c1 1.35s ease-in-out,
     --rvh-c2 1.35s ease-in-out,
@@ -4169,11 +4169,11 @@
 }
 
 .rvh-heading-gradient.is-cool-scene {
-  --rvh-c1: #e4fbff;
-  --rvh-c2: #88e8ff;
-  --rvh-c3: #6ce3c2;
-  --rvh-c4: #a7f29e;
-  --rvh-ul: rgba(142, 238, 198, 0.92);
+  --rvh-c1: #4df3ff;
+  --rvh-c2: #22d8ff;
+  --rvh-c3: #38f2a6;
+  --rvh-c4: #8bff78;
+  --rvh-ul: rgba(77, 243, 255, 0.95);
 }
 
 @media (prefers-reduced-motion: reduce) {
