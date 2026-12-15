@@ -644,7 +644,8 @@ export default function YearReview({ token }) {
                     name,
                     visited: analytics.visitedProvinceSlugs.includes(slug),
                   }))}
-                  visits={review.visits}
+                  visits={review.visits || []}
+                  formatVisit={(v) => v?.place_name || v?.place_slug || 'Destino'}
                 />
               </div>
 

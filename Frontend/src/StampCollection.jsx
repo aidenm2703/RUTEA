@@ -194,10 +194,9 @@ export default function StampCollection({
   const [error, setError] = useState('')
   const gridTopRef = useRef(null)
   const stampsGridRef = useRef(null)
-  const stampsPageSize = useGridPageSize(stampsGridRef, MAX_STAMPS_PER_PAGE, 8, `${loading}-${statusFilter}-${selectedCollection}`)
-
   const passport = initialPassport ?? fetchedPassport
   const loading = !initialPassport && fetching
+  const stampsPageSize = useGridPageSize(stampsGridRef, MAX_STAMPS_PER_PAGE, 8, `${loading}-${statusFilter}-${selectedCollection}`)
 
   useEffect(() => {
     if (!token || initialPassport) return

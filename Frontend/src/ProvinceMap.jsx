@@ -139,9 +139,9 @@ function drawAtlasBackdrop(ctx) {
 }
 
 export default function ProvinceMap({
-  provinces,
-  visits,
-  formatVisit,
+  provinces = [],
+  visits = [],
+  formatVisit = (v) => v?.place_name || v?.place_slug || 'Destino',
   compact = false,
   selectedProvince,
   onSelectProvince = null,
