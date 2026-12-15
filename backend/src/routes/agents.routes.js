@@ -454,7 +454,15 @@ function createAgentsRouter(database, gemini, exchange, forecastService, service
     if (agentId === 'maleta' || agentId === 'planificador') {
       const fallbackCanton = context.places?.find((p) => Number.isInteger(Number(p.canton_code)))?.canton_code ?? null;
       const resolvedCanton = cantonCode != null ? Number(cantonCode) : (fallbackCanton != null ? Number(fallbackCanton) : null);
-      if (resolvedCanton != null && resolvedCanton >= 101) {
+      if (location && forecastService.forCoordinates) {
+        weather = await forecastService.forCoordinates(location.lat, location.lon);
+        if (weather) sources.push({ label: 'Clima en tu ubicación actual — Open-Meteo', url: weather.source });
+        if (forecastService.airQualityForCoordinates) {
+          const air = await forecastService.airQualityForCoordinates(location.lat, location.lon, 2).catch(() => null);
+          context.calidadAire = air ?? 'Desconocido';
+        }
+      }
+      if (!weather && resolvedCanton != null && resolvedCanton >= 101) {
         weather = await forecastService.forCanton(resolvedCanton, 5);
         context.pronostico = weather ?? 'Desconocido';
         context.reglasEquipaje = weather ? packingRules(weather.days) : [];
@@ -472,6 +480,10 @@ function createAgentsRouter(database, gemini, exchange, forecastService, service
             if (altitude?.points?.[0]) sources.push({ label: 'Open-Elevation', url: altitude.source });
           }
         }
+      }
+      if (weather && location) {
+        context.pronostico = weather;
+        context.reglasEquipaje = packingRules(weather.days ?? []);
       }
     }
 

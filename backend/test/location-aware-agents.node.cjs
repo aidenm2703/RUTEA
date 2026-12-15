@@ -8,6 +8,7 @@ test('Explorador usa la ubicación validada para consultar Google Places cercano
   const nativeFetch = global.fetch;
   let placesRequest;
   let generatedContext;
+  let weatherCoordinates;
   global.fetch = async (url, options) => {
     if (String(url).startsWith('http://127.0.0.1:')) return nativeFetch(url, options);
     if (String(url).includes('places.googleapis.com')) {
@@ -47,7 +48,13 @@ test('Explorador usa la ubicación validada para consultar Google Places cercano
   app.use('/api/agents', createAgentsRouter(database,
     { key: 'test-gemini-key', model: 'gemini-2.5-flash' },
     { get: async () => null },
-    { forCanton: async () => null },
+    {
+      forCanton: async () => null,
+      forCoordinates: async (lat, lon) => {
+        weatherCoordinates = { lat, lon };
+        return { place: 'tu ubicación actual', source: 'https://open-meteo.com/en/docs', current: { temperatureCelsius: 24 }, days: [{ rainProbability: 80, minCelsius: 20, maxCelsius: 28 }] };
+      },
+    },
     { googlePlacesKey: 'test-places-key' },
   ));
 
@@ -71,6 +78,15 @@ test('Explorador usa la ubicación validada para consultar Google Places cercano
     assert.match(generatedContext, /Punto Café de prueba/);
     assert.match(payload.answer, /Punto Café/);
     assert.doesNotMatch(generatedContext, /"lat"\s*:/);
+    const packingResponse = await nativeFetch(`http://127.0.0.1:${port}/api/agents/maleta`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prompt: '¿Qué debo llevar hoy según el clima donde estoy?', context_ref: { ubicacionActual: { lat: 9.91, lon: -84.04 } } }),
+    });
+    assert.equal(packingResponse.status, 200);
+    assert.deepEqual(weatherCoordinates, { lat: 9.91, lon: -84.04 });
+    assert.match(generatedContext, /24/);
+    assert.match(generatedContext, /impermeable/);
   } finally {
     await new Promise((resolve) => server.close(resolve));
     global.fetch = nativeFetch;

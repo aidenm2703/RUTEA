@@ -7,6 +7,7 @@ import { catalogPhoto } from './media'
 import { categories } from './utils/catalog-filters'
 import AgentCard from './AgentCard'
 import ProactiveNudge from './ProactiveNudge'
+import { startLiveLocationWatch, stopLiveLocationWatch, useLiveLocation } from './services/liveLocation'
 
 const CR_CENTER = [9.9333, -84.0833]
 const CR_ZOOM = 8
@@ -150,6 +151,7 @@ export default function InteractiveMap({ token, places = [], routeGeometry = [],
   const routeLayerRef = useRef(null)
   const onSelectPlaceRef = useRef(onSelectPlace)
   const onOpenDetailRef = useRef(onOpenDetail)
+  const liveLocation = useLiveLocation()
 
   const [geoQuery, setGeoQuery] = useState('')
   const [geoResults, setGeoResults] = useState([])
@@ -159,8 +161,8 @@ export default function InteractiveMap({ token, places = [], routeGeometry = [],
   const [locationPlaces, setLocationPlaces] = useState([])
   const [locationRestaurants, setLocationRestaurants] = useState([])
   const [locationForecast, setLocationForecast] = useState(null)
-  const [currentCoords, setCurrentCoords] = useState(null)
-  const [locationAccuracy, setLocationAccuracy] = useState(null)
+  const currentCoords = liveLocation.coordinates
+  const locationAccuracy = liveLocation.accuracy
   const [discoveryArea, setDiscoveryArea] = useState('current')
   const [discoveryCategory, setDiscoveryCategory] = useState('all')
   const [discoveryCost, setDiscoveryCost] = useState('all')
@@ -168,7 +170,6 @@ export default function InteractiveMap({ token, places = [], routeGeometry = [],
   const [discovery, setDiscovery] = useState(null)
   const [discoveryLoading, setDiscoveryLoading] = useState(false)
   const [discoveryError, setDiscoveryError] = useState('')
-  const [locationRetry, setLocationRetry] = useState(() => (typeof localStorage !== 'undefined' && localStorage.getItem('rutea-location-consent') === 'granted' ? 1 : 0))
   const [surveyOpen, setSurveyOpen] = useState(false)
   const [surveyInterests, setSurveyInterests] = useState([])
   const [savedPreferences, setSavedPreferences] = useState({})
@@ -197,11 +198,10 @@ export default function InteractiveMap({ token, places = [], routeGeometry = [],
   }, [token])
 
   useEffect(() => {
-    if (!token || locationRetry || typeof navigator === 'undefined' || !navigator.permissions?.query) return
-    navigator.permissions.query({ name: 'geolocation' }).then((permission) => {
-      if (permission.state === 'granted') setLocationRetry(1)
-    }).catch(() => {})
-  }, [token, locationRetry])
+    if (token && typeof localStorage !== 'undefined' && localStorage.getItem('rutea-location-consent') === 'granted') {
+      startLiveLocationWatch()
+    }
+  }, [token])
 
   const mappable = useMemo(
     () => places.filter((p) => p.latitude != null && p.longitude != null
@@ -298,39 +298,27 @@ export default function InteractiveMap({ token, places = [], routeGeometry = [],
     loadDiscoveryRef.current = loadDiscovery
   }, [loadDiscovery])
 
-  // Watch the browser's granted location continuously; the server cannot read a visitor's GPS itself.
+  // The shared watch stays alive as the traveler moves between RUTEA sections.
+  const lastNearbyRequestRef = useRef(null)
+  const lastWeatherRequestAtRef = useRef(0)
   useEffect(() => {
-    if (!token || !locationRetry || typeof navigator === 'undefined' || !navigator.geolocation) return undefined
-    let cancelled = false
-    let lastSearch = null
-    let lastWeatherAt = 0
-    const watchId = navigator.geolocation.watchPosition(async ({ coords }) => {
-      if (cancelled) return
-      const lat = Number(coords.latitude)
-      const lon = Number(coords.longitude)
-      setLocationAccuracy(Number.isFinite(coords.accuracy) ? Math.round(coords.accuracy) : null)
-      if (lat < 7 || lat > 12 || lon < -87 || lon > -82) {
-        setLocationState('outside')
-        return
-      }
-      setCurrentCoords({ lat, lon })
-      const now = Date.now()
-      const movedKm = lastSearch ? Math.hypot((lat - lastSearch.lat) * 111, (lon - lastSearch.lon) * 70) : Infinity
-      if (discoveryAreaRef.current === 'current' && (!lastSearch || movedKm >= 0.2 || now - lastSearch.at >= 60_000)) {
-        lastSearch = { lat, lon, at: now }
-        void loadDiscoveryRef.current?.({ lat, lon })
-      }
-      if (now - lastWeatherAt >= 5 * 60_000) {
-        lastWeatherAt = now
-        const weather = await api(`weather?lat=${lat.toFixed(4)}&lon=${lon.toFixed(4)}&days=3`, { token }).catch(() => null)
-        if (!cancelled && weather?.forecast) setLocationForecast(weather.forecast)
-      }
-    }, (error) => {
-      if (cancelled) return
-      setLocationState(error.code === 1 ? 'denied' : 'unavailable')
-    }, { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 })
-    return () => { cancelled = true; navigator.geolocation.clearWatch(watchId) }
-  }, [token, locationRetry])
+    if (!token || !currentCoords) return
+    const { lat, lon } = currentCoords
+    const now = Date.now()
+    const previous = lastNearbyRequestRef.current
+    const movedKm = previous ? Math.hypot((lat - previous.lat) * 111, (lon - previous.lon) * 70) : Infinity
+    if (discoveryArea === 'current' && (!previous || movedKm >= 0.2 || now - previous.at >= 60_000)) {
+      lastNearbyRequestRef.current = { lat, lon, at: now }
+      setLocationState('loading')
+      void loadDiscoveryRef.current?.({ lat, lon })
+    }
+    if (now - lastWeatherRequestAtRef.current >= 5 * 60_000) {
+      lastWeatherRequestAtRef.current = now
+      api(`weather?lat=${lat.toFixed(4)}&lon=${lon.toFixed(4)}&days=3`, { token })
+        .then((weather) => { if (weather?.forecast) setLocationForecast(weather.forecast) })
+        .catch(() => {})
+    }
+  }, [token, currentCoords, discoveryArea])
 
   async function saveExplorerSurvey(event) {
     event.preventDefault()
@@ -449,7 +437,7 @@ export default function InteractiveMap({ token, places = [], routeGeometry = [],
     ? 'login'
     : (typeof navigator === 'undefined' || !navigator.geolocation)
       ? 'unavailable'
-      : locationState
+      : liveLocation.status === 'granted' ? locationState : liveLocation.status
 
   return (
     <section className="p03-map-shell" aria-label="Mapa interactivo de Costa Rica">
@@ -492,11 +480,24 @@ export default function InteractiveMap({ token, places = [], routeGeometry = [],
               onClick={() => {
                 if (typeof localStorage !== 'undefined') localStorage.setItem('rutea-location-consent', 'granted')
                 setLocationState('loading')
-                setLocationRetry((value) => value + 1)
+                startLiveLocationWatch()
               }}
             >
               Activar ubicación
             </button>
+          )}
+          {effectiveLocationState === 'granted' && (
+            <button type="button" className="p03-map-tool-btn" onClick={() => {
+              stopLiveLocationWatch()
+              if (typeof localStorage !== 'undefined') localStorage.removeItem('rutea-location-consent')
+              lastNearbyRequestRef.current = null
+              lastWeatherRequestAtRef.current = 0
+              setLocationPlaces([])
+              setLocationRestaurants([])
+              setLocationForecast(null)
+              setDiscovery(null)
+              setLocationState('idle')
+            }}>Dejar de compartir</button>
           )}
         </div>
         {effectiveLocationState === 'login' && <p>Inicia sesión para recibir recomendaciones del catálogo según tu ubicación.</p>}

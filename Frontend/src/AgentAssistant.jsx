@@ -113,6 +113,11 @@ export default function AgentAssistant({
     setBusy(true)
     lastTravelPrompt.current = text
     const effectiveProvince = customProvince || context?.provinceSlug || null
+    const requestContext = context ? { ...context } : null
+    if (effectiveProvince && requestContext) {
+      delete requestContext.ubicacionActual
+      delete requestContext.location
+    }
     try {
       const response = await api(`agents/${agentId}`, {
         token,
@@ -122,7 +127,7 @@ export default function AgentAssistant({
           provinceSlug: effectiveProvince,
           cantonCode: cantonCode || null,
           ...(conversationId ? { conversation_id: conversationId } : {}),
-          ...(context ? { context_ref: context } : {}),
+          ...(requestContext ? { context_ref: requestContext } : {}),
         },
       })
       setResult(response)

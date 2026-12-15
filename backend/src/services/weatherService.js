@@ -179,7 +179,25 @@ function createWeatherService(database) {
     } catch { return null }
   }
 
-  return { forCanton, airQualityForCanton, forCoordinates };
+  async function airQualityForCoordinates(lat, lon, days = 2) {
+    if (!Number.isFinite(lat) || Math.abs(lat) > 90 || !Number.isFinite(lon) || Math.abs(lon) > 180) return null
+    const keyLat = Number(lat.toFixed(2))
+    const keyLon = Number(lon.toFixed(2))
+    try {
+      const cached = await cachedRequest(`weather:air:${keyLat}:${keyLon}`, 'Open-Meteo Air Quality', '/v1/air-quality', async () => ({
+        place: 'tu ubicación actual',
+        ...(await getAirQuality(keyLat, keyLon, Math.min(days, 5))),
+      }))
+      return cached.data && {
+        ...cached.data,
+        source: 'https://open-meteo.com/en/docs/air-quality-api',
+        fetchedAt: cached.fetchedAt,
+        stale: Boolean(cached.stale),
+      }
+    } catch { return null }
+  }
+
+  return { forCanton, airQualityForCanton, forCoordinates, airQualityForCoordinates };
 }
 
 function packingRules(days) {

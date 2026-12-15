@@ -22,6 +22,7 @@ import { accessibilityLabels, categories, cuisineLabel, filterPlaces, googlePric
 import { triggerDropletBurst } from './utils/burst'
 import { pulseRouteBar, runViewTransition } from './utils/view-transition'
 import { subscribeCommunityStream } from './utils/realtime'
+import { stopLiveLocationWatch } from './services/liveLocation'
 import './App.css'
 import './Landing.css'
 import './TravelJournal.css'
@@ -409,6 +410,10 @@ export default function App() {
   }, [selectedPlace?.slug, token])
 
   const updateSession = useCallback((value) => {
+    if (!value) {
+      stopLiveLocationWatch()
+      localStorage.removeItem('rutea-location-consent')
+    }
     if (!value && token) {
       api('auth/logout', { token, method: 'POST' }).catch(() => {})
     }

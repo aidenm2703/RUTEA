@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { BookOpen, CalendarDays, Compass, Coins, Accessibility, Languages, ListChecks, Briefcase, MessageCircle, Route, ShieldCheck, Sparkles, Stamp, Trees } from 'lucide-react'
 import { api } from './services/api'
 import AgentAssistant from './AgentAssistant'
+import { useLiveLocation } from './services/liveLocation'
 import './AgentCard.css'
 
 const ICONS = {
@@ -21,6 +22,11 @@ const ICONS = {
   privacidad: ShieldCheck,
   orquestador: Sparkles,
 }
+
+const LOCATION_AWARE_AGENTS = new Set([
+  'preguntale', 'itinerario', 'accesibilidad', 'maleta', 'presupuesto',
+  'explorador', 'eventos', 'planificador', 'cultura', 'biodiversidad', 'sellos',
+])
 
 const FACTS = {
   explorador: 'Costa Rica reúne más del 5 % de la biodiversidad mundial en menos del 0,1 % de la superficie terrestre.',
@@ -59,6 +65,7 @@ export default function AgentCard({ agentId, token, initialPrompt = null, contex
   const [greeting, setGreeting] = useState(null)
   const [catalog, setCatalog] = useState(null)
   const [open, setOpen] = useState(Boolean(initialPrompt))
+  const liveLocation = useLiveLocation()
 
   useEffect(() => {
     if (!token || !agentId) return undefined
@@ -83,6 +90,14 @@ export default function AgentCard({ agentId, token, initialPrompt = null, contex
   const Icon = ICONS[agentId] ?? Sparkles
   const agent = catalog?.agents?.find((item) => item.id === agentId) ?? null
   const canChat = Boolean(greeting.chat && agent)
+  const hasExplicitLocation = context && (Object.hasOwn(context, 'ubicacionActual') || Object.hasOwn(context, 'location'))
+  const sharedCoordinates = LOCATION_AWARE_AGENTS.has(agentId) ? liveLocation.coordinates : null
+  const chatContext = context || sharedCoordinates
+    ? {
+        ...(context ?? {}),
+        ...(!hasExplicitLocation && sharedCoordinates ? { ubicacionActual: sharedCoordinates } : {}),
+      }
+    : null
 
   return (
     <article className={`agent-card${compact ? ' agent-card--compact' : ''}`} aria-label={`Agente ${greeting.nombre}`}>
@@ -118,7 +133,7 @@ export default function AgentCard({ agentId, token, initialPrompt = null, contex
             onSaveItinerary={onSaveItinerary}
             provinces={provinces}
             cantons={cantons}
-            context={initialPrompt ? { prompt: initialPrompt, ...(context ?? {}) } : context}
+            context={initialPrompt ? { prompt: initialPrompt, ...(chatContext ?? {}) } : chatContext}
           />
         </div>
       )}
