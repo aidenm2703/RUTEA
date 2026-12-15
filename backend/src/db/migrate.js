@@ -35,7 +35,7 @@ const MIGRATIONS = [
   ['sellos-pasaporte.sql', "to_regclass('rutea.user_activity_logs') is not null"],
   ['admin-action-logs.sql', "to_regclass('rutea.admin_action_logs') is not null"],
   ['admin-search-analytics.sql', "to_regclass('rutea.admin_search_analytics') is not null"],
-  ['agent-memory.sql', "to_regclass('rutea.agent_memories') is not null"],
+  ['agent-memory.sql', "to_regclass('rutea.agent_memories') is not null and to_regclass('rutea.agent_conversations') is not null and exists (select 1 from information_schema.columns where table_schema = 'rutea' and table_name = 'user_preferences' and column_name = 'agent_memory_consent_at') and exists (select 1 from information_schema.columns where table_schema = 'rutea' and table_name = 'user_preferences' and column_name = 'agent_history_retention_days')"],
   ['business-profiles.sql', "to_regclass('rutea.business_profiles') is not null"],
   ['user-profile-media.sql', "exists (select 1 from information_schema.columns where table_schema = 'rutea' and table_name = 'users' and column_name = 'avatar_url')"],
   ['social-likes-notifications.sql', "to_regclass('rutea.community_likes') is not null and to_regclass('rutea.user_notifications') is not null and exists (select 1 from information_schema.columns where table_schema = 'rutea' and table_name = 'shared_routes' and column_name = 'visibility')"],

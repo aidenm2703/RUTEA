@@ -38,7 +38,7 @@ function loadCatalog(token) {
  * Tarjeta de un agente dentro de su sección. Saluda con su nombre y función, recuerda lo que la persona
  * permitió guardar y, si el agente conversa, ofrece el chat como recurso secundario.
  */
-export default function AgentCard({ agentId, token, initialPrompt = null, context = null, compact = false }) {
+export default function AgentCard({ agentId, token, initialPrompt = null, context = null, compact = false, autoRun = false }) {
   const [greeting, setGreeting] = useState(null)
   const [catalog, setCatalog] = useState(null)
   const [open, setOpen] = useState(Boolean(initialPrompt))
@@ -95,6 +95,7 @@ export default function AgentCard({ agentId, token, initialPrompt = null, contex
             key={agent.id}
             agent={agent}
             available={catalog?.available !== false}
+            autoSend={autoRun}
             token={token}
             context={initialPrompt ? { prompt: initialPrompt, ...(context ?? {}) } : context}
           />

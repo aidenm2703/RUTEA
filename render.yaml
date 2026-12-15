@@ -39,6 +39,14 @@ services:
       # Completa estas llaves opcionales desde el panel de Render (Environment):
       - key: GEMINI_API_KEY
         sync: false
+      - key: GEMINI_API_KEY_PAIR_1
+        sync: false
+      - key: GEMINI_API_KEY_PAIR_2
+        sync: false
+      - key: GEMINI_API_KEY_PAIR_3
+        sync: false
+      - key: GEMINI_API_KEY_PAIR_4
+        sync: false
       - key: GOOGLE_OAUTH_ENABLED
         value: "false"
       - key: GOOGLE_CLIENT_ID
