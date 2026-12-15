@@ -7,7 +7,7 @@ const {
   fetchFreshGooglePhotoList,
 } = require('../src/services/googlePhotoResolver');
 
-const FAKE_KEY = 'AIzaSyTestSecretKeyNeverExpose123456789';
+const FAKE_KEY = 'test-google-api-key-not-real';
 
 function mockFetch(handler) {
   const original = global.fetch;

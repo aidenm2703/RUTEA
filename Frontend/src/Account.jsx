@@ -22,14 +22,14 @@ import { photos } from './media'
 import { playSound, prepareSound } from './services/sounds'
 import GoogleSignIn from './GoogleSignIn'
 
-export default function Account({ onLogin, register, setRegister }) {
+export default function Account({ onLogin, register, setRegister, registrationEnabled = false }) {
   const [recovering, setRecovering] = useState(false)
   const [feedback, setFeedback] = useState({ type: '', text: '' })
   const [busy, setBusy] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
   const [passwordDraft, setPasswordDraft] = useState('')
 
-  const activeTab = recovering ? 'recover' : register ? 'register' : 'login'
+  const activeTab = recovering ? 'recover' : registrationEnabled && register ? 'register' : 'login'
 
   function switchTab(next) {
     setFeedback({ type: '', text: '' })
@@ -39,7 +39,7 @@ export default function Account({ onLogin, register, setRegister }) {
       setRecovering(true)
     } else {
       setRecovering(false)
-      setRegister(next === 'register')
+      setRegister(next === 'register' && registrationEnabled)
     }
   }
 
@@ -137,7 +137,7 @@ export default function Account({ onLogin, register, setRegister }) {
             <LockOpen size={15} aria-hidden="true" />
             <span>Iniciar sesión</span>
           </button>
-          <button
+          {registrationEnabled && <button
             type="button"
             role="tab"
             aria-selected={activeTab === 'register'}
@@ -146,7 +146,7 @@ export default function Account({ onLogin, register, setRegister }) {
           >
             <BookOpen size={15} aria-hidden="true" />
             <span>Crear libreta</span>
-          </button>
+          </button>}
           <button
             type="button"
             role="tab"
@@ -226,12 +226,12 @@ export default function Account({ onLogin, register, setRegister }) {
 
               <GoogleSignIn onLogin={onLogin} />
 
-              <p className="auth-switch-hint">
+              {registrationEnabled && <p className="auth-switch-hint">
                 ¿Aún no tienes libreta?{' '}
                 <button type="button" className="auth-link-btn" onClick={() => switchTab('register')}>
                   Crear una cuenta
                 </button>
-              </p>
+              </p>}
             </>
           )}
 

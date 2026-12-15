@@ -311,10 +311,32 @@ async function persistTurnAndExtract(database, {
 }
 
 async function purgeExpiredMessages(database) {
-  const { rowCount } = await database.query(
+  const { rowCount: expiredMessages } = await database.query(
     'delete from rutea.agent_messages where expires_at <= now()',
-  ).catch(() => ({ rowCount: 0 }));
-  return rowCount || 0;
+  );
+  const { rowCount: expiredConversations } = await database.query(`
+    delete from rutea.agent_conversations conversation
+    where not exists (
+      select 1 from rutea.agent_messages message
+      where message.conversation_id = conversation.id and message.expires_at > now()
+    )
+  `);
+  await database.query(`
+    update rutea.agent_conversations conversation
+    set message_count = (
+          select count(*)::integer from rutea.agent_messages message
+          where message.conversation_id = conversation.id
+        ),
+        summary = (
+          select left(message.content, 220) from rutea.agent_messages message
+          where message.conversation_id = conversation.id and message.role = 'assistant'
+          order by message.created_at desc limit 1
+        )
+    where exists (
+      select 1 from rutea.agent_messages message where message.conversation_id = conversation.id
+    )
+  `);
+  return Number(expiredMessages || 0) + Number(expiredConversations || 0);
 }
 
 module.exports = {

@@ -6,12 +6,13 @@ const { asyncHandler } = require('../middlewares/asyncHandler');
 
 function createAuthRouter(database, secret, allowRegistration) {
   const router = Router();
-  const controller = createAuthController(database, secret, process.env.REQUIRE_EMAIL_VERIFICATION === 'true');
+  const controller = createAuthController(database, secret, process.env.REQUIRE_EMAIL_VERIFICATION === 'true', allowRegistration);
   router.use(rateLimit({
     windowMs: 15 * 60 * 1000,
     limit: 20,
     message: { error: 'Demasiados intentos. Vuelve a intentarlo más tarde.' },
   }));
+  router.get('/config', (_request, response) => response.json({ registrationEnabled: Boolean(allowRegistration) }));
   if (allowRegistration) {
     router.post('/register', asyncHandler(controller.register));
   } else {

@@ -7,6 +7,7 @@ const { createApp } = require('./app');
 const { provisionConfiguredAccounts } = require('../scripts/provision-accounts');
 const { createPushService } = require('./services/pushService');
 const { createTripReminderScheduler } = require('./services/tripReminderScheduler');
+const { startAgentMemoryRetention } = require('./services/agentMemoryRetention');
 
 require('./config/loadEnv').loadEnv();
 
@@ -25,6 +26,7 @@ const migrations = [
   ['cantones.sql', "to_regclass('rutea.cantons') is not null"],
   ['catalogo-ampliacion.sql', "exists (select 1 from rutea.places where slug = 'monumento-guayabo')"],
   ['pasaporte.sql', "to_regclass('rutea.passport_visits') is not null"],
+  ['agent-memory.sql', "to_regclass('rutea.agent_memories') is not null and to_regclass('rutea.agent_conversations') is not null"],
   ['catalogo-filtros-agentes.sql', "to_regclass('rutea.ai_agent_runs') is not null"],
   ['catalogo-atributos.sql', "exists (select 1 from information_schema.columns where table_schema = 'rutea' and table_name = 'places' and column_name = 'cuisine_codes')"],
   ['catalogo-osm.sql', "exists (select 1 from rutea.places where evidence_kind = 'openstreetmap')"],
@@ -120,23 +122,25 @@ async function start() {
   const port = Number(process.env.PORT || 3000);
   const app = createApp(database, {
     jwtSecret: await getSecret(),
-    allowRegistration: true,
+    allowRegistration: process.env.ALLOW_DEMO_REGISTRATION === 'true',
     googlePlacesKey: process.env.GOOGLE_PLACES_API_KEY,
     gemini: { key: process.env.GEMINI_API_KEY, model: process.env.GEMINI_MODEL },
   });
   const reminders = createTripReminderScheduler(database, createPushService(database));
   reminders.start();
+  const stopAgentMemoryRetention = startAgentMemoryRetention(database);
   const server = app.listen(port, '127.0.0.1', (error) => {
     if (error) {
       console.error(error.code ?? error.name);
       process.exitCode = 1;
       reminders.stop();
+      stopAgentMemoryRetention();
       void db.close();
       return;
     }
     console.log(`Backend de RUTEA en http://127.0.0.1:${port}`);
   });
-  const stop = () => server.close(() => { reminders.stop(); void db.close(); });
+  const stop = () => server.close(() => { reminders.stop(); stopAgentMemoryRetention(); void db.close(); });
   process.once('SIGINT', stop);
   process.once('SIGTERM', stop);
 }

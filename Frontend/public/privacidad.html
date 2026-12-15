@@ -64,7 +64,8 @@
         <div>
           <span class="p12-card-tag">Sección C</span>
           <h3>Servicios externos y APIs</h3>
-          <p>Al explorar en vivo se consultan servicios como Google Places, Open-Meteo, RECOPE, BCCR, iNaturalist, eBird y GBIF.</p>
+          <p>Si autorizas la ubicación del navegador, RUTEA la usa mientras el mapa está abierto para buscar lugares y calcular el clima cercano. Las coordenadas se envían al backend y a los proveedores necesarios para responder la consulta, incluidos Google Places y Open-Meteo; RUTEA no las guarda como historial de ubicación en tu cuenta. Puedes elegir una provincia sin compartir tu ubicación exacta.</p>
+          <p>Al explorar también se pueden consultar servicios como Google Places, Open-Meteo, RECOPE, BCCR, iNaturalist, eBird, GBIF y otras fuentes geográficas. Cada proveedor puede recibir los datos mínimos de búsqueda necesarios y aplica sus propias condiciones de privacidad.</p>
           <ul>
             <li>Si conectas Google Calendar, RUTEA envía a Google los títulos de viajes, nombres de paradas, fechas, horas, ubicaciones y notas para crear eventos. Puedes desconectar la cuenta desde Mis viajes; RUTEA intenta borrar los eventos que sincronizó.</li>
             <li>Aplica la <a href="https://policies.google.com/privacy?hl=es" target="_blank" rel="noopener noreferrer">Política de Privacidad de Google</a> para búsquedas en Google Maps/Places.</li>
@@ -77,11 +78,10 @@
         <div>
           <span class="p12-card-tag">Sección D</span>
           <h3>Agentes inteligentes (Gemini) y memoria personal</h3>
-          <p>Cuando consultas a los agentes de RUTEA, el mensaje y el contexto turístico necesario se envían a Gemini. Solo si otorgas consentimiento explícito, RUTEA recuerda tus preferencias de viaje y conversaciones para personalizar futuras respuestas.</p>
+          <p>Cuando consultas a los agentes de RUTEA, el mensaje y el contexto turístico necesario se envían a Gemini. Solo si otorgas consentimiento explícito, RUTEA recuerda tus preferencias de viaje y conversaciones para personalizar futuras respuestas. El historial se conserva por el plazo que elijas (7 a 730 días; 180 por defecto) y luego se elimina automáticamente en un máximo aproximado de seis horas; las preferencias guardadas en memoria se pueden borrar desde tu perfil.</p>
           <ul>
             <li>Evita escribir teléfonos, cédulas, contraseñas o datos de terceros en los mensajes; además, aplicamos redacción automática antes de guardar memoria o historial.</li>
             <li>No memorizamos categorías sensibles (salud, religión, orientación, pagos o dirección exacta). Puedes ver, editar, exportar o borrar toda tu memoria y conversaciones en cualquier momento desde Preferencias, o al dar de baja tu cuenta.</li>
-          </ul>
           </ul>
         </div>
         <div class="p12-card-foot"><span>Asistencia informativa</span><span>Minimización de datos</span></div>
@@ -91,7 +91,7 @@
         <div>
           <span class="p12-card-tag">Sección E</span>
           <h3>Sesión en tu navegador</h3>
-          <p>Tu navegador guarda el token de sesión únicamente en <code>sessionStorage</code> (limitado a la pestaña) y recuerda tu preferencia de sonidos orgánicos en <code>localStorage</code>.</p>
+          <p>Tu navegador guarda el token de sesión en <code>sessionStorage</code>, limitado a la pestaña, y recuerda preferencias no sensibles como los sonidos en <code>localStorage</code>. Las sesiones anteriores se migran al almacenamiento temporal de la pestaña al volver a entrar.</p>
         </div>
         <div class="p12-card-foot"><span>Sesión acotada</span><span>Sin rastreadores</span></div>
       </article>

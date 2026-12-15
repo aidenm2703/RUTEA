@@ -4,7 +4,8 @@ import JournalStickers from './JournalStickers'
 import logo from './assets/rutea-logo.svg'
 import './AuthPage.css'
 
-export default function AuthPage({ onLogin, register, setRegister, onBack }) {
+export default function AuthPage({ onLogin, register, setRegister, onBack, registrationEnabled = false }) {
+  const showRegister = registrationEnabled && register
   return (
     <div className="auth-page-shell">
       <header className="auth-page-topbar">
@@ -40,15 +41,15 @@ export default function AuthPage({ onLogin, register, setRegister, onBack }) {
               <span className="auth-page-kicker">
                 <Compass size={12} aria-hidden="true" /> Pasaporte Digital
               </span>
-              <h1>{register ? 'Abre tu nueva libreta RUTEA' : 'Inicia sesión en tu bitácora'}</h1>
+              <h1>{showRegister ? 'Abre tu nueva libreta RUTEA' : 'Inicia sesión en tu bitácora'}</h1>
             </div>
             <span className="auth-page-handwriting">
-              {register ? '¡Tu primer sello te espera!' : '¡Qué alegría tenerte de vuelta!'}
+              {showRegister ? '¡Tu primer sello te espera!' : '¡Qué alegría tenerte de vuelta!'}
             </span>
           </header>
 
           <div className="auth-page-binder-wrap">
-            <Account onLogin={onLogin} register={register} setRegister={setRegister} />
+            <Account onLogin={onLogin} register={showRegister} registrationEnabled={registrationEnabled} setRegister={setRegister} />
           </div>
 
           <footer className="auth-page-footer-strip">

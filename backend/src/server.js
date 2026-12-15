@@ -5,6 +5,7 @@ const { runMigrations } = require('./db/migrate');
 const { provisionConfiguredAccounts } = require('../scripts/provision-accounts');
 const { createPushService } = require('./services/pushService');
 const { createTripReminderScheduler } = require('./services/tripReminderScheduler');
+const { startAgentMemoryRetention } = require('./services/agentMemoryRetention');
 
 async function start() {
   if (process.env.NODE_ENV === 'production' && !process.env.JWT_SECRET?.trim()) {
@@ -33,6 +34,7 @@ async function start() {
 
   const reminders = createTripReminderScheduler(database, createPushService(database));
   reminders.start();
+  const stopAgentMemoryRetention = startAgentMemoryRetention(database);
 
   const server = app.listen(port, host, () => {
     console.log(`RUTEA en producción escuchando en http://${host}:${port}`);
@@ -42,6 +44,7 @@ async function start() {
     console.log(`Recibida señal ${signal}, cerrando servidor…`);
     server.close(async () => {
       reminders.stop();
+      stopAgentMemoryRetention();
       await database.end().catch(() => {});
       process.exit(0);
     });

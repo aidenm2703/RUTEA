@@ -6,7 +6,7 @@
   "scripts": {
     "test": "npm run test:jest && npm run test:node",
     "test:jest": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --runInBand",
-    "test:node": "node --test test/google-photo-resolver.node.cjs test/place-photo-endpoint.node.cjs test/location-aware-agents.node.cjs test/agent-smoke.node.cjs",
+    "test:node": "node --test test/google-photo-resolver.node.cjs test/place-photo-endpoint.node.cjs test/location-aware-agents.node.cjs test/agent-smoke.node.cjs test/agent-memory-retention.node.cjs",
     "dev": "nodemon src/server.js",
     "demo": "node src/demo.js",
     "start": "node src/server.js",
