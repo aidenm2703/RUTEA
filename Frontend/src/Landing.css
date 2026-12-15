@@ -3917,7 +3917,7 @@
   position: relative;
   width: 100%;
   min-height: min(calc(100dvh - 64px), 880px);
-  background: #faf7f2;
+  background: #d2eadb;
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -3935,17 +3935,30 @@
 .rvh-media-stage {
   position: absolute;
   inset: 0;
-  padding-top: 200px;
   z-index: 1;
   pointer-events: none;
+}
+
+.rvh-media-stage::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(10, 30, 24, 0.44) 0%,
+    rgba(10, 30, 24, 0.28) 52%,
+    rgba(10, 30, 24, 0.34) 82%,
+    rgba(10, 30, 24, 0.1) 100%
+  );
+  z-index: 2;
 }
 
 .rvh-bg-video,
 .rvh-fallback-img {
   position: absolute;
-  inset: 200px 0 0 0;
+  inset: 0;
   width: 100%;
-  height: calc(100% - 200px);
+  height: 100%;
   object-fit: cover;
   display: block;
 }
@@ -3968,46 +3981,25 @@
   opacity: 1;
 }
 
-/* Máscaras marfil superior + velo oscuro inferior para contraste */
-.rvh-fade-top-cap {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 206px;
-  background: #faf7f2;
-  z-index: 5;
-  pointer-events: none;
-}
-
+/* Sin degradado blanco arriba: el video llena toda la parte superior */
+.rvh-fade-top-cap,
 .rvh-fade-top-soft {
-  position: absolute;
-  top: 196px;
-  left: 0;
-  right: 0;
-  height: 290px;
-  background: linear-gradient(
-    to bottom,
-    #faf7f2 0%,
-    rgba(250, 247, 242, 0.84) 36%,
-    rgba(250, 247, 242, 0.34) 70%,
-    transparent 100%
-  );
-  z-index: 6;
-  pointer-events: none;
+  display: none;
 }
 
+/* Transición suave abajo del video hacia el color sólido del fondo de la página */
 .rvh-fade-bottom-scrim {
   position: absolute;
   bottom: 0;
   left: 0;
   right: 0;
-  height: 240px;
+  height: 140px;
   background: linear-gradient(
-    to top,
-    rgba(15, 38, 32, 0.62) 0%,
-    rgba(15, 38, 32, 0.28) 52%,
-    transparent 100%
+    to bottom,
+    transparent 0%,
+    rgba(210, 234, 219, 0.42) 48%,
+    rgba(210, 234, 219, 0.86) 80%,
+    #d2eadb 100%
   );
   z-index: 6;
   pointer-events: none;
@@ -4038,13 +4030,13 @@
   margin-bottom: clamp(16px, 2.4vh, 26px);
   padding: 5px 15px 5px 7px;
   border-radius: 999px;
-  border: 1px solid #e6dccf;
-  background: rgba(255, 255, 255, 0.72);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  background: rgba(15, 38, 32, 0.48);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   font-size: 0.82rem;
   font-weight: 600;
-  color: #23413c;
+  color: #f7fbf9;
 }
 
 .rvh-avatars {
@@ -4094,16 +4086,18 @@
 }
 
 .rvh-heading-solid {
-  color: #173f4a;
+  color: #ffffff;
+  text-shadow: 0 4px 20px rgba(8, 26, 22, 0.45);
 }
 
 .rvh-heading-gradient {
-  background-image: linear-gradient(95deg, #173f4a 0%, #2d6f61 38%, #24728a 68%, #b8603c 100%);
+  background-image: linear-gradient(95deg, #c6f7df 0%, #8debd2 36%, #9ee7f7 68%, #ffd7b5 100%);
   background-size: 200% 100%;
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
   -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 4px 16px rgba(8, 26, 22, 0.45));
   animation: rvhGradientDrift 8s ease-in-out infinite alternate;
 }
 
@@ -4112,8 +4106,9 @@
   max-width: 56ch;
   font-size: clamp(0.98rem, 1.45vw, 1.16rem);
   line-height: 1.55;
-  color: #3f585e;
+  color: rgba(250, 253, 252, 0.94);
   font-weight: 500;
+  text-shadow: 0 2px 12px rgba(8, 26, 22, 0.45);
 }
 
 .rvh-cta-row {
@@ -4289,7 +4284,7 @@
   transform: translateY(-1px);
 }
 
-/* Barra inferior liquid-glass sobre el video */
+/* Barra inferior liquid-glass sobre el video (justo encima de la transición inferior) */
 .rvh-bottom-bar {
   position: relative;
   z-index: 20;
@@ -4298,7 +4293,7 @@
   flex-direction: column;
   align-items: center;
   gap: 12px;
-  padding: 28px 16px 32px;
+  padding: 20px 16px 76px;
 }
 
 .rvh-glass-pill {
@@ -4350,42 +4345,19 @@
   margin-top: 0;
 }
 
-/* Modo oscuro: mantiene la transición elegante en tonos nocturnos */
-html[data-theme='dark'] .rutea-video-hero,
-html[data-theme='dark'] .rvh-fade-top-cap {
-  background: #10262c;
+/* Modo oscuro: transición inferior hacia el fondo nocturno real */
+html[data-theme='dark'] .rutea-video-hero {
+  background: #0f242a;
 }
 
-html[data-theme='dark'] .rvh-fade-top-soft {
+html[data-theme='dark'] .rvh-fade-bottom-scrim {
   background: linear-gradient(
     to bottom,
-    #10262c 0%,
-    rgba(16, 38, 44, 0.86) 36%,
-    rgba(16, 38, 44, 0.36) 70%,
-    transparent 100%
+    transparent 0%,
+    rgba(15, 36, 42, 0.48) 48%,
+    rgba(15, 36, 42, 0.88) 80%,
+    #0f242a 100%
   );
-}
-
-html[data-theme='dark'] .rvh-heading-solid {
-  color: #f4f9f7;
-}
-
-html[data-theme='dark'] .rvh-heading-gradient {
-  background-image: linear-gradient(95deg, #c2f0d8 0%, #7de0be 42%, #80d4e8 72%, #f0a884 100%);
-}
-
-html[data-theme='dark'] .rvh-subheading {
-  color: #c5dad4;
-}
-
-html[data-theme='dark'] .rvh-proof-pill {
-  background: rgba(20, 48, 56, 0.78);
-  border-color: rgba(125, 224, 190, 0.25);
-  color: #e4f2ed;
-}
-
-html[data-theme='dark'] .rvh-av {
-  box-shadow: 0 0 0 2px #10262c;
 }
 
 /* Móvil (<= 767px) */
@@ -4395,22 +4367,17 @@ html[data-theme='dark'] .rvh-av {
   }
 
   .rvh-media-stage {
-    padding-top: 250px;
+    padding-top: 0;
   }
 
   .rvh-bg-video,
   .rvh-fallback-img {
-    inset: 250px 0 0 0;
-    height: calc(100% - 250px);
+    inset: 0;
+    height: 100%;
   }
 
-  .rvh-fade-top-cap {
-    height: 256px;
-  }
-
-  .rvh-fade-top-soft {
-    top: 248px;
-    height: 220px;
+  .rvh-fade-bottom-scrim {
+    height: 110px;
   }
 
   .rvh-content {
