@@ -4128,20 +4128,7 @@
   transition: opacity 0.85s ease-in-out;
 }
 
-/* 00:00–00:19 · Sendero del bosque: degradado celeste-turquesa-menta */
-.rvh-heading-gradient--cool {
-  color: #9EEBFA;
-  background-image: linear-gradient(112deg,
-      #88E8FF 0%,
-      #5BD8F5 26%,
-      #7BE8B4 54%,
-      #A7F29E 78%,
-      #70DDF7 100%);
-  text-decoration-color: rgba(142, 238, 198, 0.92);
-  opacity: 1;
-}
-
-/* 00:20+ · Segundo paisaje (catarata y montañas): degradado cálido oro-ámbar-marfil */
+/* 00:00–00:19 · Primer paisaje: degradado cálido naranja / oro-ámbar */
 .rvh-heading-gradient--warm {
   position: absolute;
   inset: 0;
@@ -4154,14 +4141,27 @@
       #ffe9ad 78%,
       #f8ca72 100%);
   text-decoration-color: rgba(253, 224, 141, 0.92);
-  opacity: 0;
+  opacity: 1;
 }
 
-.rvh-heading-gradient-wrap.is-warm-scene .rvh-heading-gradient--cool {
+/* 00:20+ · Segundo paisaje: degradado azul celeste-turquesa-menta */
+.rvh-heading-gradient--cool {
+  color: #9EEBFA;
+  background-image: linear-gradient(112deg,
+      #88E8FF 0%,
+      #5BD8F5 26%,
+      #7BE8B4 54%,
+      #A7F29E 78%,
+      #70DDF7 100%);
+  text-decoration-color: rgba(142, 238, 198, 0.92);
   opacity: 0;
 }
 
 .rvh-heading-gradient-wrap.is-warm-scene .rvh-heading-gradient--warm {
+  opacity: 0;
+}
+
+.rvh-heading-gradient-wrap.is-warm-scene .rvh-heading-gradient--cool {
   opacity: 1;
 }
 
