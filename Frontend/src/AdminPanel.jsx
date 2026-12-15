@@ -17,6 +17,7 @@ import {
   FileText,
   Flag,
   MapPin,
+  Menu,
   Pencil,
   Plus,
   RefreshCw,
@@ -31,7 +32,14 @@ import {
 import { api } from './services/api'
 import Moderation from './Moderation'
 import Audit from './Audit'
-import { AnimatedAreaChart, AnimatedBarChart, AnimatedDonutChart, KpiSparkline } from './AdminCharts'
+import {
+  AnimatedAreaChart,
+  AnimatedBarChart,
+  AnimatedDonutChart,
+  AnimatedNumber,
+  AnimatedRadialGauge,
+  KpiSparkline,
+} from './AdminCharts'
 import './AdminPanel.css'
 
 const NAV_GROUPS = [
@@ -210,6 +218,7 @@ export default function AdminPanel({ token, onNavigate }) {
   const [busy, setBusy] = useState(false)
   const [editing, setEditing] = useState(null)
   const [tripEditing, setTripEditing] = useState(null)
+  const [navOpen, setNavOpen] = useState(false)
 
   const load = useCallback(async () => {
     setBusy(true)
@@ -387,10 +396,52 @@ export default function AdminPanel({ token, onNavigate }) {
     return Object.values(communityQueue).reduce((acc, rows) => acc + (rows?.length || 0), 0)
   }, [communityQueue])
 
+  const integrationStats = useMemo(() => {
+    const entries = Object.entries(integrationLabels)
+      .map(([key]) => integrations?.status?.apis?.[key])
+      .filter(Boolean)
+    const activeCount = entries.filter((item) => item.configured && item.active).length
+    const missingCount = Math.max(0, entries.length - activeCount)
+    const logs = integrations?.logs ?? []
+    const latencyByService = Object.values(
+      logs.reduce((acc, row) => {
+        const key = row.api || 'servicio'
+        if (!acc[key]) acc[key] = { label: key, totalMs: 0, count: 0 }
+        acc[key].totalMs += Number(row.ms) || 0
+        acc[key].count += 1
+        return acc
+      }, {}),
+    )
+      .map((item) => ({
+        label: item.label,
+        value: Math.round(item.totalMs / Math.max(1, item.count)),
+        note: `${item.count} ${item.count === 1 ? 'llamada' : 'llamadas'} · ms`,
+      }))
+      .sort((a, b) => b.value - a.value)
+    return {
+      total: entries.length,
+      activeCount,
+      missingCount,
+      segments: [
+        { key: 'traveler', label: 'Activas', value: activeCount, color: '#10B981' },
+        { key: 'auditor', label: 'Sin clave', value: missingCount, color: '#F59E0B' },
+      ].filter((s) => s.value > 0),
+      latencyByService,
+    }
+  }, [integrations])
+
   return (
-    <section className="adm-shell" aria-labelledby="admin-title">
-      {/* Sidebar izquierda estilo Stitch */}
-      <aside className="adm-sidebar" aria-label="Navegación de administración">
+    <section className={`adm-shell${navOpen ? ' is-nav-open' : ''}`} aria-labelledby="admin-title">
+      {navOpen && (
+        <div
+          className="adm-sidebar-backdrop"
+          aria-hidden="true"
+          onClick={() => setNavOpen(false)}
+        />
+      )}
+
+      {/* Sidebar izquierda fija */}
+      <aside className={`adm-sidebar${navOpen ? ' is-open' : ''}`} aria-label="Navegación de administración">
         <div className="adm-brand">
           <span className="adm-brand-icon" aria-hidden="true">
             <ShieldCheck size={19} />
@@ -399,6 +450,14 @@ export default function AdminPanel({ token, onNavigate }) {
             <strong>RUTEA · Admin</strong>
             <small>Costa Rica</small>
           </div>
+          <button
+            type="button"
+            className="adm-sidebar-close"
+            aria-label="Cerrar menú de administración"
+            onClick={() => setNavOpen(false)}
+          >
+            <X size={17} />
+          </button>
         </div>
 
         <nav className="adm-nav">
@@ -416,6 +475,7 @@ export default function AdminPanel({ token, onNavigate }) {
                     setQuery('')
                     setEditing(null)
                     setNotice('')
+                    setNavOpen(false)
                   }}
                 >
                   <Icon size={16} aria-hidden="true" />
@@ -443,9 +503,20 @@ export default function AdminPanel({ token, onNavigate }) {
       {/* Contenido principal */}
       <div className="adm-main">
         <header className="adm-topbar">
-          <div>
-            <span className="adm-eyebrow">Consola privada · Rol administrador</span>
-            <h1 id="admin-title">Administración de RUTEA</h1>
+          <div className="adm-topbar-title">
+            <button
+              type="button"
+              className="adm-menu-toggle"
+              aria-label="Abrir menú de navegación"
+              aria-expanded={navOpen}
+              onClick={() => setNavOpen((prev) => !prev)}
+            >
+              <Menu size={18} aria-hidden="true" />
+            </button>
+            <div>
+              <span className="adm-eyebrow">Consola privada · Rol administrador</span>
+              <h1 id="admin-title">Administración de RUTEA</h1>
+            </div>
           </div>
           <div className="adm-topbar-actions">
             <button type="button" className="adm-btn-outline" onClick={() => onNavigate('explorar')}>
@@ -483,18 +554,24 @@ export default function AdminPanel({ token, onNavigate }) {
               {counts.map(({ label, value, icon: Icon, tone, badge }, idx) => {
                 const sparkColor = tone === 'danger' ? '#EF4444' : tone === 'sky' ? '#0EA5E9' : tone === 'lime' ? '#6366F1' : '#10B981'
                 return (
-                  <article key={label} className={`adm-kpi-card is-${tone}`}>
+                  <article
+                    key={label}
+                    className={`adm-kpi-card is-${tone}`}
+                    style={{ '--card-delay': `${idx * 55}ms` }}
+                  >
                     <div className="adm-kpi-top">
                       <span className={`adm-kpi-icon is-${tone}`} aria-hidden="true">
                         <Icon size={17} />
                       </span>
                       <span className={`adm-kpi-pill is-${tone}`}>{badge}</span>
                     </div>
-                    <div className="adm-kpi-bottom">
-                      <div>
-                        <strong className="adm-kpi-value">{value ?? '—'}</strong>
-                        <span className="adm-kpi-label">{label}</span>
-                      </div>
+                    <div className="adm-kpi-metric">
+                      <strong className="adm-kpi-value">
+                        <AnimatedNumber value={value} />
+                      </strong>
+                      <span className="adm-kpi-label">{label}</span>
+                    </div>
+                    <div className="adm-kpi-spark-wrap">
                       <KpiSparkline seed={idx + 1} color={sparkColor} />
                     </div>
                   </article>
@@ -548,23 +625,28 @@ export default function AdminPanel({ token, onNavigate }) {
               </div>
 
               <aside className="adm-card adm-quality-panel">
-                <div className="adm-card-head">
+                <div className="adm-quality-hero">
                   <div>
                     <h2>Calidad del catálogo</h2>
                     <p>Verificación editorial de {qualityMetrics.total || overview?.places || 0} fichas.</p>
                   </div>
-                  <span className="adm-pill is-mint">{qualityMetrics.overall}%</span>
+                  <AnimatedRadialGauge
+                    value={qualityMetrics.overall}
+                    label="Global"
+                    color="#10B981"
+                    size={96}
+                  />
                 </div>
 
                 <div className="adm-quality-bars">
-                  {qualityMetrics.rows.map((row) => (
-                    <div key={row.label} className="adm-qbar">
+                  {qualityMetrics.rows.map((row, idx) => (
+                    <div key={row.label} className="adm-qbar" style={{ '--bar-delay': `${idx * 90}ms` }}>
                       <div className="adm-qbar-head">
                         <span>{row.label}</span>
                         <strong>{row.pct}%</strong>
                       </div>
                       <div className="adm-qbar-track">
-                        <span className={`is-${row.tone}`} style={{ width: `${row.pct}%` }} />
+                        <span className={`adm-qbar-fill is-${row.tone}`} style={{ width: `${row.pct}%` }} />
                       </div>
                       <small>{row.note}</small>
                     </div>
@@ -598,15 +680,40 @@ export default function AdminPanel({ token, onNavigate }) {
                 { label: 'Sin coordenadas', value: quality?.summary?.missing_coordinates, icon: MapPin, tone: 'sky' },
                 { label: 'Sin revisión reciente', value: quality?.summary?.pending_review, icon: ClipboardCheck, tone: 'lime' },
                 { label: 'Sin fuente', value: quality?.summary?.missing_sources, icon: FileText, tone: 'danger' },
-              ].map(({ label, value, icon: Icon, tone }) => (
-                <article key={label} className={`adm-kpi-card is-${tone}`}>
+              ].map(({ label, value, icon: Icon, tone }, idx) => (
+                <article key={label} className={`adm-kpi-card is-${tone}`} style={{ '--card-delay': `${idx * 55}ms` }}>
                   <div className="adm-kpi-top">
                     <span className={`adm-kpi-icon is-${tone}`}><Icon size={18} /></span>
                   </div>
-                  <strong className="adm-kpi-value">{value ?? '—'}</strong>
-                  <span className="adm-kpi-label">{label}</span>
+                  <div className="adm-kpi-metric">
+                    <strong className="adm-kpi-value"><AnimatedNumber value={value} /></strong>
+                    <span className="adm-kpi-label">{label}</span>
+                  </div>
                 </article>
               ))}
+            </div>
+
+            <div className="adm-card adm-quality-visual-card">
+              <AnimatedRadialGauge
+                value={qualityMetrics.overall}
+                label="Completitud"
+                color="#10B981"
+                size={124}
+              />
+              <div className="adm-quality-bars">
+                {qualityMetrics.rows.map((row, idx) => (
+                  <div key={row.label} className="adm-qbar" style={{ '--bar-delay': `${idx * 90}ms` }}>
+                    <div className="adm-qbar-head">
+                      <span>{row.label}</span>
+                      <strong>{row.pct}%</strong>
+                    </div>
+                    <div className="adm-qbar-track">
+                      <span className={`adm-qbar-fill is-${row.tone}`} style={{ width: `${row.pct}%` }} />
+                    </div>
+                    <small>{row.note}</small>
+                  </div>
+                ))}
+              </div>
             </div>
             <div className="adm-table-card">
               <table className="adm-table">
@@ -967,6 +1074,25 @@ export default function AdminPanel({ token, onNavigate }) {
               title="Sistema e Integraciones"
               subtitle="Estado de APIs conectadas, variables configuradas y registro reciente de llamadas."
             />
+
+            {integrationStats.total > 0 && (
+              <div className="adm-charts-row">
+                <AnimatedDonutChart
+                  title="Estado de APIs conectadas"
+                  subtitle="Servicios externos configurados y operativos"
+                  centerLabel="APIs"
+                  segments={integrationStats.segments}
+                />
+                <AnimatedBarChart
+                  title="Latencia promedio por servicio"
+                  subtitle="Tiempo medio de respuesta en milisegundos"
+                  tone="sky"
+                  emptyHint="Las barras de latencia aparecerán cuando el backend registre llamadas externas."
+                  items={integrationStats.latencyByService}
+                />
+              </div>
+            )}
+
             <div className="adm-int-grid">
               {Object.entries(integrationLabels).map(([key, [label, desc]]) => {
                 const item = integrations?.status?.apis?.[key]
