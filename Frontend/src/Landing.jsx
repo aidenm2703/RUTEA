@@ -454,10 +454,10 @@ export default function Landing({ onLogin, onOpenAuth, onOpenHelpLegal, onExplor
         <h1 className="rvh-heading rvh-fade-up" style={{ animationDelay: '0.2s' }}>
           <span className="rvh-heading-solid">Tu ruta, tu experiencia.</span>
           <span className={`rvh-heading-gradient-wrap ${heroWarmScene ? 'is-warm-scene' : ''}`}>
-            <span className="rvh-heading-gradient rvh-heading-gradient--cool">
+            <span className="rvh-heading-gradient rvh-heading-gradient--warm">
               Costa Rica, en tu bitácora.
             </span>
-            <span className="rvh-heading-gradient rvh-heading-gradient--warm" aria-hidden="true">
+            <span className="rvh-heading-gradient rvh-heading-gradient--cool" aria-hidden="true">
               Costa Rica, en tu bitácora.
             </span>
           </span>
