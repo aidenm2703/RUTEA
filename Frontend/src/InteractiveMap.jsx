@@ -33,20 +33,25 @@ function computeScaleInfo(lat, zoom) {
 
 const FOOD_CHOICES = [
   { id: 'tipica', label: 'Comida típica' },
+  { id: 'carne', label: 'Con carne' },
   { id: 'vegetariana', label: 'Vegetariano' },
   { id: 'mariscos', label: 'Mariscos' },
   { id: 'cafe', label: 'Café o algo dulce' },
   { id: 'cualquiera', label: 'Sorpréndeme' },
 ]
 
-function restaurantMatchesCraving(place, craving) {
-  if (!craving || craving === 'cualquiera') return true
+function restaurantMatchesCravings(place, cravings) {
+  if (!cravings.length || cravings.includes('cualquiera')) return true
   const text = `${place.name} ${place.subtype ?? ''} ${place.visit_notes ?? ''} ${(place.cuisine_codes ?? []).join(' ')}`.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
-  if (craving === 'vegetariana') return Boolean(place.vegan_menu || place.vegetarian_options)
-  if (craving === 'cafe') return /cafe|cafeteria|panaderia|postre|heladeria|reposteria/.test(text)
-  if (craving === 'mariscos') return /marisco|pescado|seafood|fish|sushi/.test(text)
-  if (craving === 'tipica') return /tipic|tica|soda|casado|gallo pinto|comida costarricense|criolla/.test(text)
-  return true
+  return cravings.every((craving) => {
+    if (craving === 'vegetariana') return Boolean(place.vegan_menu || place.vegetarian_options)
+    if (craving === 'carne') return place.meat_options === true
+    if (craving === 'cafe') return (place.cuisine_codes ?? []).includes('coffee_shop') || /cafe|cafeteria|panaderia/.test(text)
+    if (craving === 'mariscos') return (place.cuisine_codes ?? []).includes('seafood') || /marisco|pescado|seafood|fish|sushi/.test(text)
+    if (craving === 'tipica') return (place.cuisine_codes ?? []).some((code) => ['costa_rican', 'local', 'regional'].includes(code))
+      || /comida tipica|comida tradicional|costarricense|casado|gallo pinto/.test(text)
+    return true
+  })
 }
 
 function createAuthTileLayer(token) {
@@ -159,7 +164,7 @@ export default function InteractiveMap({ token, places = [], routeGeometry = [],
   const [surveyInterests, setSurveyInterests] = useState([])
   const [savedPreferences, setSavedPreferences] = useState({})
   const [surveySaved, setSurveySaved] = useState(false)
-  const [foodCraving, setFoodCraving] = useState('')
+  const [foodFilters, setFoodFilters] = useState([])
   const [selectedSlug, setSelectedSlug] = useState('')
   const [viewState, setViewState] = useState({ lat: CR_CENTER[0], lon: CR_CENTER[1], zoom: CR_ZOOM })
 
@@ -189,8 +194,8 @@ export default function InteractiveMap({ token, places = [], routeGeometry = [],
     [places],
   )
   const nearbyRestaurants = locationRestaurants
-  const cravingMatches = nearbyRestaurants.filter((place) => restaurantMatchesCraving(place, foodCraving)).slice(0, 5)
-  const suggestedRestaurants = cravingMatches.length ? cravingMatches : nearbyRestaurants.slice(0, 5)
+  const matchingRestaurants = nearbyRestaurants.filter((place) => restaurantMatchesCravings(place, foodFilters))
+  const cravingMatches = matchingRestaurants.slice(0, 5)
 
   // Initialize Leaflet map once
   useEffect(() => {
@@ -463,12 +468,15 @@ export default function InteractiveMap({ token, places = [], routeGeometry = [],
         {effectiveLocationState === 'empty' && <p>No encontramos fichas del catálogo dentro de 35 km. Prueba ampliando la zona con el mapa.</p>}
         {locationForecast?.current && <p className="p03-location-weather"><strong>Clima ahora cerca de ti:</strong> {locationForecast.current.temperatureCelsius} °C (sensación de {locationForecast.current.feelsLikeCelsius} °C) · precipitación {locationForecast.current.precipitationMm ?? 0} mm. <small>Open-Meteo</small></p>}
         {nearbyRestaurants.length > 0 && <div className="p03-food-guide">
-          <strong>Ya encontré {nearbyRestaurants.length} opciones para comer cerca de ti. ¿Qué se te antoja?</strong>
-          <div className="p03-food-choices">{FOOD_CHOICES.map((choice) => <button key={choice.id} type="button" className={`p03-map-tool-btn${foodCraving === choice.id ? ' is-active' : ''}`} aria-pressed={foodCraving === choice.id} onClick={() => setFoodCraving(choice.id)}>{choice.label}</button>)}</div>
-          {foodCraving && <>
-            {cravingMatches.length === 0 && foodCraving !== 'cualquiera' && <p>No encuentro etiquetas verificadas para ese antojo en las fichas cercanas. Te muestro otros restaurantes del catálogo para que elijas.</p>}
-            <ul>{suggestedRestaurants.map((place) => <li key={place.slug}><strong>{place.name}</strong> · {place.distanceKm} km{place.vegan_menu ? ' · menú vegano documentado' : place.vegetarian_options ? ' · opciones vegetarianas documentadas' : ''}</li>)}</ul>
-            <AgentCard key={`antojo-${foodCraving}`} agentId="explorador" token={token} compact autoRun initialPrompt={`Tengo antojo de ${FOOD_CHOICES.find((choice) => choice.id === foodCraving)?.label.toLowerCase()}. Recomiéndame opciones para comer cerca de mi ubicación entre estos lugares y dime qué datos están documentados.`} context={{ pantalla: 'antojos cerca de mí', destinosCercanos: suggestedRestaurants.map(({ name, province_slug, category, distanceKm }) => ({ name, province_slug, category, distanceKm })) }} />
+          <strong>Encontré {nearbyRestaurants.length} restaurantes del catálogo cerca de ti. ¿Qué se te antoja?</strong>
+          <p>Combina los filtros que quieras. Solo indicaré cocina o dieta cuando esté documentada en la ficha.</p>
+          <div className="p03-food-choices">{FOOD_CHOICES.map((choice) => <button key={choice.id} type="button" className={`p03-map-tool-btn${foodFilters.includes(choice.id) ? ' is-active' : ''}`} aria-pressed={foodFilters.includes(choice.id)} onClick={() => setFoodFilters((current) => current.includes(choice.id) ? current.filter((item) => item !== choice.id) : choice.id === 'cualquiera' ? ['cualquiera'] : [...current.filter((item) => item !== 'cualquiera'), choice.id])}>{choice.label}</button>)}</div>
+          {foodFilters.length > 0 && <>
+            {cravingMatches.length === 0 ? <p>No hay fichas cercanas con todos esos datos de cocina documentados. Quita un filtro para ver más opciones.</p> : <>
+              <p>{matchingRestaurants.length} coincidencias cercanas{foodFilters.includes('vegetariana') ? ' · con opciones vegetarianas documentadas' : ''}{foodFilters.includes('carne') ? ' · con opciones de carne documentadas' : ''}</p>
+              <ul>{cravingMatches.map((place) => <li key={place.slug}><strong>{place.name}</strong> · {place.distanceKm} km</li>)}</ul>
+              <AgentCard key={`antojo-${foodFilters.join('-')}`} agentId="explorador" token={token} compact autoRun initialPrompt={`Tengo antojo de ${foodFilters.map((id) => FOOD_CHOICES.find((choice) => choice.id === id)?.label.toLowerCase()).join(' y ')}. Recomiéndame lugares para comer cerca de mi ubicación usando estas opciones y no supongas dietas que no pedí.`} context={{ pantalla: 'antojos cerca de mí', destinosCercanos: cravingMatches.map(({ name, province_slug, category, distanceKm }) => ({ name, province_slug, category, distanceKm })) }} />
+            </>}
           </>}
         </div>}
         {token && <div className="p03-explorer-survey">
