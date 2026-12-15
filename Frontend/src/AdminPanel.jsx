@@ -33,6 +33,8 @@ import { api } from './services/api'
 import Moderation from './Moderation'
 import Audit from './Audit'
 import AdminCalendar from './AdminCalendar'
+import Pagination from './Pagination'
+import { CUSTOM_STAMPS, resolveStampImage } from './data/sellosManifest'
 import {
   AnimatedAreaChart,
   AnimatedBarChart,
@@ -185,6 +187,32 @@ const CATEGORY_BADGES = {
   lodging: { label: 'Hospedaje', cls: 'is-lodging' },
 }
 
+const STAMP_RARITY_BADGES = {
+  common: { label: 'Común', cls: 'is-neutral' },
+  uncommon: { label: 'Poco común', cls: 'is-mint' },
+  rare: { label: 'Raro', cls: 'is-culture' },
+  legendary: { label: 'Legendario', cls: 'is-food' },
+}
+
+const STAMP_COLLECTION_LABELS = {
+  emblematicos: 'Emblemáticos',
+  exploracion: 'Exploración',
+  naturaleza: 'Naturaleza',
+  clima: 'Clima',
+  movimiento: 'Movimiento',
+  fauna: 'Fauna',
+  compania: 'Compañía',
+  gastronomia: 'Gastronomía',
+  cultura: 'Cultura',
+  transporte: 'Transporte',
+  especiales: 'Especiales',
+  secretos: 'Secretos',
+  sostenibilidad: 'Sostenibilidad',
+}
+
+const STAMP_IMAGE_BY_SLUG = new Map(CUSTOM_STAMPS.map((s) => [s.id, s.src]))
+const ADMIN_PAGE_SIZE = 12
+
 const COMMUNITY_TABS = [
   { id: 'photo', key: 'photos', label: 'Fotos comunitarias' },
   { id: 'route', key: 'routes', label: 'Rutas compartidas' },
@@ -222,6 +250,8 @@ export default function AdminPanel({ token, onNavigate }) {
   const [tripEditing, setTripEditing] = useState(null)
   const [navOpen, setNavOpen] = useState(false)
   const [calendarKey, setCalendarKey] = useState(0)
+  const [stampCollectionFilter, setStampCollectionFilter] = useState('all')
+  const [tablePage, setTablePage] = useState(1)
 
   const load = useCallback(async () => {
     setBusy(true)
@@ -401,6 +431,33 @@ export default function AdminPanel({ token, onNavigate }) {
     return Object.values(communityQueue).reduce((acc, rows) => acc + (rows?.length || 0), 0)
   }, [communityQueue])
 
+  const stampCollectionCounts = useMemo(() => {
+    if (section !== 'stamps') return []
+    const countsMap = new Map()
+    for (const item of items) {
+      const key = item.collection || 'especiales'
+      countsMap.set(key, (countsMap.get(key) || 0) + 1)
+    }
+    return [...countsMap.entries()].sort((a, b) => b[1] - a[1])
+  }, [section, items])
+
+  const visibleItems = useMemo(() => {
+    if (section === 'stamps' && stampCollectionFilter !== 'all') {
+      return items.filter((item) => item.collection === stampCollectionFilter)
+    }
+    return items
+  }, [section, items, stampCollectionFilter])
+
+  const safeTablePage = Math.min(
+    Math.max(1, tablePage),
+    Math.max(1, Math.ceil(visibleItems.length / ADMIN_PAGE_SIZE)),
+  )
+
+  const pagedItems = useMemo(() => {
+    const start = (safeTablePage - 1) * ADMIN_PAGE_SIZE
+    return visibleItems.slice(start, start + ADMIN_PAGE_SIZE)
+  }, [visibleItems, safeTablePage])
+
   const integrationStats = useMemo(() => {
     const entries = Object.entries(integrationLabels)
       .map(([key]) => integrations?.status?.apis?.[key])
@@ -480,6 +537,8 @@ export default function AdminPanel({ token, onNavigate }) {
                     setQuery('')
                     setEditing(null)
                     setNotice('')
+                    setStampCollectionFilter('all')
+                    setTablePage(1)
                     setNavOpen(false)
                   }}
                 >
@@ -788,27 +847,65 @@ export default function AdminPanel({ token, onNavigate }) {
           <div className="adm-stack">
             <SectionHead
               eyebrow="Catálogo territorial · Gestión de fichas"
-              title={`${labels[section]} (${items.length})`}
+              title={`${labels[section]} (${visibleItems.length})`}
               subtitle={collectionSubtitle(section)}
               action={
-                <button type="button" className="adm-btn-primary" onClick={() => setEditing({})}>
+                <button
+                  type="button"
+                  className="adm-btn-primary"
+                  onClick={() => setEditing(section === 'stamps'
+                    ? { collection: stampCollectionFilter !== 'all' ? stampCollectionFilter : 'emblematicos', rarity: 'common', shape: 'circle', tone: 'forest', condition_type: 'visits_count', threshold: 1 }
+                    : {})}
+                >
                   <Plus size={16} /> Nuevo registro
                 </button>
               }
             />
 
-            <SearchBox query={query} setQuery={setQuery} placeholder={`Buscar en ${labels[section].toLowerCase()}…`} />
+            <SearchBox
+              query={query}
+              setQuery={(val) => { setQuery(val); setTablePage(1) }}
+              placeholder={`Buscar en ${labels[section].toLowerCase()}…`}
+            />
+
+            {section === 'stamps' && stampCollectionCounts.length > 0 && (
+              <div className="adm-cal-pills" role="group" aria-label="Filtrar sellos por colección">
+                <button
+                  type="button"
+                  className={`adm-cal-pill${stampCollectionFilter === 'all' ? ' is-active' : ''}`}
+                  onClick={() => { setStampCollectionFilter('all'); setTablePage(1) }}
+                >
+                  Todos ({items.length})
+                </button>
+                {stampCollectionCounts.map(([col, count]) => (
+                  <button
+                    key={col}
+                    type="button"
+                    className={`adm-cal-pill${stampCollectionFilter === col ? ' is-active' : ''}`}
+                    onClick={() => { setStampCollectionFilter(col); setTablePage(1) }}
+                  >
+                    {STAMP_COLLECTION_LABELS[col] || col} ({count})
+                  </button>
+                ))}
+              </div>
+            )}
 
             <div className="adm-table-card">
               <table className="adm-table">
                 <thead>
                   <tr>
-                    <th>Registro</th>
+                    <th>{section === 'stamps' ? 'Sello' : 'Registro'}</th>
                     {section === 'places' ? (
                       <>
                         <th>Categoría</th>
                         <th>Fuente</th>
                         <th>Revisión</th>
+                      </>
+                    ) : section === 'stamps' ? (
+                      <>
+                        <th>Colección</th>
+                        <th>Rareza</th>
+                        <th>Condición</th>
                       </>
                     ) : (
                       <th>Detalle</th>
@@ -817,15 +914,34 @@ export default function AdminPanel({ token, onNavigate }) {
                   </tr>
                 </thead>
                 <tbody>
-                  {items.map((item) => {
+                  {pagedItems.map((item) => {
                     const cat = CATEGORY_BADGES[item.category]
+                    const rarity = STAMP_RARITY_BADGES[item.rarity]
+                    const stampSrc = section === 'stamps'
+                      ? (STAMP_IMAGE_BY_SLUG.get(item.slug) || resolveStampImage({ stampId: item.slug, title: item.title, actionText: item.description }))
+                      : null
                     return (
                       <tr key={item.slug}>
                         <td>
-                          <div className="adm-cell-title">
-                            <strong>{item.name || item.title || item.expression}</strong>
-                            <small>{item.province_slug ? `${item.province_slug} · ` : ''}{item.slug}</small>
-                          </div>
+                          {section === 'stamps' ? (
+                            <div className="adm-stamp-cell">
+                              <img
+                                src={stampSrc}
+                                alt={item.title}
+                                className="adm-stamp-thumb"
+                                loading="lazy"
+                              />
+                              <div className="adm-cell-title">
+                                <strong>{item.title}</strong>
+                                <small>{item.description || item.slug}</small>
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="adm-cell-title">
+                              <strong>{item.name || item.title || item.expression}</strong>
+                              <small>{item.province_slug ? `${item.province_slug} · ` : ''}{item.slug}</small>
+                            </div>
+                          )}
                         </td>
                         {section === 'places' ? (
                           <>
@@ -843,6 +959,25 @@ export default function AdminPanel({ token, onNavigate }) {
                               <span className={`adm-pill ${item.reviewed_on ? 'is-mint' : 'is-neutral'}`}>
                                 {item.reviewed_on ? <><CheckCircle2 size={12} /> {String(item.reviewed_on).slice(0, 10)}</> : 'Sin revisar'}
                               </span>
+                            </td>
+                          </>
+                        ) : section === 'stamps' ? (
+                          <>
+                            <td>
+                              <span className="adm-pill is-neutral">
+                                {STAMP_COLLECTION_LABELS[item.collection] || item.collection}
+                              </span>
+                            </td>
+                            <td>
+                              <div className="adm-stamp-badges">
+                                <span className={`adm-pill ${rarity?.cls || 'is-neutral'}`}>
+                                  {rarity?.label || item.rarity}
+                                </span>
+                                {item.is_secret && <span className="adm-pill is-danger">Secreto</span>}
+                              </div>
+                            </td>
+                            <td className="adm-cell-desc">
+                              <strong>{item.threshold ?? 1}</strong> · {item.condition_type}{item.condition_key ? ` (${item.condition_key})` : ''}
                             </td>
                           </>
                         ) : (
@@ -877,8 +1012,18 @@ export default function AdminPanel({ token, onNavigate }) {
                   })}
                 </tbody>
               </table>
-              {!items.length && !busy && <Empty text="Aún no hay registros en esta sección." />}
+              {!visibleItems.length && !busy && <Empty text="Aún no hay registros en esta sección." />}
             </div>
+
+            {visibleItems.length > ADMIN_PAGE_SIZE && (
+              <Pagination
+                currentPage={safeTablePage}
+                totalItems={visibleItems.length}
+                pageSize={ADMIN_PAGE_SIZE}
+                onPageChange={(nextPage) => setTablePage(nextPage)}
+                itemLabel={labels[section].toLowerCase()}
+              />
+            )}
           </div>
         )}
 

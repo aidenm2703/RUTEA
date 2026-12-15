@@ -2895,3 +2895,34 @@
     padding: 2px 4px;
   }
 }
+
+
+/* Miniaturas y badges de Sellos coleccionables en Admin */
+.adm-stamp-cell {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.adm-stamp-thumb {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+  border-radius: 10px;
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  padding: 3px;
+  flex-shrink: 0;
+  transition: transform 0.18s var(--adm-ease-out);
+}
+
+.adm-table tbody tr:hover .adm-stamp-thumb {
+  transform: scale(1.08) rotate(-2deg);
+}
+
+.adm-stamp-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
