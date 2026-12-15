@@ -4097,8 +4097,10 @@
   position: relative;
   display: inline-block;
   margin-top: 0.14em;
-  padding: 0.1em 0.44em 0.16em;
+  padding: 0.12em 0.42em 0.18em;
   border-radius: 999px;
+  font-size: 0.88em;
+  white-space: nowrap;
   background: linear-gradient(
     135deg,
     rgba(255, 255, 255, 0.22) 0%,
@@ -4403,6 +4405,11 @@ html[data-theme='dark'] .rutea-video-hero {
 
   .rvh-heading {
     font-size: clamp(2rem, 9.2vw, 2.75rem);
+  }
+
+  .rvh-heading-gradient {
+    white-space: normal;
+    border-radius: 26px;
   }
 
   .rvh-subheading {
