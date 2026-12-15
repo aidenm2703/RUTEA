@@ -838,6 +838,7 @@ export default function App() {
                         token={token}
                         places={visiblePlaces}
                         provinces={catalog.provinces}
+                        cantons={catalog.cantons}
                         insightSlug={mapInsightSlug}
                         onSelectPlace={(place) => changeFilters({ ...emptyFilters, search: place.name })}
                         onOpenDetail={(place) => setSelectedPlace(place)}

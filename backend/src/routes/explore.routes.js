@@ -208,7 +208,8 @@ function createExploreRouter(database, services) {
         : category === 'culture' ? "and p.category = 'culture'" : '';
     const { rows } = await database.query(`
       select p.slug, p.name, p.province_slug, pr.name as province, p.canton_code,
-        p.category, p.subtype, p.visit_notes, p.address, p.hours, p.services,
+        p.category, p.subtype, p.visit_notes, p.address, p.hours, p.services, p.cuisine_codes,
+        p.vegan_menu, p.vegetarian_options, p.meat_options,
         p.accessibility_features, p.evidence_kind, p.latitude::float8, p.longitude::float8
       from rutea.places p join rutea.provinces pr on pr.slug = p.province_slug
       where p.latitude is not null and p.longitude is not null

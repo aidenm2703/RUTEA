@@ -112,13 +112,14 @@ export default function AgentAssistant({
     setError('')
     setBusy(true)
     lastTravelPrompt.current = text
+    const effectiveProvince = customProvince || context?.provinceSlug || null
     try {
       const response = await api(`agents/${agentId}`, {
         token,
         method: 'POST',
         body: {
           prompt: text,
-          provinceSlug: customProvince || null,
+          provinceSlug: effectiveProvince,
           cantonCode: cantonCode || null,
           ...(conversationId ? { conversation_id: conversationId } : {}),
           ...(context ? { context_ref: context } : {}),

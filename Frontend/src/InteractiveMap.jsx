@@ -143,7 +143,7 @@ function buildPopupHtml(place) {
   `
 }
 
-export default function InteractiveMap({ token, places = [], routeGeometry = [], provinces = [], onSelectPlace, onOpenDetail, onHideMap, showSnitLayers = false, insightSlug = null }) {
+export default function InteractiveMap({ token, places = [], routeGeometry = [], provinces = [], cantons = [], onSelectPlace, onOpenDetail, onHideMap, showSnitLayers = false, insightSlug = null }) {
   const mapNodeRef = useRef(null)
   const mapRef = useRef(null)
   const markersLayerRef = useRef(null)
@@ -160,6 +160,7 @@ export default function InteractiveMap({ token, places = [], routeGeometry = [],
   const [locationRestaurants, setLocationRestaurants] = useState([])
   const [locationForecast, setLocationForecast] = useState(null)
   const [currentCoords, setCurrentCoords] = useState(null)
+  const [locationAccuracy, setLocationAccuracy] = useState(null)
   const [discoveryArea, setDiscoveryArea] = useState('current')
   const [discoveryCategory, setDiscoveryCategory] = useState('all')
   const [discoveryCost, setDiscoveryCost] = useState('all')
@@ -175,6 +176,9 @@ export default function InteractiveMap({ token, places = [], routeGeometry = [],
   const [foodFilters, setFoodFilters] = useState([])
   const [selectedSlug, setSelectedSlug] = useState('')
   const [viewState, setViewState] = useState({ lat: CR_CENTER[0], lon: CR_CENTER[1], zoom: CR_ZOOM })
+  const loadDiscoveryRef = useRef(null)
+  const discoveryAreaRef = useRef(discoveryArea)
+  discoveryAreaRef.current = discoveryArea
 
   useEffect(() => {
     onSelectPlaceRef.current = onSelectPlace
@@ -267,58 +271,59 @@ export default function InteractiveMap({ token, places = [], routeGeometry = [],
       else { params.set('lat', String(lat)); params.set('lon', String(lon)) }
       const data = await api(`explore/discover?${params}`, { token })
       setDiscovery(data)
+      {
+        const placesNear = [...(data.catalog ?? []), ...(data.google ?? []).map((place) => ({
+          ...place,
+          category: (place.types ?? []).some((type) => ['restaurant', 'cafe', 'bakery'].includes(type)) ? 'restaurant' : place.primaryType,
+          province_slug: data.detectedProvince ?? '',
+          province: data.detectedProvince ?? '',
+        }))].sort((a, b) => (a.distanceKm ?? Infinity) - (b.distanceKm ?? Infinity))
+        setLocationPlaces(placesNear.slice(0, 80))
+        setLocationRestaurants(provinceSlug ? [] : placesNear.filter((place) => place.category === 'restaurant'))
+        setLocationState(placesNear.length ? 'ready' : 'empty')
+      }
       if (data.center) mapRef.current?.flyTo([data.center.lat, data.center.lon], provinceSlug ? 9 : 12, { duration: 0.8 })
     } catch (error) {
       setDiscoveryError(error.message || 'No se pudo buscar lugares en esta zona.')
+      if (!provinceSlug) setLocationState('error')
     } finally {
       setDiscoveryLoading(false)
     }
   }
+  loadDiscoveryRef.current = loadDiscovery
 
-  // The map asks for browser location when it opens, then combines RUTEA's catalog with Google Maps.
+  // Watch the browser's granted location continuously; the server cannot read a visitor's GPS itself.
   useEffect(() => {
     if (!token || !locationRetry || typeof navigator === 'undefined' || !navigator.geolocation) return undefined
     let cancelled = false
-    navigator.geolocation.getCurrentPosition(async ({ coords }) => {
+    let lastSearch = null
+    let lastWeatherAt = 0
+    const watchId = navigator.geolocation.watchPosition(async ({ coords }) => {
       if (cancelled) return
       const lat = Number(coords.latitude)
       const lon = Number(coords.longitude)
+      setLocationAccuracy(Number.isFinite(coords.accuracy) ? Math.round(coords.accuracy) : null)
       if (lat < 7 || lat > 12 || lon < -87 || lon > -82) {
         setLocationState('outside')
         return
       }
       setCurrentCoords({ lat, lon })
-      setDiscoveryArea('current')
-      void loadDiscovery({ lat, lon })
-      mapRef.current?.flyTo([lat, lon], 11, { duration: 0.8 })
-      setViewState((current) => ({ ...current, lat, lon, zoom: 11 }))
-      try {
-        const currentWeather = await api(`weather?lat=${lat.toFixed(2)}&lon=${lon.toFixed(2)}&days=3`, { token }).catch(() => null)
-        if (!cancelled && currentWeather?.forecast) setLocationForecast(currentWeather.forecast)
-        const result = await api(`explore/proximity?lat=${lat.toFixed(5)}&lon=${lon.toFixed(5)}&radiusKm=35`, { token })
-        if (cancelled) return
-        const placesNear = [...(result.places ?? [])].sort((a, b) => {
-          const score = (place) => surveyInterests.includes(place.category)
-            || (place.category === 'nature' && surveyInterests.includes('biodiversity'))
-            || (place.category === 'restaurant' && surveyInterests.includes('gastronomy')) ? 1 : 0
-          return score(b) - score(a) || a.distanceKm - b.distanceKm
-        })
-        setLocationRestaurants(placesNear.filter((place) => place.category === 'restaurant'))
-        setLocationPlaces(placesNear.slice(0, 80))
-        setLocationState(placesNear.length ? 'ready' : 'empty')
-        const nearestCanton = placesNear.find((place) => place.canton_code)?.canton_code
-        if (nearestCanton && !currentWeather?.forecast) {
-          const weather = await api(`weather?canton=${encodeURIComponent(nearestCanton)}&days=1`, { token }).catch(() => null)
-          if (!cancelled) setLocationForecast(weather?.forecast?.days?.[0] ?? null)
-        }
-      } catch {
-        if (!cancelled) setLocationState('error')
+      const now = Date.now()
+      const movedKm = lastSearch ? Math.hypot((lat - lastSearch.lat) * 111, (lon - lastSearch.lon) * 70) : Infinity
+      if (discoveryAreaRef.current === 'current' && (!lastSearch || movedKm >= 0.2 || now - lastSearch.at >= 60_000)) {
+        lastSearch = { lat, lon, at: now }
+        void loadDiscoveryRef.current?.({ lat, lon })
+      }
+      if (now - lastWeatherAt >= 5 * 60_000) {
+        lastWeatherAt = now
+        const weather = await api(`weather?lat=${lat.toFixed(4)}&lon=${lon.toFixed(4)}&days=3`, { token }).catch(() => null)
+        if (!cancelled && weather?.forecast) setLocationForecast(weather.forecast)
       }
     }, (error) => {
       if (cancelled) return
       setLocationState(error.code === 1 ? 'denied' : 'unavailable')
-    }, { enableHighAccuracy: false, maximumAge: 10 * 60 * 1000, timeout: 12000 })
-    return () => { cancelled = true }
+    }, { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 })
+    return () => { cancelled = true; navigator.geolocation.clearWatch(watchId) }
   }, [token, locationRetry])
 
   async function saveExplorerSurvey(event) {
@@ -472,7 +477,7 @@ export default function InteractiveMap({ token, places = [], routeGeometry = [],
         <div className="p03-location-guide-heading">
           <div>
             <span className="p03-map-eyebrow">Agente de exploración</span>
-            <h3>{effectiveLocationState === 'loading' ? 'Buscando destinos cerca de ti' : 'Ideas cerca de ti'}</h3>
+            <h3>{effectiveLocationState === 'loading' ? 'Buscando destinos cerca de ti' : discoveryArea === 'current' ? 'Ideas cerca de ti' : `Ideas en ${provinces.find((province) => province.slug === discoveryArea)?.name || 'la provincia elegida'}`}</h3>
           </div>
           {['idle', 'denied', 'unavailable', 'error'].includes(effectiveLocationState) && (
             <button
@@ -496,6 +501,7 @@ export default function InteractiveMap({ token, places = [], routeGeometry = [],
         {effectiveLocationState === 'error' && <p>No se pudieron cargar las fichas cercanas. Puedes volver a intentarlo.</p>}
         {effectiveLocationState === 'empty' && <p>No encontramos fichas del catálogo dentro de 35 km. Prueba ampliando la zona con el mapa.</p>}
         {locationForecast?.current && <p className="p03-location-weather"><strong>Clima ahora cerca de ti:</strong> {locationForecast.current.temperatureCelsius} °C (sensación de {locationForecast.current.feelsLikeCelsius} °C) · precipitación {locationForecast.current.precipitationMm ?? 0} mm. <small>Open-Meteo</small></p>}
+        {locationAccuracy != null && currentCoords && <p className="p03-location-weather"><strong>Ubicación en vivo activa.</strong> Precisión aproximada reportada por el dispositivo: {locationAccuracy} m. Esto depende del GPS, Wi-Fi y permisos del dispositivo.</p>}
         {nearbyRestaurants.length > 0 && <div className="p03-food-guide">
           <strong>Encontré {nearbyRestaurants.length} restaurantes del catálogo cerca de ti. ¿Qué se te antoja?</strong>
           <p>Combina los filtros que quieras. Solo indicaré cocina o dieta cuando esté documentada en la ficha.</p>
@@ -504,7 +510,7 @@ export default function InteractiveMap({ token, places = [], routeGeometry = [],
             {cravingMatches.length === 0 ? <p>No hay fichas cercanas con todos esos datos de cocina documentados. Quita un filtro para ver más opciones.</p> : <>
               <p>{matchingRestaurants.length} coincidencias cercanas{foodFilters.includes('vegetariana') ? ' · con opciones vegetarianas documentadas' : ''}{foodFilters.includes('carne') ? ' · con opciones de carne documentadas' : ''}</p>
               <ul>{cravingMatches.map((place) => <li key={place.slug}><strong>{place.name}</strong> · {place.distanceKm} km</li>)}</ul>
-              <AgentCard key={`antojo-${foodFilters.join('-')}`} agentId="explorador" token={token} compact autoRun initialPrompt={`Tengo antojo de ${foodFilters.map((id) => FOOD_CHOICES.find((choice) => choice.id === id)?.label.toLowerCase()).join(' y ')}. Recomiéndame lugares para comer cerca de mi ubicación usando estas opciones y no supongas dietas que no pedí.`} context={{ pantalla: 'antojos cerca de mí', destinosCercanos: cravingMatches.map(({ name, province_slug, category, distanceKm }) => ({ name, province_slug, category, distanceKm })) }} />
+              <AgentCard key={`antojo-${foodFilters.join('-')}`} agentId="explorador" token={token} compact autoRun provinces={provinces} cantons={cantons} initialPrompt={`Tengo antojo de ${foodFilters.map((id) => FOOD_CHOICES.find((choice) => choice.id === id)?.label.toLowerCase()).join(' y ')}. Recomiéndame lugares para comer cerca de mi ubicación usando estas opciones y no supongas dietas que no pedí.`} context={{ pantalla: 'antojos cerca de mí', ubicacionActual: currentCoords, destinosCercanos: cravingMatches.map(({ name, province_slug, province, category, distanceKm, address, googleMapsUri, costStatus, source }) => ({ name, province: province || province_slug, category, distanceKm, address, url: googleMapsUri, costStatus, source })) }} />
             </>}
           </>}
         </div>}
@@ -537,8 +543,8 @@ export default function InteractiveMap({ token, places = [], routeGeometry = [],
               }}
             />
             <div className="p03-location-agent-buttons">
-              <AgentCard agentId="explorador" token={token} compact autoRun initialPrompt="¿Qué puedo hacer cerca?" context={{ pantalla: 'mapa vivo', destinosCercanos: locationPlaces.map(({ name, province_slug, category, distanceKm }) => ({ name, province_slug, category, distanceKm })) }} />
-              <AgentCard agentId="maleta" token={token} compact autoRun initialPrompt="Con el clima actual de mi ubicación y estos destinos cercanos, ¿qué debo llevar y qué actividades me convienen hoy?" context={{ cantón: locationPlaces.find((place) => place.canton_code)?.canton_code, pronóstico: locationForecast, destinosCercanos: locationPlaces.map(({ name, province_slug, category, distanceKm }) => ({ name, province_slug, category, distanceKm })) }} />
+              <AgentCard agentId="explorador" token={token} compact autoRun provinces={provinces} cantons={cantons} initialPrompt="¿Qué puedo hacer cerca?" context={{ pantalla: 'mapa vivo', provinceSlug: discoveryArea === 'current' ? null : discoveryArea, ubicacionActual: discoveryArea === 'current' ? currentCoords : null, destinosCercanos: locationPlaces.slice(0, 8).map(({ name, province_slug, province, category, distanceKm, address, googleMapsUri, costStatus, source }) => ({ name, province: province || province_slug, category, distanceKm, address, url: googleMapsUri, costStatus, source })) }} />
+              <AgentCard agentId="maleta" token={token} compact autoRun provinces={provinces} cantons={cantons} initialPrompt="Con el clima actual de mi ubicación y estos destinos cercanos, ¿qué debo llevar y qué actividades me convienen hoy?" context={{ provinceSlug: discoveryArea === 'current' ? null : discoveryArea, ubicacionActual: discoveryArea === 'current' ? currentCoords : null, pronóstico: locationForecast, destinosCercanos: locationPlaces.slice(0, 8).map(({ name, province_slug, province, category, distanceKm, address, googleMapsUri, costStatus, source }) => ({ name, province: province || province_slug, category, distanceKm, address, url: googleMapsUri, costStatus, source })) }} />
             </div>
           </div>
         )}
