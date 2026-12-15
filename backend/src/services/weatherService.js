@@ -68,6 +68,16 @@ async function getAirQuality(lat, lon, days = 2) {
   };
 }
 
+async function getCurrentWeather(lat, lon) {
+  const url = new URL(process.env.OPEN_METEO_URL || 'https://api.open-meteo.com/v1/forecast')
+  url.search = new URLSearchParams({ latitude: lat, longitude: lon, timezone: 'America/Costa_Rica', current: 'temperature_2m,apparent_temperature,precipitation,weather_code' })
+  const response = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(8000) })
+  if (!response.ok) throw Object.assign(new Error('Open-Meteo no disponible'), { upstreamStatus: response.status })
+  const { current } = await response.json()
+  if (!Number.isFinite(current?.temperature_2m)) throw new Error('Clima actual inválido')
+  return { time: current.time, temperatureCelsius: current.temperature_2m, feelsLikeCelsius: current.apparent_temperature, precipitationMm: current.precipitation, code: current.weather_code }
+}
+
 function createWeatherService(database) {
   const requests = new Map();
   const cooldowns = new Map();
@@ -156,7 +166,20 @@ function createWeatherService(database) {
     }
   }
 
-  return { forCanton, airQualityForCanton };
+  async function forCoordinates(lat, lon) {
+    if (!Number.isFinite(lat) || Math.abs(lat) > 90 || !Number.isFinite(lon) || Math.abs(lon) > 180) return null
+    const keyLat = Number(lat.toFixed(2))
+    const keyLon = Number(lon.toFixed(2))
+    try {
+      const cached = await cachedRequest(`weather:current:${keyLat}:${keyLon}`, 'Open-Meteo', '/v1/forecast', async () => {
+        const [current, days] = await Promise.all([getCurrentWeather(keyLat, keyLon), getForecast(keyLat, keyLon, 3)])
+        return { current, days }
+      })
+      return cached.data && { ...cached.data, place: 'tu ubicación actual', source, fetchedAt: cached.fetchedAt, stale: Boolean(cached.stale) }
+    } catch { return null }
+  }
+
+  return { forCanton, airQualityForCanton, forCoordinates };
 }
 
 function packingRules(days) {
@@ -166,4 +189,4 @@ function packingRules(days) {
     ...(days.some(({ maxCelsius }) => maxCelsius !== null && maxCelsius >= 28) ? ['Lleva agua y ropa ligera.'] : []),
   ];
 }
-module.exports = { getForecast, getAirQuality, createWeatherService, packingRules, source };
+module.exports = { getForecast, getAirQuality, getCurrentWeather, createWeatherService, packingRules, source };

@@ -158,7 +158,8 @@ function createExploreRouter(database, services) {
       return response.status(400).json({ error: 'Indica coordenadas válidas de Costa Rica y un radio entre 0 y 500 km.' });
     }
     const { rows } = await database.query(`
-      select slug, name, province_slug, canton_code, category, latitude::float8, longitude::float8
+      select slug, name, province_slug, canton_code, category, subtype, visit_notes, services,
+        cuisine_codes, vegan_menu, vegetarian_options, meat_options, latitude::float8, longitude::float8
       from rutea.places where latitude is not null and longitude is not null
     `);
     return response.json({ places: placesWithinRadius({ lat, lon }, rows, radiusKm), radiusKm });

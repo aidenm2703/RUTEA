@@ -3,7 +3,16 @@ const { source } = require('../services/weatherService');
 function createWeatherController(weather) {
   return {
     forecast: async (request, response) => {
-      const { canton, days = '5' } = request.query;
+      const { canton, days = '5', lat, lon } = request.query;
+      if (lat !== undefined || lon !== undefined) {
+        const latitude = Number(lat)
+        const longitude = Number(lon)
+        if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90 || !Number.isFinite(longitude) || longitude < -180 || longitude > 180) {
+          return response.status(400).json({ error: 'Coordenadas inválidas.' })
+        }
+        const forecast = await weather.forCoordinates?.(latitude, longitude) ?? null
+        return response.json({ forecast, airQuality: null, source })
+      }
       if (typeof canton !== 'string' || !/^\d{3}$/.test(canton)
         || typeof days !== 'string' || !/^(?:[1-9]|1[0-6])$/.test(days)) {
         return response.status(400).json({ error: 'Usa un código cantonal y entre 1 y 16 días.' });

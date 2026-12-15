@@ -31,6 +31,24 @@ function computeScaleInfo(lat, zoom) {
   return { barWidth, label, ratioText: `1:${ratio.toLocaleString('es-CR')}` }
 }
 
+const FOOD_CHOICES = [
+  { id: 'tipica', label: 'Comida típica' },
+  { id: 'vegetariana', label: 'Vegetariano' },
+  { id: 'mariscos', label: 'Mariscos' },
+  { id: 'cafe', label: 'Café o algo dulce' },
+  { id: 'cualquiera', label: 'Sorpréndeme' },
+]
+
+function restaurantMatchesCraving(place, craving) {
+  if (!craving || craving === 'cualquiera') return true
+  const text = `${place.name} ${place.subtype ?? ''} ${place.visit_notes ?? ''} ${(place.cuisine_codes ?? []).join(' ')}`.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
+  if (craving === 'vegetariana') return Boolean(place.vegan_menu || place.vegetarian_options)
+  if (craving === 'cafe') return /cafe|cafeteria|panaderia|postre|heladeria|reposteria/.test(text)
+  if (craving === 'mariscos') return /marisco|pescado|seafood|fish|sushi/.test(text)
+  if (craving === 'tipica') return /tipic|tica|soda|casado|gallo pinto|comida costarricense|criolla/.test(text)
+  return true
+}
+
 function createAuthTileLayer(token) {
   const AuthTileLayer = L.TileLayer.extend({
     createTile(coords, done) {
@@ -132,12 +150,16 @@ export default function InteractiveMap({ token, places = [], routeGeometry = [],
   const [geoResults, setGeoResults] = useState([])
   const [nearby, setNearby] = useState(null)
   const [busyNearby, setBusyNearby] = useState(false)
-  const [locationState, setLocationState] = useState(() => (
-    typeof navigator !== 'undefined' && navigator.geolocation ? 'loading' : 'unavailable'
-  ))
+  const [locationState, setLocationState] = useState('idle')
   const [locationPlaces, setLocationPlaces] = useState([])
+  const [locationRestaurants, setLocationRestaurants] = useState([])
   const [locationForecast, setLocationForecast] = useState(null)
-  const [locationRetry, setLocationRetry] = useState(0)
+  const [locationRetry, setLocationRetry] = useState(() => (typeof localStorage !== 'undefined' && localStorage.getItem('rutea-location-consent') === 'granted' ? 1 : 0))
+  const [surveyOpen, setSurveyOpen] = useState(false)
+  const [surveyInterests, setSurveyInterests] = useState([])
+  const [savedPreferences, setSavedPreferences] = useState({})
+  const [surveySaved, setSurveySaved] = useState(false)
+  const [foodCraving, setFoodCraving] = useState('')
   const [selectedSlug, setSelectedSlug] = useState('')
   const [viewState, setViewState] = useState({ lat: CR_CENTER[0], lon: CR_CENTER[1], zoom: CR_ZOOM })
 
@@ -146,11 +168,29 @@ export default function InteractiveMap({ token, places = [], routeGeometry = [],
     onOpenDetailRef.current = onOpenDetail
   }, [onSelectPlace, onOpenDetail])
 
+  useEffect(() => {
+    if (!token) return
+    api('me/preferences', { token }).then(({ preferences }) => {
+      if (Array.isArray(preferences?.interests)) setSurveyInterests(preferences.interests)
+      setSavedPreferences(preferences ?? {})
+    }).catch(() => {})
+  }, [token])
+
+  useEffect(() => {
+    if (!token || locationRetry || typeof navigator === 'undefined' || !navigator.permissions?.query) return
+    navigator.permissions.query({ name: 'geolocation' }).then((permission) => {
+      if (permission.state === 'granted') setLocationRetry(1)
+    }).catch(() => {})
+  }, [token, locationRetry])
+
   const mappable = useMemo(
     () => places.filter((p) => p.latitude != null && p.longitude != null
       && Number.isFinite(Number(p.latitude)) && Number.isFinite(Number(p.longitude))).slice(0, 120),
     [places],
   )
+  const nearbyRestaurants = locationRestaurants
+  const cravingMatches = nearbyRestaurants.filter((place) => restaurantMatchesCraving(place, foodCraving)).slice(0, 5)
+  const suggestedRestaurants = cravingMatches.length ? cravingMatches : nearbyRestaurants.slice(0, 5)
 
   // Initialize Leaflet map once
   useEffect(() => {
@@ -206,7 +246,7 @@ export default function InteractiveMap({ token, places = [], routeGeometry = [],
 
   // The map asks for browser location when it opens, then recommends only from RUTEA's nearby catalog.
   useEffect(() => {
-    if (!token || typeof navigator === 'undefined' || !navigator.geolocation) return undefined
+    if (!token || !locationRetry || typeof navigator === 'undefined' || !navigator.geolocation) return undefined
     let cancelled = false
     navigator.geolocation.getCurrentPosition(async ({ coords }) => {
       if (cancelled) return
@@ -219,13 +259,21 @@ export default function InteractiveMap({ token, places = [], routeGeometry = [],
       mapRef.current?.flyTo([lat, lon], 11, { duration: 0.8 })
       setViewState((current) => ({ ...current, lat, lon, zoom: 11 }))
       try {
+        const currentWeather = await api(`weather?lat=${lat.toFixed(2)}&lon=${lon.toFixed(2)}&days=3`, { token }).catch(() => null)
+        if (!cancelled && currentWeather?.forecast) setLocationForecast(currentWeather.forecast)
         const result = await api(`explore/proximity?lat=${lat.toFixed(5)}&lon=${lon.toFixed(5)}&radiusKm=35`, { token })
         if (cancelled) return
-        const placesNear = result.places ?? []
-        setLocationPlaces(placesNear.slice(0, 3))
+        const placesNear = [...(result.places ?? [])].sort((a, b) => {
+          const score = (place) => surveyInterests.includes(place.category)
+            || (place.category === 'nature' && surveyInterests.includes('biodiversity'))
+            || (place.category === 'restaurant' && surveyInterests.includes('gastronomy')) ? 1 : 0
+          return score(b) - score(a) || a.distanceKm - b.distanceKm
+        })
+        setLocationRestaurants(placesNear.filter((place) => place.category === 'restaurant'))
+        setLocationPlaces(placesNear.slice(0, 80))
         setLocationState(placesNear.length ? 'ready' : 'empty')
         const nearestCanton = placesNear.find((place) => place.canton_code)?.canton_code
-        if (nearestCanton) {
+        if (nearestCanton && !currentWeather?.forecast) {
           const weather = await api(`weather?canton=${encodeURIComponent(nearestCanton)}&days=1`, { token }).catch(() => null)
           if (!cancelled) setLocationForecast(weather?.forecast?.days?.[0] ?? null)
         }
@@ -238,6 +286,20 @@ export default function InteractiveMap({ token, places = [], routeGeometry = [],
     }, { enableHighAccuracy: false, maximumAge: 10 * 60 * 1000, timeout: 12000 })
     return () => { cancelled = true }
   }, [token, locationRetry])
+
+  async function saveExplorerSurvey(event) {
+    event.preventDefault()
+    try {
+      const response = await api('me/preferences', { token, method: 'PUT', body: { ...savedPreferences, interests: surveyInterests, dietaryPrefs: savedPreferences.dietary_prefs ?? [], accessibilityNeeds: savedPreferences.accessibility_needs ?? [], travelStyle: savedPreferences.travel_style ?? 'balanced', allowPersonalization: true, passportVisibility: savedPreferences.passport_visibility ?? 'private' } })
+      setSavedPreferences(response.preferences ?? {})
+      setSurveySaved(true)
+      setSurveyOpen(false)
+      const preferenceScore = (place) => Number(surveyInterests.includes(place.category)
+        || (place.category === 'nature' && surveyInterests.includes('biodiversity'))
+        || (place.category === 'restaurant' && surveyInterests.includes('gastronomy')))
+      setLocationPlaces((items) => [...items].sort((a, b) => preferenceScore(b) - preferenceScore(a) || a.distanceKm - b.distanceKm))
+    } catch { setSurveySaved(false) }
+  }
 
   // Render markers whenever mappable places or selection changes
   useEffect(() => {
@@ -378,11 +440,12 @@ export default function InteractiveMap({ token, places = [], routeGeometry = [],
             <span className="p03-map-eyebrow">Agente de exploración</span>
             <h3>{effectiveLocationState === 'loading' ? 'Buscando destinos cerca de ti' : 'Ideas cerca de ti'}</h3>
           </div>
-          {['denied', 'unavailable', 'error'].includes(effectiveLocationState) && (
+          {['idle', 'denied', 'unavailable', 'error'].includes(effectiveLocationState) && (
             <button
               type="button"
               className="p03-map-tool-btn"
               onClick={() => {
+                if (typeof localStorage !== 'undefined') localStorage.setItem('rutea-location-consent', 'granted')
                 setLocationState('loading')
                 setLocationRetry((value) => value + 1)
               }}
@@ -398,10 +461,29 @@ export default function InteractiveMap({ token, places = [], routeGeometry = [],
         {effectiveLocationState === 'outside' && <p>La ubicación detectada está fuera de Costa Rica. El mapa sigue disponible para explorar el país.</p>}
         {effectiveLocationState === 'error' && <p>No se pudieron cargar las fichas cercanas. Puedes volver a intentarlo.</p>}
         {effectiveLocationState === 'empty' && <p>No encontramos fichas del catálogo dentro de 35 km. Prueba ampliando la zona con el mapa.</p>}
+        {locationForecast?.current && <p className="p03-location-weather"><strong>Clima ahora cerca de ti:</strong> {locationForecast.current.temperatureCelsius} °C (sensación de {locationForecast.current.feelsLikeCelsius} °C) · precipitación {locationForecast.current.precipitationMm ?? 0} mm. <small>Open-Meteo</small></p>}
+        {nearbyRestaurants.length > 0 && <div className="p03-food-guide">
+          <strong>Ya encontré {nearbyRestaurants.length} opciones para comer cerca de ti. ¿Qué se te antoja?</strong>
+          <div className="p03-food-choices">{FOOD_CHOICES.map((choice) => <button key={choice.id} type="button" className={`p03-map-tool-btn${foodCraving === choice.id ? ' is-active' : ''}`} aria-pressed={foodCraving === choice.id} onClick={() => setFoodCraving(choice.id)}>{choice.label}</button>)}</div>
+          {foodCraving && <>
+            {cravingMatches.length === 0 && foodCraving !== 'cualquiera' && <p>No encuentro etiquetas verificadas para ese antojo en las fichas cercanas. Te muestro otros restaurantes del catálogo para que elijas.</p>}
+            <ul>{suggestedRestaurants.map((place) => <li key={place.slug}><strong>{place.name}</strong> · {place.distanceKm} km{place.vegan_menu ? ' · menú vegano documentado' : place.vegetarian_options ? ' · opciones vegetarianas documentadas' : ''}</li>)}</ul>
+            <AgentCard key={`antojo-${foodCraving}`} agentId="explorador" token={token} compact autoRun initialPrompt={`Tengo antojo de ${FOOD_CHOICES.find((choice) => choice.id === foodCraving)?.label.toLowerCase()}. Recomiéndame opciones para comer cerca de mi ubicación entre estos lugares y dime qué datos están documentados.`} context={{ pantalla: 'antojos cerca de mí', destinosCercanos: suggestedRestaurants.map(({ name, province_slug, category, distanceKm }) => ({ name, province_slug, category, distanceKm })) }} />
+          </>}
+        </div>}
+        {token && <div className="p03-explorer-survey">
+          <button type="button" className="p03-map-tool-btn" onClick={() => setSurveyOpen((open) => !open)}>{surveySaved ? 'Actualizar mis gustos' : 'Personalizar recomendaciones'}</button>
+          {surveySaved && <small>El Explorador usará tus gustos para ordenar las sugerencias cercanas.</small>}
+          {surveyOpen && <form onSubmit={saveExplorerSurvey}>
+            <strong>¿Qué te gustaría descubrir en Costa Rica?</strong>
+            <div>{[['nature','Naturaleza'],['biodiversity','Aves y biodiversidad'],['culture','Cultura e historia'],['restaurant','Comida local'],['rural','Turismo rural'],['free','Actividades gratis']].map(([id,label]) => <label key={id}><input type="checkbox" checked={surveyInterests.includes(id)} onChange={(event) => setSurveyInterests((list) => event.target.checked ? [...list,id] : list.filter((item) => item !== id))} /> {label}</label>)}</div>
+            <button type="submit" className="p03-map-tool-btn">Guardar preferencias</button>
+          </form>}
+        </div>}
         {locationPlaces.length > 0 && (
           <div className="p03-location-guide-content">
             <ul className="p03-location-suggestions">
-              {locationPlaces.map((place) => (
+              {locationPlaces.slice(0, 3).map((place) => (
                 <li key={place.slug}>
                   <strong>{place.name}</strong>
                   <span>{place.distanceKm} km · {place.category === 'nature' ? 'Naturaleza y aire libre' : place.category === 'culture' ? 'Cultura y patrimonio' : place.category === 'restaurant' ? 'Comida local' : 'Destino de Costa Rica'}</span>
@@ -419,7 +501,7 @@ export default function InteractiveMap({ token, places = [], routeGeometry = [],
             />
             <div className="p03-location-agent-buttons">
               <AgentCard agentId="explorador" token={token} compact autoRun initialPrompt="¿Qué puedo hacer cerca?" context={{ pantalla: 'mapa vivo', destinosCercanos: locationPlaces.map(({ name, province_slug, category, distanceKm }) => ({ name, province_slug, category, distanceKm })) }} />
-              <AgentCard agentId="maleta" token={token} compact autoRun initialPrompt="¿Qué llevo para esta zona?" context={{ cantón: locationPlaces.find((place) => place.canton_code)?.canton_code, pronóstico: locationForecast, destinosCercanos: locationPlaces.map(({ name, category }) => ({ name, category })) }} />
+              <AgentCard agentId="maleta" token={token} compact autoRun initialPrompt="Con el clima actual de mi ubicación y estos destinos cercanos, ¿qué debo llevar y qué actividades me convienen hoy?" context={{ cantón: locationPlaces.find((place) => place.canton_code)?.canton_code, pronóstico: locationForecast, destinosCercanos: locationPlaces.map(({ name, province_slug, category, distanceKm }) => ({ name, province_slug, category, distanceKm })) }} />
             </div>
           </div>
         )}

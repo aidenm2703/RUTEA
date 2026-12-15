@@ -949,7 +949,7 @@ export default function App() {
                 </div>
               </header>
 
-              <AgentCard agentId="explorador" token={token} />
+              <AgentCard agentId="explorador" token={token} provinces={catalog.provinces} cantons={catalog.cantons} />
               <ProactiveNudge
                 surface="explorar"
                 token={token}

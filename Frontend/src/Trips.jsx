@@ -290,6 +290,34 @@ export default function Trips({ token, provinces = [], cantons = [], places = []
     }
   }
 
+  async function saveAgentItinerary(draft) {
+    if (!token || !draft?.stops?.length) return
+    const startDate = todayIso
+    const end = new Date(`${startDate}T12:00:00Z`)
+    end.setUTCDate(end.getUTCDate() + Math.max(0, Number(draft.days || 1) - 1))
+    const endDate = end.toISOString().slice(0, 10)
+    try {
+      const created = await api('trips', { method: 'POST', token, body: {
+        title: String(draft.title || 'Itinerario sugerido').slice(0, 120),
+        provinceSlug: draft.provinceSlug || null,
+        startDate,
+        endDate,
+        transportMode: 'car',
+        travelersCount: 1,
+        interests: [],
+        stopSlugs: draft.stops.map((stop) => stop.slug),
+      } })
+      const id = created?.trip?.id
+      notify('Itinerario guardado en Mis viajes. Puedes cambiar las paradas y los días cuando quieras.')
+      if (id) {
+        await loadTrips(id)
+        await loadDetail(id)
+      }
+    } catch (error) {
+      notify(error.message || 'No se pudo guardar el itinerario sugerido.', true)
+    }
+  }
+
   async function handleEstimateRoute(event) {
     event.preventDefault()
     if (!token) return
@@ -922,10 +950,10 @@ export default function Trips({ token, provinces = [], cantons = [], places = []
           <div className="p07-grid">
             <div className="p07-col">
               <div className="agent-row">
-                <AgentCard agentId="planificador" token={token} compact />
-                <AgentCard agentId="itinerario" token={token} compact />
-                <AgentCard agentId="presupuesto" token={token} compact />
-                <AgentCard agentId="maleta" token={token} compact />
+                <AgentCard agentId="planificador" token={token} compact provinces={provinces} cantons={cantons} onSaveItinerary={saveAgentItinerary} />
+                <AgentCard agentId="itinerario" token={token} compact provinces={provinces} cantons={cantons} onSaveItinerary={saveAgentItinerary} />
+                <AgentCard agentId="presupuesto" token={token} compact provinces={provinces} cantons={cantons} />
+                <AgentCard agentId="maleta" token={token} compact provinces={provinces} cantons={cantons} />
               </div>
               <ProactiveNudge
                 surface="viaje"

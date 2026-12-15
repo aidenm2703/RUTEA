@@ -38,6 +38,37 @@ function createAgentsRouter(database, gemini, exchange, forecastService, service
   const available = Boolean(credentials.length || (gemini?.key && gemini?.model));
   const { recope, events, biodiversity, geoExplore, routing, googlePlacesKey, elevation, earthquakes, semanticCatalog, exploreData } = services;
 
+  function safeAgentSurfaceContext(value) {
+    if (!value || typeof value !== 'object') return {};
+    const clean = {};
+    if (typeof value.pantalla === 'string') clean.pantalla = value.pantalla.slice(0, 80);
+    const nearby = value.destinosCercanos ?? value.nearby;
+    if (Array.isArray(nearby)) clean.destinosCercanos = nearby.slice(0, 8).map((place) => ({
+      name: String(place?.name ?? '').slice(0, 100),
+      category: String(place?.category ?? '').slice(0, 30),
+      province: String(place?.province ?? place?.province_slug ?? '').slice(0, 50),
+      distanceKm: Number.isFinite(Number(place?.distanceKm)) ? Number(place.distanceKm) : null,
+    })).filter((place) => place.name);
+    const forecast = value.pronóstico ?? value.pronostico ?? value.forecast;
+    if (forecast && typeof forecast === 'object') {
+      clean.pronostico = {};
+      if (forecast.current && typeof forecast.current === 'object') {
+        clean.pronostico.actual = {
+          temperatureCelsius: Number.isFinite(Number(forecast.current.temperatureCelsius)) ? Number(forecast.current.temperatureCelsius) : null,
+          feelsLikeCelsius: Number.isFinite(Number(forecast.current.feelsLikeCelsius)) ? Number(forecast.current.feelsLikeCelsius) : null,
+          precipitationMm: Number.isFinite(Number(forecast.current.precipitationMm)) ? Number(forecast.current.precipitationMm) : null,
+        };
+      }
+      if (Array.isArray(forecast.days)) clean.pronostico.dias = forecast.days.slice(0, 5).map((day) => ({
+        date: String(day?.date ?? '').slice(0, 10),
+        minCelsius: Number.isFinite(Number(day?.minCelsius)) ? Number(day.minCelsius) : null,
+        maxCelsius: Number.isFinite(Number(day?.maxCelsius)) ? Number(day.maxCelsius) : null,
+        rainProbability: Number.isFinite(Number(day?.rainProbability)) ? Number(day.rainProbability) : null,
+      }));
+    }
+    return clean;
+  }
+
   async function lookupGooglePlacesContext(textQuery) {
     const key = googlePlacesKey || process.env.GOOGLE_PLACES_API_KEY?.trim();
     if (!key || !textQuery) return [];
@@ -65,7 +96,8 @@ function createAgentsRouter(database, gemini, exchange, forecastService, service
   }
 
   router.get('/', (_request, response) => response.json({
-    available,
+    available: true,
+    aiAvailable: available,
     credentialsConfigured: credentials.length,
     agents: agents.map(({ id, name, audience, kind, specialist, complexity, description, inputs, outputs }) => ({
       id, name, audience, kind, specialist, complexity, description, inputs, outputs, example: examples[id],
@@ -238,7 +270,7 @@ function createAgentsRouter(database, gemini, exchange, forecastService, service
           });
         }
       }
-      return { name: region.name, curiosity: region.curiosity };
+      return { slug: region.slug, name: region.name, curiosity: region.curiosity };
     });
 
     let topPlaces = [];
@@ -285,7 +317,7 @@ function createAgentsRouter(database, gemini, exchange, forecastService, service
     const context = {};
     let weather;
     let isGeneral = false;
-    const needsCatalog = ['preguntale', 'itinerario', 'accesibilidad', 'maleta', 'explorador', 'planificador'].includes(agentId);
+    const needsCatalog = ['preguntale', 'itinerario', 'accesibilidad', 'maleta', 'explorador', 'planificador', 'cultura', 'biodiversidad', 'sellos'].includes(agentId);
     let focusPoint = { lat: 9.9333, lon: -84.0833 };
 
     if (needsCatalog) {
@@ -409,7 +441,7 @@ function createAgentsRouter(database, gemini, exchange, forecastService, service
       }
     }
 
-    if (agentId === 'explorador') {
+    if (['explorador', 'biodiversidad'].includes(agentId)) {
       if (geoExplore) {
         const geo = await geoExplore.discoverNearby({ lat: focusPoint.lat, lon: focusPoint.lon, query: prompt.slice(0, 60) }).catch(() => null);
         if (geo) {
@@ -423,7 +455,7 @@ function createAgentsRouter(database, gemini, exchange, forecastService, service
           if (geo.flickr?.photos?.length) sources.push({ label: 'Flickr Creative Commons', url: 'https://www.flickr.com/' });
         }
       }
-      if (biodiversity && /\b(naturaleza|biodiversidad|ave|pajaro|flora|fauna|especie|parque|bosque|volcan)\b/i.test(prompt)) {
+      if (biodiversity && (agentId === 'biodiversidad' || /\b(naturaleza|biodiversidad|ave|pajaro|flora|fauna|especie|parque|bosque|volcan)\b/i.test(prompt))) {
         const bio = await biodiversity.explore({ lat: focusPoint.lat, lon: focusPoint.lon }).catch(() => null);
         if (bio) {
           context.biodiversidad = {
@@ -602,7 +634,6 @@ function createAgentsRouter(database, gemini, exchange, forecastService, service
     const agent = agents.find((item) => item.id === request.params.id);
     if (!agent) return response.status(404).json({ error: 'Agente no encontrado' });
     if (!canRun(agent, request.user.role)) return response.status(403).json({ error: 'Tu rol no tiene acceso a este agente' });
-    if (!available) return response.status(503).json({ error: 'Configura la llave y el modelo de Gemini en el backend' });
 
     const { prompt, provinceSlug, cantonCode, conversation_id: conversationId, context_ref: contextRef } = request.body ?? {};
     if (typeof prompt !== 'string' || prompt.trim().length < 5 || prompt.length > 2500
@@ -712,6 +743,7 @@ function createAgentsRouter(database, gemini, exchange, forecastService, service
           contextRef: contextRef || null,
         }),
       ]);
+      const agentContext = { ...context, ...safeAgentSurfaceContext(contextRef) };
       const started = Date.now();
       let res;
       let guardEvent = null;
@@ -720,7 +752,7 @@ function createAgentsRouter(database, gemini, exchange, forecastService, service
         const guarded = await generateWithResponseGuard(
           agent,
           providerPrompt,
-          context,
+          agentContext,
           { specialistSlug: agent.specialist, memoryBlock: memoryState.memoryBlock },
           { isGeneral },
         );
@@ -770,6 +802,21 @@ function createAgentsRouter(database, gemini, exchange, forecastService, service
         ...(isGeneral && {
           suggestions: ['Playa', 'Volcanes y naturaleza', 'Cultura y ciudad'],
           provinceSelector: true,
+        }),
+        ...((agent.id === 'itinerario' || agent.id === 'planificador') && Array.isArray(context.places) && context.places.length > 0 && {
+          itineraryDraft: {
+            title: `Ruta sugerida: ${agentContext.regions?.[0]?.name || 'Costa Rica'}`,
+            provinceSlug: provinceSlug || agentContext.regions?.[0]?.slug || null,
+            days: Math.max(1, Math.min(7, Number((prompt.match(/(\d+)\s*d[ií]as?/i) || [])[1]) || 2)),
+            stops: agentContext.places.filter((place) => place.slug).slice(0, 8).map((place, index) => ({
+              slug: place.slug,
+              name: place.name,
+              category: place.category,
+              province: place.provincia,
+              dayNumber: Math.floor(index / 2) + 1,
+              plannedTime: index % 2 ? '13:30' : '09:00',
+            })),
+          },
         }),
         meta: { model: res.model, specialist: agent.specialist },
       });
