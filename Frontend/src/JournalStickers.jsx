@@ -40,8 +40,7 @@ const PAGE_STICKERS = {
   ],
   biodiversidad: [
     { src: '/stickers/morpho-flores.png', side: 'right', at: '135px', size: 164, rot: 9 },
-    { src: '/stickers/rana-ojos-rojos.png', side: 'left', at: '36%', size: 108, rot: -10 },
-    { src: '/stickers/rana-asomada.png', side: 'right', at: '62%', size: 70, rot: 6 },
+    { src: '/stickers/rana-ojos-rojos.png', side: 'left', at: '42%', size: 108, rot: -10 },
     { src: '/stickers/manati.png', side: 'bottom', at: '20%', size: 116, rot: -8, mobile: true },
   ],
   glosario: [
@@ -57,7 +56,6 @@ const PAGE_STICKERS = {
   ],
   viajes: [
     { src: '/stickers/arco-perezoso.png', side: 'left', at: '140px', size: 150, rot: -8 },
-    { src: '/stickers/tucan-rama.png', side: 'right', at: '50%', size: 78, rot: 9 },
     { src: '/stickers/cafe-verde.png', side: 'bottom', at: '78%', size: 106, rot: 8, mobile: true },
   ],
   'year-review': [
@@ -81,14 +79,13 @@ const PAGE_STICKERS = {
     { src: '/stickers/cafe-taza-doble.png', side: 'bottom', at: '26%', size: 76, rot: -7, mobile: true },
   ],
   publicar: [
-    { src: '/stickers/lapa-perfil.png', side: 'right', at: '145px', size: 76, rot: 10 },
     { src: '/stickers/marimba-clasica.png', side: 'bottom', at: '22%', size: 118, rot: -7, mobile: true },
   ],
   'mi-negocio': [
     { src: '/stickers/mono-capuchino.png', side: 'bottom', at: '74%', size: 110, rot: 8, mobile: true },
   ],
   acceso: [
-    { src: '/stickers/lapa-tronco.png', side: 'left', at: '22%', size: 122, rot: -9 },
+    { src: '/stickers/lapa-perfil.png', side: 'left', at: '22%', size: 96, rot: -9 },
     { src: '/stickers/arco-perezoso-noche.png', side: 'right', at: '68%', size: 98, rot: 9 },
   ],
   ayuda: [
