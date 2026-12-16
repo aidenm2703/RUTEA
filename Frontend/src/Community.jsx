@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Bookmark,
   BookOpen,
+  CalendarDays,
   Camera,
   ChevronRight,
   Clock,
@@ -28,6 +29,7 @@ import { resizePhoto } from './utils/resizePhoto'
 import ProactiveNudge from './ProactiveNudge'
 import AgentCard from './AgentCard'
 import Pagination from './Pagination'
+import TravelerCalendar from './TravelerCalendar'
 
 const COMMUNITY_PAGE_SIZE = 10
 const THEMES = [
@@ -524,8 +526,14 @@ export default function Community({
                 <button type="button" role="tab" aria-selected={feedTab === 'saved'} className={`stc-feed-tab${feedTab === 'saved' ? ' is-active' : ''}`} onClick={() => setFeedTab('saved')}>
                   Guardados <span className="stc-tab-num">{savedIds.size}</span>
                 </button>
+                <button type="button" role="tab" aria-selected={feedTab === 'calendar'} className={`stc-feed-tab${feedTab === 'calendar' ? ' is-active' : ''}`} onClick={() => { setFeedTab('calendar'); setComposerMode('') }}>
+                  <CalendarDays size={14} aria-hidden="true" style={{ verticalAlign: '-2px', marginRight: 4 }} />
+                  Calendario CR
+                </button>
               </div>
-              <span className="stc-order-note">Orden: Más recientes</span>
+              <span className="stc-order-note">
+                {feedTab === 'calendar' ? 'Feriados y eventos CR' : 'Orden: Más recientes'}
+              </span>
             </div>
 
             {(feedTab === 'all' || feedTab === 'routes') && (
@@ -719,8 +727,10 @@ export default function Community({
             </section>
           )}
 
-          {/* Timeline social estilo Stitch */}
-            {displayedFeed.length === 0 ? (
+          {/* Calendario viajero de Costa Rica o Timeline social estilo Stitch */}
+            {feedTab === 'calendar' ? (
+              <TravelerCalendar token={token} />
+            ) : displayedFeed.length === 0 ? (
               <div className="com-feed-empty">
                 <div className="com-feed-empty-icon">
                   {feedTab === 'saved' ? <Bookmark size={26} /> : <Camera size={26} />}
