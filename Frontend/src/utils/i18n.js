@@ -1,10 +1,13 @@
+import BUNDLED_EN from '../data/enTranslations.json'
+
 /* ==========================================================================
-   RUTEA · Motor instantáneo de idioma ES ↔ EN (sin recarga ni latencia)
-   Traduce la interfaz completa en tiempo real y restaura el español original
-   exacto usando WeakMap sin alterar el estado interno de React.
+   RUTEA · Motor instantáneo de idioma ES ↔ EN (0 ms para interfaz + respaldo)
+   Traduce la interfaz completa en un solo frame usando diccionario local
+   empaquetado + caché localStorage, y restaura el español original con WeakMap.
    ========================================================================== */
 
 const EXACT_ES_TO_EN = {
+  ...BUNDLED_EN,
   // Marca y navegación
   'Bitácora de Costa Rica': 'Costa Rica Travel Journal',
   'Explorar': 'Explore',
@@ -306,6 +309,33 @@ const PATTERN_RULES = [
   [/^Qué pasa en Costa Rica en ([A-Za-záéíóúÁÉÍÓÚ]+) (\d{4})$/, 'What’s happening in Costa Rica in $1 $2'],
   [/^Buscar en (.+)…$/, 'Search in $1…'],
   [/^Verificación editorial de (\d+) fichas\.$/, 'Editorial verification of $1 entries.'],
+  [/^(\d+) de (\d+) fichas ubicadas en mapa$/, '$1 of $2 entries located on map'],
+  [/^(\d+) de (\d+) fichas revisadas$/, '$1 of $2 entries reviewed'],
+  [/^(\d+) de (\d+) fichas respaldadas$/, '$1 of $2 entries backed by sources'],
+  [/^(\d+) paradas$/, '$1 stops'],
+  [/^(\d+) vistas$/, '$1 views'],
+  [/^(\d+) registros$/, '$1 records'],
+  [/^(\d+) pendientes$/, '$1 pending'],
+  [/^(\d+) reportes · (.+)$/, '$1 reports · $2'],
+  [/^Mis fotos publicadas \((\d+)\)$/, 'My published photos ($1)'],
+  [/^Todos \((\d+)\)$/, 'All ($1)'],
+  [/^Emblemáticos \((\d+)\)$/, 'Iconic ($1)'],
+  [/^Exploración \((\d+)\)$/, 'Exploration ($1)'],
+  [/^Naturaleza \((\d+)\)$/, 'Nature ($1)'],
+  [/^Clima \((\d+)\)$/, 'Weather ($1)'],
+  [/^Movimiento \((\d+)\)$/, 'Movement ($1)'],
+  [/^Fauna \((\d+)\)$/, 'Wildlife ($1)'],
+  [/^Compañía \((\d+)\)$/, 'Company ($1)'],
+  [/^Gastronomía \((\d+)\)$/, 'Gastronomy ($1)'],
+  [/^Cultura \((\d+)\)$/, 'Culture ($1)'],
+  [/^Transporte \((\d+)\)$/, 'Transport ($1)'],
+  [/^Especiales \((\d+)\)$/, 'Special ($1)'],
+  [/^Secretos \((\d+)\)$/, 'Secret ($1)'],
+  [/^Sostenibilidad \((\d+)\)$/, 'Sustainability ($1)'],
+  [/^Ley 7600 \((\d+)\)$/, 'Law 7600 ($1)'],
+  [/^en (\d{4})$/, 'in $1'],
+  [/^\/ (\d+) meta$/, '/ $1 goal'],
+  [/^Ideas en (.+)$/, 'Ideas in $1'],
 ]
 
 const originalTextMap = new WeakMap()
