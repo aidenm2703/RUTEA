@@ -204,9 +204,9 @@ export default function SettingsMenu({
                     key={opt.id}
                     type="button"
                     role="radio"
-                    aria-checked={settings.fontSize === opt.id}
-                    className={settings.fontSize === opt.id ? 'is-active' : ''}
-                    onClick={() => updateSettings({ fontSize: opt.id })}
+                    aria-checked={settings.fontScale === opt.id}
+                    className={settings.fontScale === opt.id ? 'is-active' : ''}
+                    onClick={() => updateSettings({ fontScale: opt.id })}
                   >
                     {opt.label}
                   </button>

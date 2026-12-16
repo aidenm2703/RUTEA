@@ -82,6 +82,15 @@ html {
   scroll-behavior: smooth;
   overflow-x: clip;
   -webkit-tap-highlight-color: transparent;
+  font-size: 16px;
+}
+
+html[data-font-scale='large'] {
+  font-size: 18px;
+}
+
+html[data-font-scale='xlarge'] {
+  font-size: 20px;
 }
 
 body {

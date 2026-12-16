@@ -552,8 +552,9 @@ export default function SettingsPage({
                     <button
                       key={opt.id}
                       type="button"
-                      className={settings.fontSize === opt.id ? 'is-active' : ''}
-                      onClick={() => updateSettings({ fontSize: opt.id })}
+                      aria-pressed={settings.fontScale === opt.id}
+                      className={settings.fontScale === opt.id ? 'is-active' : ''}
+                      onClick={() => updateSettings({ fontScale: opt.id })}
                     >
                       {opt.label}
                     </button>
