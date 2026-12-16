@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import boundaries from './data/costa-rica-provinces.json'
 import { triggerDropletBurst } from './utils/burst'
 
@@ -138,11 +138,23 @@ function drawAtlasBackdrop(ctx) {
   ctx.restore()
 }
 
+const HEAT_PALETTE = ['#E7DFCF', '#9BC7B3', '#4E947B', '#2D6F61', '#173F4A']
+
+function heatColorForCount(count, maxCount) {
+  if (!count || count <= 0 || maxCount <= 0) return HEAT_PALETTE[0]
+  const ratio = count / maxCount
+  if (ratio <= 0.25) return HEAT_PALETTE[1]
+  if (ratio <= 0.5) return HEAT_PALETTE[2]
+  if (ratio <= 0.75) return HEAT_PALETTE[3]
+  return HEAT_PALETTE[4]
+}
+
 export default function ProvinceMap({
   provinces = [],
   visits = [],
   formatVisit = (v) => v?.place_name || v?.place_slug || 'Destino',
   compact = false,
+  heatMode = false,
   selectedProvince,
   onSelectProvince = null,
 }) {
@@ -157,6 +169,11 @@ export default function ProvinceMap({
   const paths = useRef([])
   const visited = new Set(visits.map(({ province_slug }) => province_slug))
   const selectedVisits = visits.filter((visit) => visit.province_slug === selected)
+  const countsByProvince = useMemo(() => visits.reduce((acc, v) => {
+    if (v?.province_slug) acc[v.province_slug] = (acc[v.province_slug] || 0) + 1
+    return acc
+  }, {}), [visits])
+  const maxHeatCount = Math.max(0, ...Object.values(countsByProvince))
 
   useEffect(() => {
     const ctx = canvas.current?.getContext('2d')
@@ -197,11 +214,20 @@ export default function ProvinceMap({
       const isSelected = id === selected
       const isHovered = id === hovered
 
-      ctx.fillStyle = isSelected
-        ? theme.color
-        : isHovered
-          ? theme.tint
-          : '#DFDAC8'
+      if (heatMode) {
+        const provCount = countsByProvince[id] || 0
+        ctx.fillStyle = provCount > 0
+          ? heatColorForCount(provCount, maxHeatCount)
+          : isHovered
+            ? '#D6CEBC'
+            : HEAT_PALETTE[0]
+      } else {
+        ctx.fillStyle = isSelected
+          ? theme.color
+          : isHovered
+            ? theme.tint
+            : '#DFDAC8'
+      }
 
       ctx.strokeStyle = '#FFFDF7'
       ctx.lineWidth = 1.9
@@ -214,12 +240,12 @@ export default function ProvinceMap({
 
     if (selectedShape) {
       ctx.save()
-      ctx.strokeStyle = '#173F4A'
+      ctx.strokeStyle = heatMode ? '#C86D4A' : '#173F4A'
       ctx.lineWidth = 2.8
       ctx.stroke(selectedShape)
       ctx.restore()
     }
-  }, [selected, hovered])
+  }, [selected, hovered, heatMode, countsByProvince, maxHeatCount])
 
   function findProvinceAt(event) {
     const element = event.currentTarget
@@ -269,6 +295,8 @@ export default function ProvinceMap({
             const theme = PROVINCE_THEMES[provSlug] || DEFAULT_THEME
             const isVisited = visited.has(provSlug)
             const isSelected = selected === provSlug
+            const count = countsByProvince[provSlug] || 0
+            const dotColor = heatMode ? heatColorForCount(count, maxHeatCount) : theme.color
             return (
               <button
                 key={provSlug}
@@ -283,12 +311,12 @@ export default function ProvinceMap({
                 <span
                   className="sp-map-dot"
                   style={{
-                    backgroundColor: isVisited ? theme.color : 'transparent',
-                    borderColor: theme.color,
+                    backgroundColor: isVisited ? dotColor : 'transparent',
+                    borderColor: isVisited ? dotColor : '#94A89F',
                   }}
                   aria-hidden="true"
                 />
-                <span>{name}{isVisited ? ' ✓' : ''}</span>
+                <span>{name}{isVisited ? (heatMode ? ` · ${count}` : ' ✓') : ''}</span>
               </button>
             )
           })}

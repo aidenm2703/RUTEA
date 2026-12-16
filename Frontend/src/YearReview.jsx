@@ -665,6 +665,7 @@ export default function YearReview({ token }) {
               <div className="yr-map-frame">
                 <ProvinceMap
                   compact
+                  heatMode
                   provinces={Object.entries(PROVINCE_LABELS).map(([slug, name]) => ({
                     slug,
                     name,
