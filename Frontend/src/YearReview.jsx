@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useId, useMemo, useState } from 'react'
 import {
   ArrowLeft,
   ArrowRight,
@@ -18,6 +18,7 @@ import RuteaLoader from './RuteaLoader'
 import RuteaWrappedModal from './RuteaWrappedModal'
 import ProactiveNudge from './ProactiveNudge'
 import AgentCard from './AgentCard'
+import { AnimatedNumber } from './AdminCharts'
 import './YearReview.css'
 
 const CURRENT_YEAR = new Date().getFullYear()
@@ -105,21 +106,28 @@ function getArchetype(categories, stats) {
   }
 }
 
-function buildSparklinePath(values, width = 112, height = 34) {
+function buildSparklineGeometry(values, width = 128, height = 36) {
   const max = Math.max(1, ...values)
-  const stepX = width / Math.max(1, values.length - 1)
-  return values.map((v, idx) => {
-    const x = Number((idx * stepX).toFixed(1))
-    const y = Number((height - 4 - (v / max) * (height - 10)).toFixed(1))
-    return `${idx === 0 ? 'M' : 'L'} ${x} ${y}`
-  }).join(' ')
+  const padX = 4
+  const stepX = (width - padX * 2) / Math.max(1, values.length - 1)
+  const coords = values.map((v, idx) => [
+    Number((padX + idx * stepX).toFixed(1)),
+    Number((height - 5 - (v / max) * (height - 11)).toFixed(1)),
+  ])
+  const line = coords.reduce((acc, [x, y], idx, arr) => {
+    if (idx === 0) return `M ${x} ${y}`
+    const [px, py] = arr[idx - 1]
+    const cx = Number(((px + x) / 2).toFixed(1))
+    return `${acc} C ${cx} ${py}, ${cx} ${y}, ${x} ${y}`
+  }, '')
+  const last = coords[coords.length - 1] || [width - padX, height - 5]
+  const area = `${line} L ${last[0]} ${height} L ${coords[0][0]} ${height} Z`
+  return { line, area, lastX: last[0], lastY: last[1] }
 }
 
-function RadialRing({ percent, color, size = 48, stroke = 5 }) {
+function RadialRing({ percent, color, size = 52, stroke = 5.5 }) {
   const r = (size - stroke) / 2
-  const c = 2 * Math.PI * r
   const clamped = Math.max(0, Math.min(100, percent))
-  const offset = c - (clamped / 100) * c
   return (
     <svg className="yr-ring-svg" width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
       <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="rgba(23, 63, 74, 0.1)" strokeWidth={stroke} />
@@ -127,52 +135,74 @@ function RadialRing({ percent, color, size = 48, stroke = 5 }) {
         cx={size / 2}
         cy={size / 2}
         r={r}
+        pathLength="100"
         fill="none"
         stroke={color}
         strokeWidth={stroke}
         strokeLinecap="round"
-        strokeDasharray={c}
-        strokeDashoffset={offset}
+        strokeDasharray={`${clamped} 100`}
         transform={`rotate(-90 ${size / 2} ${size / 2})`}
+        className="yr-ring-arc"
       />
     </svg>
   )
 }
 
-function CategoryDonut({ categories, totalVisits }) {
-  const size = 128
-  const stroke = 18
+function CategoryDonut({ categories, totalVisits, activeKey, onHover }) {
+  const size = 140
+  const stroke = 17
   const r = (size - stroke) / 2
-  const c = 2 * Math.PI * r
+  const nonZeroCount = categories.filter((c) => c.percent > 0).length
   const segments = categories.reduce((acc, cat) => {
-    const dash = totalVisits > 0 ? (cat.percent / 100) * c : 0
-    const offset = acc.length > 0 ? acc[acc.length - 1].nextOffset : 0
-    acc.push({ ...cat, dash, offset, nextOffset: offset + dash })
+    const pctLen = totalVisits > 0 ? cat.percent : 0
+    const prevCum = acc.length > 0 ? acc[acc.length - 1].endPct : 0
+    const gap = nonZeroCount > 1 && pctLen > 2.5 ? 1.4 : 0
+    acc.push({
+      ...cat,
+      dashLen: Math.max(0, pctLen - gap),
+      offset: -prevCum,
+      endPct: prevCum + pctLen,
+    })
     return acc
   }, [])
 
+  const focused = activeKey ? segments.find((s) => s.key === activeKey) : null
+
   return (
     <div className="yr-donut-wrap">
-      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
+      <svg className="yr-donut-svg" width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="rgba(23, 63, 74, 0.1)" strokeWidth={stroke} />
-        {totalVisits > 0 && segments.map((seg) => (
-          <circle
-            key={seg.key}
-            cx={size / 2}
-            cy={size / 2}
-            r={r}
-            fill="none"
-            stroke={seg.color}
-            strokeWidth={stroke}
-            strokeDasharray={`${Math.max(0, seg.dash - 2)} ${c}`}
-            strokeDashoffset={-seg.offset}
-            transform={`rotate(-90 ${size / 2} ${size / 2})`}
-          />
-        ))}
+        {totalVisits > 0 && segments.map((seg, idx) => {
+          const isHot = activeKey === seg.key
+          const isDim = activeKey !== null && activeKey !== seg.key
+          return (
+            <circle
+              key={seg.key}
+              cx={size / 2}
+              cy={size / 2}
+              r={r}
+              pathLength="100"
+              fill="none"
+              stroke={seg.color}
+              strokeWidth={isHot ? stroke + 4 : stroke}
+              strokeDasharray={`${seg.dashLen} 100`}
+              strokeDashoffset={seg.offset}
+              transform={`rotate(-90 ${size / 2} ${size / 2})`}
+              className={`yr-donut-arc${isHot ? ' is-hot' : ''}${isDim ? ' is-dim' : ''}`}
+              style={{
+                '--arc-delay': `${idx * 100}ms`,
+                '--arc-target-offset': seg.offset,
+              }}
+              onMouseEnter={() => onHover?.(seg.key)}
+              onMouseLeave={() => onHover?.(null)}
+            />
+          )
+        })}
       </svg>
       <div className="yr-donut-center">
-        <strong>{totalVisits}</strong>
-        <span>Visitas</span>
+        <strong>{focused ? focused.count : <AnimatedNumber value={totalVisits} />}</strong>
+        <span>{focused ? focused.label : 'Visitas'}</span>
+        {focused && <em className="yr-donut-pct">{focused.percent}%</em>}
       </div>
     </div>
   )
@@ -188,6 +218,7 @@ function getInitials(name) {
 }
 
 export default function YearReview({ token }) {
+  const sparkGradId = useId().replace(/:/g, '')
   const [year, setYear] = useState(CURRENT_YEAR)
   const [review, setReview] = useState(null)
   const [profile, setProfile] = useState(null)
@@ -197,6 +228,7 @@ export default function YearReview({ token }) {
   const [friendId, setFriendId] = useState('')
   const [preview, setPreview] = useState(false)
   const [selectedMonth, setSelectedMonth] = useState(null)
+  const [hoveredCat, setHoveredCat] = useState(null)
   const [wrappedOpen, setWrappedOpen] = useState(false)
   const [error, setError] = useState('')
   const [status, setStatus] = useState('')
@@ -455,16 +487,16 @@ export default function YearReview({ token }) {
 
       {review && analytics && (
         <>
-          {/* 5 KPI Cards con micro-gráficas reales */}
-          <div className="yr-kpi-grid">
+          {/* 5 KPI Cards con micro-gráficas animadas */}
+          <div className="yr-kpi-grid" key={`kpis-${year}-${friendId || 'me'}`}>
             {/* 1. Destinos visitados */}
-            <article className="yr-kpi-card">
+            <article className="yr-kpi-card" style={{ '--card-delay': '0ms' }}>
               <div className="yr-kpi-head">
                 <span>Destinos visitados</span>
                 <MapPin size={15} aria-hidden="true" />
               </div>
               <div className="yr-kpi-val">
-                <strong>{review.stats.places}</strong>
+                <strong><AnimatedNumber value={review.stats.places} /></strong>
                 <small>/ 30 meta</small>
               </div>
               <div className="yr-kpi-bar">
@@ -475,37 +507,53 @@ export default function YearReview({ token }) {
               </p>
             </article>
 
-            {/* 2. Visitas registradas + Sparkline */}
-            <article className="yr-kpi-card">
+            {/* 2. Visitas registradas + Sparkline curvo animado */}
+            <article className="yr-kpi-card" style={{ '--card-delay': '60ms' }}>
               <div className="yr-kpi-head">
                 <span>Visitas registradas</span>
                 <BookOpen size={15} aria-hidden="true" />
               </div>
               <div className="yr-kpi-val">
-                <strong>{review.stats.visits}</strong>
+                <strong><AnimatedNumber value={review.stats.visits} /></strong>
                 <small>en {year}</small>
               </div>
-              <svg className="yr-sparkline" viewBox="0 0 112 34" aria-hidden="true">
-                <path
-                  d={buildSparklinePath(analytics.monthlyCounts)}
-                  fill="none"
-                  stroke="#2D6F61"
-                  strokeWidth="2.2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
+              {(() => {
+                const spark = buildSparklineGeometry(analytics.monthlyCounts)
+                return (
+                  <svg className="yr-sparkline" viewBox="0 0 128 36" preserveAspectRatio="none" aria-hidden="true">
+                    <defs>
+                      <linearGradient id={`yr-spark-${sparkGradId}`} x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#2D6F61" stopOpacity="0.28" />
+                        <stop offset="100%" stopColor="#2D6F61" stopOpacity="0.01" />
+                      </linearGradient>
+                    </defs>
+                    <path d={spark.area} fill={`url(#yr-spark-${sparkGradId})`} className="yr-spark-area" />
+                    <path
+                      d={spark.line}
+                      pathLength="100"
+                      fill="none"
+                      stroke="#2D6F61"
+                      strokeWidth="2.2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      className="yr-spark-line"
+                    />
+                    <circle cx={spark.lastX} cy={spark.lastY} r="5.5" fill="#2D6F61" opacity="0.22" className="yr-spark-halo" />
+                    <circle cx={spark.lastX} cy={spark.lastY} r="3" fill="#2D6F61" stroke="#fffdf9" strokeWidth="1.4" className="yr-spark-dot" />
+                  </svg>
+                )
+              })()}
               <p className="yr-kpi-foot">Últimos 12 meses</p>
             </article>
 
-            {/* 3. Provincias + Anillo terracota */}
-            <article className="yr-kpi-card yr-kpi-card--ring">
+            {/* 3. Provincias + Anillo terracota animado */}
+            <article className="yr-kpi-card yr-kpi-card--ring" style={{ '--card-delay': '120ms' }}>
               <div>
                 <div className="yr-kpi-head">
                   <span>Provincias</span>
                 </div>
                 <div className="yr-kpi-val">
-                  <strong>{review.stats.provinces}</strong>
+                  <strong><AnimatedNumber value={review.stats.provinces} /></strong>
                   <small>/ 7</small>
                 </div>
                 <p className="yr-kpi-foot">
@@ -515,14 +563,14 @@ export default function YearReview({ token }) {
               <RadialRing percent={(review.stats.provinces / 7) * 100} color="#C86D4A" />
             </article>
 
-            {/* 4. Cantones + Anillo ciruela */}
-            <article className="yr-kpi-card yr-kpi-card--ring">
+            {/* 4. Cantones + Anillo ciruela animado */}
+            <article className="yr-kpi-card yr-kpi-card--ring" style={{ '--card-delay': '180ms' }}>
               <div>
                 <div className="yr-kpi-head">
                   <span>Cantones</span>
                 </div>
                 <div className="yr-kpi-val">
-                  <strong>{review.stats.cantons}</strong>
+                  <strong><AnimatedNumber value={review.stats.cantons} /></strong>
                   <small>/ 84</small>
                 </div>
                 <p className="yr-kpi-foot">
@@ -533,13 +581,13 @@ export default function YearReview({ token }) {
             </article>
 
             {/* 5. Kilómetros estimados */}
-            <article className="yr-kpi-card">
+            <article className="yr-kpi-card" style={{ '--card-delay': '240ms' }}>
               <div className="yr-kpi-head">
                 <span>Kilómetros estimados</span>
                 <RouteIcon size={15} aria-hidden="true" />
               </div>
               <div className="yr-kpi-val">
-                <strong>{review.stats.estimatedKm}</strong>
+                <strong><AnimatedNumber value={review.stats.estimatedKm} /></strong>
                 <small>km</small>
               </div>
               <p className="yr-km-pill">{analytics.kmEquivalence}</p>
@@ -547,7 +595,7 @@ export default function YearReview({ token }) {
           </div>
 
           {/* Gráficas editoriales principales (60% / 40%) */}
-          <div className="yr-charts-row">
+          <div className="yr-charts-row" key={`charts-${year}-${friendId || 'me'}`}>
             {/* Izquierda: Ritmo mensual */}
             <section className="yr-card yr-card--bars" aria-label="Ritmo de tus viajes por mes">
               <div className="yr-card-head">
@@ -575,17 +623,19 @@ export default function YearReview({ token }) {
                 {analytics.monthlyCounts.map((count, idx) => {
                   const isPeak = idx === analytics.peakMonthIndex && count > 0
                   const isSelected = idx === activeMonth
-                  const heightPct = count > 0 ? Math.max(18, Math.round((count / maxBar) * 100)) : 8
+                  const heightPct = count > 0 ? Math.max(18, Math.round((count / maxBar) * 100)) : 7
                   return (
                     <button
                       key={MONTHS_SHORT[idx]}
                       type="button"
-                      className={`yr-bar-col${isPeak ? ' is-peak' : ''}${isSelected ? ' is-selected' : ''}`}
+                      className={`yr-bar-col${isPeak ? ' is-peak' : ''}${isSelected ? ' is-selected' : ''}${count === 0 ? ' is-empty' : ''}`}
+                      style={{ '--bar-delay': `${idx * 42}ms` }}
                       onClick={() => setSelectedMonth(idx)}
                       onMouseEnter={() => setSelectedMonth(idx)}
                       aria-label={`${MONTHS_FULL[idx]}: ${count} visitas`}
                     >
                       <span className="yr-bar-track">
+                        <span className="yr-bar-val" aria-hidden="true">{count > 0 ? count : ''}</span>
                         <span className="yr-bar-fill" style={{ height: `${heightPct}%` }} />
                       </span>
                       <small>{MONTHS_SHORT[idx]}</small>
@@ -595,7 +645,7 @@ export default function YearReview({ token }) {
               </div>
             </section>
 
-            {/* Derecha: Dona de categorías + Top provincias */}
+            {/* Derecha: Dona de categorías interactiva + Top provincias */}
             <section className="yr-card yr-card--dist" aria-label="Distribución por provincia y categoría">
               <div className="yr-card-head">
                 <div>
@@ -605,13 +655,32 @@ export default function YearReview({ token }) {
               </div>
 
               <div className="yr-donut-row">
-                <CategoryDonut categories={analytics.categories} totalVisits={review.stats.visits} />
+                <CategoryDonut
+                  categories={analytics.categories}
+                  totalVisits={review.stats.visits}
+                  activeKey={hoveredCat}
+                  onHover={setHoveredCat}
+                />
                 <ul className="yr-cat-legend">
-                  {analytics.categories.map((cat) => (
-                    <li key={cat.key}>
-                      <span className="yr-cat-dot" style={{ background: cat.color }} />
-                      <span className="yr-cat-name">{cat.label}</span>
-                      <strong>{cat.percent}%</strong>
+                  {analytics.categories.map((cat, idx) => (
+                    <li
+                      key={cat.key}
+                      className={hoveredCat === cat.key ? 'is-active' : ''}
+                      style={{ '--bar-delay': `${idx * 80}ms` }}
+                      onMouseEnter={() => setHoveredCat(cat.key)}
+                      onMouseLeave={() => setHoveredCat(null)}
+                    >
+                      <div className="yr-cat-row">
+                        <span className="yr-cat-dot" style={{ background: cat.color }} />
+                        <span className="yr-cat-name">{cat.label}</span>
+                        <strong>{cat.percent}%</strong>
+                      </div>
+                      <div className="yr-cat-bar-track">
+                        <span
+                          className="yr-cat-bar-fill"
+                          style={{ width: `${Math.max(cat.count > 0 ? 6 : 0, cat.percent)}%`, background: cat.color }}
+                        />
+                      </div>
                     </li>
                   ))}
                 </ul>
@@ -620,11 +689,11 @@ export default function YearReview({ token }) {
               <div className="yr-top-provinces">
                 <h3>Top provincias visitadas</h3>
                 {analytics.topProvinces.length > 0 ? (
-                  analytics.topProvinces.slice(0, 5).map((prov) => (
-                    <div key={prov.slug} className="yr-prov-bar-row">
+                  analytics.topProvinces.slice(0, 5).map((prov, idx) => (
+                    <div key={prov.slug} className="yr-prov-bar-row" style={{ '--bar-delay': `${idx * 75}ms` }}>
                       <span>{prov.name}</span>
                       <div className="yr-prov-bar-track">
-                        <i style={{ width: `${Math.max(12, prov.percent)}%` }} />
+                        <i className="yr-prov-bar-fill" style={{ width: `${Math.max(12, prov.percent)}%` }} />
                       </div>
                       <strong>{prov.count}</strong>
                     </div>

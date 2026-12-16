@@ -799,3 +799,390 @@ html[data-theme='dark'] .yr-compare-btn {
     align-items: flex-start;
   }
 }
+
+
+/* ==========================================================================
+   ANIMACIONES FLUIDAS DE GRÁFICAS (Resumen Anual · estilo Admin Ejecutivo)
+   ========================================================================== */
+.yr-kpi-card {
+  opacity: 0;
+  transform: translateY(10px);
+  animation: yrCardIn 0.48s cubic-bezier(0.23, 1, 0.32, 1) var(--card-delay, 0ms) forwards;
+  transition: transform 0.2s cubic-bezier(0.23, 1, 0.32, 1), box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.yr-kpi-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(45, 111, 97, 0.34);
+  box-shadow: 0 14px 28px -16px rgba(23, 63, 74, 0.2);
+}
+
+.yr-kpi-val strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.yr-kpi-bar i {
+  position: relative;
+  transform-origin: left center;
+  transform: scaleX(0);
+  overflow: hidden;
+  animation: yrGrowX 0.85s cubic-bezier(0.23, 1, 0.32, 1) 0.14s forwards;
+}
+
+.yr-kpi-bar i::after,
+.yr-prov-bar-fill::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.38), transparent);
+  transform: translateX(-100%);
+  animation: yrSheen 3.6s ease-in-out 1.1s infinite;
+}
+
+/* Sparkline curvo con trazo animado y pulso vivo */
+.yr-spark-line {
+  stroke-dasharray: 102;
+  stroke-dashoffset: 102;
+  animation: yrDrawPath 1.05s cubic-bezier(0.23, 1, 0.32, 1) 0.14s forwards;
+}
+
+.yr-spark-area {
+  opacity: 0;
+  animation: yrFadeIn 0.8s ease 0.28s forwards;
+}
+
+.yr-spark-halo {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: yrPulseHalo 2.4s ease-in-out infinite;
+}
+
+.yr-spark-dot {
+  animation: yrPulseDot 2.4s ease-in-out infinite;
+}
+
+/* Anillos radiales de Provincias y Cantones */
+.yr-ring-svg {
+  overflow: visible;
+  flex-shrink: 0;
+}
+
+.yr-ring-arc {
+  stroke-dashoffset: 100;
+  animation: yrDrawPath 1.05s cubic-bezier(0.23, 1, 0.32, 1) 0.18s forwards;
+  filter: drop-shadow(0 2px 5px rgba(23, 63, 74, 0.16));
+}
+
+/* Gráfica de barras mensuales con líneas guía y crecimiento escalonado */
+.yr-card--bars,
+.yr-card--dist {
+  opacity: 0;
+  transform: translateY(10px);
+  animation: yrCardIn 0.52s cubic-bezier(0.23, 1, 0.32, 1) 0.1s forwards;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.yr-card--bars:hover,
+.yr-card--dist:hover {
+  border-color: rgba(45, 111, 97, 0.28);
+  box-shadow: 0 14px 30px -18px rgba(23, 63, 74, 0.16);
+}
+
+.yr-peak-pill i {
+  animation: yrLiveRipple 2.2s infinite;
+}
+
+.yr-bar-tooltip {
+  animation: yrTooltipPop 0.2s cubic-bezier(0.23, 1, 0.32, 1) forwards;
+}
+
+.yr-bars-chart {
+  position: relative;
+  background-image: repeating-linear-gradient(
+    to top,
+    rgba(23, 63, 74, 0.08) 0 1px,
+    transparent 1px 44px
+  );
+  background-position: 0 calc(100% - 26px);
+}
+
+.yr-bar-track {
+  position: relative;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.yr-bar-val {
+  font-size: 0.7rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: #4b5d56;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 0.18s ease, transform 0.18s cubic-bezier(0.23, 1, 0.32, 1), color 0.18s ease;
+}
+
+.yr-bar-col.is-peak .yr-bar-val,
+.yr-bar-col.is-selected .yr-bar-val,
+.yr-bar-col:hover .yr-bar-val {
+  opacity: 1;
+  transform: translateY(0);
+  color: #173f4a;
+}
+
+.yr-bar-col.is-peak .yr-bar-val {
+  color: #a85231;
+}
+
+.yr-bar-fill {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(180deg, #3c8c72 0%, #2d6f61 100%);
+  transform-origin: bottom center;
+  transform: scaleY(0);
+  animation: yrGrowY 0.78s cubic-bezier(0.23, 1, 0.32, 1) var(--bar-delay, 0ms) forwards;
+}
+
+.yr-bar-col.is-empty .yr-bar-fill {
+  background: rgba(23, 63, 74, 0.12);
+}
+
+.yr-bar-col.is-peak .yr-bar-fill {
+  background: linear-gradient(180deg, #df7f57 0%, #c86d4a 100%);
+  box-shadow: 0 6px 16px -6px rgba(200, 109, 74, 0.55);
+}
+
+.yr-bar-col.is-selected .yr-bar-fill::after,
+.yr-bar-col.is-peak .yr-bar-fill::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.32), transparent 60%);
+}
+
+.yr-bar-col.is-selected small,
+.yr-bar-col:hover small {
+  color: #173f4a;
+  font-weight: 800;
+}
+
+/* Dona interactiva de categorías con barrido radial y mini-barras */
+.yr-donut-wrap {
+  width: 140px;
+  height: 140px;
+}
+
+.yr-donut-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+
+.yr-donut-arc {
+  cursor: pointer;
+  opacity: 0;
+  animation: yrDonutSweep 0.85s cubic-bezier(0.23, 1, 0.32, 1) var(--arc-delay, 0ms) forwards;
+  transition: stroke-width 0.2s cubic-bezier(0.23, 1, 0.32, 1), opacity 0.2s ease, filter 0.2s ease;
+}
+
+.yr-donut-arc.is-hot {
+  filter: drop-shadow(0 4px 10px rgba(23, 63, 74, 0.24));
+}
+
+.yr-donut-arc.is-dim {
+  opacity: 0.32 !important;
+}
+
+.yr-donut-center {
+  pointer-events: none;
+  text-align: center;
+  padding: 0 12px;
+}
+
+.yr-donut-center strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.yr-donut-pct {
+  font-style: normal;
+  margin-top: 2px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(23, 63, 74, 0.08);
+  color: #173f4a;
+  font-size: 0.67rem;
+  font-weight: 800;
+}
+
+.yr-cat-legend li {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  padding: 5px 8px;
+  border-radius: 9px;
+  cursor: pointer;
+  transition: background-color 0.16s ease, transform 0.16s cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.yr-cat-legend li:hover,
+.yr-cat-legend li.is-active {
+  background: rgba(45, 111, 97, 0.08);
+  transform: translateX(2px);
+}
+
+.yr-cat-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.yr-cat-bar-track {
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(23, 63, 74, 0.09);
+  overflow: hidden;
+}
+
+.yr-cat-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  transform-origin: left center;
+  transform: scaleX(0);
+  animation: yrGrowX 0.8s cubic-bezier(0.23, 1, 0.32, 1) var(--bar-delay, 0ms) forwards;
+}
+
+/* Barras de Top Provincias animadas */
+.yr-prov-bar-row {
+  padding: 4px 6px;
+  margin: 0 -6px;
+  border-radius: 8px;
+  transition: background-color 0.16s ease;
+}
+
+.yr-prov-bar-row:hover {
+  background: rgba(45, 111, 97, 0.07);
+}
+
+.yr-prov-bar-fill {
+  position: relative;
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #2d6f61, #4ea084);
+  transform-origin: left center;
+  transform: scaleX(0);
+  overflow: hidden;
+  animation: yrGrowX 0.85s cubic-bezier(0.23, 1, 0.32, 1) var(--bar-delay, 0ms) forwards;
+}
+
+@keyframes yrCardIn {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes yrDrawPath {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes yrDonutSweep {
+  from {
+    opacity: 0;
+    stroke-dashoffset: 100;
+  }
+  to {
+    opacity: 1;
+    stroke-dashoffset: var(--arc-target-offset, 0);
+  }
+}
+
+@keyframes yrGrowX {
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes yrGrowY {
+  to {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes yrSheen {
+  0% {
+    transform: translateX(-100%);
+  }
+  45%, 100% {
+    transform: translateX(220%);
+  }
+}
+
+@keyframes yrFadeIn {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes yrTooltipPop {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes yrPulseDot {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+
+@keyframes yrPulseHalo {
+  0%, 100% { transform: scale(0.85); opacity: 0.28; }
+  50% { transform: scale(1.45); opacity: 0.06; }
+}
+
+@keyframes yrLiveRipple {
+  0% { box-shadow: 0 0 0 0 rgba(200, 109, 74, 0.55); }
+  70% { box-shadow: 0 0 0 7px rgba(200, 109, 74, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(200, 109, 74, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .yr-kpi-card,
+  .yr-card--bars,
+  .yr-card--dist,
+  .yr-kpi-bar i,
+  .yr-kpi-bar i::after,
+  .yr-spark-line,
+  .yr-spark-area,
+  .yr-spark-halo,
+  .yr-spark-dot,
+  .yr-ring-arc,
+  .yr-peak-pill i,
+  .yr-bar-tooltip,
+  .yr-bar-fill,
+  .yr-donut-arc,
+  .yr-cat-bar-fill,
+  .yr-prov-bar-fill,
+  .yr-prov-bar-fill::after {
+    animation: none !important;
+    transition: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    stroke-dashoffset: 0 !important;
+  }
+
+  .yr-donut-arc {
+    stroke-dashoffset: var(--arc-target-offset, 0) !important;
+  }
+}
