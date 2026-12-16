@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Bell, HelpCircle, Menu, Moon, ShieldCheck, Sun, Volume2, VolumeX, X } from 'lucide-react'
+import { Bell, Globe, HelpCircle, Menu, Moon, ShieldCheck, Sun, Volume2, VolumeX, X } from 'lucide-react'
 import logo from './assets/rutea-logo.svg'
 import SettingsMenu from './SettingsMenu'
 import { useTheme } from './utils/theme'
@@ -47,7 +47,12 @@ export default function SmartNavbar({
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [liveAvatar, setLiveAvatar] = useState(null)
   const { isDark, toggleTheme } = useTheme()
-  const { settings } = useSettings()
+  const { settings, updateSettings } = useSettings()
+  const isEnglish = settings.language === 'en'
+
+  function toggleLanguage() {
+    updateSettings({ language: isEnglish ? 'es' : 'en' })
+  }
 
   const avatarUrl = liveAvatar?.token === token && 'avatarUrl' in liveAvatar ? liveAvatar.avatarUrl : profileAvatar
   const avatarInitial = liveAvatar?.token === token && liveAvatar.initial ? liveAvatar.initial : profileInitial
@@ -302,6 +307,18 @@ export default function SmartNavbar({
                 )}
               </button>
             )}
+
+            <button
+              type="button"
+              className="rutea-nav-lang-btn"
+              data-no-translate="true"
+              title={isEnglish ? 'Cambiar a Español' : 'Switch to English'}
+              aria-label={isEnglish ? 'Cambiar idioma a Español' : 'Switch language to English'}
+              onClick={toggleLanguage}
+            >
+              <Globe size={14} aria-hidden="true" />
+              <span>{isEnglish ? 'ES' : 'EN'}</span>
+            </button>
 
             <SettingsMenu
               token={token}

@@ -686,6 +686,48 @@ html[data-theme='dark'] .rutea-nav-avatar-btn {
   border-color: rgba(157, 208, 226, 0.5);
 }
 
+/* Botón rápido de idioma ES / EN */
+.rutea-nav-lang-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(111, 147, 162, 0.42);
+  background: rgba(244, 249, 247, 0.92);
+  color: #173F4A;
+  font-family: var(--font-display, 'Epilogue', sans-serif);
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.14s ease;
+}
+
+.rutea-nav-lang-btn:hover {
+  background: #e3f4e8;
+  border-color: #2F6E49;
+  color: #1f5437;
+  transform: translateY(-1px);
+}
+
+html[data-theme='dark'] .rutea-nav-lang-btn {
+  background: rgba(18, 42, 48, 0.92);
+  border-color: rgba(140, 184, 174, 0.35);
+  color: #edf7f5;
+}
+
+@media (max-width: 767px) {
+  .rutea-nav-lang-btn {
+    padding: 0 8px;
+    gap: 3px;
+    font-size: 0.7rem;
+  }
+}
+
 html[data-theme='dark'] .rutea-nav-avatar-btn.is-active {
   border-color: #baee99;
   box-shadow: 0 0 0 3px rgba(186, 238, 153, 0.35);

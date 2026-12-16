@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import {
   ChevronRight,
+  Globe,
   Leaf,
   LogOut,
   MessageSquare,
@@ -227,6 +228,33 @@ export default function SettingsMenu({
               >
                 <span />
               </button>
+            </div>
+
+            <div className="rutea-qs-row">
+              <span className="rutea-qs-row-title">
+                <Globe size={15} aria-hidden="true" />
+                Idioma
+              </span>
+              <div className="rutea-qs-seg" role="radiogroup" aria-label="Idioma" data-no-translate="true">
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={settings.language !== 'en'}
+                  className={settings.language !== 'en' ? 'is-active' : ''}
+                  onClick={() => updateSettings({ language: 'es' })}
+                >
+                  ES
+                </button>
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={settings.language === 'en'}
+                  className={settings.language === 'en' ? 'is-active' : ''}
+                  onClick={() => updateSettings({ language: 'en' })}
+                >
+                  EN
+                </button>
+              </div>
             </div>
 
             <div className="rutea-qs-row">

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { applyAppLanguage } from './i18n'
 
 const STORAGE_KEY = 'rutea-settings-v1'
 const EVENT_NAME = 'rutea-settings-change'
@@ -9,6 +10,7 @@ export const DEFAULT_SETTINGS = {
   customCursor: true,
   sounds: true,
   seasonalDecor: true,
+  language: 'es',
 }
 
 export function readStoredSettings() {
@@ -22,6 +24,7 @@ export function readStoredSettings() {
       customCursor: parsed.customCursor !== false,
       sounds: typeof parsed.sounds === 'boolean' ? parsed.sounds : soundsLegacy !== 'off',
       seasonalDecor: parsed.seasonalDecor !== false,
+      language: parsed.language === 'en' ? 'en' : 'es',
     }
   } catch {
     return { ...DEFAULT_SETTINGS }
@@ -33,12 +36,14 @@ export function applySettings(nextInput) {
     ...DEFAULT_SETTINGS,
     ...nextInput,
     fontScale: ['normal', 'large', 'xlarge'].includes(nextInput?.fontScale) ? nextInput.fontScale : 'normal',
+    language: nextInput?.language === 'en' ? 'en' : 'es',
   }
   if (typeof document !== 'undefined') {
     const root = document.documentElement
     root.setAttribute('data-font-scale', next.fontScale)
     root.setAttribute('data-reduced-motion', next.reducedMotion ? 'true' : 'false')
     root.setAttribute('data-custom-cursor', next.customCursor ? 'true' : 'false')
+    applyAppLanguage(next.language)
   }
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
