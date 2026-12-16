@@ -502,7 +502,7 @@ function schedulePrewarm() {
 
 export function translateText(raw, queueRemote = true) {
   if (!raw || typeof raw !== 'string') return raw
-  const trimmed = raw.trim()
+  const trimmed = raw.replace(/\s+/g, ' ').trim()
   if (!trimmed) return raw
 
   let translated = EXACT_ES_TO_EN[trimmed] || dynamicCache[trimmed]
