@@ -18,14 +18,11 @@ import {
   Image as ImageIcon,
   Lock,
   LockKeyhole,
-  Mail,
-  Map as MapIcon,
   MapPin,
   PlusCircle,
   RotateCcw,
   Share2,
   Shield,
-  Stamp,
   Upload,
   X,
 } from 'lucide-react'
@@ -905,38 +902,6 @@ function PersonalPassport({
                 <PlusCircle size={16} aria-hidden="true" />
                 <span>Registrar visita</span>
               </button>
-            </div>
-          </div>
-
-          {/* Barra de estadísticas compacta (4 columnas) */}
-          <div className="sp-stats-grid">
-            <div className="sp-stat-card">
-              <span className="sp-stat-icon is-forest"><Stamp size={20} aria-hidden="true" /></span>
-              <div>
-                <strong>{earnedCount}</strong>
-                <span>Sellos obtenidos</span>
-              </div>
-            </div>
-            <div className="sp-stat-card">
-              <span className="sp-stat-icon is-lagoon"><MapIcon size={20} aria-hidden="true" /></span>
-              <div>
-                <strong>{visitedProvinces.size}/{totalProvinces}</strong>
-                <span>Provincias visitadas</span>
-              </div>
-            </div>
-            <div className="sp-stat-card">
-              <span className="sp-stat-icon is-moss"><Footprints size={20} aria-hidden="true" /></span>
-              <div>
-                <strong>{passport.progress.cantons}/84</strong>
-                <span>Cantones recorridos</span>
-              </div>
-            </div>
-            <div className="sp-stat-card">
-              <span className="sp-stat-icon is-earth"><Mail size={20} aria-hidden="true" /></span>
-              <div>
-                <strong>{userPhotos.length}</strong>
-                <span>Fotos publicadas</span>
-              </div>
             </div>
           </div>
         </div>
