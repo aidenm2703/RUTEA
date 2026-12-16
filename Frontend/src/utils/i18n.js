@@ -310,18 +310,118 @@ const PATTERN_RULES = [
 
 const originalTextMap = new WeakMap()
 const originalAttrMap = new WeakMap()
-const SKIP_TAGS = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'CODE', 'PRE', 'TEXTAREA', 'OPTION'])
+const SKIP_TAGS = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'CODE', 'PRE', 'TEXTAREA'])
+const CACHE_STORAGE_KEY = 'rutea-i18n-en-v2'
+const MAX_LOCAL_CACHE = 2500
+
+const UNTRANSLATABLE_EXACT = new Set([
+  'RUTEA', 'CR', 'ES', 'EN', 'CSV', 'API', 'APIs', 'GPS', 'UV', 'km', 'ms',
+  'San José', 'Alajuela', 'Cartago', 'Heredia', 'Guanacaste', 'Puntarenas', 'Limón',
+  'OpenStreetMap', 'Google Maps', 'Open-Meteo', 'RECOPE', 'SINAC', 'MCJ', 'BCCR', 'Nager.Date',
+])
 
 let currentLang = 'es'
 let observer = null
 let pendingFrame = 0
+let flushTimer = 0
+let dynamicCache = loadDynamicCache()
+const pendingRemoteSet = new Set()
+const inFlightSet = new Set()
 
-export function translateText(raw) {
+function loadDynamicCache() {
+  try {
+    const raw = localStorage.getItem(CACHE_STORAGE_KEY)
+    const parsed = raw ? JSON.parse(raw) : {}
+    return parsed && typeof parsed === 'object' ? parsed : {}
+  } catch {
+    return {}
+  }
+}
+
+function persistDynamicCache() {
+  try {
+    const keys = Object.keys(dynamicCache)
+    if (keys.length > MAX_LOCAL_CACHE) {
+      const trimmed = {}
+      keys.slice(keys.length - MAX_LOCAL_CACHE).forEach((k) => { trimmed[k] = dynamicCache[k] })
+      dynamicCache = trimmed
+    }
+    localStorage.setItem(CACHE_STORAGE_KEY, JSON.stringify(dynamicCache))
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+function needsRemoteTranslation(trimmed) {
+  if (!trimmed || trimmed.length < 2 || trimmed.length > 580) return false
+  if (UNTRANSLATABLE_EXACT.has(trimmed)) return false
+  if (Object.hasOwn(dynamicCache, trimmed)) return false
+  if (!/[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ]/.test(trimmed)) return false
+  // Skip pure emails, URLs, coordinates, dates, handles, codes
+  if (/^https?:\/\//i.test(trimmed)) return false
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) return false
+  if (/^[0-9.,°º\s+\-/:%#NWES()km]+$/i.test(trimmed)) return false
+  if (/^#?[A-Z0-9_-]{2,18}$/.test(trimmed) && !/[aeiouáéíóú]/i.test(trimmed)) return false
+  return true
+}
+
+function scheduleRemoteFlush() {
+  if (flushTimer || currentLang !== 'en') return
+  flushTimer = window.setTimeout(() => {
+    flushTimer = 0
+    void flushRemoteTranslations()
+  }, 45)
+}
+
+async function flushRemoteTranslations() {
+  if (currentLang !== 'en' || pendingRemoteSet.size === 0) return
+  const allQueued = [...pendingRemoteSet].filter((item) => !inFlightSet.has(item) && !Object.hasOwn(dynamicCache, item))
+  pendingRemoteSet.clear()
+  if (allQueued.length === 0) return
+
+  const batchSize = 50
+  for (let i = 0; i < allQueued.length; i += batchSize) {
+    if (currentLang !== 'en') return
+    const batch = allQueued.slice(i, i + batchSize)
+    batch.forEach((item) => inFlightSet.add(item))
+    try {
+      const res = await fetch('/api/translate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ texts: batch, target: 'en' }),
+      })
+      if (res.ok) {
+        const data = await res.json()
+        const map = data?.translations || {}
+        let changed = false
+        for (const orig of batch) {
+          const translated = map[orig]
+          if (typeof translated === 'string' && translated.trim()) {
+            dynamicCache[orig] = translated.trim()
+            changed = true
+          }
+        }
+        if (changed) {
+          persistDynamicCache()
+          if (currentLang === 'en' && document.body) {
+            translateSubtree(document.body, 'en', false)
+          }
+        }
+      }
+    } catch {
+      // Keep graceful local translation if offline
+    } finally {
+      batch.forEach((item) => inFlightSet.delete(item))
+    }
+  }
+}
+
+export function translateText(raw, queueRemote = true) {
   if (!raw || typeof raw !== 'string') return raw
   const trimmed = raw.trim()
   if (!trimmed) return raw
 
-  let translated = EXACT_ES_TO_EN[trimmed]
+  let translated = EXACT_ES_TO_EN[trimmed] || dynamicCache[trimmed]
   if (!translated) {
     for (const [regex, replacement] of PATTERN_RULES) {
       if (regex.test(trimmed)) {
@@ -330,7 +430,13 @@ export function translateText(raw) {
       }
     }
   }
-  if (!translated) return raw
+  if (!translated) {
+    if (queueRemote && needsRemoteTranslation(trimmed)) {
+      pendingRemoteSet.add(trimmed)
+      scheduleRemoteFlush()
+    }
+    return raw
+  }
   const leading = raw.match(/^\s*/)?.[0] || ''
   const trailing = raw.match(/\s*$/)?.[0] || ''
   return `${leading}${translated}${trailing}`
@@ -343,7 +449,7 @@ function shouldSkipElement(el) {
   return false
 }
 
-function applyToTextNode(node, lang) {
+function applyToTextNode(node, lang, queueRemote = true) {
   const parent = node.parentElement
   if (shouldSkipElement(parent)) return
 
@@ -351,11 +457,11 @@ function applyToTextNode(node, lang) {
     const current = node.nodeValue
     if (!current || !current.trim()) return
     const saved = originalTextMap.get(node)
-    const source = saved && translateText(saved) === current ? saved : current
-    if (!originalTextMap.has(node) || (saved && translateText(saved) !== current)) {
+    const source = saved && translateText(saved, false) === current ? saved : current
+    if (!originalTextMap.has(node) || (saved && translateText(saved, false) !== current)) {
       originalTextMap.set(node, source)
     }
-    const next = translateText(source)
+    const next = translateText(source, queueRemote)
     if (next !== current) {
       node.nodeValue = next
     }
@@ -367,7 +473,7 @@ function applyToTextNode(node, lang) {
   }
 }
 
-function applyToElementAttrs(el, lang) {
+function applyToElementAttrs(el, lang, queueRemote = true) {
   if (shouldSkipElement(el)) return
   const attrs = ['placeholder', 'title']
   for (const attr of attrs) {
@@ -379,9 +485,9 @@ function applyToElementAttrs(el, lang) {
       originalAttrMap.set(el, map)
     }
     if (lang === 'en') {
-      const source = map[attr] && translateText(map[attr]) === val ? map[attr] : val
+      const source = map[attr] && translateText(map[attr], false) === val ? map[attr] : val
       map[attr] = source
-      const next = translateText(source)
+      const next = translateText(source, queueRemote)
       if (next !== val) el.setAttribute(attr, next)
     } else if (map[attr] !== undefined && val !== map[attr]) {
       el.setAttribute(attr, map[attr])
@@ -389,24 +495,24 @@ function applyToElementAttrs(el, lang) {
   }
 }
 
-function translateSubtree(root, lang) {
+function translateSubtree(root, lang, queueRemote = true) {
   if (!root || typeof document === 'undefined') return
   if (root.nodeType === Node.TEXT_NODE) {
-    applyToTextNode(root, lang)
+    applyToTextNode(root, lang, queueRemote)
     return
   }
   if (root.nodeType === Node.ELEMENT_NODE) {
-    applyToElementAttrs(root, lang)
+    applyToElementAttrs(root, lang, queueRemote)
   }
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
   let node = walker.nextNode()
   while (node) {
-    applyToTextNode(node, lang)
+    applyToTextNode(node, lang, queueRemote)
     node = walker.nextNode()
   }
   if (root.querySelectorAll) {
     const withAttrs = root.querySelectorAll('[placeholder], [title]')
-    withAttrs.forEach((el) => applyToElementAttrs(el, lang))
+    withAttrs.forEach((el) => applyToElementAttrs(el, lang, queueRemote))
   }
 }
 

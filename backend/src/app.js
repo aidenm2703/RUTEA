@@ -37,6 +37,7 @@ const { createPushService } = require('./services/pushService');
 const { createPushRouter } = require('./routes/push.routes');
 const { createGoogleCalendarRouter } = require('./routes/google-calendar.routes');
 const { createGoogleCalendarService } = require('./services/googleCalendarService');
+const { createTranslateRouter } = require('./routes/translate.routes');
 
 function createApp(database, { jwtSecret, allowRegistration = false, gemini, googlePlacesKey } = {}) {
   const app = express();
@@ -84,6 +85,7 @@ function createApp(database, { jwtSecret, allowRegistration = false, gemini, goo
   app.use(express.json({ limit: '1mb' }));
   app.get('/health', (_request, response) => response.json({ status: 'ok' }));
   app.get('/api/health', (_request, response) => response.json({ ok: true, service: 'RUTEA API' }));
+  app.use('/api/translate', createTranslateRouter(gemini));
 
   let authenticate = (_request, response) => response.status(503).json({ error: 'El acceso a RUTEA todavía no está configurado.' });
   if (jwtSecret) {
