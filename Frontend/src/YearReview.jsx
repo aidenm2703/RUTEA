@@ -1,8 +1,7 @@
-import { useEffect, useId, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   ArrowLeft,
   ArrowRight,
-  BookOpen,
   Camera,
   Globe,
   Lock,
@@ -106,25 +105,6 @@ function getArchetype(categories, stats) {
   }
 }
 
-function buildSparklineGeometry(values, width = 128, height = 36) {
-  const max = Math.max(1, ...values)
-  const padX = 4
-  const stepX = (width - padX * 2) / Math.max(1, values.length - 1)
-  const coords = values.map((v, idx) => [
-    Number((padX + idx * stepX).toFixed(1)),
-    Number((height - 5 - (v / max) * (height - 11)).toFixed(1)),
-  ])
-  const line = coords.reduce((acc, [x, y], idx, arr) => {
-    if (idx === 0) return `M ${x} ${y}`
-    const [px, py] = arr[idx - 1]
-    const cx = Number(((px + x) / 2).toFixed(1))
-    return `${acc} C ${cx} ${py}, ${cx} ${y}, ${x} ${y}`
-  }, '')
-  const last = coords[coords.length - 1] || [width - padX, height - 5]
-  const area = `${line} L ${last[0]} ${height} L ${coords[0][0]} ${height} Z`
-  return { line, area, lastX: last[0], lastY: last[1] }
-}
-
 function RadialRing({ percent, color, size = 52, stroke = 5.5 }) {
   const r = (size - stroke) / 2
   const clamped = Math.max(0, Math.min(100, percent))
@@ -218,7 +198,6 @@ function getInitials(name) {
 }
 
 export default function YearReview({ token }) {
-  const sparkGradId = useId().replace(/:/g, '')
   const [year, setYear] = useState(CURRENT_YEAR)
   const [review, setReview] = useState(null)
   const [profile, setProfile] = useState(null)
@@ -487,7 +466,7 @@ export default function YearReview({ token }) {
 
       {review && analytics && (
         <>
-          {/* 5 KPI Cards con micro-gráficas animadas */}
+          {/* 4 KPI Cards equilibradas con micro-gráficas animadas */}
           <div className="yr-kpi-grid" key={`kpis-${year}-${friendId || 'me'}`}>
             {/* 1. Destinos visitados */}
             <article className="yr-kpi-card" style={{ '--card-delay': '0ms' }}>
@@ -504,50 +483,12 @@ export default function YearReview({ token }) {
               </div>
               <p className="yr-kpi-foot">
                 {Math.min(100, Math.round((review.stats.places / 30) * 100))}% de tu meta anual
+                {review.stats.visits > review.stats.places ? ` · ${review.stats.visits} visitas` : ''}
               </p>
             </article>
 
-            {/* 2. Visitas registradas + Sparkline curvo animado */}
-            <article className="yr-kpi-card" style={{ '--card-delay': '60ms' }}>
-              <div className="yr-kpi-head">
-                <span>Visitas registradas</span>
-                <BookOpen size={15} aria-hidden="true" />
-              </div>
-              <div className="yr-kpi-val">
-                <strong><AnimatedNumber value={review.stats.visits} /></strong>
-                <small>en {year}</small>
-              </div>
-              {(() => {
-                const spark = buildSparklineGeometry(analytics.monthlyCounts)
-                return (
-                  <svg className="yr-sparkline" viewBox="0 0 128 36" preserveAspectRatio="none" aria-hidden="true">
-                    <defs>
-                      <linearGradient id={`yr-spark-${sparkGradId}`} x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#2D6F61" stopOpacity="0.28" />
-                        <stop offset="100%" stopColor="#2D6F61" stopOpacity="0.01" />
-                      </linearGradient>
-                    </defs>
-                    <path d={spark.area} fill={`url(#yr-spark-${sparkGradId})`} className="yr-spark-area" />
-                    <path
-                      d={spark.line}
-                      pathLength="100"
-                      fill="none"
-                      stroke="#2D6F61"
-                      strokeWidth="2.2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      className="yr-spark-line"
-                    />
-                    <circle cx={spark.lastX} cy={spark.lastY} r="5.5" fill="#2D6F61" opacity="0.22" className="yr-spark-halo" />
-                    <circle cx={spark.lastX} cy={spark.lastY} r="3" fill="#2D6F61" stroke="#fffdf9" strokeWidth="1.4" className="yr-spark-dot" />
-                  </svg>
-                )
-              })()}
-              <p className="yr-kpi-foot">Últimos 12 meses</p>
-            </article>
-
-            {/* 3. Provincias + Anillo terracota animado */}
-            <article className="yr-kpi-card yr-kpi-card--ring" style={{ '--card-delay': '120ms' }}>
+            {/* 2. Provincias + Anillo terracota animado */}
+            <article className="yr-kpi-card yr-kpi-card--ring" style={{ '--card-delay': '70ms' }}>
               <div>
                 <div className="yr-kpi-head">
                   <span>Provincias</span>
@@ -563,8 +504,8 @@ export default function YearReview({ token }) {
               <RadialRing percent={(review.stats.provinces / 7) * 100} color="#C86D4A" />
             </article>
 
-            {/* 4. Cantones + Anillo ciruela animado */}
-            <article className="yr-kpi-card yr-kpi-card--ring" style={{ '--card-delay': '180ms' }}>
+            {/* 3. Cantones + Anillo ciruela animado */}
+            <article className="yr-kpi-card yr-kpi-card--ring" style={{ '--card-delay': '140ms' }}>
               <div>
                 <div className="yr-kpi-head">
                   <span>Cantones</span>
@@ -580,8 +521,8 @@ export default function YearReview({ token }) {
               <RadialRing percent={(review.stats.cantons / 84) * 100} color="#6B3FA0" />
             </article>
 
-            {/* 5. Kilómetros estimados */}
-            <article className="yr-kpi-card" style={{ '--card-delay': '240ms' }}>
+            {/* 4. Kilómetros estimados */}
+            <article className="yr-kpi-card" style={{ '--card-delay': '210ms' }}>
               <div className="yr-kpi-head">
                 <span>Kilómetros estimados</span>
                 <RouteIcon size={15} aria-hidden="true" />

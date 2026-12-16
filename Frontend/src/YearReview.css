@@ -220,10 +220,10 @@
   color: #6d480a;
 }
 
-/* 5 KPI Cards con micro-gráficas */
+/* 4 KPI Cards con micro-gráficas */
 .yr-kpi-grid {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 14px;
 }
 
@@ -776,7 +776,7 @@ html[data-theme='dark'] .yr-compare-btn {
 /* Responsive */
 @media (max-width: 1120px) {
   .yr-kpi-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .yr-charts-row,
