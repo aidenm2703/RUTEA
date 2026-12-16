@@ -458,6 +458,16 @@ export default function AdminPanel({ token, onNavigate }) {
     return visibleItems.slice(start, start + ADMIN_PAGE_SIZE)
   }, [visibleItems, safeTablePage])
 
+  const qualityPlaces = useMemo(() => quality?.places ?? [], [quality])
+  const safeQualityPage = Math.min(
+    Math.max(1, tablePage),
+    Math.max(1, Math.ceil(qualityPlaces.length / ADMIN_PAGE_SIZE)),
+  )
+  const pagedQualityPlaces = useMemo(() => {
+    const start = (safeQualityPage - 1) * ADMIN_PAGE_SIZE
+    return qualityPlaces.slice(start, start + ADMIN_PAGE_SIZE)
+  }, [qualityPlaces, safeQualityPage])
+
   const integrationStats = useMemo(() => {
     const entries = Object.entries(integrationLabels)
       .map(([key]) => integrations?.status?.apis?.[key])
@@ -809,7 +819,7 @@ export default function AdminPanel({ token, onNavigate }) {
                   </tr>
                 </thead>
                 <tbody>
-                  {(quality?.places ?? []).map((place) => (
+                  {pagedQualityPlaces.map((place) => (
                     <tr key={place.slug}>
                       <td><strong>{place.name}</strong></td>
                       <td>{place.province_slug}</td>
@@ -828,7 +838,7 @@ export default function AdminPanel({ token, onNavigate }) {
                         <button
                           type="button"
                           className="adm-btn-outline adm-btn-sm"
-                          onClick={() => { setSection('places'); setQuery(place.slug) }}
+                          onClick={() => { setSection('places'); setQuery(place.slug); setTablePage(1) }}
                         >
                           <Pencil size={13} /> Abrir ficha
                         </button>
@@ -837,8 +847,17 @@ export default function AdminPanel({ token, onNavigate }) {
                   ))}
                 </tbody>
               </table>
-              {!quality?.places?.length && !busy && <Empty text="No se detectan fichas pendientes." />}
+              {!qualityPlaces.length && !busy && <Empty text="No se detectan fichas pendientes." />}
             </div>
+            {qualityPlaces.length > ADMIN_PAGE_SIZE && (
+              <Pagination
+                currentPage={safeQualityPage}
+                totalItems={qualityPlaces.length}
+                pageSize={ADMIN_PAGE_SIZE}
+                onPageChange={(nextPage) => setTablePage(nextPage)}
+                itemLabel="fichas por revisar"
+              />
+            )}
           </div>
         )}
 
@@ -1035,7 +1054,7 @@ export default function AdminPanel({ token, onNavigate }) {
               title={`Cuentas de usuario (${items.length})`}
               subtitle="Buscá cuentas, asigná roles o eliminá registros. Las contraseñas y tokens nunca se muestran."
             />
-            <SearchBox query={query} setQuery={setQuery} placeholder="Buscar por nombre o correo…" />
+            <SearchBox query={query} setQuery={(val) => { setQuery(val); setTablePage(1) }} placeholder="Buscar por nombre o correo…" />
             <div className="adm-table-card">
               <table className="adm-table">
                 <thead>
@@ -1048,7 +1067,7 @@ export default function AdminPanel({ token, onNavigate }) {
                   </tr>
                 </thead>
                 <tbody>
-                  {items.map((user) => (
+                  {pagedItems.map((user) => (
                     <UserRow
                       key={user.id}
                       user={user}
@@ -1061,6 +1080,15 @@ export default function AdminPanel({ token, onNavigate }) {
               </table>
               {!items.length && !busy && <Empty text="No hay cuentas para esta búsqueda." />}
             </div>
+            {visibleItems.length > ADMIN_PAGE_SIZE && (
+              <Pagination
+                currentPage={safeTablePage}
+                totalItems={visibleItems.length}
+                pageSize={ADMIN_PAGE_SIZE}
+                onPageChange={(nextPage) => setTablePage(nextPage)}
+                itemLabel="cuentas"
+              />
+            )}
           </div>
         )}
 
@@ -1074,7 +1102,7 @@ export default function AdminPanel({ token, onNavigate }) {
               subtitle="Aprobá, ocultá o eliminá reseñas reportadas por la comunidad."
             />
             <div className="adm-mod-grid">
-              {items.map((review) => (
+              {pagedItems.map((review) => (
                 <article className="adm-mod-card" key={review.id}>
                   <div className="adm-mod-head">
                     <div className="adm-mod-author">
@@ -1108,6 +1136,15 @@ export default function AdminPanel({ token, onNavigate }) {
               ))}
             </div>
             {!items.length && !busy && <Empty text="No hay reseñas que mostrar." />}
+            {visibleItems.length > ADMIN_PAGE_SIZE && (
+              <Pagination
+                currentPage={safeTablePage}
+                totalItems={visibleItems.length}
+                pageSize={ADMIN_PAGE_SIZE}
+                onPageChange={(nextPage) => setTablePage(nextPage)}
+                itemLabel="reseñas"
+              />
+            )}
           </div>
         )}
 
@@ -1169,7 +1206,7 @@ export default function AdminPanel({ token, onNavigate }) {
               title={`Viajes de la comunidad (${items.length})`}
               subtitle="Revisá título, propietario, fechas y paradas. Los cambios quedan auditados."
             />
-            <SearchBox query={query} setQuery={setQuery} placeholder="Buscar por viaje o correo del propietario…" />
+            <SearchBox query={query} setQuery={(val) => { setQuery(val); setTablePage(1) }} placeholder="Buscar por viaje o correo del propietario…" />
             <div className="adm-table-card">
               <table className="adm-table">
                 <thead>
@@ -1182,7 +1219,7 @@ export default function AdminPanel({ token, onNavigate }) {
                   </tr>
                 </thead>
                 <tbody>
-                  {items.map((trip) => (
+                  {pagedItems.map((trip) => (
                     <tr key={trip.id}>
                       <td>
                         {tripEditing?.id === trip.id ? (
@@ -1230,6 +1267,15 @@ export default function AdminPanel({ token, onNavigate }) {
               </table>
               {!items.length && !busy && <Empty text="No hay viajes para mostrar." />}
             </div>
+            {visibleItems.length > ADMIN_PAGE_SIZE && (
+              <Pagination
+                currentPage={safeTablePage}
+                totalItems={visibleItems.length}
+                pageSize={ADMIN_PAGE_SIZE}
+                onPageChange={(nextPage) => setTablePage(nextPage)}
+                itemLabel="viajes"
+              />
+            )}
           </div>
         )}
 
@@ -1290,7 +1336,16 @@ export default function AdminPanel({ token, onNavigate }) {
               title="Llamadas recientes del backend"
               subtitle="Últimas solicitudes externas auditadas con latencia."
             />
-            <LogTable items={items} />
+            <LogTable items={pagedItems} />
+            {visibleItems.length > ADMIN_PAGE_SIZE && (
+              <Pagination
+                currentPage={safeTablePage}
+                totalItems={visibleItems.length}
+                pageSize={ADMIN_PAGE_SIZE}
+                onPageChange={(nextPage) => setTablePage(nextPage)}
+                itemLabel="llamadas"
+              />
+            )}
           </div>
         )}
 
@@ -1344,7 +1399,7 @@ export default function AdminPanel({ token, onNavigate }) {
                   </tr>
                 </thead>
                 <tbody>
-                  {items.map((row) => (
+                  {pagedItems.map((row) => (
                     <tr key={row.id}>
                       <td>{new Date(row.created_at).toLocaleString('es-CR')}</td>
                       <td>
@@ -1364,6 +1419,15 @@ export default function AdminPanel({ token, onNavigate }) {
               </table>
               {!items.length && !busy && <Empty text="Aún no hay acciones registradas." />}
             </div>
+            {visibleItems.length > ADMIN_PAGE_SIZE && (
+              <Pagination
+                currentPage={safeTablePage}
+                totalItems={visibleItems.length}
+                pageSize={ADMIN_PAGE_SIZE}
+                onPageChange={(nextPage) => setTablePage(nextPage)}
+                itemLabel="acciones"
+              />
+            )}
           </div>
         )}
       </div>

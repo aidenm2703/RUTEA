@@ -16,7 +16,8 @@ export function useGridPageSize(gridRef, maxItems = 10, fallback = 9, recheckKey
       if (!colsTrack || colsTrack === 'none') return
       const cols = colsTrack.trim().split(/\s+/).filter(Boolean).length
       if (cols <= 0) return
-      const next = Math.max(cols, Math.floor(maxItems / cols) * cols)
+      const mobileCap = cols === 1 && window.innerWidth <= 640 ? Math.min(maxItems, 6) : maxItems
+      const next = Math.max(cols, Math.floor(mobileCap / cols) * cols)
       setPageSize((prev) => (prev === next ? prev : next))
     }
 

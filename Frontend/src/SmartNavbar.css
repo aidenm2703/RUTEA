@@ -547,7 +547,7 @@
   border-top: 1px dashed rgba(111, 147, 162, 0.45);
 }
 
-/* Responsivo: ocultar enlaces desktop y mostrar hamburguesa en <= 980px */
+/* Responsivo: ocultar enlaces desktop y mostrar hamburguesa en <= 1240px */
 @media (max-width: 1240px) {
   .rutea-nav-links,
   .rutea-nav-more-wrap,
@@ -559,6 +559,68 @@
 
   .rutea-nav-burger {
     display: inline-flex;
+  }
+}
+
+@media (max-width: 767px) {
+  .rutea-navbar-spacer,
+  .rutea-smart-nav {
+    height: 60px;
+  }
+
+  .rutea-mobile-drawer {
+    top: 60px;
+    max-height: calc(100dvh - 60px - env(safe-area-inset-top, 0px));
+  }
+
+  .rutea-nav-inner {
+    width: 100%;
+    padding-inline: 10px;
+    gap: 6px;
+  }
+
+  .rutea-nav-brand {
+    gap: 7px;
+    padding: 4px 2px;
+    min-width: 0;
+  }
+
+  .rutea-nav-brand img {
+    width: 30px;
+    height: 30px;
+  }
+
+  .rutea-nav-brand-name {
+    font-size: 0.94rem;
+    letter-spacing: 0.06em;
+  }
+
+  .rutea-nav-brand-sub {
+    display: none;
+  }
+
+  .rutea-nav-actions {
+    gap: 6px;
+  }
+
+  .rutea-nav-actions .rutea-nav-admin {
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border-radius: 10px;
+    flex-shrink: 0;
+  }
+
+  .rutea-nav-actions .rutea-nav-admin-label {
+    display: none;
+  }
+
+  .rutea-nav-actions .tn-notif-btn,
+  .rutea-nav-actions .rutea-nav-avatar-btn,
+  .rutea-nav-actions .rutea-nav-burger {
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
   }
 }
 

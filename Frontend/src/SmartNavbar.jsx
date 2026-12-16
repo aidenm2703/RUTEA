@@ -203,7 +203,19 @@ export default function SmartNavbar({
 
           {/* Acciones derecha + CTA + Botón de Ayuda (?) + Botón hamburguesa móvil */}
           <div className="rutea-nav-actions">
-            {adminMode && <button type="button" className="rutea-nav-admin" aria-current={activeKey === 'admin' ? 'page' : undefined} onClick={() => { setMobileOpen(false); setMoreOpen(false); onOpenAdmin?.() }}><ShieldCheck size={16} />Administración</button>}
+            {adminMode && (
+              <button
+                type="button"
+                className="rutea-nav-admin"
+                title="Panel de administración"
+                aria-label="Panel de administración"
+                aria-current={activeKey === 'admin' ? 'page' : undefined}
+                onClick={() => { setMobileOpen(false); setMoreOpen(false); onOpenAdmin?.() }}
+              >
+                <ShieldCheck size={16} aria-hidden="true" />
+                <span className="rutea-nav-admin-label">Administración</span>
+              </button>
+            )}
             <button
               type="button"
               className={`rutea-nav-cta${activeKey === 'viajes' ? ' is-active' : ''}`}
