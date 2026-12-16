@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
-import { Compass, EyeOff, LocateFixed, Minus, Plus, Radar, Search } from 'lucide-react'
+import { ChevronDown, Compass, EyeOff, LocateFixed, MapPin, Minus, Plus, Radar, Search, SlidersHorizontal, Sparkles } from 'lucide-react'
 import { api } from './services/api'
 import { catalogPhoto } from './media'
 import { categories } from './utils/catalog-filters'
@@ -469,44 +469,72 @@ export default function InteractiveMap({ token, places = [], routeGeometry = [],
 
       <section className="p03-location-guide" aria-live="polite" aria-label="Sugerencias cerca de tu ubicación">
         <div className="p03-location-guide-heading">
-          <div>
-            <span className="p03-map-eyebrow">Agente de exploración</span>
-            <h3>{effectiveLocationState === 'loading' ? 'Buscando destinos cerca de ti' : discoveryArea === 'current' ? 'Ideas cerca de ti' : `Ideas en ${provinces.find((province) => province.slug === discoveryArea)?.name || 'la provincia elegida'}`}</h3>
+          <div className="p03-guide-title-wrap">
+            <span className="p03-guide-badge" aria-hidden="true">
+              <Sparkles size={17} />
+            </span>
+            <div>
+              <span className="p03-map-eyebrow">Agente de exploración</span>
+              <h3>{effectiveLocationState === 'loading' ? 'Buscando destinos cerca de ti' : discoveryArea === 'current' ? 'Ideas cerca de ti' : `Ideas en ${provinces.find((province) => province.slug === discoveryArea)?.name || 'la provincia elegida'}`}</h3>
+            </div>
           </div>
-          {['idle', 'denied', 'unavailable', 'error'].includes(effectiveLocationState) && (
-            <button
-              type="button"
-              className="p03-map-tool-btn"
-              onClick={() => {
-                if (typeof localStorage !== 'undefined') localStorage.setItem('rutea-location-consent', 'granted')
-                setLocationState('loading')
-                startLiveLocationWatch()
-              }}
-            >
-              Activar ubicación
-            </button>
-          )}
-          {effectiveLocationState === 'granted' && (
-            <button type="button" className="p03-map-tool-btn" onClick={() => {
-              stopLiveLocationWatch()
-              if (typeof localStorage !== 'undefined') localStorage.removeItem('rutea-location-consent')
-              lastNearbyRequestRef.current = null
-              lastWeatherRequestAtRef.current = 0
-              setLocationPlaces([])
-              setLocationRestaurants([])
-              setLocationForecast(null)
-              setDiscovery(null)
-              setLocationState('idle')
-            }}>Dejar de compartir</button>
-          )}
+
+          <div className="p03-guide-actions">
+            {['idle', 'denied', 'unavailable', 'error'].includes(effectiveLocationState) && (
+              <button
+                type="button"
+                className="p03-guide-btn p03-guide-btn--primary"
+                onClick={() => {
+                  if (typeof localStorage !== 'undefined') localStorage.setItem('rutea-location-consent', 'granted')
+                  setLocationState('loading')
+                  startLiveLocationWatch()
+                }}
+              >
+                <LocateFixed size={15} aria-hidden="true" />
+                <span>Activar ubicación</span>
+              </button>
+            )}
+            {effectiveLocationState === 'granted' && (
+              <button
+                type="button"
+                className="p03-guide-btn p03-guide-btn--active"
+                onClick={() => {
+                  stopLiveLocationWatch()
+                  if (typeof localStorage !== 'undefined') localStorage.removeItem('rutea-location-consent')
+                  lastNearbyRequestRef.current = null
+                  lastWeatherRequestAtRef.current = 0
+                  setLocationPlaces([])
+                  setLocationRestaurants([])
+                  setLocationForecast(null)
+                  setDiscovery(null)
+                  setLocationState('idle')
+                }}
+              >
+                <MapPin size={15} aria-hidden="true" />
+                <span>Dejar de compartir</span>
+              </button>
+            )}
+            {token && (
+              <button
+                type="button"
+                className={`p03-guide-btn p03-guide-btn--ghost${surveyOpen ? ' is-open' : ''}`}
+                aria-expanded={surveyOpen}
+                onClick={() => setSurveyOpen((open) => !open)}
+              >
+                <SlidersHorizontal size={14} aria-hidden="true" />
+                <span>{surveySaved ? 'Mis gustos' : 'Personalizar'}</span>
+                <ChevronDown size={14} className="p03-guide-chevron" aria-hidden="true" />
+              </button>
+            )}
+          </div>
         </div>
-        {effectiveLocationState === 'login' && <p>Inicia sesión para recibir recomendaciones del catálogo según tu ubicación.</p>}
-        {effectiveLocationState === 'loading' && <p>Si permites el acceso a tu ubicación, RUTEA te mostrará lugares del catálogo en un radio de 35 km.</p>}
-        {effectiveLocationState === 'denied' && <p>La ubicación está desactivada. Puedes habilitarla en el navegador o seguir explorando el mapa manualmente.</p>}
-        {effectiveLocationState === 'unavailable' && <p>No se pudo obtener tu ubicación. Puedes volver a intentarlo o explorar el mapa manualmente.</p>}
-        {effectiveLocationState === 'outside' && <p>La ubicación detectada está fuera de Costa Rica. El mapa sigue disponible para explorar el país.</p>}
-        {effectiveLocationState === 'error' && <p>No se pudieron cargar las fichas cercanas. Puedes volver a intentarlo.</p>}
-        {effectiveLocationState === 'empty' && <p>No encontramos fichas del catálogo dentro de 35 km. Prueba ampliando la zona con el mapa.</p>}
+        {effectiveLocationState === 'login' && <p className="p03-guide-note">Inicia sesión para recibir recomendaciones del catálogo según tu ubicación.</p>}
+        {effectiveLocationState === 'loading' && <p className="p03-guide-note">Si permites el acceso a tu ubicación, RUTEA te mostrará lugares del catálogo en un radio de 35 km.</p>}
+        {effectiveLocationState === 'denied' && <p className="p03-guide-note">La ubicación está desactivada. Puedes habilitarla en el navegador o seguir explorando el mapa manualmente.</p>}
+        {effectiveLocationState === 'unavailable' && <p className="p03-guide-note">No se pudo obtener tu ubicación. Puedes volver a intentarlo o explorar el mapa manualmente.</p>}
+        {effectiveLocationState === 'outside' && <p className="p03-guide-note">La ubicación detectada está fuera de Costa Rica. El mapa sigue disponible para explorar el país.</p>}
+        {effectiveLocationState === 'error' && <p className="p03-guide-note">No se pudieron cargar las fichas cercanas. Puedes volver a intentarlo.</p>}
+        {effectiveLocationState === 'empty' && <p className="p03-guide-note">No encontramos fichas del catálogo dentro de 35 km. Prueba ampliando la zona con el mapa.</p>}
         {locationForecast?.current && <p className="p03-location-weather"><strong>Clima ahora cerca de ti:</strong> {locationForecast.current.temperatureCelsius} °C (sensación de {locationForecast.current.feelsLikeCelsius} °C) · precipitación {locationForecast.current.precipitationMm ?? 0} mm. <small>Open-Meteo</small></p>}
         {locationAccuracy != null && currentCoords && <p className="p03-location-weather"><strong>Ubicación en vivo activa.</strong> Precisión aproximada reportada por el dispositivo: {locationAccuracy} m. Esto depende del GPS, Wi-Fi y permisos del dispositivo.</p>}
         {nearbyRestaurants.length > 0 && <div className="p03-food-guide">
@@ -521,15 +549,40 @@ export default function InteractiveMap({ token, places = [], routeGeometry = [],
             </>}
           </>}
         </div>}
-        {token && <div className="p03-explorer-survey">
-          <button type="button" className="p03-map-tool-btn" onClick={() => setSurveyOpen((open) => !open)}>{surveySaved ? 'Actualizar mis gustos' : 'Personalizar recomendaciones'}</button>
-          {surveySaved && <small>El Explorador usará tus gustos para ordenar las sugerencias cercanas.</small>}
-          {surveyOpen && <form onSubmit={saveExplorerSurvey}>
-            <strong>¿Qué te gustaría descubrir en Costa Rica?</strong>
-            <div>{[['nature','Naturaleza'],['biodiversity','Aves y biodiversidad'],['culture','Cultura e historia'],['restaurant','Comida local'],['rural','Turismo rural'],['free','Actividades gratis']].map(([id,label]) => <label key={id}><input type="checkbox" checked={surveyInterests.includes(id)} onChange={(event) => setSurveyInterests((list) => event.target.checked ? [...list,id] : list.filter((item) => item !== id))} /> {label}</label>)}</div>
-            <button type="submit" className="p03-map-tool-btn">Guardar preferencias</button>
-          </form>}
-        </div>}
+        {token && (surveyOpen || surveySaved) && (
+          <div className="p03-explorer-survey">
+            {surveySaved && !surveyOpen && (
+              <small className="p03-survey-saved-hint">El Explorador está usando tus gustos guardados para ordenar sugerencias.</small>
+            )}
+            {surveyOpen && (
+              <form className="p03-survey-form" onSubmit={saveExplorerSurvey}>
+                <div className="p03-survey-head">
+                  <strong>¿Qué te gustaría descubrir en Costa Rica?</strong>
+                  <small>Elegí tus intereses para priorizar resultados</small>
+                </div>
+                <div className="p03-survey-chips">
+                  {[['nature','Naturaleza'],['biodiversity','Aves y biodiversidad'],['culture','Cultura e historia'],['restaurant','Comida local'],['rural','Turismo rural'],['free','Actividades gratis']].map(([id, label]) => {
+                    const checked = surveyInterests.includes(id)
+                    return (
+                      <label key={id} className={`p03-survey-chip${checked ? ' is-checked' : ''}`}>
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={(event) => setSurveyInterests((list) => event.target.checked ? [...list, id] : list.filter((item) => item !== id))}
+                        />
+                        <span>{label}</span>
+                      </label>
+                    )
+                  })}
+                </div>
+                <div className="p03-survey-actions">
+                  <button type="submit" className="p03-guide-btn p03-guide-btn--primary">Guardar preferencias</button>
+                  <button type="button" className="p03-guide-btn p03-guide-btn--ghost" onClick={() => setSurveyOpen(false)}>Cerrar</button>
+                </div>
+              </form>
+            )}
+          </div>
+        )}
         {locationPlaces.length > 0 && (
           <div className="p03-location-guide-content">
             <ul className="p03-location-suggestions">
@@ -584,29 +637,57 @@ export default function InteractiveMap({ token, places = [], routeGeometry = [],
           />
         )}
         <div className="p03-discovery-panel" aria-label="Explorar lugares y actividades">
-          <div className="p03-location-guide-heading">
-            <div><span className="p03-map-eyebrow">Catálogo RUTEA + Google Maps</span><h3>Explora qué hacer aquí o en otra provincia</h3></div>
+          <div className="p03-discovery-head">
+            <div>
+              <span className="p03-map-eyebrow">Catálogo RUTEA + Google Maps</span>
+              <h3>Explora qué hacer aquí o en otra provincia</h3>
+            </div>
+            {discoveryArea === 'current' && !currentCoords && (
+              <span className="p03-discovery-hint-pill">
+                <MapPin size={13} aria-hidden="true" />
+                Activá ubicación o elegí una provincia
+              </span>
+            )}
           </div>
           <div className="p03-discovery-controls">
-            <label>Zona<select value={discoveryArea} onChange={(event) => setDiscoveryArea(event.target.value)}>
-              <option value="current">Mi ubicación actual</option>
-              {provinces.map((province) => <option key={province.slug} value={province.slug}>{province.name}</option>)}
-            </select></label>
-            <label>Actividad<select value={discoveryCategory} onChange={(event) => setDiscoveryCategory(event.target.value)}>
-              <option value="all">Todas</option><option value="nature">Naturaleza y aire libre</option><option value="culture">Cultura e historia</option><option value="food">Comida</option>
-            </select></label>
-            <label>Costo<select value={discoveryCost} onChange={(event) => setDiscoveryCost(event.target.value)}>
-              <option value="all">Cualquier costo</option><option value="free">Gratis documentado</option><option value="paid">De pago documentado</option><option value="unknown">Precio por confirmar</option>
-            </select></label>
-            <label>Radio<select value={discoveryRadius} onChange={(event) => setDiscoveryRadius(Number(event.target.value))}>
-              {[5, 10, 25, 50].map((radius) => <option key={radius} value={radius}>{radius} km</option>)}
-            </select></label>
-            <button type="button" className="p03-map-tool-btn" disabled={discoveryLoading || (discoveryArea === 'current' && !currentCoords)} onClick={() => {
-              if (discoveryArea === 'current') { if (currentCoords) void loadDiscovery({ ...currentCoords }) }
-              else void loadDiscovery({ provinceSlug: discoveryArea })
-            }}>{discoveryLoading ? 'Buscando…' : 'Buscar opciones'}</button>
+            <label>
+              <span>Zona</span>
+              <select value={discoveryArea} onChange={(event) => setDiscoveryArea(event.target.value)}>
+                <option value="current">Mi ubicación actual</option>
+                {provinces.map((province) => <option key={province.slug} value={province.slug}>{province.name}</option>)}
+              </select>
+            </label>
+            <label>
+              <span>Actividad</span>
+              <select value={discoveryCategory} onChange={(event) => setDiscoveryCategory(event.target.value)}>
+                <option value="all">Todas</option><option value="nature">Naturaleza y aire libre</option><option value="culture">Cultura e historia</option><option value="food">Comida</option>
+              </select>
+            </label>
+            <label>
+              <span>Costo</span>
+              <select value={discoveryCost} onChange={(event) => setDiscoveryCost(event.target.value)}>
+                <option value="all">Cualquier costo</option><option value="free">Gratis documentado</option><option value="paid">De pago documentado</option><option value="unknown">Precio por confirmar</option>
+              </select>
+            </label>
+            <label>
+              <span>Radio</span>
+              <select value={discoveryRadius} onChange={(event) => setDiscoveryRadius(Number(event.target.value))}>
+                {[5, 10, 25, 50].map((radius) => <option key={radius} value={radius}>{radius} km</option>)}
+              </select>
+            </label>
+            <button
+              type="button"
+              className="p03-discovery-submit"
+              disabled={discoveryLoading || (discoveryArea === 'current' && !currentCoords)}
+              onClick={() => {
+                if (discoveryArea === 'current') { if (currentCoords) void loadDiscovery({ ...currentCoords }) }
+                else void loadDiscovery({ provinceSlug: discoveryArea })
+              }}
+            >
+              <Search size={15} aria-hidden="true" />
+              <span>{discoveryLoading ? 'Buscando…' : 'Buscar opciones'}</span>
+            </button>
           </div>
-          {discoveryArea === 'current' && !currentCoords && <p>Activa tu ubicación arriba para recomendarte lugares cercanos, o elige una provincia.</p>}
           {discoveryError && <p role="status">{discoveryError}</p>}
           {discovery && <>
             <p className="p03-discovery-summary">{discovery.scope === 'province' ? `Explorando ${discovery.province}` : `Tu ubicación actual${discovery.detectedProvince ? ` · cerca de ${discovery.detectedProvince}` : ''} · radio de ${discovery.radiusKm} km`} · {discovery.catalog.length + discovery.google.length} opciones encontradas</p>
