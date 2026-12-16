@@ -4441,22 +4441,34 @@ html[data-theme='dark'] .rutea-video-hero {
 /* Móvil (<= 767px) */
 @media (max-width: 767px) {
   .rutea-video-hero {
-    min-height: calc(100dvh - 56px + 120px);
+    min-height: calc(100svh - 56px + 68px);
+    overflow: hidden;
   }
 
   .rvh-media-stage {
     padding-top: 0;
     -webkit-mask-image: linear-gradient(to bottom,
         #000 0%,
-        #000 calc(100% - 115px),
-        rgba(0, 0, 0, 0.72) calc(100% - 72px),
-        rgba(0, 0, 0, 0.24) calc(100% - 32px),
+        #000 calc(100% - 76px),
+        rgba(0, 0, 0, 0.72) calc(100% - 46px),
+        rgba(0, 0, 0, 0.24) calc(100% - 20px),
         transparent 100%);
     mask-image: linear-gradient(to bottom,
         #000 0%,
-        #000 calc(100% - 115px),
-        rgba(0, 0, 0, 0.72) calc(100% - 72px),
-        rgba(0, 0, 0, 0.24) calc(100% - 32px),
+        #000 calc(100% - 76px),
+        rgba(0, 0, 0, 0.72) calc(100% - 46px),
+        rgba(0, 0, 0, 0.24) calc(100% - 20px),
+        transparent 100%);
+  }
+
+  .rvh-media-stage::after {
+    background:
+      radial-gradient(ellipse 90% 56% at 50% 42%, rgba(6, 22, 18, 0.42) 0%, rgba(6, 22, 18, 0.18) 58%, transparent 100%),
+      linear-gradient(180deg,
+        rgba(6, 22, 18, 0.22) 0%,
+        rgba(6, 22, 18, 0.14) 42%,
+        rgba(6, 22, 18, 0.48) 76%,
+        rgba(6, 22, 18, 0.56) 89%,
         transparent 100%);
   }
 
@@ -4467,20 +4479,13 @@ html[data-theme='dark'] .rutea-video-hero {
   }
 
   .rvh-fade-bottom-scrim {
-    height: 110px;
+    display: none;
   }
 
   .rvh-content {
-    width: 94%;
-    padding: 42px 0 18px;
-  }
-
-  .rvh-bottom-bar {
-    padding: 8px 14px calc(120px + 20px);
-  }
-
-  .journal-desk--overlap {
-    margin-top: -36px;
+    width: 92%;
+    padding: 26px 0 12px;
+    justify-content: center;
   }
 
   .rvh-proof-pill {
@@ -4489,28 +4494,40 @@ html[data-theme='dark'] .rutea-video-hero {
   }
 
   .rvh-heading {
-    font-size: clamp(2rem, 9.2vw, 2.75rem);
+    font-size: clamp(1.88rem, 7.8vw, 2.55rem);
+    line-height: 1.12;
+    margin-bottom: 12px;
+    gap: 4px;
   }
 
   .rvh-heading-gradient {
+    line-height: 1.28;
     text-underline-offset: 4px;
     text-decoration-thickness: 2px;
+    padding-bottom: 4px;
   }
 
   .rvh-subheading {
-    font-size: 0.94rem;
+    font-size: 0.9rem;
+    line-height: 1.48;
+    max-width: 34ch;
     margin-bottom: 18px;
   }
 
   .rvh-cta-row {
     width: 100%;
+    max-width: 320px;
     flex-direction: column;
-    gap: 10px;
+    gap: 9px;
+    margin-bottom: 10px;
   }
 
   .rvh-btn-primary,
   .rvh-btn-secondary {
     width: 100%;
+    min-height: 46px;
+    padding: 11px 20px;
+    font-size: 0.9rem;
   }
 
   .rvh-search-dock {
@@ -4527,17 +4544,29 @@ html[data-theme='dark'] .rutea-video-hero {
     width: 100%;
   }
 
+  /* Provincias visibles en la primera pantalla móvil y bien arriba del degradado inferior */
   .rvh-bottom-bar {
-    padding: 20px 12px 24px;
-    gap: 10px;
+    padding: 6px 14px calc(68px + 20px);
+    gap: 8px;
+  }
+
+  .rvh-glass-pill {
+    font-size: 0.72rem;
+    padding: 5px 13px;
   }
 
   .rvh-provinces-row {
-    gap: 6px 16px;
+    gap: 4px 14px;
+    max-width: 340px;
   }
 
   .rvh-province-name {
-    font-size: 1.25rem;
+    font-size: 1.18rem;
+    padding: 2px 3px;
+  }
+
+  .journal-desk--overlap {
+    margin-top: -32px;
   }
 }
 

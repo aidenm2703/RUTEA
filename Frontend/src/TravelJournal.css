@@ -1647,6 +1647,44 @@ main .glossary-entry.panel {
   animation: ruteaHeartPop 0.48s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+@media (max-width: 767px) {
+  .journal-desk {
+    padding-inline: 10px;
+    overflow-x: clip;
+  }
+
+  .journal-notebook {
+    width: 100%;
+    border-radius: 16px;
+    border-width: 1.5px;
+    box-shadow:
+      0 14px 32px -12px rgba(23, 63, 74, 0.2),
+      inset 0 1px 0 rgba(255, 255, 255, 0.98);
+  }
+
+  .journal-notebook::before {
+    left: 7px;
+    width: 7px;
+    background-size: 7px 14px;
+  }
+
+  .journal-notebook::after {
+    left: 20px;
+  }
+
+  .journal-corner-ribbon {
+    border-top-right-radius: 15px;
+  }
+
+  .journal-app-pages {
+    padding: 16px 14px 24px 28px;
+  }
+
+  .journal-app-pages--landing > .panel {
+    margin: 18px 12px 18px 24px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .rutea-burst-layer { display: none; }
   .p04-fav-btn.is-favorite svg { animation: none; }
