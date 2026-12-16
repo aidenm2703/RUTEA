@@ -324,6 +324,7 @@ let currentLang = 'es'
 let observer = null
 let pendingFrame = 0
 let flushTimer = 0
+let prewarmTimer = 0
 let dynamicCache = loadDynamicCache()
 const pendingRemoteSet = new Set()
 const inFlightSet = new Set()
@@ -365,24 +366,32 @@ function needsRemoteTranslation(trimmed) {
   return true
 }
 
-function scheduleRemoteFlush() {
-  if (flushTimer || currentLang !== 'en') return
+function scheduleRemoteFlush(immediate = false) {
+  if (flushTimer) {
+    if (!immediate) return
+    window.clearTimeout(flushTimer)
+    flushTimer = 0
+  }
   flushTimer = window.setTimeout(() => {
     flushTimer = 0
     void flushRemoteTranslations()
-  }, 45)
+  }, immediate ? 0 : 20)
 }
 
 async function flushRemoteTranslations() {
-  if (currentLang !== 'en' || pendingRemoteSet.size === 0) return
+  if (pendingRemoteSet.size === 0) return
   const allQueued = [...pendingRemoteSet].filter((item) => !inFlightSet.has(item) && !Object.hasOwn(dynamicCache, item))
   pendingRemoteSet.clear()
   if (allQueued.length === 0) return
 
-  const batchSize = 50
+  const batchSize = 55
+  const batches = []
   for (let i = 0; i < allQueued.length; i += batchSize) {
-    if (currentLang !== 'en') return
-    const batch = allQueued.slice(i, i + batchSize)
+    batches.push(allQueued.slice(i, i + batchSize))
+  }
+
+  // Run up to 3 batches in parallel for maximum speed
+  const runBatch = async (batch) => {
     batch.forEach((item) => inFlightSet.add(item))
     try {
       const res = await fetch('/api/translate', {
@@ -390,30 +399,75 @@ async function flushRemoteTranslations() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ texts: batch, target: 'en' }),
       })
-      if (res.ok) {
-        const data = await res.json()
-        const map = data?.translations || {}
-        let changed = false
-        for (const orig of batch) {
-          const translated = map[orig]
-          if (typeof translated === 'string' && translated.trim()) {
-            dynamicCache[orig] = translated.trim()
-            changed = true
-          }
-        }
-        if (changed) {
-          persistDynamicCache()
-          if (currentLang === 'en' && document.body) {
-            translateSubtree(document.body, 'en', false)
-          }
+      if (!res.ok) return false
+      const data = await res.json()
+      const map = data?.translations || {}
+      let changed = false
+      for (const orig of batch) {
+        const translated = map[orig]
+        if (typeof translated === 'string' && translated.trim()) {
+          dynamicCache[orig] = translated.trim()
+          changed = true
         }
       }
+      if (changed) {
+        persistDynamicCache()
+        if (currentLang === 'en' && document.body) {
+          translateSubtree(document.body, 'en', false)
+        }
+      }
+      return changed
     } catch {
-      // Keep graceful local translation if offline
+      return false
     } finally {
       batch.forEach((item) => inFlightSet.delete(item))
     }
   }
+
+  for (let i = 0; i < batches.length; i += 3) {
+    await Promise.all(batches.slice(i, i + 3).map(runBatch))
+  }
+}
+
+/**
+ * Escanea silenciosamente la vista actual en español y precarga las traducciones
+ * al inglés en memoria/localStorage para que al pulsar EN el cambio sea 0 ms.
+ */
+export function prewarmEnglishCache() {
+  if (typeof document === 'undefined' || !document.body) return
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+  let node = walker.nextNode()
+  while (node) {
+    const parent = node.parentElement
+    if (!shouldSkipElement(parent)) {
+      const trimmed = (node.nodeValue || '').trim()
+      if (trimmed && !EXACT_ES_TO_EN[trimmed] && needsRemoteTranslation(trimmed)) {
+        pendingRemoteSet.add(trimmed)
+      }
+    }
+    node = walker.nextNode()
+  }
+  document.body.querySelectorAll('[placeholder], [title]').forEach((el) => {
+    if (shouldSkipElement(el)) return
+    for (const attr of ['placeholder', 'title']) {
+      const val = (el.getAttribute(attr) || '').trim()
+      if (val && !EXACT_ES_TO_EN[val] && needsRemoteTranslation(val)) {
+        pendingRemoteSet.add(val)
+      }
+    }
+  })
+  if (pendingRemoteSet.size > 0) {
+    scheduleRemoteFlush(true)
+  }
+}
+
+function schedulePrewarm() {
+  if (currentLang !== 'es') return
+  if (prewarmTimer) window.clearTimeout(prewarmTimer)
+  prewarmTimer = window.setTimeout(() => {
+    prewarmTimer = 0
+    if (currentLang === 'es') prewarmEnglishCache()
+  }, 350)
 }
 
 export function translateText(raw, queueRemote = true) {
@@ -433,7 +487,7 @@ export function translateText(raw, queueRemote = true) {
   if (!translated) {
     if (queueRemote && needsRemoteTranslation(trimmed)) {
       pendingRemoteSet.add(trimmed)
-      scheduleRemoteFlush()
+      scheduleRemoteFlush(currentLang === 'en')
     }
     return raw
   }
@@ -521,7 +575,10 @@ function ensureObserver() {
   const target = document.body || document.documentElement
   if (!target) return
   observer = new MutationObserver(() => {
-    if (currentLang !== 'en') return
+    if (currentLang === 'es') {
+      schedulePrewarm()
+      return
+    }
     if (pendingFrame) return
     pendingFrame = window.requestAnimationFrame(() => {
       pendingFrame = 0
@@ -548,6 +605,9 @@ export function applyAppLanguage(lang) {
   const run = () => {
     ensureObserver()
     translateSubtree(document.body, normalized)
+    if (normalized === 'es') {
+      schedulePrewarm()
+    }
   }
 
   if (document.body) {

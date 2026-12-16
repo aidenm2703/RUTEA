@@ -4,6 +4,7 @@ import logo from './assets/rutea-logo.svg'
 import SettingsMenu from './SettingsMenu'
 import { useTheme } from './utils/theme'
 import { useSettings } from './utils/settings'
+import { prewarmEnglishCache } from './utils/i18n'
 import { getActiveSeason } from './utils/seasonal'
 import { Garland } from './SeasonalChristmas'
 import './SmartNavbar.css'
@@ -314,6 +315,7 @@ export default function SmartNavbar({
               data-no-translate="true"
               title={isEnglish ? 'Cambiar a Español' : 'Switch to English'}
               aria-label={isEnglish ? 'Cambiar idioma a Español' : 'Switch language to English'}
+              onMouseEnter={() => { if (!isEnglish) prewarmEnglishCache() }}
               onClick={toggleLanguage}
             >
               <Globe size={14} aria-hidden="true" />
