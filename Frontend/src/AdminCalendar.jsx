@@ -14,6 +14,10 @@ import {
 } from 'lucide-react'
 import { api } from './services/api'
 import { AnimatedNumber } from './AdminCharts'
+import Pagination from './Pagination'
+
+const DAY_EVENTS_PAGE_SIZE = 4
+const UPCOMING_PAGE_SIZE = 5
 
 const WEEKDAYS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom']
 
@@ -125,6 +129,8 @@ export default function AdminCalendar({ token, onCreateEvent, onEditEvent }) {
   const [holidays, setHolidays] = useState([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [dayPage, setDayPage] = useState(1)
+  const [upcomingPage, setUpcomingPage] = useState(1)
 
   const loadCalendarData = useCallback(async () => {
     if (!token) return
@@ -319,10 +325,22 @@ export default function AdminCalendar({ token, onCreateEvent, onEditEvent }) {
     [entriesByDate, selectedIso],
   )
 
+  const safeDayPage = Math.min(Math.max(1, dayPage), Math.max(1, Math.ceil(selectedDayItems.length / DAY_EVENTS_PAGE_SIZE)))
+  const pagedDayItems = useMemo(() => {
+    const start = (safeDayPage - 1) * DAY_EVENTS_PAGE_SIZE
+    return selectedDayItems.slice(start, start + DAY_EVENTS_PAGE_SIZE)
+  }, [selectedDayItems, safeDayPage])
+
   const upcomingItems = useMemo(
-    () => filteredEntries.filter((e) => e.end_date >= todayIso).slice(0, 6),
+    () => filteredEntries.filter((e) => e.end_date >= todayIso),
     [filteredEntries, todayIso],
   )
+
+  const safeUpcomingPage = Math.min(Math.max(1, upcomingPage), Math.max(1, Math.ceil(upcomingItems.length / UPCOMING_PAGE_SIZE)))
+  const pagedUpcomingItems = useMemo(() => {
+    const start = (safeUpcomingPage - 1) * UPCOMING_PAGE_SIZE
+    return upcomingItems.slice(start, start + UPCOMING_PAGE_SIZE)
+  }, [upcomingItems, safeUpcomingPage])
 
   function stepMonth(delta) {
     let nextM = viewMonth + delta
@@ -402,7 +420,7 @@ export default function AdminCalendar({ token, onCreateEvent, onEditEvent }) {
               key={opt.id}
               type="button"
               className={`adm-cal-pill${categoryFilter === opt.id ? ' is-active' : ''}`}
-              onClick={() => setCategoryFilter(opt.id)}
+              onClick={() => { setCategoryFilter(opt.id); setDayPage(1); setUpcomingPage(1) }}
             >
               {opt.label}
             </button>
@@ -413,7 +431,7 @@ export default function AdminCalendar({ token, onCreateEvent, onEditEvent }) {
           <MapPin size={14} aria-hidden="true" />
           <select
             value={provinceFilter}
-            onChange={(e) => setProvinceFilter(e.target.value)}
+            onChange={(e) => { setProvinceFilter(e.target.value); setDayPage(1); setUpcomingPage(1) }}
             aria-label="Filtrar por provincia"
           >
             {PROVINCES.map((p) => (
@@ -478,6 +496,7 @@ export default function AdminCalendar({ token, onCreateEvent, onEditEvent }) {
                   ].filter(Boolean).join(' ')}
                   onClick={() => {
                     setSelectedIso(cell.iso)
+                    setDayPage(1)
                     if (cell.outside) jumpToDate(cell.iso)
                   }}
                 >
@@ -535,51 +554,64 @@ export default function AdminCalendar({ token, onCreateEvent, onEditEvent }) {
                 </button>
               </div>
             ) : (
-              <ul className="adm-cal-agenda-list">
-                {selectedDayItems.map((ev) => {
-                  const meta = CATEGORY_META[ev.category] || CATEGORY_META.culture
-                  return (
-                    <li key={ev.id} className={`adm-cal-agenda-item is-${meta.tone}`}>
-                      <div className="adm-cal-agenda-top">
-                        <span className={`adm-cal-tag is-${meta.tone}`}>{meta.label}</span>
-                        {ev.is_free && <span className="adm-pill is-mint">Gratis</span>}
-                      </div>
-                      <h4>{ev.title}</h4>
-                      <p className="adm-cal-agenda-meta">
-                        <MapPin size={12} aria-hidden="true" />
-                        <span>{ev.venue}{ev.province_slug ? ` · ${ev.province_slug}` : ''}</span>
-                      </p>
-                      {ev.description && (
-                        <p className="adm-cal-agenda-desc">{ev.description}</p>
-                      )}
-                      <div className="adm-cal-agenda-actions">
-                        <small>{ev.source_name}</small>
-                        <div className="adm-cal-agenda-btns">
-                          {ev.editable && (
-                            <button
-                              type="button"
-                              className="adm-btn-outline adm-btn-sm"
-                              onClick={() => onEditEvent?.(ev.raw)}
-                            >
-                              <Pencil size={12} /> Editar
-                            </button>
-                          )}
-                          {ev.source_url && (
-                            <a
-                              href={ev.source_url}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="adm-cal-ext-link"
-                            >
-                              Fuente <ExternalLink size={12} />
-                            </a>
-                          )}
+              <>
+                <ul className="adm-cal-agenda-list">
+                  {pagedDayItems.map((ev) => {
+                    const meta = CATEGORY_META[ev.category] || CATEGORY_META.culture
+                    return (
+                      <li key={ev.id} className={`adm-cal-agenda-item is-${meta.tone}`}>
+                        <div className="adm-cal-agenda-top">
+                          <span className={`adm-cal-tag is-${meta.tone}`}>{meta.label}</span>
+                          {ev.is_free && <span className="adm-pill is-mint">Gratis</span>}
                         </div>
-                      </div>
-                    </li>
-                  )
-                })}
-              </ul>
+                        <h4>{ev.title}</h4>
+                        <p className="adm-cal-agenda-meta">
+                          <MapPin size={12} aria-hidden="true" />
+                          <span>{ev.venue}{ev.province_slug ? ` · ${ev.province_slug}` : ''}</span>
+                        </p>
+                        {ev.description && (
+                          <p className="adm-cal-agenda-desc">{ev.description}</p>
+                        )}
+                        <div className="adm-cal-agenda-actions">
+                          <small>{ev.source_name}</small>
+                          <div className="adm-cal-agenda-btns">
+                            {ev.editable && (
+                              <button
+                                type="button"
+                                className="adm-btn-outline adm-btn-sm"
+                                onClick={() => onEditEvent?.(ev.raw)}
+                              >
+                                <Pencil size={12} /> Editar
+                              </button>
+                            )}
+                            {ev.source_url && (
+                              <a
+                                href={ev.source_url}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="adm-cal-ext-link"
+                              >
+                                Fuente <ExternalLink size={12} />
+                              </a>
+                            )}
+                          </div>
+                        </div>
+                      </li>
+                    )
+                  })}
+                </ul>
+                {selectedDayItems.length > DAY_EVENTS_PAGE_SIZE && (
+                  <Pagination
+                    compact
+                    currentPage={safeDayPage}
+                    totalItems={selectedDayItems.length}
+                    pageSize={DAY_EVENTS_PAGE_SIZE}
+                    onPageChange={setDayPage}
+                    itemLabel="eventos"
+                    ariaLabel="Paginación de eventos del día"
+                  />
+                )}
+              </>
             )}
           </div>
 
@@ -595,29 +627,42 @@ export default function AdminCalendar({ token, onCreateEvent, onEditEvent }) {
             {upcomingItems.length === 0 ? (
               <p className="adm-chart-empty">No hay próximos eventos con estos filtros.</p>
             ) : (
-              <ul className="adm-cal-upcoming-list">
-                {upcomingItems.map((ev) => {
-                  const meta = CATEGORY_META[ev.category] || CATEGORY_META.culture
-                  return (
-                    <li key={ev.id}>
-                      <button
-                        type="button"
-                        className="adm-cal-upcoming-btn"
-                        onClick={() => jumpToDate(ev.start_date)}
-                      >
-                        <span className={`adm-cal-dot is-${meta.tone}`} aria-hidden="true" />
-                        <div className="adm-cal-upcoming-copy">
-                          <strong>{ev.title}</strong>
-                          <small>{ev.start_date} · {ev.venue}</small>
-                        </div>
-                        <span className="adm-cal-countdown">
-                          {countdownLabel(ev.start_date, todayIso)}
-                        </span>
-                      </button>
-                    </li>
-                  )
-                })}
-              </ul>
+              <>
+                <ul className="adm-cal-upcoming-list">
+                  {pagedUpcomingItems.map((ev) => {
+                    const meta = CATEGORY_META[ev.category] || CATEGORY_META.culture
+                    return (
+                      <li key={ev.id}>
+                        <button
+                          type="button"
+                          className="adm-cal-upcoming-btn"
+                          onClick={() => { jumpToDate(ev.start_date); setDayPage(1) }}
+                        >
+                          <span className={`adm-cal-dot is-${meta.tone}`} aria-hidden="true" />
+                          <div className="adm-cal-upcoming-copy">
+                            <strong>{ev.title}</strong>
+                            <small>{ev.start_date} · {ev.venue}</small>
+                          </div>
+                          <span className="adm-cal-countdown">
+                            {countdownLabel(ev.start_date, todayIso)}
+                          </span>
+                        </button>
+                      </li>
+                    )
+                  })}
+                </ul>
+                {upcomingItems.length > UPCOMING_PAGE_SIZE && (
+                  <Pagination
+                    compact
+                    currentPage={safeUpcomingPage}
+                    totalItems={upcomingItems.length}
+                    pageSize={UPCOMING_PAGE_SIZE}
+                    onPageChange={setUpcomingPage}
+                    itemLabel="eventos"
+                    ariaLabel="Paginación de próximos eventos"
+                  />
+                )}
+              </>
             )}
           </div>
         </aside>

@@ -12,7 +12,11 @@ import {
   Ticket,
 } from 'lucide-react'
 import { api } from './services/api'
+import Pagination from './Pagination'
 import './TravelerCalendar.css'
+
+const DAY_EVENTS_PAGE_SIZE = 4
+const UPCOMING_PAGE_SIZE = 5
 
 const WEEKDAYS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom']
 
@@ -134,6 +138,8 @@ export default function TravelerCalendar({ token }) {
   const [exploreEvents, setExploreEvents] = useState([])
   const [holidays, setHolidays] = useState([])
   const [loading, setLoading] = useState(false)
+  const [dayPage, setDayPage] = useState(1)
+  const [upcomingPage, setUpcomingPage] = useState(1)
 
   const loadCalendarData = useCallback(async () => {
     if (!token) return
@@ -289,10 +295,22 @@ export default function TravelerCalendar({ token }) {
     [entriesByDate, selectedIso],
   )
 
+  const safeDayPage = Math.min(Math.max(1, dayPage), Math.max(1, Math.ceil(selectedDayItems.length / DAY_EVENTS_PAGE_SIZE)))
+  const pagedDayItems = useMemo(() => {
+    const start = (safeDayPage - 1) * DAY_EVENTS_PAGE_SIZE
+    return selectedDayItems.slice(start, start + DAY_EVENTS_PAGE_SIZE)
+  }, [selectedDayItems, safeDayPage])
+
   const upcomingItems = useMemo(
-    () => filteredEntries.filter((e) => e.end_date >= todayIso).slice(0, 6),
+    () => filteredEntries.filter((e) => e.end_date >= todayIso),
     [filteredEntries, todayIso],
   )
+
+  const safeUpcomingPage = Math.min(Math.max(1, upcomingPage), Math.max(1, Math.ceil(upcomingItems.length / UPCOMING_PAGE_SIZE)))
+  const pagedUpcomingItems = useMemo(() => {
+    const start = (safeUpcomingPage - 1) * UPCOMING_PAGE_SIZE
+    return upcomingItems.slice(start, start + UPCOMING_PAGE_SIZE)
+  }, [upcomingItems, safeUpcomingPage])
 
   function stepMonth(delta) {
     let nextM = viewMonth + delta
@@ -362,7 +380,7 @@ export default function TravelerCalendar({ token }) {
               key={opt.id}
               type="button"
               className={`tcal-pill${categoryFilter === opt.id ? ' is-active' : ''}`}
-              onClick={() => setCategoryFilter(opt.id)}
+              onClick={() => { setCategoryFilter(opt.id); setDayPage(1); setUpcomingPage(1) }}
             >
               {opt.label}
             </button>
@@ -373,7 +391,7 @@ export default function TravelerCalendar({ token }) {
           <MapPin size={14} aria-hidden="true" />
           <select
             value={provinceFilter}
-            onChange={(e) => setProvinceFilter(e.target.value)}
+            onChange={(e) => { setProvinceFilter(e.target.value); setDayPage(1); setUpcomingPage(1) }}
             aria-label="Filtrar eventos por provincia"
           >
             {PROVINCES.map((p) => (
@@ -422,6 +440,7 @@ export default function TravelerCalendar({ token }) {
                 ].filter(Boolean).join(' ')}
                 onClick={() => {
                   setSelectedIso(cell.iso)
+                  setDayPage(1)
                   if (cell.outside) jumpToDate(cell.iso)
                 }}
               >
@@ -454,41 +473,54 @@ export default function TravelerCalendar({ token }) {
           {selectedDayItems.length === 0 ? (
             <p className="tcal-empty">No hay eventos registrados para esta fecha. Tocá otro día marcado o revisá los próximos eventos.</p>
           ) : (
-            <ul className="tcal-agenda-list">
-              {selectedDayItems.map((ev) => {
-                const meta = CATEGORY_META[ev.category] || CATEGORY_META.culture
-                return (
-                  <li key={ev.id} className={`tcal-agenda-item is-${meta.tone}`}>
-                    <div className="tcal-agenda-top">
-                      <span className={`tcal-tag is-${meta.tone}`}>{meta.label}</span>
-                      {ev.is_free && <span className="tcal-free-pill">Gratis</span>}
-                    </div>
-                    <h5>{ev.title}</h5>
-                    <p className="tcal-agenda-meta">
-                      <MapPin size={12} aria-hidden="true" />
-                      <span>{ev.venue}{ev.province_slug ? ` · ${ev.province_slug}` : ''}</span>
-                    </p>
-                    {ev.description && <p className="tcal-agenda-desc">{ev.description}</p>}
-                    <div className="tcal-agenda-foot">
-                      <a
-                        href={googleCalendarUrl(ev)}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="tcal-gcal-link"
-                      >
-                        <CalendarPlus size={13} aria-hidden="true" />
-                        <span>Guardar en mi calendario</span>
-                      </a>
-                      {ev.source_url && (
-                        <a href={ev.source_url} target="_blank" rel="noreferrer" className="tcal-src-link">
-                          Ver fuente <ExternalLink size={12} />
+            <>
+              <ul className="tcal-agenda-list">
+                {pagedDayItems.map((ev) => {
+                  const meta = CATEGORY_META[ev.category] || CATEGORY_META.culture
+                  return (
+                    <li key={ev.id} className={`tcal-agenda-item is-${meta.tone}`}>
+                      <div className="tcal-agenda-top">
+                        <span className={`tcal-tag is-${meta.tone}`}>{meta.label}</span>
+                        {ev.is_free && <span className="tcal-free-pill">Gratis</span>}
+                      </div>
+                      <h5>{ev.title}</h5>
+                      <p className="tcal-agenda-meta">
+                        <MapPin size={12} aria-hidden="true" />
+                        <span>{ev.venue}{ev.province_slug ? ` · ${ev.province_slug}` : ''}</span>
+                      </p>
+                      {ev.description && <p className="tcal-agenda-desc">{ev.description}</p>}
+                      <div className="tcal-agenda-foot">
+                        <a
+                          href={googleCalendarUrl(ev)}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="tcal-gcal-link"
+                        >
+                          <CalendarPlus size={13} aria-hidden="true" />
+                          <span>Guardar en mi calendario</span>
                         </a>
-                      )}
-                    </div>
-                  </li>
-                )
-              })}
-            </ul>
+                        {ev.source_url && (
+                          <a href={ev.source_url} target="_blank" rel="noreferrer" className="tcal-src-link">
+                            Ver fuente <ExternalLink size={12} />
+                          </a>
+                        )}
+                      </div>
+                    </li>
+                  )
+                })}
+              </ul>
+              {selectedDayItems.length > DAY_EVENTS_PAGE_SIZE && (
+                <Pagination
+                  compact
+                  currentPage={safeDayPage}
+                  totalItems={selectedDayItems.length}
+                  pageSize={DAY_EVENTS_PAGE_SIZE}
+                  onPageChange={setDayPage}
+                  itemLabel="eventos"
+                  ariaLabel="Paginación de eventos del día"
+                />
+              )}
+            </>
           )}
         </div>
 
@@ -501,27 +533,40 @@ export default function TravelerCalendar({ token }) {
           {upcomingItems.length === 0 ? (
             <p className="tcal-empty">No hay próximos eventos con estos filtros.</p>
           ) : (
-            <ul className="tcal-upcoming-list">
-              {upcomingItems.map((ev) => {
-                const meta = CATEGORY_META[ev.category] || CATEGORY_META.culture
-                return (
-                  <li key={ev.id}>
-                    <button
-                      type="button"
-                      className="tcal-upcoming-btn"
-                      onClick={() => jumpToDate(ev.start_date)}
-                    >
-                      <span className={`tcal-dot is-${meta.tone}`} aria-hidden="true" />
-                      <div className="tcal-upcoming-copy">
-                        <strong>{ev.title}</strong>
-                        <small>{ev.start_date} · {ev.venue}</small>
-                      </div>
-                      <span className="tcal-countdown">{countdownLabel(ev.start_date, todayIso)}</span>
-                    </button>
-                  </li>
-                )
-              })}
-            </ul>
+            <>
+              <ul className="tcal-upcoming-list">
+                {pagedUpcomingItems.map((ev) => {
+                  const meta = CATEGORY_META[ev.category] || CATEGORY_META.culture
+                  return (
+                    <li key={ev.id}>
+                      <button
+                        type="button"
+                        className="tcal-upcoming-btn"
+                        onClick={() => { jumpToDate(ev.start_date); setDayPage(1) }}
+                      >
+                        <span className={`tcal-dot is-${meta.tone}`} aria-hidden="true" />
+                        <div className="tcal-upcoming-copy">
+                          <strong>{ev.title}</strong>
+                          <small>{ev.start_date} · {ev.venue}</small>
+                        </div>
+                        <span className="tcal-countdown">{countdownLabel(ev.start_date, todayIso)}</span>
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>
+              {upcomingItems.length > UPCOMING_PAGE_SIZE && (
+                <Pagination
+                  compact
+                  currentPage={safeUpcomingPage}
+                  totalItems={upcomingItems.length}
+                  pageSize={UPCOMING_PAGE_SIZE}
+                  onPageChange={setUpcomingPage}
+                  itemLabel="eventos"
+                  ariaLabel="Paginación de próximos eventos"
+                />
+              )}
+            </>
           )}
         </div>
       </div>
